@@ -24,6 +24,7 @@ var stage=0
 var gate_node
 var trail=[]
 var foes=[]
+var tour=false
 var loot=[]
 var projectiles=[]
 var enemy_sounds={}
@@ -172,7 +173,7 @@ func _ready():
 	if automatic:begin()
 	if screenshots:review()
 	if not has_method("draw_arena"):print("TRAVESÍA · ",end," m · sellos ",gates," · romeros ",foes.size())
-	else:print("ARENA · 80 × 76 m · romeros ",foes.size())
+	else:print("CENTRO · " if has_node("Centro") else "ARENA · ", "romeros ",foes.size())
 
 func solid(size_,col):
 	var n=MeshInstance3D.new()
@@ -377,6 +378,10 @@ func _input(e):
 			state="play"
 			music.stream_paused=false
 		hud.queue_redraw()
+		return
+	if state=="title" and has_method("draw_arena") and ((pressed and e.keycode==KEY_H) or ((tap or click) and e.position.y>hud.size.y*.91 and e.position.x>hud.size.x*.72)):
+		get_tree().set_meta("map_selected",true)
+		get_tree().change_scene_to_file("res://noche/arena.tscn" if has_node("Centro") else "res://noche/centro.tscn")
 		return
 	if state=="title" and has_method("draw_arena") and ((pressed and e.keycode==KEY_C) or ((tap or click) and e.position.y>hud.size.y*.91 and e.position.x<hud.size.x*.37)):
 		get_tree().change_scene_to_file("res://noche/noche.tscn")
@@ -874,12 +879,13 @@ func draw_settings(cx,cy):
 
 func draw_pad():
 	var d=pad_input
-	var reload_rect=d.buttons.reload
-	var reload_tint=GOLD if gun!=Arms.BRUSH else Color("8c7c75")
-	hud.draw_rect(reload_rect,Color(.08,.046,.09,.75))
-	hud.draw_rect(reload_rect,reload_tint,false,1.)
-	var mid_r=reload_rect.get_center()
-	txt("SIN RECARGA" if gun==Arms.BRUSH else "RECARGA",mid_r.x,mid_r.y+5,13,reload_tint)
+	if not tour:
+		var reload_rect=d.buttons.reload
+		var reload_tint=GOLD if gun!=Arms.BRUSH else Color("8c7c75")
+		hud.draw_rect(reload_rect,Color(.08,.046,.09,.75))
+		hud.draw_rect(reload_rect,reload_tint,false,1.)
+		var mid_r=reload_rect.get_center()
+		txt("SIN RECARGA" if gun==Arms.BRUSH else "RECARGA",mid_r.x,mid_r.y+5,13,reload_tint)
 	for key in ["map","pause"]:
 		var rect=d.buttons[key]
 		hud.draw_rect(rect,Color(.06,.03,.08,.68))
@@ -895,6 +901,7 @@ func draw_pad():
 	hud.draw_arc(start,r,0,TAU,48,Color(.85,.85,.85,.48),2.)
 	hud.draw_circle(start+d.stick*r*.71,r*.43,Color(.96,.87,.71,.49))
 	for key in ["fire","jump"]:
+		if tour and key=="fire":continue
 		var p=d.centers[key]
 		var rad=d.radii[key]
 		var active=d.fire_id>=0 if key=="fire" else d.jump_id>=0
@@ -1024,28 +1031,29 @@ func paint():
 			bar(cx+sign_*127-38,yy-9,76,2,Color("bd5b38"))
 			diamond(Vector2(cx+sign_*169,yy-8),4,GOLD)
 		hud.draw_texture_rect(TITLE,Rect2(cx-tw*.5,yy+8,tw,logo_h),false)
-		txt("LA ROMERÍA DE LOS MUERTOS",cx,yy+logo_h+36,16,IVORY)
+		txt("CENTRO HISTÓRICO  ·  ANDÚJAR" if has_node("Centro") else "LA ROMERÍA DE LOS MUERTOS",cx,yy+logo_h+36,16,IVORY)
 		var y0=h*(.691 if vertical else .733)
 		bar(cx-131,y0-27,262,47,Color("190f18"))
 		bar(cx-128,y0-24,256,41,Color("933223"))
 		bar(cx-128,y0-24,256,2,Color("ff8e47"))
 		bar(cx-128,y0+15,256,2,Color("56202a"))
-		txt("INICIAR PARTIDA",cx,y0+4,18,IVORY)
+		txt("EXPLORAR" if tour else "INICIAR PARTIDA",cx,y0+4,18,IVORY)
 		if touch:
 			txt("Izquierda para moverte  ·  Derecha para mirar",cx,y0+55,16)
-			txt("Arrastra Fuego para apuntar y disparar",cx,y0+79,16,GOLD)
+			txt("Abre el mapa para orientarte" if tour else "Arrastra Fuego para apuntar y disparar",cx,y0+79,16,GOLD)
 			txt("Ajusta la cámara en Pausa",cx,y0+103,16)
 		else:
-			txt("WASD   Mover      ·      Ratón   Apuntar y disparar      ·      Espacio   Saltar",cx,y0+54,16)
+			txt("WASD   Mover      ·      Ratón   Mirar      ·      Espacio   Saltar" if tour else "WASD   Mover      ·      Ratón   Apuntar y disparar      ·      Espacio   Saltar",cx,y0+54,16)
 			txt("R   Recargar     ·     1–3 / Q   Arma     ·     Tab   Mapa     ·     M   Sonido     ·     P   Pausa",cx,y0+79,15,GOLD)
 		if has_method("draw_arena"):
+			txt(("" if touch else "H   ")+("ARENA" if has_node("Centro") else "CENTRO"),w-55,h-14,13,GOLD)
 			txt("TRAVESÍA" if touch else "C   TRAVESÍA",56,h-14,13,GOLD)
 		txt("© OpenStreetMap   ·   PNOA IGN",cx,h-14,12,Color("bfb4ab"))
 		return
-	draw_gun(w,h,y)
+	if not tour:draw_gun(w,h,y)
 	screen_damage.veil(hud,Vector2(w,y),hp,clock)
 	var spread=5.+(0. if gun==Arms.BRUSH else flash*(62. if gun==Arms.SHOTGUN else 29.))
-	for i in 4:
+	for i in (0 if tour else 4):
 		var axis=Vector2.RIGHT.rotated(i*PI*.5)
 		hud.draw_line(center+axis*spread,center+axis*(spread+6.),INK,4)
 		hud.draw_line(center+axis*spread,center+axis*(spread+6.),IVORY,2)
@@ -1072,33 +1080,34 @@ func paint():
 		elif dist<27 and stage<3:txt("GUARDIANES DEL SELLO   ·   %d"%remaining(),cx,88,16,RED)
 		elif stage==3:txt("EVACUACIÓN",cx,88,16,CYAN)
 	# Riveted lower strip. Four gauges remain visible on narrow phones.
-	bar(0,y,w,pad,Color("17151c"))
-	bar(0,y,w,3,Color("9c745a"))
-	bar(0,y+3,w,2,Color("442f31"))
-	bar(0,h-4,w,4,INK)
-	var gw=w/4.
-	for k in range(4):
-		var x=k*gw
-		var mid=x+gw*.5
-		bar(x+1,y+6,gw-2,pad-11,Color("302931"))
-		bar(x+4,y+9,gw-8,pad-17,Color("211d27"))
-		for t in [-1,1]:hud.draw_circle(Vector2(mid+t*(gw*.5-9),y+12),2,Color("987360"))
-		var tint=[RED,CYAN,GOLD,IVORY][k]
-		var name_=Arms.NAMES[gun] if weapon.stage_r==0 else "RECARGANDO"
-		txt(["VIDA","ARMADURA",name_,"BAJAS"][k],mid,y+21,13,tint)
-		var rounds="∞"
-		if gun==Arms.SIDEARM:rounds="%d / ∞"%weapon.mag
-		elif gun==Arms.SHOTGUN:rounds="%d / %d"%[weapon.tube,maxi(0,shells-weapon.tube)]
-		txt([str(hp),str(armour),rounds,str(killed)][k],mid,y+51,22 if k==2 else 27,IVORY)
-		if k==2:
-			if gun==Arms.BRUSH:
-				bar(x+11,y+55,gw-22,4,RED if Arms.cutting(weapon) else GOLD)
-			else:
-				var cap=Arms.TUBE if gun==Arms.SHOTGUN else Arms.PISTOL
-				for slot in cap:
-					var step_=(gw-22.)/cap
-					bar(x+11+slot*step_,y+55,step_-1,4,GOLD if slot<Arms.loaded(weapon) else Color("53383a"))
-		if k<2:bar(x+11,y+55,(gw-22)*clampf((hp if k==0 else armour)/100.,0.,1.),4,tint)
+	if not tour:
+		bar(0,y,w,pad,Color("17151c"))
+		bar(0,y,w,3,Color("9c745a"))
+		bar(0,y+3,w,2,Color("442f31"))
+		bar(0,h-4,w,4,INK)
+		var gw=w/4.
+		for k in range(4):
+			var x=k*gw
+			var mid=x+gw*.5
+			bar(x+1,y+6,gw-2,pad-11,Color("302931"))
+			bar(x+4,y+9,gw-8,pad-17,Color("211d27"))
+			for t in [-1,1]:hud.draw_circle(Vector2(mid+t*(gw*.5-9),y+12),2,Color("987360"))
+			var tint=[RED,CYAN,GOLD,IVORY][k]
+			var name_=Arms.NAMES[gun] if weapon.stage_r==0 else "RECARGANDO"
+			txt(["VIDA","ARMADURA",name_,"BAJAS"][k],mid,y+21,13,tint)
+			var rounds="∞"
+			if gun==Arms.SIDEARM:rounds="%d / ∞"%weapon.mag
+			elif gun==Arms.SHOTGUN:rounds="%d / %d"%[weapon.tube,maxi(0,shells-weapon.tube)]
+			txt([str(hp),str(armour),rounds,str(killed)][k],mid,y+51,22 if k==2 else 27,IVORY)
+			if k==2:
+				if gun==Arms.BRUSH:
+					bar(x+11,y+55,gw-22,4,RED if Arms.cutting(weapon) else GOLD)
+				else:
+					var cap=Arms.TUBE if gun==Arms.SHOTGUN else Arms.PISTOL
+					for slot in cap:
+						var step_=(gw-22.)/cap
+						bar(x+11+slot*step_,y+55,step_-1,4,GOLD if slot<Arms.loaded(weapon) else Color("53383a"))
+			if k<2:bar(x+11,y+55,(gw-22)*clampf((hp if k==0 else armour)/100.,0.,1.),4,tint)
 	if touch:draw_pad()
 	if map and has_method("arena_map"):call("arena_map",w,y)
 	elif map:

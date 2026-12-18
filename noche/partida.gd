@@ -1,7 +1,7 @@
 extends RefCounted
 # Simulation has no camera, OS input or drawing. All positions, pickups, shots,
 # monster decisions and respawns originate here on the authority at 60 Hz.
-var level=preload("res://noche/barrio.gd").new()
+var level
 var players={}
 var enemies=[]
 var items=[]
@@ -14,17 +14,20 @@ var rng=RandomNumberGenerator.new()
 var bolts=[]
 var wave=0.
 var online=false
+var tour=false
 const Arms=preload("res://noche/armas.gd")
 const Clan=preload("res://noche/cofradia.gd")
 const Behavior=preload("res://noche/conducta.gd")
 const HEIGHT=Clan.HEIGHT
 const SIZE=Clan.SIZE
 const UP=Vector3.UP
-func _init():
+func _init(district=null):
+	level=district if district!=null else preload("res://noche/barrio.gd").new()
 	rng.seed=442
 	for row in level.SUPPLIES:
 		items.append({"p":Vector3(row[0],level.surface(row[0],row[1],4.),row[1]),"kind":row[2],"wait":0.})
-	for e in [[38,59,0],[42,57,1],[40,53,3],[8,60,8],[74,63,4],[9,39,5],[6,33,7],[11,44,2],[72,39,4],[76,43,6],[71,35,8],[40,40,2],[25,10,6],[36,9,7],[49,8,2],[57,33,5],[22,52,1],[34,27,0],[28,41,0],[50,41,1],[32,56,9],[50,55,5],[65,14,3],[34,13.8,8],[37.9,6,9],[40,6,10],[42.1,6,11],[20,5,4],[6,16,6],[39,31,2],[73,26,3]]:
+	var positions=level.enemies if district!=null else [[38,59,0],[42,57,1],[40,53,3],[8,60,8],[74,63,4],[9,39,5],[6,33,7],[11,44,2],[72,39,4],[76,43,6],[71,35,8],[40,40,2],[25,10,6],[36,9,7],[49,8,2],[57,33,5],[22,52,1],[34,27,0],[28,41,0],[50,41,1],[32,56,9],[50,55,5],[65,14,3],[34,13.8,8],[37.9,6,9],[40,6,10],[42.1,6,11],[20,5,4],[6,16,6],[39,31,2],[73,26,3]]
+	for e in positions:
 		summon(Vector3(e[0],level.surface(e[0],e[1],4.),e[1]),e[2])
 
 func summon(p,k):
@@ -92,6 +95,7 @@ func step(inputs,dt):
 			p.vy=0
 		if y<=floor_y:p.vy=0.
 		p.p.y=maxf(floor_y,y)
+		if tour:continue
 		if Arms.step(p,dt,input.gun,input.fire,input.get("reload",false)):shoot(p,front,right)
 		for i in 3:
 			if not (bells&(1<<i)) and level.GOALS[i].distance_to(p.p)<1.86:

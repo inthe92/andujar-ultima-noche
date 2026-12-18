@@ -42,7 +42,7 @@ func run():
   pad.press(7,pad.centers.fire,false)
   pad.press(5,pad.centers.move,false)
  check(pad.layout(Vector2(1024,540)) and pad.anchor.is_empty() and not pad.firing_now() and pad.move_id<0,"Rotación limpia los contactos")
- for scene in ["arena","noche"]:
+ for scene in ["arena","centro","noche"]:
   print(scene)
   game=load("res://noche/"+scene+".tscn").instantiate()
   root.add_child(game)

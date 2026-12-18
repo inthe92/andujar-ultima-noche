@@ -1,0 +1,264 @@
+@tool
+extends RefCounted
+
+const UP=Vector3.UP
+const FULL=Rect2(0,0,1,1)
+const SKINS={"casas":0,"comercio":1,"galeria":2,"tienda":3,"colegio":4,"convento":5,"central":6,"cafe":7,"aulas":0,"asilo":0}
+var l
+var c
+
+func point(e,n):
+ return l.v(l.pt(e,n))
+
+func build(level,town):
+ l=level
+ c=town
+ c.atlas["centro"]=preload("res://andujar/atlas/centro.png")
+ c.cam.far=156.
+ c.cam.environment.fog_depth_end=93.
+ lighting()
+ ground()
+ for edge in l.edges:
+  facade(edge[0],edge[1],edge[2],edge[3],edge[4])
+ arch()
+ for tree in l.trees:
+  orange_tree(tree[0],tree[1],tree[2]=="naranjo")
+ for pos in l.lamps:lamp(l.place(pos))
+ for pos in l.seats:bench(l.place(pos))
+
+func lighting():
+ var im=Image.create(768,768,false,Image.FORMAT_RG8)
+ for f in l.FIRE:
+  var p=l.place(f)
+  c.fires.append([p,f[2]])
+  heat(im,p,f[2]*1.55,1.)
+ for pos in l.lamps:heat(im,l.place(pos),5.,.53)
+ for row in [[476,434],[509,640],[540,610],[488,498],[502,521],[490,451],[497,462],[567,582],[553,495]]:
+  heat(im,l.place(row),10.,.79)
+ c.heat=ImageTexture.create_from_image(im)
+
+func heat(im,p,r,power):
+ var width=ceili(r*2.)
+ for x in range(-width,width+1):
+  for z in range(-width,width+1):
+   var at=Vector2i(roundi(p.x)+60+x,roundi(p.z)+256+z)
+   if at.x<0:continue
+   var val=power*exp(-float(x*x+z*z)/(r*r))
+   if val>im.get_pixelv(at).r:im.set_pixelv(at,Color(val,.5+.48*sin(p.x*3.1),0))
+
+func paving(tex,p,u,w,d,h,tint="ffffff",unit=3.):
+ c.horizontal(tex,p+UP*h,w,d,atan2(u.z,u.x),Rect2(0,0,w/unit,d/unit),Color(tint))
+
+func ground():
+ # Distinct pavement fields on the axis of each square.
+ for x in range(-64,105,24):
+  for z in range(-104,121,24):
+   paving("adoquin",Vector3(x+12,0,z+12),Vector3.RIGHT,24,24,-.02,"c6b8ad",4.)
+ var u=Vector3(1,0,.165).normalized()
+ var n=u.cross(UP)
+ var plaza=point(479,463)
+ paving("marmol",plaza,u,45.,58.,.0,"ded3c5",4.)
+ for sign_ in [-1,1]:
+  for j in range(-2,3):
+   var t=plaza+u*sign_*8.8+n*j*9.5
+   paving("baldosa",t,u,11.8,8.35,.012,"b8a799",3.)
+   for i in [-1,1]:
+    paving("marmol",t+u*i*5.7,u,.17,8.2,.018,"82594a")
+  var pad=point(476.9,439)+u*sign_*9.
+  paving("adoquin",pad,u,6.6,4.7,.023,"584b48")
+  for i in 4:
+   var jet=pad+u*(i-1.5)*1.3
+   c.stone_ring(jet+UP*.03,.25,.04,Color("79f6fc"),Color("193e5f"),10)
+   for j in 6:
+    var t=j/6.
+    var a=jet+UP*(.08+t*.86)+n*t*t*.4
+    var b=jet+UP*(.08+(t+.17)*.86)+n*(t+.17)*(t+.17)*.4
+    c.quad("",a,a+u*.046,b+u*.046,b,Rect2(),Color(1.0,3.8,5.8))
+ var centre=point(508.2,524.)
+ u=Vector3(.8,0,-.6)
+ n=u.cross(UP)
+ paving("marmol",centre,u,61.,38.,.002,"ddd1bd",3.7)
+ for i in range(-5,6):
+  paving("marmol",centre+u*i*4.4,u,.23,37.,.013,"975947")
+ for j in range(-3,4):
+  paving("marmol",centre+n*j*4.4,u,51.,.22,.014,"9b6551")
+ paving("marmol",centre,n,4.,35.,.019,"f5ddbd")
+ for row in [[500,536,7,9],[511,545,9,7],[492,525,6,6],[516,517,7,10],[522,529,7,8],[511,505,6,7],[508,469,9,7],[520,468,9,6]]:
+  var x=l.place(row)
+  var dir=u if row[1]>490 else Vector3(.94,0,.342)
+  paving("baldosa",x,dir,row[2],row[3],.026,"385d23",2.5)
+  for i in row[2]:
+   for j in row[3]:
+    var slab=x+dir*(i-(row[2]-1)*.5)+dir.cross(UP)*(j-(row[3]-1)*.5)
+    paving("marmol",slab,dir,.64,.65,.031,"afa886")
+ for row in [[517,518],[508,469]]:
+  var fountain=l.place(row)
+  c.stone_ring(fountain,1.9,.13,Color("c9beac"),Color("7e6555"))
+  c.stone_ring(fountain+UP*.131,1.68,.04,Color("478b9e"),Color("627374"))
+  for i in 9:
+   var t=i/8.
+   c.stone_ring(fountain+UP*(.18+t*.82),.12+.05*cos(i),.105,Color("abedff"),Color("66d7ff"),8)
+ # Pedestrian paving continues through the bends along Ollerías.
+ var i=0
+ for line in l.road:
+  if line[0] not in ["OLLERÍAS","HOYO","TRUCO","VALENCIANA","ARCO DE CORREOS"]:continue
+  var a=l.v(line[1])
+  var b=l.v(line[2])
+  var dir=a.direction_to(b)
+  var w=6.5 if line[0]=="OLLERÍAS" else 4.7
+  var texture="marmol" if line[0] in ["OLLERÍAS","ARCO DE CORREOS"] else "asfalto"
+  paving(texture,(a+b)*.5,dir,a.distance_to(b)+.7,w,.004+i*.001,"c9bfad")
+  for sign_ in [-1,1]:
+   paving("marmol",(a+b)*.5+dir.cross(UP)*sign_*(w*.5-.24),dir,a.distance_to(b),.14,.033+i*.001,"94867a")
+  i+=1
+
+func facade(a,b,h,skin,title):
+ var u=a.direction_to(b)
+ var n=u.cross(UP)
+ var mid=(a+b)*.5
+ var w=a.distance_to(b)
+ match skin:
+  "paso","correos":return
+  "corte":
+   barrier(mid,u,n,w,title)
+   return
+  "palacio":
+   c.wall("palacio",mid,u,w,h,FULL)
+   c.ofrenda(mid+n*.28,u)
+   for j in [-1,1]:
+    c.wall("sillar",mid+u*j*w*.493+n*.09,u,.53,h*.83,FULL)
+   return
+  "san_miguel":
+   c.wall("san_miguel",mid,u,w,h,FULL)
+   # Side return of the belfry, not a second church on the next street.
+   c.wall("san_miguel",a-n*4.45,-n,9.,h,Rect2(0,0,.31,1))
+   c.wall("san_miguel",a+u*8.6-n*4.45,n,9.,h,Rect2(0,0,.31,1))
+   c.wall("san_miguel",a+u*4.3-n*8.9,-u,8.6,h,Rect2(0,0,.31,1))
+   return
+  "torre":return
+  "capilla":
+   c.wall("capilla",mid,u,w,h,FULL)
+   return
+  "sillar","piedra":
+   c.wall("sillar",mid,u,w,h,FULL,Color("bc9576"))
+   for i in maxi(1,roundi(w/4.)):
+    c.wall("caliza",a+u*i*4.+n*.06,u,.41,h,FULL,Color("b38762"))
+  _:
+   var id=SKINS[skin]
+   var amount=maxi(1,roundi(w/10.))
+   var span=w/amount
+   for i in amount:
+    var panel=id
+    if skin in ["tienda","comercio","galeria"] and i%2:panel=3 if id!=3 else 2
+    var p=a+u*(i+.5)*span
+    var ink=Color("f7e9dc") if i%2==0 else Color("deccbb")
+    var uv=Rect2((panel%4)*.25+.001,(panel/4)*.5+.002,.248,.496)
+    c.wall("centro",p,u,span+.006,h,uv,ink)
+    c.wall("caliza",p+UP*(h-.32)+n*.06,u,span,.34,FULL,Color("c9b091"))
+    if panel in [1,2,3,7]:
+     var div=3 if panel==7 else 4
+     for storey in range(1,div):
+      var sill=p+UP*(h*storey/float(div)) + n*.02
+      var depth=.52 if panel==2 else .25
+      c.quad("caliza",sill-u*span*.5,sill+u*span*.5,sill+u*span*.5+n*depth,sill-u*span*.5+n*depth,FULL,Color("b49a7e"))
+      c.wall("caliza",sill+n*depth,u,span,.095,FULL,Color("bcaa90"))
+    if skin=="colegio":
+     for offset in [-1.,0.,1.]:
+      var post=p+n*.095+u*offset*span/3.-u*span/6.
+      c.wall("caliza",post,u,.32,3.6,FULL,Color("bc9874"))
+      c.wall("caliza",post+UP*2.8,u,.6,.28,FULL)
+ if title!="":plaque(mid+n*.15+UP*3.18,u,n,title)
+
+func plaque(p,u,n,title):
+ var width=clampf(title.length()*.33+1.1,2.7,7.5)
+ var color=Color("124587") if title=="BBVA" else Color("33212a")
+ c.wall("caliza",p-UP*.52,u,width+.14,1.03,FULL,Color("d8b576"))
+ c.wall("",p-UP*.46+n*.025,u,width,.92,Rect2(),color)
+ var label=Label3D.new()
+ label.text=title
+ label.font_size=42
+ label.pixel_size=.011
+ label.modulate=Color("fff0c3")
+ label.outline_size=5
+ label.position=p+n*.047
+ label.basis=Basis(u,UP,n)
+ label.visibility_range_end=44.
+ c.add_child(label)
+
+func barrier(p,u,n,w,title):
+ # Physical ends are distinct from the original frontages beyond each cut.
+ var rear=p-n*11.
+ c.wall("centro",rear,u,w+5.,12.,Rect2(.001,.002,.248,.496),Color("86776e"))
+ for sign_ in [-1,1]:
+  c.wall("centro",p+u*sign_*w*.5-n*5.55,n,11.1,12.,Rect2(.251,.002,.248,.496),Color("a99d88"))
+ c.wall("ladrillo",p,u,w,1.03,FULL,Color("887c75"))
+ for j in ceili(w/.22):
+  var post=p+u*(j*.22-w*.5)
+  c.wall("",post,u,.054,3.07,Rect2(),Color("272638"))
+ for y in [1.,2.52,2.86]:
+  c.wall("",p+UP*y+n*.036,u,w,.11,Rect2(),Color("503734"))
+ for i in floori(w/.6):
+  c.wall("",p+UP*.72+u*((i+.5)*.6-w*.5)+n*.041,u,.6,.18,Rect2(),Color("ecb54c") if i%2 else Color("241625"))
+ plaque(p+UP*2.04+n*.1,u,n,title)
+
+func arch():
+ var passages=l.edges.filter(func(e):return e[3]=="paso")
+ var a=passages[0][1]
+ var b=passages[1][0]
+ var rear_a=passages[0][0]
+ var rear_b=passages[1][1]
+ var centre=(a+b)*.5
+ var rear=(rear_a+rear_b)*.5
+ var u=a.direction_to(b)
+ var width=a.distance_to(b)
+ var span=width/.195
+ var h=span*.344
+ for end in [centre,rear]:
+  c.wall("correos",end,u,span,h,FULL)
+ for j in 2:
+  var ta=a if j==0 else b
+  var tb=rear_a if j==0 else rear_b
+  c.wall("sillar",(ta+tb)*.5,ta.direction_to(tb),ta.distance_to(tb),h*.26,FULL,Color("c49579"))
+  var outer=u*(span-width)*.5*(-1 if j==0 else 1)
+  c.wall("centro",(ta+tb)*.5+outer,ta.direction_to(tb),ta.distance_to(tb),h*.82,Rect2(.001,.002,.248,.496))
+ for j in 20:
+  var x=u*cos(j*PI/20.)+UP*sin(j*PI/20.)
+  var y=u*cos((j+1)*PI/20.)+UP*sin((j+1)*PI/20.)
+  var start=x*width*.5+UP*h*.24
+  var stop=y*width*.5+UP*h*.24
+  c.quad("sillar",centre+start,centre+stop,rear+stop,rear+start,FULL,Color("ceb392"))
+
+func orange_tree(p,h,small):
+ var r=.78 if small else 1.15
+ c.stone_ring(p+UP*.04,r,.16,Color("886444"),Color("b4885e"),12)
+ c.stone_ring(p+UP*.21,r*.9,.035,Color("35481d"),Color("655136"),12)
+ c.stone_ring(p+UP*.22,.14,h*.6,Color("836343"),Color("5d4127"),9)
+ # Crop the leafy part of the tree and keep a narrow, fixed trunk underneath.
+ var uv=c.region(0)
+ uv.size.y*=.64
+ c.billboard("arboles" if small else "parque",p+UP*h*.44,h*.56,uv,Color("9ebe72") if small else Color("9bb680"))
+
+func lamp(p):
+ c.stone_ring(p,.42,.3,Color("ccae92"),Color("8f7367"),8)
+ c.stone_ring(p+UP*.3,.16,3.15,Color("c5ab95"),Color("4a4741"),8)
+ for y in [.34,.87,3.32]:c.stone_ring(p+UP*y,.205,.12,Color("c5ab95"),Color("b78669"),8)
+ c.stone_ring(p+UP*3.45,.31,.16,Color("b39b74"),Color("936d57"),8)
+ for side in [-1,0,1]:
+  var t=p+UP*(3.72+(.28 if side==0 else 0.))+Vector3.RIGHT*.4*side
+  c.stone_ring(t-UP*.09,.18,.09,Color("a37353"),Color("523a33"),6)
+  for k in 6:
+   var a=t+Vector3.RIGHT.rotated(UP,k*TAU/6.)*.15
+   var b=t+Vector3.RIGHT.rotated(UP,(k+1)*TAU/6.)*.15
+   c.quad("farol",a,b,t+(b-t)*1.46+UP*.45,t+(a-t)*1.46+UP*.45,FULL,Color("fff0a5"))
+  if side==0:c.stone_ring(t-UP*.44,.07,.37,Color("a37353"),Color("523a33"),6)
+  c.stone_ring(t+UP*.45,.24,.14,Color("28202a"),Color("302126"),6)
+  c.stone_ring(t+UP*.59,.086,.16,Color("9f783f"),Color("35242b"),6)
+ c.wall("",p+UP*3.64,Vector3.RIGHT,1.,.1,Rect2(),Color("392832"))
+
+func bench(p):
+ for side in [-1,1]:
+  c.stone_ring(p+Vector3.RIGHT*.83*side,.17,.48,Color("c8b596"),Color("948777"),6)
+ for i in 4:
+  var a=p+UP*.48+Vector3.BACK*(i-1.5)*.17
+  paving("",a,Vector3.RIGHT,2.54,.15,0.,"ac6443")
+  c.wall("",a+Vector3.BACK*.075-UP*.1,Vector3.RIGHT,2.54,.1,Rect2(),Color("6d3e2b"))

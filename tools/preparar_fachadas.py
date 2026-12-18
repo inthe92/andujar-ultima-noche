@@ -13,7 +13,7 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter, maximum_filte
 ROOT = Path(__file__).resolve().parents[1]
 ATLAS = ROOT / "andujar/atlas"
 MATERIALS = ROOT / "andujar/materiales"
-FACADES = ("fleming", "casas", "tiendas", "palacio", "capilla", "correos", "san_miguel")
+FACADES = ("fleming", "casas", "tiendas", "palacio", "capilla", "correos", "san_miguel", "centro")
 
 
 def smooth(low, high, values):

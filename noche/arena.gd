@@ -1,5 +1,8 @@
 extends "res://noche/noche.gd"
-var sim=preload("res://noche/partida.gd").new()
+const Match=preload("res://noche/partida.gd")
+var sim
+var district
+var facing=0.
 var crystals=[]
 var crates=[]
 var orbs=[]
@@ -30,15 +33,21 @@ func _ready():
 	var opts=OS.get_cmdline_user_args()
 	sync_test="--net-test" in opts
 	brush_test=sync_test and "--brush-test" in opts
-	if "--travesia" in opts:
+	var open_centre="--centro" in opts and not get_tree().has_meta("map_selected") and not has_node("Centro")
+	if "--travesia" in opts or open_centre:
 		set_process(false)
 		set_physics_process(false)
 		carnage.free()
 		city.cam.free()
 		city.free()
 		hud.free()
-		get_tree().change_scene_to_file.call_deferred("res://noche/noche.tscn")
+		get_tree().change_scene_to_file.call_deferred("res://noche/centro.tscn" if open_centre else "res://noche/noche.tscn")
 		return
+	if has_node("Centro"):
+		district=preload("res://noche/centro.gd").new($Centro)
+		facing=district.origin_yaw
+		tour="--visita" in opts and "--host" not in opts and not opts.any(func(arg):return arg.begins_with("--join="))
+	sim=Match.new(district)
 	for i in 4:
 		var root=Node3D.new()
 		add_child(root)
@@ -88,9 +97,14 @@ func prepare():
 	previous_sound=[0,0.,0.]
 	last_reload.clear()
 	enemy_sounds.clear()
-	sim=preload("res://noche/partida.gd").new()
+	sim=Match.new(district)
 	sim.spawn(1)
-	if "--plaza" in OS.get_cmdline_user_args() and not net:
+	if tour:
+		sim.tour=true
+		sim.enemies.clear()
+	if district:
+		sim.players[1].dir.x=facing
+	elif "--plaza" in OS.get_cmdline_user_args() and not net:
 		sim.players[1].p=Vector3(40,0,16.9)
 	elif "--policia" in OS.get_cmdline_user_args() and not net:
 		# Last round for a quick look at all poses, only in this solo preview.
@@ -119,7 +133,7 @@ func prepare():
 	if net and not client:
 		for id in multiplayer.get_peers():sim.spawn(id)
 	next_gun=Arms.BRUSH if brush_test else Arms.SHOTGUN
-	yaw=0
+	yaw=facing
 	pitch=0
 	local_stats=[0,0,0,0]
 	msg_time=0
@@ -134,6 +148,7 @@ func start_over():
 	sim.tick=start_tick
 
 func begin():
+	if state=="title":yaw=facing
 	super.begin()
 	say("ACTIVA TRES CAMPANAS  ·  ESCAPA POR EL PALACIO",3.4)
 	if net:music.stream_paused=false
@@ -220,7 +235,7 @@ func _physics_process(dt):
 	var axes=pad_input.stick+Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	yaw+=dt*2.7*(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)))
 	if state!="play":axes=Vector2.ZERO
-	var control={"axes":axes.limit_length(1.),"dir":Vector2(yaw,pitch),"fire":state=="play" and (firing or pad_input.firing_now() or Input.is_key_pressed(KEY_CTRL)),"jump":jump,"fast":Input.is_key_pressed(KEY_SHIFT),"gun":next_gun,"reload":reload_pressed}
+	var control={"axes":axes.limit_length(1.),"dir":Vector2(yaw,pitch),"fire":not tour and state=="play" and (firing or pad_input.firing_now() or Input.is_key_pressed(KEY_CTRL)),"jump":jump,"fast":Input.is_key_pressed(KEY_SHIFT),"gun":next_gun,"reload":reload_pressed}
 	if reload_pressed:reload_seq+=1
 	reload_pressed=false
 	if sync_test:
@@ -293,9 +308,9 @@ func reflect():
 	stage=int(bool(bell_mask&1))+int(bool(bell_mask&2))+int(bool(bell_mask&4))
 	foes=sim.enemies
 	for i in crystals.size():
-		crystals[i].visible=(not bool(bell_mask&(1<<i))) if i<3 else stage==3
+		crystals[i].visible=not tour and ((not bool(bell_mask&(1<<i))) if i<3 else stage==3)
 	for i in crates.size():
-		crates[i].visible=sim.items[i].wait<=0
+		crates[i].visible=not tour and sim.items[i].wait<=0
 		crates[i].position=sim.items[i].p+Vector3.UP*.38
 	for j in orbs.size():
 		orbs[j].visible=j<sim.bolts.size()
@@ -349,7 +364,7 @@ func _process(dt):
 	screen_damage.advance(dt)
 	msg_time=maxf(0,msg_time-dt)
 	if state=="title":
-		yaw=.08*sin(clock*.45)
+		yaw=facing+.08*sin(clock*.45)
 		pitch=.01
 	for box in crates:box.rotation.y=clock*1.72
 	for root in crystals:
@@ -383,6 +398,9 @@ func compass(cx,vertical):
 	var bearing=Vector2.UP.rotated(angle)
 	var guide=Vector2(cx,47)
 	txt(sim.level.district(pos),cx,24,16)
+	if tour:
+		txt("VISITA LIBRE",cx,48,13,GOLD)
+		return
 	hud.draw_circle(guide,15,Color(.03,.02,.06,.75))
 	hud.draw_colored_polygon(PackedVector2Array([guide+bearing*12,guide-bearing*7+bearing.orthogonal()*6,guide-bearing*7-bearing.orthogonal()*6]),GOLD)
 	txt("%d m"%ceili(delta.length()),cx+53,53,14,GOLD)
@@ -400,13 +418,28 @@ func compass(cx,vertical):
 func arena_map(w,y):
 	var sc=minf(w/88.,(y-68)/76.)
 	var base=Vector2(w/2-40*sc,y/2-38*sc)
-	bar(0,0,w,y,Color(.03,.02,.065,.91))
-	hud.draw_rect(Rect2(base,Vector2(80,76)*sc),Color("483638"))
-	for b in sim.level.BOXES:hud.draw_rect(Rect2(base+Vector2(b[0],b[1])*sc,Vector2(b[2],b[3])*sc),Color("171422"))
-	for r in sim.level.RAMPS+[sim.level.BRIDGE]:
-		hud.draw_rect(Rect2(base+r.position*sc,r.size*sc),Color("ac7857"))
+	bar(0,0,w,y,Color(.03,.02,.065,.94))
+	if district:
+		sc=minf((w-50)/district.BOUNDS.size.x,(y-70)/district.BOUNDS.size.y)
+		base=Vector2(w,y)*.5-district.BOUNDS.get_center()*sc
+		var transform=Transform2D(0.,base).scaled_local(Vector2.ONE*sc)
+		for j in district.rings.size():
+			var outline=transform*district.rings[j]
+			hud.draw_colored_polygon(outline,Color("946c55") if j==0 else Color("1d1924"))
+			outline.append(outline[0])
+			hud.draw_polyline(outline,Color("f1c798"),1.4)
+		for cut in district.cuts:hud.draw_line(transform*cut[0],transform*cut[1],RED,4.)
+		for tree in district.trees:hud.draw_circle(transform*district.xy(tree[0]),sc*1.35,Color("678957"))
+		for entry in [[544,621,"Ollerías"],[600,566,"Caldereros"],[477,553,"Constitución"],[578,524,"Hoyo"],[576,488,"Valenciana"],[570,442,"Truco"],[460,510,"Correos"],[469,421,"Pza. de España"],[507,449,"San Miguel"]]:
+			var anchor=transform*district.pt(entry[0],entry[1])
+			txt(entry[2],anchor.x,anchor.y,12 if sc<2.3 else 14)
+	else:
+		hud.draw_rect(Rect2(base,Vector2(80,76)*sc),Color("483638"))
+		for b in sim.level.BOXES:hud.draw_rect(Rect2(base+Vector2(b[0],b[1])*sc,Vector2(b[2],b[3])*sc),Color("171422"))
+		for r in sim.level.RAMPS+[sim.level.BRIDGE]:
+			hud.draw_rect(Rect2(base+r.position*sc,r.size*sc),Color("ac7857"))
 	for item in sim.items:
-		if item.wait<=0:hud.draw_circle(base+Vector2(item.p.x,item.p.z)*sc,2.8,[RED,GOLD,CYAN][item.kind])
+		if not tour and item.wait<=0:hud.draw_circle(base+Vector2(item.p.x,item.p.z)*sc,2.8,[RED,GOLD,CYAN][item.kind])
 	for i in 4:
 		if crystals[i].visible:
 			var p=crystals[i].position
@@ -416,10 +449,22 @@ func arena_map(w,y):
 		var pt=base+Vector2(p.x,p.z)*sc
 		hud.draw_circle(pt,5,IVORY if id==me else CYAN)
 		hud.draw_line(pt,pt+Vector2.UP.rotated(sim.players[id].dir.x)*17,IVORY,3)
-	txt("LAS TRES CAMPANAS    ·    %d / 3"%stage,w*.5,23,16)
-	txt("RAMPAS EN COBRE   ·   CAMPANAS EN ROMBOS",w*.5,y-9,13,GOLD)
+	txt("CENTRO DE ANDÚJAR" if tour else "LAS TRES CAMPANAS    ·    %d / 3"%stage,w*.5,23,16)
+	txt("CORTES EN ROJO   ·   NORTE ARRIBA" if district else "RAMPAS EN COBRE   ·   CAMPANAS EN ROMBOS",w*.5,y-9,13,GOLD)
 
 func review():
+	if district:
+		state="play"
+		for row in [["constitucion",512,531,-2.49,.08],["correos",497,513,-2.56,.19],["paso",487,498,-2.90,.06],["espana",482,474,-2.98,.14],["miguel",471,454,1.63,.40],["ollerias",563,579,-.74,.17],["ermita",517,632,-1.03,.39],["hoyo",541,535,2.29,.17],["valenciana",562,510,-2.6,.09],["truco",541,469,-1.24,.15],["plano",512,531,-2.49,0.]]:
+			pos=district.place([row[1],row[2]])
+			yaw=row[3]
+			pitch=row[4]
+			map=row[0]=="plano"
+			print(row[0]," · libre ",not district.blocked(pos))
+			update_view()
+			await snap("centro_"+row[0])
+		get_tree().quit()
+		return
 	state="title"
 	await snap("portada")
 	state="play"

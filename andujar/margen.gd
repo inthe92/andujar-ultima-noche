@@ -1,3 +1,4 @@
+@tool
 extends RefCounted
 # Broad phase in metres. Include every branch near a cell, including the opposite
 # end of a hairpin. A capsule covers the entire width of each short road chord.

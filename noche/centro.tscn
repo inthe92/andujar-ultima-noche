@@ -1,0 +1,529 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource path="res://noche/arena.gd" type="Script" id="1"]
+[ext_resource path="res://noche/editor_centro.gd" type="Script" id="2"]
+
+[node name="UltimaNoche" type="Node"]
+script = ExtResource("1")
+
+[node name="Centro" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="Perimetro" type="Node3D" parent="Centro"]
+
+[node name="00_OLLERÍAS" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-17.40, 3, -95.50)
+metadata/tipo = "corte"
+metadata/rotulo = "OLLERÍAS"
+
+[node name="01_comercio" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-5.40, 14, -99.00)
+metadata/tipo = "comercio"
+
+[node name="02_casas" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(5.30, 14, -85.50)
+metadata/tipo = "casas"
+
+[node name="03_galeria" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(13.70, 17, -74.50)
+metadata/tipo = "galeria"
+
+[node name="04_SAN_JUAN_DE_DIOS" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(22.30, 12, -63.20)
+metadata/tipo = "convento"
+metadata/rotulo = "SAN JUAN DE DIOS"
+
+[node name="05_asilo" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(28.40, 12, -55.80)
+metadata/tipo = "asilo"
+
+[node name="06_asilo" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(49.10, 12, -34.80)
+metadata/tipo = "asilo"
+
+[node name="07_JUEGO_PELOTAS" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(54.50, 3, -45.00)
+metadata/tipo = "corte"
+metadata/rotulo = "JUEGO PELOTAS"
+
+[node name="08_tienda" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(58.70, 13, -43.60)
+metadata/tipo = "tienda"
+
+[node name="09_BBVA" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(52.30, 13, -32.40)
+metadata/tipo = "galeria"
+metadata/rotulo = "BBVA"
+
+[node name="10_tienda" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(70.60, 14, -15.20)
+metadata/tipo = "tienda"
+
+[node name="11_galeria" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(81.00, 16, -4.70)
+metadata/tipo = "galeria"
+
+[node name="12_piedra" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(92.50, 16, 6.80)
+metadata/tipo = "piedra"
+
+[node name="13_casas" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(96.20, 16, 6.40)
+metadata/tipo = "casas"
+
+[node name="14_CALDEREROS" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(99.00, 3, 0.00)
+metadata/tipo = "corte"
+metadata/rotulo = "CALDEREROS"
+
+[node name="15_casas" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(104.00, 12, 3.00)
+metadata/tipo = "casas"
+
+[node name="16_comercio" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(97.40, 12, 11.70)
+metadata/tipo = "comercio"
+
+[node name="17_OLLERÍAS" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(101.00, 3, 14.70)
+metadata/tipo = "corte"
+metadata/rotulo = "OLLERÍAS"
+
+[node name="18_cafe" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(95.20, 11, 19.10)
+metadata/tipo = "cafe"
+
+[node name="19_DEPORTES" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(85.50, 12, 10.00)
+metadata/tipo = "comercio"
+metadata/rotulo = "DEPORTES"
+
+[node name="20_tienda" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(76.20, 14, 1.10)
+metadata/tipo = "tienda"
+
+[node name="21_comercio" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(65.60, 14, -9.40)
+metadata/tipo = "comercio"
+
+[node name="22_tienda" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(54.20, 14, -21.10)
+metadata/tipo = "tienda"
+
+[node name="23_comercio" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(49.60, 14, -17.20)
+metadata/tipo = "comercio"
+
+[node name="24_galeria" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(35.20, 16, -5.20)
+metadata/tipo = "galeria"
+
+[node name="25_galeria" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(20.30, 15, 7.60)
+metadata/tipo = "galeria"
+
+[node name="26_casas" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(25.20, 11, 12.60)
+metadata/tipo = "casas"
+
+[node name="27_tienda" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(38.40, 13, 24.20)
+metadata/tipo = "tienda"
+
+[node name="28_casas" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(47.20, 13, 32.20)
+metadata/tipo = "casas"
+
+[node name="29_tienda" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(56.50, 11, 40.30)
+metadata/tipo = "tienda"
+
+[node name="30_HOYO" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(60.50, 3, 44.00)
+metadata/tipo = "corte"
+metadata/rotulo = "HOYO"
+
+[node name="31_casas" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(55.40, 13, 50.00)
+metadata/tipo = "casas"
+
+[node name="32_galeria" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(51.00, 14, 44.40)
+metadata/tipo = "galeria"
+
+[node name="33_casas" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(43.60, 13, 53.00)
+metadata/tipo = "casas"
+
+[node name="34_galeria" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(35.00, 14, 67.70)
+metadata/tipo = "galeria"
+
+[node name="35_casas" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(27.30, 14, 82.70)
+metadata/tipo = "casas"
+
+[node name="36_tienda" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(48.70, 14, 89.50)
+metadata/tipo = "tienda"
+
+[node name="37_TRUCO" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(63.30, 3, 94.40)
+metadata/tipo = "corte"
+metadata/rotulo = "TRUCO"
+
+[node name="38_casas" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(60.00, 10, 104.60)
+metadata/tipo = "casas"
+
+[node name="39_casas" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(37.00, 10, 96.20)
+metadata/tipo = "casas"
+
+[node name="40_casas" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(24.00, 9, 91.50)
+metadata/tipo = "casas"
+
+[node name="41_sillar" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(13.80, 14, 94.90)
+metadata/tipo = "sillar"
+
+[node name="42_sillar" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(4.60, 14, 91.90)
+metadata/tipo = "sillar"
+
+[node name="43_torre" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-10.80, 29, 90.10)
+metadata/tipo = "torre"
+
+[node name="44_SAN_MIGUEL" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-20.10, 30, 89.70)
+metadata/tipo = "san_miguel"
+metadata/rotulo = "SAN MIGUEL"
+
+[node name="45_SAN_MIGUEL" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-18.40, 3, 117.60)
+metadata/tipo = "corte"
+metadata/rotulo = "SAN MIGUEL"
+
+[node name="46_AYUNTAMIENTO" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-19.50, 18, 122.60)
+metadata/tipo = "palacio"
+metadata/rotulo = "AYUNTAMIENTO"
+
+[node name="47_FERIA" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-58.60, 3, 116.10)
+metadata/tipo = "corte"
+metadata/rotulo = "FERIA"
+
+[node name="48_CAPITÁN_CORTÉS" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-61.70, 12, 109.00)
+metadata/tipo = "colegio"
+metadata/rotulo = "CAPITÁN CORTÉS"
+
+[node name="49_colegio" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-49.80, 12, 54.40)
+metadata/tipo = "colegio"
+
+[node name="50_ARGENTINA" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-55.00, 3, 52.15)
+metadata/tipo = "corte"
+metadata/rotulo = "ARGENTINA"
+
+[node name="51_casas" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-52.00, 10, 47.80)
+metadata/tipo = "casas"
+
+[node name="52_correos" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-45.10, 10, 50.90)
+metadata/tipo = "correos"
+
+[node name="53_paso" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-33.50, 10, 56.10)
+metadata/tipo = "paso"
+
+[node name="54_correos" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-28.10, 10, 47.10)
+metadata/tipo = "correos"
+
+[node name="55_LA_SALLE" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-39.90, 10, 41.70)
+metadata/tipo = "aulas"
+metadata/rotulo = "LA SALLE"
+
+[node name="56_aulas" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-24.20, 10, 15.00)
+metadata/tipo = "aulas"
+
+[node name="57_GUADALUPE" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-29.90, 3, 11.20)
+metadata/tipo = "corte"
+metadata/rotulo = "GUADALUPE"
+
+[node name="58_comercio" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-26.80, 14, 8.60)
+metadata/tipo = "comercio"
+
+[node name="59_cafe" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-22.10, 13, 12.30)
+metadata/tipo = "cafe"
+
+[node name="60_galeria" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-9.90, 16, -0.90)
+metadata/tipo = "galeria"
+
+[node name="61_casas" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(2.80, 14, -13.00)
+metadata/tipo = "casas"
+
+[node name="62_EL_BUEN_AROMA" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(11.20, 14, -3.30)
+metadata/tipo = "cafe"
+metadata/rotulo = "EL BUEN AROMA"
+
+[node name="63_tienda" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(25.50, 16, -13.80)
+metadata/tipo = "tienda"
+
+[node name="64_tienda" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(41.00, 14, -28.00)
+metadata/tipo = "tienda"
+
+[node name="65_comercio" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(31.30, 14, -39.20)
+metadata/tipo = "comercio"
+
+[node name="66_tienda" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(15.90, 14, -53.70)
+metadata/tipo = "tienda"
+
+[node name="67_comercio" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(6.20, 14, -65.40)
+metadata/tipo = "comercio"
+
+[node name="68_VIRGEN_DE_LA_CABEZA" type="Marker3D" parent="Centro/Perimetro"]
+position = Vector3(-8.60, 16, -82.90)
+metadata/tipo = "capilla"
+metadata/rotulo = "VIRGEN DE LA CABEZA"
+
+[node name="Correos" type="Node3D" parent="Centro"]
+
+[node name="00_paso" type="Marker3D" parent="Centro/Correos"]
+position = Vector3(-21.90, 10, 49.90)
+metadata/tipo = "paso"
+
+[node name="01_correos" type="Marker3D" parent="Centro/Correos"]
+position = Vector3(-27.30, 10, 58.90)
+metadata/tipo = "correos"
+
+[node name="02_casas" type="Marker3D" parent="Centro/Correos"]
+position = Vector3(-15.60, 10, 64.10)
+metadata/tipo = "casas"
+
+[node name="03_correos" type="Marker3D" parent="Centro/Correos"]
+position = Vector3(-10.00, 10, 55.30)
+metadata/tipo = "correos"
+
+[node name="Hoyo_Valenciana_Truco" type="Node3D" parent="Centro"]
+
+[node name="00_central" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco"]
+position = Vector3(24.90, 11, 23.40)
+metadata/tipo = "central"
+
+[node name="01_TELEFÓNICA" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco"]
+position = Vector3(12.30, 11, 46.70)
+metadata/tipo = "central"
+metadata/rotulo = "TELEFÓNICA"
+
+[node name="02_piedra" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco"]
+position = Vector3(3.90, 11, 61.20)
+metadata/tipo = "piedra"
+
+[node name="03_central" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco"]
+position = Vector3(4.50, 11, 64.20)
+metadata/tipo = "central"
+
+[node name="04_piedra" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco"]
+position = Vector3(22.40, 11, 73.80)
+metadata/tipo = "piedra"
+
+[node name="05_casas" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco"]
+position = Vector3(24.40, 11, 72.20)
+metadata/tipo = "casas"
+
+[node name="06_VALENCIANA" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco"]
+position = Vector3(33.10, 11, 58.20)
+metadata/tipo = "comercio"
+metadata/rotulo = "VALENCIANA"
+
+[node name="07_central" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco"]
+position = Vector3(46.00, 11, 36.70)
+metadata/tipo = "central"
+
+[node name="08_piedra" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco"]
+position = Vector3(29.50, 11, 22.80)
+metadata/tipo = "piedra"
+
+[node name="Arbolado" type="Node3D" parent="Centro"]
+
+[node name="00_naranjo" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-9.00, 3.75, -89.00)
+metadata/tipo = "naranjo"
+
+[node name="01_naranjo" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-2.00, 4.13, -79.00)
+metadata/tipo = "naranjo"
+
+[node name="02_naranjo" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(6.00, 4.51, -71.00)
+metadata/tipo = "naranjo"
+
+[node name="03_naranjo" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(18.00, 3.75, -61.00)
+metadata/tipo = "naranjo"
+
+[node name="04_naranjo" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(22.00, 4.13, -53.00)
+metadata/tipo = "naranjo"
+
+[node name="05_naranjo" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(32.00, 4.51, -47.00)
+metadata/tipo = "naranjo"
+
+[node name="06_naranjo" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(67.00, 3.75, -11.00)
+metadata/tipo = "naranjo"
+
+[node name="07_naranjo" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(81.00, 4.13, 1.00)
+metadata/tipo = "naranjo"
+
+[node name="08_naranjo" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(34.00, 4.51, -16.00)
+metadata/tipo = "naranjo"
+
+[node name="09_naranjo" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(21.00, 3.75, -3.00)
+metadata/tipo = "naranjo"
+
+[node name="10_arbol" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-17.00, 6.28, 13.00)
+metadata/tipo = "arbol"
+
+[node name="11_arbol" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-11.00, 6.82, 8.00)
+metadata/tipo = "arbol"
+
+[node name="12_arbol" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-4.00, 5.2, 2.00)
+metadata/tipo = "arbol"
+
+[node name="13_arbol" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(1.00, 5.74, 28.00)
+metadata/tipo = "arbol"
+
+[node name="14_arbol" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(8.00, 6.28, 22.00)
+metadata/tipo = "arbol"
+
+[node name="15_arbol" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(13.00, 6.82, 17.00)
+metadata/tipo = "arbol"
+
+[node name="16_arbol" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(6.00, 5.2, 33.00)
+metadata/tipo = "arbol"
+
+[node name="17_arbol" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(0.00, 5.74, 40.00)
+metadata/tipo = "arbol"
+
+[node name="18_arbol" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-3.00, 6.28, 46.00)
+metadata/tipo = "arbol"
+
+[node name="19_arbol" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-22.00, 6.82, 22.00)
+metadata/tipo = "arbol"
+
+[node name="20_arbol" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-25.00, 5.2, 28.00)
+metadata/tipo = "arbol"
+
+[node name="21_arbol" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-28.00, 5.74, 35.00)
+metadata/tipo = "arbol"
+
+[node name="22_arbol" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-12.00, 6.28, 28.00)
+metadata/tipo = "arbol"
+
+[node name="23_arbol" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-10.00, 6.82, 80.00)
+metadata/tipo = "arbol"
+
+[node name="24_arbol" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-4.00, 5.2, 84.00)
+metadata/tipo = "arbol"
+
+[node name="25_arbol" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(2.00, 5.74, 80.00)
+metadata/tipo = "arbol"
+
+[node name="26_arbol" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(8.00, 6.28, 86.00)
+metadata/tipo = "arbol"
+
+[node name="27_arbol" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(15.00, 6.82, 86.00)
+metadata/tipo = "arbol"
+
+[node name="28_naranjo" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-53.00, 4.13, 101.00)
+metadata/tipo = "naranjo"
+
+[node name="29_naranjo" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-50.00, 4.51, 91.00)
+metadata/tipo = "naranjo"
+
+[node name="30_naranjo" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-48.00, 3.75, 81.00)
+metadata/tipo = "naranjo"
+
+[node name="31_naranjo" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-46.00, 4.13, 71.00)
+metadata/tipo = "naranjo"
+
+[node name="32_naranjo" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-23.00, 4.51, 79.00)
+metadata/tipo = "naranjo"
+
+[node name="33_naranjo" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-24.00, 3.75, 89.00)
+metadata/tipo = "naranjo"
+
+[node name="34_naranjo" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-25.00, 4.13, 99.00)
+metadata/tipo = "naranjo"
+
+[node name="35_naranjo" type="Marker3D" parent="Centro/Arbolado"]
+position = Vector3(-26.00, 4.51, 108.00)
+metadata/tipo = "naranjo"
+
+[node name="Campanas" type="Node3D" parent="Centro"]
+
+[node name="00_Capilla" type="Marker3D" parent="Centro/Campanas"]
+position = Vector3(-7.00, 0, -89.00)
+metadata/tipo = "Capilla"
+
+[node name="01_Caldereros" type="Marker3D" parent="Centro/Campanas"]
+position = Vector3(89.00, 0, 10.00)
+metadata/tipo = "Caldereros"
+
+[node name="02_Valenciana" type="Marker3D" parent="Centro/Campanas"]
+position = Vector3(37.00, 0, 54.00)
+metadata/tipo = "Valenciana"
+
+[node name="03_Salida" type="Marker3D" parent="Centro/Campanas"]
+position = Vector3(-38.00, 0, 113.00)
+metadata/tipo = "Salida"

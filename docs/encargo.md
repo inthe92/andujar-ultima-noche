@@ -14,6 +14,8 @@ Este documento pasa a otro Codex las instrucciones que ha dado el usuario y el o
 
 ## Ciudad y romería
 
+- El usuario marcó en un plano del casco histórico las calles jugables y sus cortes. Pidió contrastar la distribución de edificios, jardines e iglesias con Street View. La escena `noche/centro.tscn` incorpora este sector sin sustituir la arena ni Travesía. Revisar [referencias, cortes e incertidumbres](centro.md) antes de editar el trazado.
+
 - En Doctor Fleming deben reconocerse la cafetería Millenium, PC Componentes, el bar Memphis, la Seguridad Social, el ambulatorio y el pasaje al Bar Mesón. El usuario pidió también bloques de pisos más altos y corregir la geometría rota de esa calle.
 - La Jamuga y la estatua del Hortelano del Paseo de las Vistillas se representan en pixel art 2D.
 - La ofrenda floral del Ayuntamiento se basa en las fotos aportadas. Debe ser monumental frente al Palacio Municipal, con arco y corona de flores a una escala comparable a la altura de las galerías. El usuario pidió agrandarla tras ver una versión anterior.

@@ -3,7 +3,7 @@ let loaded=0
 async function loadBlock(file){
  if(!Object.hasOwn(blocks,file))return fetch(file)
  const parts=await Promise.all(Array.from({length:blocks[file]},async(_,i)=>{
-   const response=await fetch(file+'.'+i+'.bin'+(file.endsWith('.pck')?'?v=policia28':''))
+   const response=await fetch(file+'.'+i+'.bin'+(file.endsWith('.pck')?'?v=centro29':''))
    if(!response.ok)throw Error('Conexión interrumpida')
    const blob=await response.blob()
    loaded+=blob.size
@@ -17,8 +17,9 @@ async function loadBlock(file){
 async function boot(){
  if(!window.DecompressionStream||Engine.getMissingFeatures({threads:false}).length)throw Error('Abre el juego en un navegador reciente con WebGL 2.')
  const params=new URLSearchParams(location.search)
- const mode=['travesia','plaza','descarga','policia'].find(name=>params.has(name))
+ const mode=['centro','travesia','plaza','descarga','policia'].find(name=>params.has(name))
  const args=mode?['--','--'+mode]:[]
+ if(mode==="centro" && params.has("visita"))args.push("--visita")
  const engine=new Engine({args,executable:'index',canvasResizePolicy:2,focusCanvas:true,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false})
  await engine.startGame()
  statusNode.remove()

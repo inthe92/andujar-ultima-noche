@@ -1,3 +1,4 @@
+@tool
 extends Node3D
 # Ground positions in metres, +X east, -Z north. Sprite sheets are read-only.
 const ROOT="res://andujar/"
@@ -66,7 +67,7 @@ func setup(game):
 func region(n):
  return Rect2(0.5*(int(n)%2)+.002,.5*int(n/2)+.002,.496,.496)
 
-const FACADES=["fleming","casas","tiendas","palacio","capilla","correos","san_miguel"]
+const FACADES=["centro","fleming","casas","tiendas","palacio","capilla","correos","san_miguel"]
 const SURFACES="res://andujar/materiales/"
 const MASONRY=["ladrillo","sillar","caliza"]
 
@@ -96,11 +97,11 @@ func quad(tex,a,b,c,d,uv,col=Color.WHITE):
    else:
     var mat=ShaderMaterial.new()
     mat.shader=preload("res://noche/piedra.gdshader")
-    mat.set_shader_parameter("plain",tex=="")
-    mat.set_shader_parameter("altar",tex=="ofrenda")
+    mat.set_shader_parameter("plain",tex in ["","farol"])
+    mat.set_shader_parameter("altar",tex in ["ofrenda","farol"])
     mat.set_shader_parameter("blade",tex=="banderola")
     mat.set_shader_parameter("street",tex in ["asfalto","marmol","baldosa","adoquin"] or tex.contains("suelo"))
-    if tex!="":mat.set_shader_parameter("sheet",atlas["fleming" if tex=="banderola" else tex])
+    if tex not in ["","farol"]:mat.set_shader_parameter("sheet",atlas["fleming" if tex=="banderola" else tex])
     mat.set_shader_parameter("heat",heat)
     material[tex]=mat
   st.set_material(material[tex])

@@ -15,6 +15,8 @@ if (root/'revision/armas.mp4').is_file():
 shutil.copyfile(root/'noche/metal.ogg',dest/'hierro-de-abril.ogg')
 if (root/'revision/policia.mp4').is_file():
  shutil.copyfile(root/'revision/policia.mp4',dest/'policia.mp4')
+if (root/'revision/plano-centro.png').is_file():
+ shutil.copyfile(root/'revision/plano-centro.png',dest/'plano-centro.png')
 parts={}
 amount=0
 for name in ['index.wasm','index.pck']:
