@@ -2,45 +2,86 @@ extends SceneTree
 const Clan=preload("res://noche/cofradia.gd")
 const Sim=preload("res://noche/partida.gd")
 const Packet=preload("res://noche/paquete.gd")
+const DT=1./60.
 var errors=0
-func test(ok,name_):
- if not ok:errors+=1
- print("OK " if ok else "FALLO ",name_)
+
+func test(ok:bool,label:String):
+	if not ok:errors+=1
+	print("OK " if ok else "FALLO ",label)
 
 func _initialize():
- var sim=Sim.new()
- sim.spawn(1)
- for k in 12:
-  var group=sim.enemies.filter(func(e):return e.k==k)
-  test(group.size()>0 and group.all(func(e):return not sim.level.blocked(e.p,.20)),"Aparición válida "+str(k))
- var eye=Vector3(40,0,66)
- var at=Vector3(40,0,54)
- for k in 12:
-  sim.enemies.clear()
-  sim.bolts.clear()
-  sim.players[1].p=eye
-  sim.summon(at,k)
-  sim.enemies[0].delay=0.
-  sim.monsters(1./60)
-  if k==3:test(sim.bolts.is_empty(),"El caballo carga sin lanzar")
-  else:
-   var b=sim.bolts[0]
-   test(b.kind==(0 if k in [1,7,8] else 1) and (b.g>0)==(b.kind==0),"Ataque "+str(k))
-   sim.players[1].hp=100
-   sim.players[1].safe=0.
-   sim.players[1].hurt=0.
-   sim.enemies.clear()
-   for i in 145:sim.monsters(1./60)
-   test(sim.players[1].hp<100,"Impacto "+str(k))
- sim=Sim.new()
- for id in range(1,5):sim.spawn(id)
- for i in 9:sim.summon(at,i)
- for i in 16:sim.bolts.append(Clan.launch(i%2,at,eye-at))
- sim.tick=1
- sim.enemies[-1].death=2
- var bytes=Packet.write(sim)
- var peer=Sim.new()
- test(Packet.apply(peer,bytes) and peer.enemies[-1].death==2 and peer.enemies[-1].k==8 and peer.bolts[1].kind==0 and peer.bolts[0].kind==1 and bytes.size()<1200,"Red a máxima carga · "+str(bytes.size())+" bytes")
- test(sim.level.surface(6.,55.,1.4)>1.,"Aterrizaje sobre murete")
- print("Fallos: ",errors)
- quit(int(errors>0))
+	var sim=Sim.new()
+	sim.spawn(1)
+	for k in 12:
+		var group=sim.enemies.filter(func(e):return e.k==k)
+		test(group.size()>0 and group.all(func(e):return not sim.level.blocked(e.p,.20)),"Aparición válida "+str(k))
+
+	var player=sim.players[1]
+	var eye=Vector3(40,0,66)
+	var start=Vector3(40,0,54)
+	var expected=[1,0,1,-1,2,3,1,0,0,1,1,1]
+	for k in 12:
+		sim.enemies.clear()
+		sim.bolts.clear()
+		player.p=eye
+		player.hp=100
+		player.hurt=0.
+		player.safe=0.
+		var at=start
+		if k==Clan.RESCUE:at=Vector3(40,0,59)
+		if k==Clan.HORSE:at=Vector3(40,0,64.6)
+		sim.summon(at,k)
+		var enemy=sim.enemies[0]
+		enemy.delay=0.
+		sim.monsters(DT)
+		test(enemy.charge>0. and sim.bolts.is_empty() and player.hp==100,"Aviso antes del ataque "+str(k))
+		for tick in 50:
+			sim.monsters(DT)
+			if enemy.release>0.:break
+		if k==Clan.HORSE:
+			test(sim.bolts.is_empty() and player.hp<100,"El caballo golpea de cerca")
+			continue
+		var correct=sim.bolts.size()==1 and sim.bolts[0].kind==expected[k]
+		test(correct,"Proyectil exclusivo "+str(k))
+		sim.enemies.clear()
+		for tick in 145:sim.monsters(DT)
+		test(player.hp<100,"Impacto "+str(k))
+
+	sim.enemies.clear()
+	sim.bolts.clear()
+	player.p=Vector3(8,0,8)
+	sim.summon(start,Clan.HORSE)
+	for tick in 120:sim.monsters(DT)
+	var walk=sim.enemies[0].p.distance_to(start)
+	test(walk>1. and walk<5. and sim.bolts.is_empty(),"El caballo patrulla alrededor de su origen")
+	sim.enemies.clear()
+	player.p=eye
+	sim.summon(start,Clan.POLICE)
+	sim.enemies[0].delay=10.
+	for tick in 180:sim.monsters(DT)
+	test(sim.enemies[0].p.distance_to(eye)>8.,"La policía conserva distancia al maniobrar")
+	sim.enemies.clear()
+	player.p=Vector3(69,0,37)
+	sim.summon(Vector3(61,0,37),Clan.POLICE)
+	sim.enemies[0].delay=0.
+	for tick in 40:sim.monsters(DT)
+	test(sim.bolts.is_empty() and sim.enemies[0].charge<=0.,"Una fachada bloquea los disparos")
+
+	sim=Sim.new()
+	for id in range(1,5):sim.spawn(id)
+	for i in 9:sim.summon(start,i)
+	for i in 16:sim.bolts.append(Clan.launch([1,0,4,5][i%4],start,eye-start))
+	sim.tick=1
+	sim.enemies[-1].death=2
+	sim.enemies[-1].charge=.41
+	sim.enemies[-1].release=.17
+	sim.enemies[-1].stride=.03
+	var bytes=Packet.write(sim)
+	var peer=Sim.new()
+	var received=Packet.apply(peer,bytes)
+	var types=peer.bolts.slice(0,4).map(func(b):return b.kind)
+	test(received and peer.enemies[-1].death==2 and peer.enemies[-1].k==8 and types==[0,1,2,3],"Red replica los cuatro proyectiles")
+	test(received and peer.enemies[-1].charge>0. and peer.enemies[-1].release>0. and peer.enemies[-1].stride>0. and bytes.size()<1200,"Red a máxima carga · "+str(bytes.size())+" bytes")
+	test(sim.level.surface(6.,55.,1.4)>1.,"Aterrizaje sobre murete")
+	print("Fallos: ",errors)
+	quit(int(errors>0))

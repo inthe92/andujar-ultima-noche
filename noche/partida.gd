@@ -16,6 +16,7 @@ var wave=0.
 var online=false
 const Arms=preload("res://noche/armas.gd")
 const Clan=preload("res://noche/cofradia.gd")
+const Behavior=preload("res://noche/conducta.gd")
 const HEIGHT=Clan.HEIGHT
 const SIZE=Clan.SIZE
 const UP=Vector3.UP
@@ -27,7 +28,13 @@ func _init():
 		summon(Vector3(e[0],level.surface(e[0],e[1],4.),e[1]),e[2])
 
 func summon(p,k):
-	enemies.append({"id":next_id,"p":p,"k":k,"life":Clan.HP[k],"death":0,"flash":0.,"phase":rng.randf()*6.,"dead":0.,"delay":1.1+next_id%6*.28,"awake":false,"path":0.,"way":p,"vy":0.})
+	var enemy={
+		"id":next_id,"p":p,"home":p,"patrol":next_id%4,"pause":0.,"k":k,
+		"life":Clan.HP[k],"death":0,"flash":0.,"phase":rng.randf()*6.,"dead":0.,
+		"delay":1.1+next_id%6*.28,"awake":false,"path":0.,"way":p,"goal":p,"last_seen":p,"vy":0.
+	}
+	Behavior.init(enemy)
+	enemies.append(enemy)
 	next_id+=1
 
 func spawn(id):
@@ -149,69 +156,135 @@ func wound(p,dmg,dir):
 	p.hurt=.41
 	p.angle=atan2(dir.x,-dir.z)
 
+# Idle enemies follow short local routes. Once alerted, they seek a firing
+# position in sight of a player, or investigate the last visible position.
 func monsters(dt):
 	for e in enemies.duplicate():
-		e.flash=maxf(0,e.flash-dt)
-		e.delay-=dt
+		Behavior.tick(e,dt)
 		if e.life<=0:
 			e.dead-=dt
 			if e.dead<=0:enemies.erase(e)
 			continue
-		var best=INF
 		var target=null
-		for p in players.values():
-			if p.hp==0:continue
-			var dist=e.p.distance_to(p.p)
-			if dist<best:
-				best=dist
-				target=p
-		if not target:continue
-		if not e.awake and best>25:continue
-		var clear=level.visible(e.p+UP*1.2,target.p+UP*1.2)
-		if not e.awake and not clear and best>7:continue
-		e.awake=true
-		var delta=target.p-e.p
-		if best<1.53 and clear and e.delay<=0:
-			wound(target,Clan.BITE[e.k],-delta)
-			e.delay=1.12
-		elif Clan.projectile(e.k)>=0 and best>4 and best<19 and clear and e.delay<=0 and bolts.size()<16:
-			bolts.append(Clan.launch(e.k,e.p,delta))
-			e.delay=3.6+e.id%5*.24
-		if best>1.04:
-			e.path-=dt
-			var direct=clear and absf(delta.y)<.65 and not level.blocked(e.p+delta.normalized()*.76)
-			if direct:e.way=target.p
-			elif e.path<=0:
-				e.way=level.waypoint(e.p,target.p)
-				e.path=.19
-			var dir=e.way-e.p
-			dir.y=0
-			dir=dir.normalized()
-			for other in enemies:
-				if other.id!=e.id and e.p.distance_squared_to(other.p)<.58:dir+=e.p.direction_to(other.p)*(-1.45)
-			var speed=Clan.speed(e,best)
-			e.p=level.slide(e.p,dir.limit_length(1.)*dt*speed)
-			e.phase+=speed*dt*4.
-		elif best<.82 and clear:
-			var push=delta.normalized()
-			push.y=0.
-			target.v+=push*dt*24.
-			e.p=level.slide(e.p,-push*dt)
-		e.vy-=dt*21.5
-		var base=level.surface(e.p.x,e.p.z,e.p.y)
-		e.p.y=maxf(base,e.p.y+e.vy*dt)
-		if e.p.y<=base:e.vy=0
+		var best=27.
+		for player in players.values():
+			if player.hp<=0:continue
+			var distance=e.p.distance_to(player.p)
+			if distance<best and level.visible(e.p+UP*1.12,player.p+UP*1.08):
+				target=player
+				best=distance
+		e.awake=target!=null or e.memory>0.
+		var action=Behavior.attack(e,best,target!=null,target.p+UP*1.08 if target!=null else Vector3.ZERO,dt)
+		if action==2:enemy_attack(e,target,best)
+		var walk=Vector3.ZERO
+		if action==0:
+			if target!=null and (e.k!=Clan.HORSE or best<=6.):
+				e.last_seen=target.p
+				e.memory=3.0
+				walk=combat_heading(e,target.p,best,dt)
+			elif target==null and e.memory>0. and e.p.distance_to(e.last_seen)>.65:
+				walk=seek(e,e.last_seen,dt)
+			else:
+				walk=patrol_heading(e,dt)
+		move_enemy(e,walk,dt)
+	step_bolts(dt)
+
+func enemy_attack(e,target,distance):
+	var kind=Clan.projectile(e.k)
+	if kind<0:
+		if target!=null and distance<1.8:
+			wound(target,Clan.BITE[e.k],e.p-target.p)
+	elif bolts.size()<Clan.BOLT_CAP:
+		var muzzle=e.p+UP*Clan.muzzle_height(kind)
+		bolts.append(Clan.launch(e.k,e.p,e.aim-muzzle))
+	else:
+		e.release=0.
+		e.delay=.27
+
+func combat_heading(e,target,distance,dt):
+	var flat=target-e.p
+	flat.y=0.
+	if distance>Behavior.HOLD[e.k]+1.5 and (absf(target.y-e.p.y)>.72 or level.blocked(e.p+flat.normalized()*.81,.38)):
+		return seek(e,target,dt)
+	var fore=flat.normalized()
+	var side=fore.cross(UP)
+	if e.maneuver<=0.:
+		e.turn=-e.turn
+		e.maneuver=1.1+.21*(e.id%5)
+	var move=Behavior.velocity(e,distance)
+	var direction=fore*move.x+side*move.y
+	if level.blocked(e.p+direction.normalized()*.72,.41) and absf(move.y)>.01:
+		direction=fore*move.x-side*move.y
+		if level.blocked(e.p+direction.normalized()*.72,.41):
+			return seek(e,target,dt) if move.x>0. else Vector3.ZERO
+	return direction
+
+func patrol_heading(e,dt):
+	e.pause=maxf(0.,e.pause-dt)
+	if e.pause>0.:return Vector3.ZERO
+	var points=[Vector2(3.2,0.),Vector2(1.6,3.8),Vector2(-3.2,0.),Vector2(-1.6,-3.8)]
+	var offset=points[e.patrol].rotated(e.id*1.91)
+	var goal=e.home+Vector3(offset.x,0.,offset.y)
+	goal.y=level.surface(goal.x,goal.z,e.home.y)
+	if level.blocked(goal,.62) or absf(goal.y-e.home.y)>.65 or e.p.distance_to(goal)<.47:
+		e.patrol=(e.patrol+1)%points.size()
+		e.pause=.42+.17*(e.id%4)
+		return Vector3.ZERO
+	return seek(e,goal,dt)*.61
+
+func seek(e,goal,dt):
+	var flat=goal-e.p
+	flat.y=0.
+	var direct=absf(goal.y-e.p.y)<.64 and not level.blocked(e.p+flat.normalized()*.82,.41)
+	direct=direct and level.visible(e.p+UP*.44,goal+UP*.44)
+	if direct:return flat.normalized()
+	e.path-=dt
+	if e.path<=0. or e.goal.distance_squared_to(goal)>6.25:
+		e.goal=goal
+		e.way=level.waypoint(e.p,goal)
+		e.path=.32+.025*(e.id%5)
+	var waypoint=e.way-e.p
+	waypoint.y=0.
+	return waypoint.normalized()
+
+func move_enemy(e,direction,dt):
+	if direction.length_squared()>.002:
+		for other in enemies:
+			if other.id!=e.id and other.life>0 and e.p.distance_squared_to(other.p)<.71:
+				var away=e.p-other.p
+				away.y=0.
+				direction+=away.normalized()*.52
+		var before=e.p
+		e.p=level.slide(e.p,direction.limit_length(1.)*dt*Clan.speed(e))
+		Behavior.walk_cycle(e,e.p.distance_to(before))
+	else:
+		Behavior.walk_cycle(e,0.)
+	e.vy-=dt*21.5
+	var base=level.surface(e.p.x,e.p.z,e.p.y)
+	e.p.y=maxf(base,e.p.y+e.vy*dt)
+	if e.p.y<=base:e.vy=0.
+
+func step_bolts(dt):
 	for b in bolts.duplicate():
 		b.v.y-=b.g*dt
 		var q=b.p+b.v*dt
 		b.life-=dt
-		if not level.visible(b.p,q) or b.life<=0:
+		var hit=null
+		var hit_distance=INF
+		if b.life>0.:
+			for player in players.values():
+				if player.hp<=0:continue
+				var chest=player.p+UP*1.08
+				var contact=Geometry3D.get_closest_point_to_segment(chest,b.p,q)
+				if chest.distance_to(contact)>Clan.hit_radius(b.kind) or not level.visible(b.p,contact):continue
+				var impact=b.p.distance_squared_to(contact)
+				if impact<hit_distance:
+					hit_distance=impact
+					hit=player
+		if hit!=null:
+			wound(hit,Clan.PROJECTILE_DAMAGE[b.kind],-b.v)
 			bolts.erase(b)
-			continue
-		b.p=q
-		for p in players.values():
-			if p.hp>0 and b.p.distance_to(p.p+UP*1.07)<.71:
-				wound(p,10 if b.kind==Clan.RAMO else 12,-b.v)
-				b.life=0
-				break
-		if b.life<=0:bolts.erase(b)
+		elif b.life<=0. or not level.visible(b.p,q) or q.y<.10 or not level.BOUNDS.has_point(Vector2(q.x,q.z)):
+			bolts.erase(b)
+		else:
+			b.p=q

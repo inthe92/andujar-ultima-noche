@@ -1,5 +1,6 @@
 extends Node
 const Clan=preload("res://noche/cofradia.gd")
+const Behavior=preload("res://noche/conducta.gd")
 var carnage=preload("res://noche/impactos.gd").new()
 const Arms=preload("res://noche/armas.gd")
 const HANDS=preload("res://noche/arsenal.png")
@@ -25,6 +26,7 @@ var trail=[]
 var foes=[]
 var loot=[]
 var projectiles=[]
+var enemy_sounds={}
 var burn=[]
 var s=0.
 var lateral=0.
@@ -129,7 +131,9 @@ func _ready():
 		disc.radial_segments=18
 		shade.mesh=disc
 		shade.scale=Vector3(1.09,1,.65)
-		sprites.append([sp,shade])
+		var gear=Clan.icon()
+		add_child(gear)
+		sprites.append([sp,shade,gear])
 	for i in 5:pickups.append(cache_box(i))
 	var layer=CanvasLayer.new()
 	add_child(layer)
@@ -140,7 +144,7 @@ func _ready():
 	touch=DisplayServer.is_touchscreen_available()
 	pad_input.layout(hud.size)
 	get_window().focus_exited.connect(lost_focus)
-	for key in ["pistola","bomba","herida","recoge","grito","paso","salto","impacto","cerrojo","cartucho","cargador","laton"]:
+	for key in ["pistola","bomba","herida","recoge","grito","paso","salto","impacto","cerrojo","cartucho","cargador","laton","descarga"]:
 		voices[key]=load("res://noche/"+key+".wav")
 	for i in 10:
 		var pl=AudioStreamPlayer.new()
@@ -249,6 +253,7 @@ func prepare():
 	loot.clear()
 	for b in projectiles:b.node.queue_free()
 	projectiles.clear()
+	enemy_sounds.clear()
 	for entry in [[7.2,-1.7,0],[9.,1.95,1],[12.5,.4,3],[18.,-.9,9],[21.,1.4,7],[24.,-1.6,4]]:
 		spawn(entry[0],entry[1],entry[2])
 	var m=34.
@@ -274,7 +279,13 @@ func prepare():
 
 func spawn(m,x,kind,guardian=-1):
 	if m<checkpoint:return
-	foes.append({"id":foes.size(),"death":0,"s":m,"x":x,"k":kind,"life":Clan.HP[kind],"guard":guardian,"delay":.85+foes.size()%5*.32,"flash":0.,"phase":rng.randf()*6.,"active":false,"dead":0.,"base":x})
+	var enemy={
+		"id":foes.size(),"death":0,"s":m,"x":x,"k":kind,"life":Clan.HP[kind],"guard":guardian,
+		"delay":.85+foes.size()%5*.32,"flash":0.,"phase":rng.randf()*6.,"active":false,
+		"dead":0.,"base":x,"home_s":m,"patrol":foes.size()%4,"pause":0.,"last_seen":Vector2(x,m)
+	}
+	Behavior.init(enemy)
+	foes.append(enemy)
 
 func make_gate():
 	if gate_node:gate_node.queue_free()
@@ -513,60 +524,26 @@ func combat(dt):
 	time_since_cry+=dt
 	for e in foes:
 		if absf(e.s-s)>48.:continue
-		e.flash=maxf(0.,e.flash-dt)
-		e.delay-=dt
+		Behavior.tick(e,dt)
 		if e.life<=0:
 			e.dead=maxf(0.,e.dead-dt)
 			continue
 		if stage<3 and e.s>gates[stage]+.12:continue
-		var target=at(e.s,e.x)
-		var delta=pos-target
+		var point=at(e.s,e.x)
+		var delta=pos-point
 		var distance=delta.length()
-		if not e.active and distance<23. and sight(pos,s,target,e.s):
-			e.active=true
-			if time_since_cry>2.7:
-				audio("grito",-9.,Clan.VOICE[e.k])
-				time_since_cry=0.
-		if not e.active:continue
-		var step=Clan.speed(e,distance)*.83*dt
-		e.phase+=step*4.
-		if distance>1.13:
-			var side_goal=lateral+sin(e.phase*.53)*minf(.76,distance*.052)
-			var dx=side_goal-e.x
-			var dz=s-e.s
-			var path=Vector2(dx,dz).normalized()
-			e.s=clampf(e.s+path.y*step,0,end)
-			e.x=clampf(e.x+path.x*step,.53-half(e.s),half(e.s)-.53)
-		elif distance<.94 and rise<1.:
-			var bump=delta.normalized()
-			speed+=bump*dt*24.
-			e.s=clampf(e.s-signf(s-e.s)*dt*1.3,0,end)
-		if e.delay<=0.:
-			if distance<1.62 and rise<1.1 and abs(e.s-s)<2.:
-				hurt_player(Clan.BITE[e.k],atan2(-delta.x,delta.z))
-				e.delay=1.16
-			elif Clan.projectile(e.k)>=0 and distance>4 and distance<18 and sight(pos,s,target,e.s) and projectiles.size()<16:
-				var bolt=Clan.launch(e.k,target,delta)
-				bolt.m=e.s
-				bolt.node=Clan.icon()
-				add_child(bolt.node)
-				projectiles.append(bolt)
-				e.delay=3.65+e.id%4*.25
-				audio("salto",-13.,.84)
-	for shot in projectiles.duplicate():
-		shot.v.y-=shot.g*dt
-		shot.p+=shot.v*dt
-		Clan.animate(shot.node,shot,camera,clock)
-		shot.life-=dt
-		var foot=shot.p-Vector3.UP*shot.p.y
-		shot.m=closest(foot,shot.m)
-		if foot.distance_to(at(shot.m,0))>half(shot.m):shot.life=0.
-		elif shot.p.distance_to(pos+Vector3.UP*(1.07+rise))<.67:
-			hurt_player(10 if shot.kind==Clan.RAMO else 12,atan2(-shot.v.x,shot.v.z))
-			shot.life=0.
-		if shot.life<=0:
-			shot.node.queue_free()
-			projectiles.erase(shot)
+		var clear=distance<24. and sight(pos,s,point,e.s)
+		if clear and not e.active and time_since_cry>2.7:
+			audio("grito",-9.,Clan.VOICE[e.k])
+			time_since_cry=0.
+		e.active=clear or e.memory>0.
+		var action=Behavior.attack(e,distance,clear,pos+Vector3.UP*(1.08+rise),dt)
+		if action==2:course_attack(e,point,delta,distance,clear)
+		if action==0:
+			course_move(e,distance,clear,dt)
+		else:
+			Behavior.walk_cycle(e,0.)
+	course_bolts(dt)
 	if stage<3 and s>gates[stage]-27:
 		var left=remaining()
 		if left==0:
@@ -578,6 +555,80 @@ func combat(dt):
 			shells+=8
 			audio("recoge")
 			make_gate()
+
+func course_attack(e,point,delta,distance,clear):
+	var kind=Clan.projectile(e.k)
+	if kind<0:
+		if clear and distance<1.78 and rise<1.10:
+			hurt_player(Clan.BITE[e.k],atan2(-delta.x,delta.z))
+	elif projectiles.size()<Clan.BOLT_CAP:
+		var muzzle=point+Vector3.UP*Clan.muzzle_height(kind)
+		var bolt=Clan.launch(e.k,point,e.aim-muzzle)
+		bolt.m=e.s
+		bolt.node=Clan.icon()
+		add_child(bolt.node)
+		projectiles.append(bolt)
+	else:
+		e.release=0.
+		e.delay=.27
+
+func course_move(e,distance,clear,dt):
+	var coords=Vector2(e.x,e.s)
+	var walk=Vector2.ZERO
+	if clear and (e.k!=Clan.HORSE or distance<=6.):
+		e.memory=2.7
+		e.last_seen=Vector2(lateral,s)
+		var ahead=coords.direction_to(e.last_seen)
+		if e.maneuver<=0.:
+			e.turn=-e.turn
+			e.maneuver=1.05+.19*(e.id%5)
+		var response=Behavior.velocity(e,distance)
+		var flank=ahead.orthogonal()
+		walk=ahead*response.x+flank*response.y
+		var probe=coords+walk
+		if absf(probe.x)>half(clampf(probe.y,0.,end))-.65:
+			walk=ahead*response.x-flank*response.y
+	elif not clear and e.memory>0. and coords.distance_to(e.last_seen)>.65:
+		walk=coords.direction_to(e.last_seen)*.86
+	else:
+		e.pause=maxf(0.,e.pause-dt)
+		var patrols=[Vector2(1.5,2.4),Vector2(-1.4,3.8),Vector2(-1.6,-1.7),Vector2(1.2,-3.3)]
+		var point=Vector2(e.base,e.home_s)+patrols[e.patrol]
+		point.y=clampf(point.y,0.,end if stage>=3 else maxf(0.,gates[stage]-.2))
+		point.x=clampf(point.x,.60-half(point.y),half(point.y)-.60)
+		if e.pause<=0.:
+			if coords.distance_to(point)>.4:
+				walk=coords.direction_to(point)*.63
+			else:
+				e.patrol=(e.patrol+1)%patrols.size()
+				e.pause=.39+.14*(e.id%4)
+	var new_pos=coords+walk.limit_length(1.)*Clan.speed(e)*dt*.89
+	var boundary=end if stage>=3 else maxf(e.s,gates[stage]-.15)
+	e.s=clampf(new_pos.y,0.,boundary)
+	e.x=clampf(new_pos.x,.53-half(e.s),half(e.s)-.53)
+	Behavior.walk_cycle(e,coords.distance_to(Vector2(e.x,e.s)))
+
+func course_bolts(dt):
+	for shot in projectiles.duplicate():
+		shot.v.y-=shot.g*dt
+		var next=shot.p+shot.v*dt
+		shot.life-=dt
+		var ground=Vector3(next.x,0.,next.z)
+		shot.m=closest(ground,shot.m)
+		if next.y<.10 or ground.distance_to(at(shot.m,0))>half(shot.m):
+			shot.life=0.
+		elif shot.life>0.:
+			var chest=pos+Vector3.UP*(1.08+rise)
+			var contact=Geometry3D.get_closest_point_to_segment(chest,shot.p,next)
+			if chest.distance_to(contact)<Clan.hit_radius(shot.kind) and sight(chest,s,contact,shot.m):
+				hurt_player(Clan.PROJECTILE_DAMAGE[shot.kind],atan2(-shot.v.x,shot.v.z))
+				shot.life=0.
+		if shot.life<=0.:
+			shot.node.queue_free()
+			projectiles.erase(shot)
+		else:
+			shot.p=next
+			Clan.animate(shot.node,shot,camera,clock)
 
 func remaining():
 	var n=0
@@ -639,15 +690,20 @@ func update_view():
 		var p=e.p if e.has("p") else at(e.s,e.x)
 		if not automatic and (e.life<=0 or pos.distance_squared_to(p)<45*45):carnage.impact(self,e,p)
 		if e.life<=0 or n>=sprites.size():continue
+		enemy_attack_sound(e,p)
 		var pair=sprites[n]
 		var sp=pair[0]
 		var h=Clan.display_height(e.k)
 		sp.visible=true
 		Clan.dress(sp,e.k,sin(e.phase)>0.)
-		var stride=absf(sin(e.phase))
+		var stride=absf(sin(e.phase)) if e.stride>.001 else 0.
 		sp.position=p+Vector3.UP*(h*.5+(.082 if e.k==3 else .032)*stride)
-		if e.k>=9:sp.position+=side(yaw)*sin(e.phase*.5)*.045
-		sp.modulate=Color(1.95,1.13,.91) if e.flash>0 else Color("fff3e5")
+		if e.k>=9 and stride>0.:sp.position+=side(yaw)*sin(e.phase*.5)*.045
+		sp.modulate=Color("fff3e5")
+		if e.flash>0.:sp.modulate=Color(1.95,1.13,.91)
+		elif e.charge>0. and e.k==Clan.RESCUE:sp.modulate=Color(.91,1.25,1.42)
+		elif e.release>0. and e.k==Clan.POLICE:sp.modulate=Color(1.44,1.26,.94)
+		Clan.equipment(pair[2],e,p,camera,yaw)
 		pair[1].position=p+Vector3.UP*.048
 		pair[1].visible=true
 		pair[1].rotation.y=-yaw
@@ -655,8 +711,24 @@ func update_view():
 	for j in range(n,sprites.size()):
 		sprites[j][0].visible=false
 		sprites[j][1].visible=false
+		sprites[j][2].visible=false
 	if state=="play":carnage.advance(minf(get_process_delta_time(),.05),self)
 	hud.queue_redraw()
+
+func enemy_attack_sound(e,point):
+	if e.release<=0.:
+		enemy_sounds.erase(e.id)
+		return
+	if enemy_sounds.has(e.id):return
+	enemy_sounds[e.id]=true
+	var distance=pos.distance_to(point)
+	if distance>24.:return
+	var volume=-7.-distance*.45
+	match Clan.projectile(e.k):
+		Clan.BALA:audio("pistola",volume,.87)
+		Clan.DESCARGA:audio("descarga",volume)
+		Clan.RAMO,Clan.MEDALLA:audio("salto",volume-7.,.84)
+		_:audio("grito",volume-4.,.54)
 
 func _process(delta):
 	fit_window()

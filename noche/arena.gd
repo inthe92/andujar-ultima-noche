@@ -68,7 +68,7 @@ func _ready():
 		part(bell,Vector3(0,.98,0),Vector3(.14,.28,.14),tint)
 		crystals.append(root)
 	for item in sim.items:crates.append(cache_box(item.kind))
-	for i in 16:
+	for i in Clan.BOLT_CAP:
 		var bolt=Clan.icon()
 		add_child(bolt)
 		orbs.append(bolt)
@@ -85,6 +85,7 @@ func prepare():
 	cases.clear()
 	previous_sound=[0,0.,0.]
 	last_reload.clear()
+	enemy_sounds.clear()
 	sim=preload("res://noche/partida.gd").new()
 	sim.spawn(1)
 	if "--plaza" in OS.get_cmdline_user_args() and not net:

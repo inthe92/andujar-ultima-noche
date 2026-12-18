@@ -9,26 +9,35 @@ const BITE=[10,7,17,19,12,10,9,7,9,12,13,11]
 const VOICE=[1.,1.43,.68,.54,.91,1.06,.81,1.33,1.57,.77,.84,.93]
 const RAMO=0
 const MEDALLA=1
+const BALA=2
+const DESCARGA=3
+const BOLT_CAP=16
+const HORSE=3
+const POLICE=4
+const RESCUE=5
+const ATTACK=[MEDALLA,RAMO,MEDALLA,-1,BALA,DESCARGA,MEDALLA,RAMO,RAMO,MEDALLA,MEDALLA,MEDALLA]
+const PROJECTILE_DAMAGE=[9,10,12,15]
+const PROJECTILE_SPEED=[7.8,10.5,27.0,13.4]
 const ICONS=preload("res://noche/ofrendas.png")
+const ATTACK_ART=preload("res://noche/ataques.png")
 const FLAGS=preload("res://noche/cofrades.png")
 const NEW=preload("res://noche/horda.png")
 const ORIGINAL=preload("res://noche/romeros.png")
 
-static func speed(e,dist):
- var v=SPEED[e.k]
- if e.k==3 and dist<10.:v=6.9
- return v*(.24 if e.flash>0 else 1.)
+static func speed(e):
+ return SPEED[e.k]*(.24 if e.flash>0 else 1.)
 
 static func projectile(k):
- if k==3:return -1
- return RAMO if k in [1,7,8] else MEDALLA
+ return ATTACK[k]
 
 static func launch(k,start,delta):
  var kind=projectile(k)
- var pace=7.6 if kind==RAMO else 10.1
+ var pace=PROJECTILE_SPEED[kind]
  var t=delta.length()/pace
  var gravity=2.8 if kind==RAMO else 0.
- return {"kind":kind,"p":start+Vector3.UP*1.22,"v":delta.normalized()*pace+Vector3.UP*(gravity*t*.5),"g":gravity,"life":t+.7}
+ var muzzle=start+Vector3.UP*muzzle_height(kind)
+ var v=delta.normalized()*pace+Vector3.UP*(gravity*t*.5)
+ return {"kind":kind,"p":muzzle,"v":v,"g":gravity,"life":minf(4.,t+.42)}
 
 static func icon():
  var sp=Sprite3D.new()
@@ -41,13 +50,48 @@ static func icon():
  return sp
 
 static func animate(sp,b,camera,clock):
- var w=ICONS.get_width()/2.
  sp.visible=true
  sp.position=b.p
- sp.region_rect=Rect2(b.kind*w,0,w,w)
- sp.pixel_size=(.84 if b.kind==RAMO else .56)/w
- sp.basis=camera.basis*Basis(Vector3.BACK,clock*(4. if b.kind==RAMO else -7.))
- sp.modulate=Color(1.38,1.24,1.21)
+ if b.kind>=BALA:
+  sp.texture=ATTACK_ART
+  var electric=b.kind==DESCARGA
+  var frame=(4+int(clock*20.)%2) if electric else 3
+  sp.region_rect=Rect2(frame*64,0,64,64)
+  sp.pixel_size=(.70 if electric else .33)/64.
+  sp.basis=camera.basis*Basis(Vector3.BACK,clock*5. if electric else .17)
+  sp.modulate=Color(1.42,1.42,1.48)
+ else:
+  sp.texture=ICONS
+  var w=ICONS.get_width()/2.
+  sp.region_rect=Rect2(b.kind*w,0,w,w)
+  sp.pixel_size=(.84 if b.kind==RAMO else .56)/w
+  sp.basis=camera.basis*Basis(Vector3.BACK,clock*(4. if b.kind==RAMO else -7.))
+  sp.modulate=Color(1.38,1.24,1.21)
+
+static func equipment(sp,e,foot,camera,yaw):
+ if e.k not in [POLICE,RESCUE]:
+  sp.visible=false
+  return
+ var police=e.k==POLICE
+ var flash=e.release>0.
+ var charge=e.charge>0.
+ var frame=(2 if flash else 0) if police else (6 if flash or charge else 1)
+ var scale_= (.68 if flash else .40) if police else .75
+ sp.texture=ATTACK_ART
+ sp.region_rect=Rect2(frame*64.,0,64.,64.)
+ sp.pixel_size=scale_/64.
+ var right=Vector3(cos(yaw),0,sin(yaw))
+ var front=(camera.position-foot).normalized()
+ sp.position=foot+Vector3.UP*(1.10 if police else 1.14)-right*(.46 if police else .08)+front*.12
+ sp.basis=camera.basis
+ sp.modulate=Color(1.35,1.35,1.44) if charge or flash else Color.WHITE
+ sp.visible=true
+
+static func hit_radius(kind):
+ return [.69,.48,.35,.55][kind]
+
+static func muzzle_height(kind):
+ return 1.11 if kind==DESCARGA else (1.14 if kind==BALA else 1.22)
 
 static func display_height(k):
  return HEIGHT[k]*(1.47 if k>=9 else 1.)
