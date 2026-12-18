@@ -1,34 +1,16 @@
 extends SceneTree
-# 64px cells. Police, four moving bolts, then 128px pairs for both paddles.
+# 64px cells. Bullet at index 2, four moving bolts, then 128px pairs for both paddles.
 var sheet=Image.create(1536,64,false,Image.FORMAT_RGBA8)
 var rng=RandomNumberGenerator.new()
 
 func _initialize():
 	rng.seed=4517
-	gun(0)
-	gun(1)
-	burst(1,Vector2i(16,25),Color("ff743b"),Color("ffe7a4"),14)
 	burst(2,Vector2i(32,32),Color("e87629"),Color("fff0ba"),12)
 	for i in 4:
 		spark(4+i)
 		paddles(8+i*2,false)
 		paddles(16+i*2,true)
 	quit(sheet.save_png("res://noche/ataques.png"))
-
-func box(cell:int,x:int,y:int,w:int,h:int,color:String):
-	sheet.fill_rect(Rect2i(cell*64+x,y,w,h),Color(color))
-
-func gun(cell:int):
-	box(cell,14,24,35,13,"101827")
-	box(cell,16,24,32,8,"4b6176")
-	box(cell,16,24,30,2,"8a9eae")
-	box(cell,13,28,5,7,"202738")
-	box(cell,34,32,13,17,"111522")
-	box(cell,38,34,7,12,"293044")
-	box(cell,26,34,13,8,"161824")
-	box(cell,28,36,8,4,"514334")
-	for x in [36,39,42,45]:
-		box(cell,x,26,1,6,"272f40")
 
 func arc(cell:int,a:Vector2i,b:Vector2i,strong:bool):
 	var points: Array[Vector2i]=[a]

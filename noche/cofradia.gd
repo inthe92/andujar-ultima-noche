@@ -20,6 +20,11 @@ const PROJECTILE_DAMAGE=[9,10,12,15]
 const PROJECTILE_SPEED=[7.8,10.5,27.0,13.4]
 const ICONS=preload("res://noche/ofrendas.png")
 const ATTACK_ART=preload("res://noche/ataques.png")
+const OFFICER=preload("res://noche/policia.png")
+# Six poses with the pistol in the right hand. One 418 × 627 cell per pose.
+enum Pose { DOWN, RAISE, AIM, FIRE, MAG_OUT, MAG_IN }
+const GUN_HEIGHT=1.95*(1.-108./627.)
+const GUN_SIDE=1.95*(209.-165.)/627.
 const SANITARIO=preload("res://noche/sanitario.png")
 # Normalized anchors on the 1024 × 1536 portrait. The electrodes are at
 # (256, 500) and (768, 500). Both the charge and the shot use this height.
@@ -43,6 +48,16 @@ static func launch(k,start,delta):
  var muzzle=start+Vector3.UP*muzzle_height(kind)
  var v=delta.normalized()*pace+Vector3.UP*(gravity*t*.5)
  return {"kind":kind,"p":muzzle,"v":v,"g":gravity,"life":minf(4.,t+.42)}
+
+static func aimed_shot(e,foot):
+ var kind=projectile(e.k)
+ var start=foot
+ if kind==BALA:
+  e.rounds-=1
+  # Offset towards the shooter's right hand using the locked target.
+  var right=(e.aim-foot).cross(Vector3.UP).normalized()
+  start+=right*GUN_SIDE
+ return launch(e.k,start,e.aim-start-Vector3.UP*muzzle_height(kind))
 
 static func icon():
  var sp=Sprite3D.new()
@@ -73,39 +88,30 @@ static func animate(sp,b,camera,clock):
   sp.basis=camera.basis*Basis(Vector3.BACK,clock*(4. if b.kind==RAMO else -7.))
   sp.modulate=Color(1.38,1.24,1.21)
 
-static func equipment(sp,e,foot,camera,yaw,clock):
+static func equipment(sp,e,foot,yaw,clock):
  var flash=e.release>0.
- var charge=e.charge>0.
- sp.visible=e.k==POLICE or (e.k==RESCUE and (charge or flash))
+ sp.visible=e.k==RESCUE and (e.charge>0. or flash)
  if not sp.visible:return
  sp.texture=ATTACK_ART
- var right=Vector3(cos(yaw),0,sin(yaw))
- if e.k==RESCUE:
-  # Same vertical billboard as the body. The coils stay fixed when looking up.
-  var frame=(8 if flash else 4)+(int(clock*16.)+e.id)%4
-  sp.region_rect=Rect2(frame*128,0,128,64)
-  sp.pixel_size=PAD_WIDTH/128.
-  sp.basis=Basis(Vector3.UP,-yaw)
-  sp.position=foot+Vector3.UP*PAD_HEIGHT+sp.basis.z*.024
-  sp.modulate=Color.WHITE
-  return
- sp.region_rect=Rect2(64 if flash else 0,0,64,64)
- sp.pixel_size=(.68 if flash else .40)/64.
- var front=(camera.position-foot).normalized()
- sp.position=foot+Vector3.UP*1.10-right*.46+front*.12
- sp.basis=camera.basis
- sp.modulate=Color(1.35,1.35,1.44) if charge or flash else Color.WHITE
+ # Same vertical billboard as the body. The coils stay fixed when looking up.
+ var frame=(8 if flash else 4)+(int(clock*16.)+e.id)%4
+ sp.region_rect=Rect2(frame*128,0,128,64)
+ sp.pixel_size=PAD_WIDTH/128.
+ sp.basis=Basis(Vector3.UP,-yaw)
+ sp.position=foot+Vector3.UP*PAD_HEIGHT+sp.basis.z*.024
+ sp.modulate=Color.WHITE
 
 static func hit_radius(kind):
  return [.69,.48,.35,.55][kind]
 
 static func muzzle_height(kind):
- return PAD_HEIGHT if kind==DESCARGA else (1.14 if kind==BALA else 1.22)
+ return PAD_HEIGHT if kind==DESCARGA else (GUN_HEIGHT if kind==BALA else 1.22)
 
 static func display_height(k):
  return HEIGHT[k]*(1.47 if k>=9 else 1.)
 
-static func region(k,step):
+static func region(k,step,pose=Pose.DOWN):
+ if k==POLICE:return Rect2((pose%3)*418,(pose/3)*627,418,627)
  if k==RESCUE:return Rect2(Vector2.ZERO,SANITARIO.get_size())
  if k>=9:
   var bounds=[0,558,1104,1536]
@@ -113,9 +119,12 @@ static func region(k,step):
  if k<3:return Rect2(k*512,512 if step else 0,512,512)
  return Rect2((k%3)*512,512 if k>=6 else 0,512,512)
 
-static func dress(sp,k,step):
- sp.texture=SANITARIO if k==RESCUE else (FLAGS if k>=9 else (ORIGINAL if k<3 else NEW))
- sp.alpha_scissor_threshold=.91 if k>=3 and k<9 else .43
- sp.region_rect=region(k,step)
- sp.flip_h=k>=3 and k<9 and step
+static func dress(sp,k,step,pose=Pose.DOWN):
+ if k==POLICE:sp.texture=OFFICER
+ elif k==RESCUE:sp.texture=SANITARIO
+ elif k>=9:sp.texture=FLAGS
+ else:sp.texture=ORIGINAL if k<3 else NEW
+ sp.alpha_scissor_threshold=.91 if k>=3 and k<9 and k!=POLICE else .43
+ sp.region_rect=region(k,step,pose)
+ sp.flip_h=k>=3 and k<9 and k!=POLICE and step
  sp.pixel_size=display_height(k)/sp.region_rect.size.y

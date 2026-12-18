@@ -13,6 +13,8 @@ if (root/'revision/armas.mp4').is_file():
  shutil.copyfile(root/'revision/armas.mp4',dest/'armas.mp4')
  shutil.copyfile(root/'tools/armas.html',dest/'armas.html')
 shutil.copyfile(root/'noche/metal.ogg',dest/'hierro-de-abril.ogg')
+if (root/'revision/policia.mp4').is_file():
+ shutil.copyfile(root/'revision/policia.mp4',dest/'policia.mp4')
 parts={}
 amount=0
 for name in ['index.wasm','index.pck']:

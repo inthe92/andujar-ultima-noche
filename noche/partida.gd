@@ -196,8 +196,7 @@ func enemy_attack(e,target,distance):
 		if target!=null and distance<1.8:
 			wound(target,Clan.BITE[e.k],e.p-target.p)
 	elif bolts.size()<Clan.BOLT_CAP:
-		var muzzle=e.p+UP*Clan.muzzle_height(kind)
-		bolts.append(Clan.launch(e.k,e.p,e.aim-muzzle))
+		bolts.append(Clan.aimed_shot(e,e.p))
 	else:
 		e.release=0.
 		e.delay=.27

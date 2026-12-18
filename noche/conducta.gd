@@ -3,10 +3,30 @@ extends RefCounted
 const Clan=preload("res://noche/cofradia.gd")
 const HOLD=[7.8,6.6,8.5,1.30,11.,4.7,7.8,6.8,6.4,8.8,9.2,8.4]
 const RANGE=[17.,14.,18.,1.66,22.,8.,17.,15.,14.,18.,19.,18.]
-const WINDUP=[.44,.50,.53,.42,.49,.73,.47,.44,.49,.52,.56,.47]
+const WINDUP=[.44,.50,.53,.42,.66,.73,.47,.44,.49,.52,.56,.47]
 const COOLDOWN=[2.92,2.77,3.54,1.25,2.95,3.53,3.22,2.95,3.11,3.38,3.65,3.14]
 
+const POLICE_CLIP=3
+const RELOAD_TIME=1.65
+
+# Enemy snapshots carry the pose in the unused high bits of the flags byte.
+static func pose(e):
+	if e.k!=Clan.POLICE:return Clan.Pose.DOWN
+	if e.has("remote_pose"):return e.remote_pose
+	if e.charge>0.:
+		return Clan.Pose.RAISE if e.charge>.45 else Clan.Pose.AIM
+	if e.release>.13:return Clan.Pose.FIRE
+	if e.release>0.:return Clan.Pose.AIM
+	if e.reload_left>1.45:return Clan.Pose.RAISE
+	if e.reload_left>.82:return Clan.Pose.MAG_OUT
+	if e.reload_left>.23:return Clan.Pose.MAG_IN
+	if e.reload_left>0.:return Clan.Pose.RAISE
+	return Clan.Pose.DOWN
+
 static func init(e):
+	if e.k==Clan.POLICE:
+		e.rounds=POLICE_CLIP
+		e.reload_left=0.
 	e.charge=0.
 	e.release=0.
 	e.aim=Vector3.ZERO
@@ -19,6 +39,12 @@ static func tick(e,dt):
 	e.flash=maxf(0.,e.flash-dt)
 	e.delay=maxf(0.,e.delay-dt)
 	e.release=maxf(0.,e.release-dt)
+	if e.k==Clan.POLICE and e.rounds==0 and e.release<=0.:
+		if e.reload_left<=0.:
+			e.reload_left=RELOAD_TIME
+		else:
+			e.reload_left=maxf(0.,e.reload_left-dt)
+			if e.reload_left<=0.:e.rounds=POLICE_CLIP
 	e.memory=maxf(0.,e.memory-dt)
 	e.maneuver-=dt
 	# A fresh hit interrupts the wind-up. The enemy has to telegraph again.
@@ -29,6 +55,7 @@ static func tick(e,dt):
 # 0 means the enemy can move, 1 means wind-up/recovery, and 2 means release.
 # Aim locks when the wind-up begins, so moving to cover during it matters.
 static func attack(e,distance,clear,aim,dt):
+	if e.k==Clan.POLICE and e.rounds==0:return 1
 	if e.charge>0.:
 		e.charge=maxf(0.,e.charge-dt)
 		if e.charge>0.:return 1

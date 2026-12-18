@@ -562,8 +562,7 @@ func course_attack(e,point,delta,distance,clear):
 		if clear and distance<1.78 and rise<1.10:
 			hurt_player(Clan.BITE[e.k],atan2(-delta.x,delta.z))
 	elif projectiles.size()<Clan.BOLT_CAP:
-		var muzzle=point+Vector3.UP*Clan.muzzle_height(kind)
-		var bolt=Clan.launch(e.k,point,e.aim-muzzle)
+		var bolt=Clan.aimed_shot(e,point)
 		bolt.m=e.s
 		bolt.node=Clan.icon()
 		add_child(bolt.node)
@@ -691,12 +690,13 @@ func update_view():
 		var p=e.p if e.has("p") else at(e.s,e.x)
 		if not automatic and (e.life<=0 or pos.distance_squared_to(p)<45*45):carnage.impact(self,e,p)
 		if e.life<=0 or n>=sprites.size():continue
-		enemy_attack_sound(e,p)
+		var pose=Behavior.pose(e)
+		enemy_attack_sound(e,p,pose)
 		var pair=sprites[n]
 		var sp=pair[0]
 		var h=Clan.display_height(e.k)
 		sp.visible=true
-		Clan.dress(sp,e.k,sin(e.phase)>0.)
+		Clan.dress(sp,e.k,sin(e.phase)>0.,pose)
 		var stride=absf(sin(e.phase)) if e.stride>.001 else 0.
 		sp.position=p+Vector3.UP*(h*.5+(.082 if e.k==3 else .032)*stride)
 		if e.k>=9 and stride>0.:sp.position+=side(yaw)*sin(e.phase*.5)*.045
@@ -704,8 +704,8 @@ func update_view():
 		if e.flash>0.:sp.modulate=Color(1.95,1.13,.91)
 		elif e.release>0. and e.k==Clan.RESCUE:sp.modulate=Color(1.,1.54,1.95)
 		elif e.charge>0. and e.k==Clan.RESCUE:sp.modulate=Color(.91,1.25,1.42)
-		elif e.release>0. and e.k==Clan.POLICE:sp.modulate=Color(1.44,1.26,.94)
-		Clan.equipment(pair[2],e,p,camera,yaw,clock)
+		elif pose==Clan.Pose.FIRE:sp.modulate=Color(1.44,1.26,.94)
+		Clan.equipment(pair[2],e,p,yaw,clock)
 		pair[1].position=p+Vector3.UP*.048
 		pair[1].visible=true
 		pair[1].rotation.y=-yaw
@@ -717,17 +717,22 @@ func update_view():
 	if state=="play":carnage.advance(minf(get_process_delta_time(),.05),self)
 	hud.queue_redraw()
 
-func enemy_attack_sound(e,point):
-	if e.release<=0.:
+func enemy_attack_sound(e,point,pose):
+	var cue=Clan.Pose.FIRE if e.release>0. else pose
+	if cue not in [Clan.Pose.FIRE,Clan.Pose.MAG_OUT,Clan.Pose.MAG_IN]:
 		enemy_sounds.erase(e.id)
 		return
-	if enemy_sounds.has(e.id):return
-	enemy_sounds[e.id]=true
+	if enemy_sounds.get(e.id)==cue:return
+	enemy_sounds[e.id]=cue
 	var distance=pos.distance_to(point)
 	if distance>24.:return
 	var volume=-7.-distance*.45
 	match Clan.projectile(e.k):
-		Clan.BALA:audio("pistola",volume,.87)
+		Clan.BALA:
+			match cue:
+				Clan.Pose.MAG_OUT:audio("cargador",volume-3.,.85)
+				Clan.Pose.MAG_IN:audio("cerrojo",volume-2.,1.05)
+				_:audio("pistola",volume,.87)
 		Clan.DESCARGA:audio("descarga",volume)
 		Clan.RAMO,Clan.MEDALLA:audio("salto",volume-7.,.84)
 		_:audio("grito",volume-4.,.54)

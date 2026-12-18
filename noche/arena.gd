@@ -90,6 +90,19 @@ func prepare():
 	sim.spawn(1)
 	if "--plaza" in OS.get_cmdline_user_args() and not net:
 		sim.players[1].p=Vector3(40,0,16.9)
+	elif "--policia" in OS.get_cmdline_user_args() and not net:
+		# Last round for a quick look at all poses, only in this solo preview.
+		var first=sim.enemies[0]
+		var officer=sim.enemies.filter(func(e):return e.k==Clan.POLICE).front()
+		first.p=officer.p
+		first.home=first.p
+		officer.p=Vector3(39.02,0,64.45)
+		officer.home=officer.p
+		# Let the reload finish in view before the rest of the group fires.
+		for e in sim.enemies:e.delay+=3.
+		officer.delay=.45
+		sim.players[1].safe=1.
+		officer.rounds=1
 	elif "--descarga" in OS.get_cmdline_user_args() and not net:
 		# Optional close encounter. Swap a romero for an existing volunteer.
 		var first=sim.enemies[0]
