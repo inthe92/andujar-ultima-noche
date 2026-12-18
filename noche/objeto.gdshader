@@ -4,6 +4,8 @@ render_mode unshaded, cull_disabled;
 uniform sampler2D sheet : source_color, filter_nearest_mipmap, repeat_disable;
 uniform bool lamp;
 uniform bool fixed_plane;
+#include "res://noche/atrezzo/atlas/recorte.gdshaderinc"
+uniform int mascara;
 uniform bool water;
 uniform bool reward;
 uniform bool bell;
@@ -22,8 +24,8 @@ void vertex() {
 }
 
 void fragment() {
- vec4 art = texture(sheet, UV);
- if (art.a < (water ? .26 : .43)) discard;
+ vec4 art = mascara>0 ? textureLod(sheet, UV, 0.) : texture(sheet, UV);
+ if (water ? art.a<.26 : recortar(art, mascara)) discard;
  vec3 ink = art.rgb;
  vec3 paint = luz(ink, world, CAMERA_POSITION_WORLD, false);
  paint = mix(paint, ink, .24);

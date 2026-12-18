@@ -19,10 +19,10 @@ strong{font-size:clamp(12px,2.4vw,16px);overflow-wrap:anywhere}small{display:blo
 footer{margin-top:24px;border-top:1px solid #484152;padding-top:16px}footer a{color:inherit;background:none;border:0}
 @media(max-width:600px){body{padding:17px 12px}main{gap:7px}article{padding:6px}button{font-size:14px;padding:6px 10px}p{font-size:14px}}
 </style>
-<header><div><b>ANDÚJAR / ÚLTIMA NOCHE</b><h1>Objetos de la ciudad</h1></div><a href="objetos-godot.zip" download>↓ Descargar ZIP para Godot</a></header>
+<header><div><b>ANDÚJAR / ÚLTIMA NOCHE</b><h1>Objetos de la ciudad</h1></div><a href="objetos-godot.zip?v=34" download>↓ Descargar ZIP para Godot</a></header>
 <p>40 escenas independientes. Arrastra cada archivo .tscn desde <code>res://noche/atrezzo/</code> al mapa. Las medidas indican el ancho en el juego.</p>
 <nav aria-label="Categorías"></nav><main></main>
-<footer><span>Sprites 2D decorativos · Sin colisiones</span><a href="/?centro&v=feria33">Jugar en el Centro ↗</a></footer>
+<footer><span>11 obstáculos con colisión · 29 objetos decorativos</span><a href="/?centro&v=objetos34">Jugar en el Centro ↗</a></footer>
 <script>
 const items=/*LISTA*/;
 const modes={B:'Gira',F:'Fijo',M:'Mural',S:'Suelo'}
@@ -45,7 +45,7 @@ for(const group of ['Todos','Vehiculos','Calle','Feria','Terraza','Residuos','Re
   for(const item of items.filter(i=>i.family===group||group==='Todos')){
    const el=document.createElement('article')
    const [x,y,w,h]=item.rect
-   el.innerHTML='<figure><canvas></canvas></figure><strong>'+item.name+'</strong><small>'+modes[item.mode]+' · '+item.width.toLocaleString('es-ES')+' m</small>'
+   el.innerHTML='<figure><canvas></canvas></figure><strong>'+item.name+'</strong><small>'+modes[item.mode]+' · '+item.width.toLocaleString('es-ES')+' m'+(item.solid?' · Colisión':'')+'</small>'
    main.append(el)
    const canvas=el.querySelector('canvas')
    canvas.width=w;canvas.height=h
@@ -53,7 +53,12 @@ for(const group of ['Todos','Vehiculos','Calle','Feria','Terraza','Residuos','Re
     const ctx=canvas.getContext('2d')
     ctx.drawImage(img,x,y,w,h,0,0,w,h)
     const pixels=ctx.getImageData(0,0,w,h)
-    for(let i=3;i<pixels.data.length;i+=4)pixels.data[i]=pixels.data[i]>=120?255:0
+    const data=pixels.data
+    for(let i=0;i<data.length;i+=4){
+     const r=data[i],g=data[i+1],b=data[i+2]
+     const matte=item.mask===1?(g>r*.49||b>r*.72):item.mask===2&&(b>r*.58||g>r*.94)
+     data[i+3]=data[i+3]>=(item.mask?110:120)&&!matte?255:0
+    }
     ctx.putImageData(pixels,0,0)
     canvas.dataset.ready='true'
    }).catch(()=>el.querySelector('figure').textContent='Error de carga')

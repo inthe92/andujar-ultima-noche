@@ -35,6 +35,27 @@ var bells=[]
 var supplies=[]
 var cuts=[]
 var cells={}
+var has_props=false
+
+# The FPS simulates motion without move_and_slide. Reuse each scene's native
+# box in the same spatial index as walls, including rotated parent folders.
+class Prop:
+ var to_world:Transform3D
+ var to_local:Transform3D
+ var box:AABB
+ func _init(shape:CollisionShape3D):
+  var t=shape.global_transform
+  var size=shape.shape.size*t.basis.get_scale().abs()
+  to_world=t.orthonormalized()
+  to_local=to_world.inverse()
+  box=AABB(-size*.5,size)
+ func nearest(p:Vector3):
+  var local=to_local*p
+  var hit=to_world*local.clamp(box.position,box.end)
+  return Vector2(hit.x,hit.z)
+ func hit(a:Vector3,b:Vector3):
+  return box.intersects_segment(to_local*a,to_local*b)!=null
+
 var nodes=AStar3D.new()
 var bot_points=[]
 var c
@@ -96,14 +117,23 @@ func _init(layout,playing=true):
  for row in HORDE:enemies.append([row[0]-515.,552.-row[1],row[2]])
  for route in ROUTES:
   for i in route[1].size()-1:road.append([route[0],xy(place(route[1][i])),xy(place(route[1][i+1]))])
+ # Also accept instances placed directly under the scene root.
+ if layout.is_inside_tree():
+  for shape in layout.get_tree().get_nodes_in_group("obstaculo_centro"):
+   if not layout.get_parent().is_ancestor_of(shape):continue
+   if shape.disabled or not shape.is_visible_in_tree() or not shape.shape is BoxShape3D:continue
+   var prop=Prop.new(shape)
+   var bounds=prop.to_world*prop.box
+   index_wall(xy(bounds.position),xy(bounds.end),0.,bounds.end.y,prop)
+   has_props=true
  if playing:make_nav()
 
 # Spatial index for the outlines and trunk cylinders. Geometry and decoration
 # use the same markers, but never collide with a sprite's transparent pixels.
-func index_wall(a,b,r=0.,h=100.):
+func index_wall(a,b,r=0.,h=100.,prop=null):
  var lo=((a.min(b)-Vector2.ONE*(1.+r))/8.).floor()
  var hi=((a.max(b)+Vector2.ONE*(1.+r))/8.).floor()
- var segment=[a,b,r,h]
+ var segment=[a,b,r,h,prop]
  for i in range(lo.x,hi.x+1):
   for j in range(lo.y,hi.y+1):
    var key=Vector2i(i,j)
@@ -116,15 +146,26 @@ func inside(p):
   if Geometry2D.is_point_in_polygon(p,rings[j]):return false
  return true
 
-func surface(_x,_z,_y):
- return 0.
+func surface(x,z,y):
+ var height=0.
+ if has_props and y>0.:
+  var p=Vector3(x,y,z)
+  for line in cells.get(Vector2i((xy(p)/8.).floor()),[]):
+   if line[4]!=null and y>=line[3] and line[4].nearest(p).distance_squared_to(xy(p))<.34*.34:
+    height=maxf(height,line[3]+.001)
+ return height
+
+func closest(p,line):
+ if line[4]!=null:return line[4].nearest(p)
+ if line[2]>0:return line[0]
+ return Geometry2D.get_closest_point_to_segment(xy(p),line[0],line[1])
 
 func blocked(p,r=.34):
  var q=xy(p)
  if not BOUNDS.has_point(q):return true
  for line in cells.get(Vector2i((q/8.).floor()),[]):
   if p.y>line[3]:continue
-  var nearest=line[0] if line[2]>0 else Geometry2D.get_closest_point_to_segment(q,line[0],line[1])
+  var nearest=closest(p,line)
   if nearest.distance_squared_to(q)<(r+line[2])**2:return true
  return not inside(q)
 
@@ -142,7 +183,9 @@ func visible(a,b):
   for ix in range(low.x,high.x+1):
    for iz in range(low.y,high.y+1):
     for line in cells.get(Vector2i(ix,iz),[]):
-     if line[2]>0:
+     if line[4]!=null:
+      if line[4].hit(a,b):return false
+     elif line[2]>0:
       var near=Geometry2D.get_closest_point_to_segment(line[0],prev,next)
       if near.distance_squared_to(line[0])<line[2]*line[2] and lerpf(a.y,b.y,start.distance_to(near)/start.distance_to(end))<line[3]:return false
      elif Geometry2D.segment_intersects_segment(prev,next,line[0],line[1])!=null:return false
@@ -150,11 +193,21 @@ func visible(a,b):
  return true
 
 func slide(p,delta):
+ # Keep every fast movement step shorter than the player radius, so thin
+ # barriers cannot be skipped during a frame stall.
+ if has_props and delta.length_squared()>.09:
+  var count=ceili(delta.length()/.3)
+  for i in count:p=slide_step(p,delta/count)
+  return p
+ return slide_step(p,delta)
+
+func slide_step(p,delta):
  var q=p+delta
  if not blocked(q):return q
  for line in cells.get(Vector2i((xy(q)/8.).floor()),[]):
-  var near=line[0] if line[2]>0 else Geometry2D.get_closest_point_to_segment(xy(q),line[0],line[1])
-  var normal=near.direction_to(xy(p))
+  if q.y>line[3]:continue
+  var near=closest(q,line)
+  var normal=closest(p,line).direction_to(xy(p)) if line[4]!=null else near.direction_to(xy(p))
   if xy(q).distance_to(near)>.35+line[2] or normal==Vector2.ZERO:continue
   var along=p+delta.slide(v(normal))
   if not blocked(along):return along

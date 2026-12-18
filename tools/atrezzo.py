@@ -54,6 +54,23 @@ Hidrante Calle B 0.56 993 946 1196 1244
 ATLASES = ['calle', 'siniestro', 'verbena']
 
 
+def footprint(name):
+    # Short depth along local Z, matching the flat sprite instead of a full 3D car.
+    if name.startswith('Valla'):
+        return .14
+    if name.startswith('Barraca'):
+        return .48
+    if name.startswith(('Coche', 'Ambulancia', 'Furgoneta')):
+        return .42
+    return 0
+
+
+def mask(name):
+    if name in ('CharcoSangre', 'RastroSangre'):
+        return 1
+    return 2 if name in ('PajaSuelta', 'BalaPaja') else 0
+
+
 def scenes_data(write=False):
     items = []
     for i, line in enumerate(DATA.strip().splitlines()):
@@ -64,7 +81,7 @@ def scenes_data(write=False):
         atlas = ATLASES[min(i//12, 2)]
         base = OUT / folder
         items.append(dict(name=name, family=folder, atlas=atlas, rect=[x,y,w,h],
-                          mode=mode, width=width, height=round(width*h/w,3)))
+                          mode=mode, solid=bool(footprint(name)), mask=mask(name), width=width, height=round(width*h/w,3)))
         if not write:
             continue
         base.mkdir(exist_ok=True)
@@ -81,11 +98,37 @@ position = Vector3(0, {lift}, 0)
 axis = 1'''
         if mode == 'M' or name.startswith('Barraca'):
             props += '\nmetadata/luminoso = true'
+        resources = collider = ''
+        depth = footprint(name)
+        if depth:
+            height = round(h*px, 5)
+            resources = f"""[sub_resource type="BoxShape3D" id="Box"]
+size = Vector3({width}, {height}, {depth})
+
+"""
+            collider = f"""
+[node name="Barrera" type="StaticBody3D" parent="."]
+
+[node name="Limite" type="CollisionShape3D" parent="Barrera" groups=["obstaculo_centro"]]
+position = Vector3(0, {height/2:.6f}, 0)
+shape = SubResource("Box")
+"""
+        if mask(name):
+            resources = f"""[ext_resource type="Shader" path="res://noche/atrezzo/atlas/recorte.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="Borde"]
+shader = ExtResource("2")
+shader_parameter/atlas = ExtResource("1")
+shader_parameter/mascara = {mask(name)}
+shader_parameter/girar = {str(mode=="B").lower()}
+
+"""
+            props += f'\nmaterial_override = SubResource("Borde")\nmetadata/mascara = {mask(name)}'
         (base / (name+'.tscn')).write_text(f'''[gd_scene format=3]
 
 [ext_resource type="Texture2D" path="res://noche/atrezzo/atlas/{atlas}.png" id="1"]
 
-{props}
+{resources}{props}
 cast_shadow = 0
 visibility_range_end = {reach}.0
 pixel_size = {px:.10f}
@@ -96,7 +139,7 @@ texture_filter = 2
 texture = ExtResource("1")
 region_enabled = true
 region_rect = Rect2({x}, {y}, {w}, {h})
-''')
+{collider}''')
     return items
 
 
@@ -104,14 +147,24 @@ def catalog(items):
     nodes = ['[gd_scene format=3]']
     for a in ATLASES:
         nodes.append(f'[ext_resource type="Texture2D" path="res://noche/atrezzo/atlas/{a}.png" id="{a}"]')
+    nodes.append('''[ext_resource type="Shader" path="res://noche/atrezzo/atlas/muestra.gdshader" id="mask"]
+
+[sub_resource type="ShaderMaterial" id="mask1"]
+shader = ExtResource("mask")
+shader_parameter/mascara = 1
+
+[sub_resource type="ShaderMaterial" id="mask2"]
+shader = ExtResource("mask")
+shader_parameter/mascara = 2''')
     nodes.append('[node name="Catalogo" type="Node2D"]')
     for i, item in enumerate(items):
         name = item['name']
         x, y, w, h = item['rect']
         u, v = i%5 * 228, i//5 * 161
+        material = f'material = SubResource("mask{mask(name)}")\n' if mask(name) else ''
         scale = min(204/w, 112/h)
         nodes.append(f'''[node name="{name}" type="Sprite2D" parent="."]
-position = Vector2({u+114}, {v+64})
+{material}position = Vector2({u+114}, {v+64})
 scale = Vector2({scale}, {scale})
 texture = ExtResource("{item["atlas"]}")
 region_enabled = true
@@ -135,7 +188,7 @@ def web(items):
     (WEB/'index.html').write_text(template.replace('/*LISTA*/', json.dumps(items, ensure_ascii=False)))
     with ZipFile(WEB/'objetos-godot.zip', 'w', ZIP_STORED) as z:
         for path in sorted(OUT.rglob('*')):
-            if path.suffix in ('.tscn', '.png', '.import', '.md'):
+            if path.suffix in ('.tscn', '.png', '.import', '.md', '.gdshader', '.gdshaderinc', '.uid'):
                 z.write(path, path.relative_to(ROOT))
 
 

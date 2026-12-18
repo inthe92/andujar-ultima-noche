@@ -2,8 +2,18 @@
 
 [ext_resource type="Texture2D" path="res://noche/atrezzo/atlas/siniestro.png" id="1"]
 
+[ext_resource type="Shader" path="res://noche/atrezzo/atlas/recorte.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="Borde"]
+shader = ExtResource("2")
+shader_parameter/atlas = ExtResource("1")
+shader_parameter/mascara = 2
+shader_parameter/girar = true
+
 [node name="BalaPaja" type="Sprite3D" groups=["atrezzo"]]
 offset = Vector2(0, 106.0)
+material_override = SubResource("Borde")
+metadata/mascara = 2
 cast_shadow = 0
 visibility_range_end = 48.0
 pixel_size = 0.0028418231

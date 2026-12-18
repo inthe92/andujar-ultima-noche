@@ -2,6 +2,9 @@
 
 [ext_resource type="Texture2D" path="res://noche/atrezzo/atlas/calle.png" id="1"]
 
+[sub_resource type="BoxShape3D" id="Box"]
+size = Vector3(2.0, 1.11922, 0.14)
+
 [node name="VallaObras" type="Sprite3D" groups=["atrezzo"]]
 offset = Vector2(0, 115.0)
 cast_shadow = 0
@@ -14,3 +17,9 @@ texture_filter = 2
 texture = ExtResource("1")
 region_enabled = true
 region_rect = Rect2(1078, 251, 411, 230)
+
+[node name="Barrera" type="StaticBody3D" parent="."]
+
+[node name="Limite" type="CollisionShape3D" parent="Barrera" groups=["obstaculo_centro"]]
+position = Vector3(0, 0.559610, 0)
+shape = SubResource("Box")

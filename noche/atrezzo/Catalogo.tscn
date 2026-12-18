@@ -6,6 +6,16 @@
 
 [ext_resource type="Texture2D" path="res://noche/atrezzo/atlas/verbena.png" id="verbena"]
 
+[ext_resource type="Shader" path="res://noche/atrezzo/atlas/muestra.gdshader" id="mask"]
+
+[sub_resource type="ShaderMaterial" id="mask1"]
+shader = ExtResource("mask")
+shader_parameter/mascara = 1
+
+[sub_resource type="ShaderMaterial" id="mask2"]
+shader = ExtResource("mask")
+shader_parameter/mascara = 2
+
 [node name="Catalogo" type="Node2D"]
 
 [node name="CocheRojo" type="Sprite2D" parent="."]
@@ -309,6 +319,7 @@ text = "CaballoTordo"
 horizontal_alignment = 1
 
 [node name="BalaPaja" type="Sprite2D" parent="."]
+material = SubResource("mask2")
 position = Vector2(114, 708)
 scale = Vector2(0.5283018867924528, 0.5283018867924528)
 texture = ExtResource("siniestro")
@@ -324,6 +335,7 @@ text = "BalaPaja"
 horizontal_alignment = 1
 
 [node name="CharcoSangre" type="Sprite2D" parent="."]
+material = SubResource("mask1")
 position = Vector2(342, 708)
 scale = Vector2(0.4733178654292343, 0.4733178654292343)
 texture = ExtResource("siniestro")
@@ -339,6 +351,7 @@ text = "CharcoSangre"
 horizontal_alignment = 1
 
 [node name="RastroSangre" type="Sprite2D" parent="."]
+material = SubResource("mask1")
 position = Vector2(570, 708)
 scale = Vector2(0.42677824267782427, 0.42677824267782427)
 texture = ExtResource("siniestro")
@@ -354,6 +367,7 @@ text = "RastroSangre"
 horizontal_alignment = 1
 
 [node name="PajaSuelta" type="Sprite2D" parent="."]
+material = SubResource("mask2")
 position = Vector2(798, 708)
 scale = Vector2(0.44638949671772427, 0.44638949671772427)
 texture = ExtResource("siniestro")

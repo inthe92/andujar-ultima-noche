@@ -48,12 +48,14 @@ static func dress(layout,heat):
   if not layout.get_parent().is_ancestor_of(item) or not item is Sprite3D:continue
   var fixed=item.billboard==BaseMaterial3D.BILLBOARD_DISABLED
   var glow=item.get_meta("luminoso",false)
-  var key="atrezzo:"+item.texture.resource_path+str(fixed)+str(glow)
+  var mask=item.get_meta("mascara",0)
+  var key="atrezzo:"+str(mask)+item.texture.resource_path+str(fixed)+str(glow)
   if not materials.has(key):
    var ink=ShaderMaterial.new()
    ink.shader=INK
    ink.set_shader_parameter("sheet",item.texture)
    ink.set_shader_parameter("heat",heat)
+   ink.set_shader_parameter("mascara",mask)
    ink.set_shader_parameter("fixed_plane",fixed)
    ink.set_shader_parameter("lamp",glow)
    materials[key]=ink
