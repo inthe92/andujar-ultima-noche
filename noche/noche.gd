@@ -42,7 +42,7 @@ var hp=100
 var armour=25
 var killed=0
 var hurt=0.
-var last_hit=0.
+var screen_damage=preload("res://noche/dano_pantalla.gd").new()
 var cooldown=0.
 var flash=0.
 var marker=0.
@@ -241,6 +241,7 @@ func prepare():
 	speed=Vector3.ZERO
 	cooldown=0.
 	hurt=0.
+	screen_damage.clear()
 	flash=0.
 	msg_time=0.
 	pos=at(s,0)
@@ -474,8 +475,7 @@ func hurt_player(amount,angle):
 	armour-=soak
 	hp=maxi(0,hp-amount+soak)
 	hurt=.41
-	last_hit=angle
-	audio("herida")
+	damage_feedback(amount-soak,soak,angle)
 	if hp<=0:stop("dead")
 
 func fire():
@@ -607,6 +607,11 @@ func supplies():
 			box.rotation.y=clock*1.66
 		count+=1
 
+func damage_feedback(damage:int,armour_loss:int,angle:float):
+	if automatic:return
+	screen_damage.impact(damage,armour_loss,angle,yaw)
+	audio("herida",-9. if damage+armour_loss<12 else -5.)
+
 func update_view():
 	var vert=hud.size.y>hud.size.x
 	if touch:
@@ -658,6 +663,7 @@ func _process(delta):
 	if screenshots:return
 	var dt=minf(delta,.05)
 	clock+=dt
+	screen_damage.advance(dt)
 	if state=="play":
 		var times=90 if automatic else 1
 		for i in times:
@@ -825,7 +831,7 @@ func draw_gun(w,h,y):
 	var pistol_offset=44.*size_ if touch and w<h else 0.
 	var showing_pistol=(gun==0) != (weapon.swap_time>.105)
 	if showing_pistol:left-=pistol_offset
-	var at=Vector2(roundf(left),roundf(bottom-176.*size_))
+	var at=(Vector2(left,bottom-176.*size_)+screen_damage.weapon_offset(u)).round()
 	if flash>.064:bar(0,0,w,h,Color(1.,.51,.19,flash*.79))
 	hud.draw_texture_rect_region(HANDS,Rect2(at,Vector2(320,176)*size_),Rect2((k%6)*320,(k/6)*176,320,176))
 	for spent in cases:
@@ -861,7 +867,6 @@ func paint():
 	for j in 17:
 		var width=ceilf(u*.010)
 		var tint=Color(.017,.007,.037,(1.-j/17.)*.064)
-		if hurt>0:tint=Color(.71,.035,.01,(1.-j/17.)*hurt*.44)
 		bar(0,width*j,w,width,tint)
 		bar(0,h-width*(1+j),w,width,tint)
 		bar(width*j,0,width,h,tint)
@@ -898,15 +903,14 @@ func paint():
 		txt("© OpenStreetMap   ·   PNOA IGN",cx,h-14,12,Color("bfb4ab"))
 		return
 	draw_gun(w,h,y)
+	screen_damage.veil(hud,Vector2(w,y),hp,clock)
 	var spread=5.+flash*(62. if gun else 29.)
 	for i in 4:
 		var axis=Vector2.RIGHT.rotated(i*PI*.5)
 		hud.draw_line(center+axis*spread,center+axis*(spread+6.),INK,4)
 		hud.draw_line(center+axis*spread,center+axis*(spread+6.),IVORY,2)
 		if marker>0:hud.draw_line(center+axis.rotated(.785)*8,center+axis.rotated(.785)*16,RED,3)
-	if hurt>0:
-		var a=Vector2.UP.rotated(last_hit-yaw)
-		diamond(center+a*62,7,RED)
+	screen_damage.indicator(hud,center,u,yaw)
 	if has_method("compass"):call("compass",cx,vertical)
 	else:
 		var dist=maxf(0.,(gates[stage] if stage<3 else end)-s)

@@ -80,6 +80,8 @@ func _ready():
 
 func prepare():
 	carnage.reset()
+	screen_damage.clear()
+	hurt=0.
 	cases.clear()
 	previous_sound=[0,0.,0.]
 	last_reload.clear()
@@ -234,6 +236,13 @@ func reflect():
 	pos=p.p
 	speed=p.v
 	killed=p.kills
+	var lost_health=maxi(0,hp-p.hp)
+	var lost_armour=maxi(0,armour-p.armour)
+	if hp<=0 and p.hp>0:screen_damage.clear()
+	if state=="play" and p.hurt>.035 and (lost_health+lost_armour>0 or p.hurt>hurt+.07):
+		# A snapshot may arrive after the peak or with a simultaneous pickup.
+		if lost_health+lost_armour==0:lost_health=5
+		damage_feedback(lost_health,lost_armour,p.angle)
 	armour=p.armour
 	hp=p.hp
 	gun=p.gun
@@ -245,7 +254,6 @@ func reflect():
 	weapon=p
 	mechanism()
 	hurt=p.hurt
-	last_hit=p.angle
 	elapsed=sim.timer
 	if int(steps/PI)!=int(p.step/PI) and pos.y<.3:audio("paso",-17.)
 	steps=p.step
@@ -255,7 +263,6 @@ func reflect():
 		say(p.msg)
 	if local_stats[2]<p.leaps:audio("salto")
 	if local_stats[3]<p.kills:audio("grito",-15.,.72)
-	if hurt>.39:audio("herida")
 	local_stats=[p.shots,p.collect,p.leaps,p.kills]
 	bell_mask=sim.bells
 	stage=int(bool(bell_mask&1))+int(bool(bell_mask&2))+int(bool(bell_mask&4))
@@ -294,6 +301,7 @@ func _process(dt):
 	fit_window()
 	if screenshots:return
 	clock+=dt
+	screen_damage.advance(dt)
 	msg_time=maxf(0,msg_time-dt)
 	if state=="title":
 		yaw=.08*sin(clock*.45)
