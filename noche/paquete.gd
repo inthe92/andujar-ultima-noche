@@ -1,0 +1,66 @@
+extends RefCounted
+# Compact snapshots. Geometry and pickup positions are identical on all peers.
+const INTEGER=["hp","armour","gun","ammo","kills","collect","shots","leaps","mag","tube","stage_r"]
+const REAL=["cool","shot","hurt","hit","angle","step","safe","respawn","progress","swap_time"]
+static func vector(out,v):
+	for k in 3:out.put_16(roundi(v[k]*256))
+static func read_vector(buf):
+	return Vector3(buf.get_16(),buf.get_16(),buf.get_16())/256.
+static func write(sim):
+	var buf=StreamPeerBuffer.new()
+	buf.put_u32(sim.tick)
+	buf.put_u8(sim.bells)
+	buf.put_u8(int(sim.finished))
+	buf.put_u8(sim.players.size())
+	for id in sim.players:
+		var p=sim.players[id]
+		buf.put_u32(id)
+		vector(buf,p.p)
+		vector(buf,p.v)
+		buf.put_float(p.dir.x)
+		buf.put_float(p.dir.y)
+		buf.put_u8(int(p.dry))
+		for key in INTEGER:buf.put_u16(p[key])
+		for key in REAL:buf.put_float(p[key])
+	buf.put_u8(sim.enemies.size())
+	for e in sim.enemies:
+		vector(buf,e.p)
+		buf.put_u8(e.id)
+		buf.put_u8(e.k | (e.death<<4))
+		buf.put_u8(int(e.awake))
+		buf.put_u8(clampi(ceili(e.life),0,255))
+		buf.put_u8(roundi(e.flash*255))
+		buf.put_u8(roundi(e.dead*255))
+		buf.put_float(e.phase)
+	for item in sim.items:buf.put_u8(int(item.wait>0))
+	buf.put_u8(sim.bolts.size())
+	for b in sim.bolts:
+		vector(buf,b.p)
+		buf.put_u8(b.kind)
+	return buf.data_array
+static func apply(sim,bytes):
+	var buf=StreamPeerBuffer.new()
+	buf.data_array=bytes
+	var stamp=buf.get_u32()
+	if stamp<=sim.tick:return false
+	sim.tick=stamp
+	sim.bells=buf.get_u8()
+	sim.finished=bool(buf.get_u8())
+	sim.players.clear()
+	for i in buf.get_u8():
+		var id=buf.get_u32()
+		var p={"p":read_vector(buf),"v":read_vector(buf),"dir":Vector2(buf.get_float(),buf.get_float()),"msg":"RECOGIDO"}
+		p.dry=bool(buf.get_u8())
+		for key in INTEGER:p[key]=buf.get_u16()
+		for key in REAL:p[key]=buf.get_float()
+		sim.players[id]=p
+	sim.enemies.clear()
+	for i in buf.get_u8():
+		var point=read_vector(buf)
+		var key=buf.get_u8()
+		var tag=buf.get_u8()
+		sim.enemies.append({"p":point,"id":key,"k":tag&15,"death":tag>>4,"awake":bool(buf.get_u8()),"life":buf.get_u8(),"flash":buf.get_u8()/255.,"dead":buf.get_u8()/255.,"phase":buf.get_float()})
+	for item in sim.items:item.wait=buf.get_u8()
+	sim.bolts.clear()
+	for i in buf.get_u8():sim.bolts.append({"p":read_vector(buf),"kind":buf.get_u8()})
+	return true

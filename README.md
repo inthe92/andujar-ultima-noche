@@ -1,0 +1,70 @@
+# Andújar · Última noche
+
+Juego de acción original en primera persona para Godot 4.7.2. La arena **Las tres campanas** recompone los escenarios de Fórmula Mulo como un barrio imaginario de 80 × 76 metros. Se conservan las texturas y fachadas. Las alturas, la galería y las conexiones son específicas de esta ficción de terror. La variante **Travesía** conserva el recorrido urbano anterior, de 1.277 metros. El proyecto es independiente de la carpeta de la carrera.
+
+## Jugar
+
+En el Mac del proyecto abre Jugar.command. Si lo trasladas, importa project.godot en Godot 4.7.2 y pulsa F5. Para usar los lanzadores fuera del Mac original, añade godot al PATH. La web carga unos 43 MB y arranca en solitario. Usa Travesía en la portada o pulsa C para la variante de recorrido. La arena es la opción principal.
+
+Recoge las tres campanas en el orden que prefieras. Hay una en Las Vistillas, otra encima de la galería y otra en Fleming. Sube por el noroeste o por el sureste. Mira el plano para distinguir el nivel superior del pasadizo. Al sonar las tres, atraviesa Correos y toca la campana de extracción frente al Palacio Municipal.
+
+- WASD y ratón para moverte y apuntar. También puedes girar con las flechas y ajustar la elevación con Re Pág y Av Pág. Control o clic para disparar.
+- Espacio para saltar. Mayús para correr. La inercia se conserva en el aire.
+- 1 y 2, Q o rueda para cambiar de arma. La pistola se empuña con una mano y admite 15 balas con reserva ilimitada. La escopeta admite 8 cartuchos y dispara 14 perdigones.
+- R o el botón Recarga permiten recargar antes de agotar el arma. Con el cargador o depósito vacío la recarga comienza sola. Pulsa fuego para interrumpir la recarga de la escopeta. El indicador muestra munición cargada y reserva.
+- Tab abre el mapa. P pausa en solitario. M silencia el juego. En red, la simulación sigue mientras consultas los menús.
+- En móvil usa la zona izquierda para caminar y desliza a la derecha para mirar. Para jugar con dos pulgares arrastra desde Fuego para apuntar mientras disparas. Si ya estás mirando con otro dedo, Fuego solo dispara. Salto queda encima de Fuego en vertical y a su izquierda en horizontal.
+- Toca la brújula para nivelar la vista sin cambiar de rumbo. Toca el indicador de arma de la barra inferior para cambiarla. El botón de pausa permite regular el giro horizontal y vertical por separado (60, 80, 100, 125 o 155 %) e invertir el eje vertical. Godot guarda estas preferencias en el dispositivo. Para cerrar el mapa basta tocar la pantalla.
+- La prueba de gestos se ejecuta con ./Jugar.command --headless --script res://tools/tactil.gd.
+
+## Cooperativo de escritorio
+
+Una persona abre Anfitrion.command. Hasta tres personas más abren Unirse.command y escriben la dirección del anfitrión. Se necesita conectividad directa por UDP 24589. Para ejecutar desde una terminal se admiten `./Jugar.command -- --host` y `./Jugar.command -- --join=127.0.0.1`. Sustituye la dirección local por la del equipo que aloja la partida cuando corresponda. Todos deben usar la misma versión. El objetivo es común y no hay fuego amigo. Las bajas se cuentan individualmente. Tras morir reapareces a los tres segundos. El anfitrión controla el reinicio.
+
+La simulación de noche/partida.gd corre a 60 pasos por segundo. El anfitrión valida las órdenes y resuelve movimientos, vida, impactos, monstruos, campanas y suministros. En noche/paquete.gd se cuantifican posiciones y se envían estados completos 20 veces por segundo. Los paquetes antiguos se descartan. El cliente presenta el último estado recibido. Faltan interpolación y predicción para latencias elevadas. No hay servidor público, lista de salas, cuentas, autenticación ni retransmisor para NAT. El modo ENet se ha probado con cuatro procesos en el mismo Mac, no entre redes diferentes. Úsalo con participantes de confianza.
+
+## Mapa y dirección artística
+
+- [Reglas de diseño de John Romero para Doom, recopiladas por Helldorado](https://www.helldoradoteam.com/2018/12/19/john-romeros-level-design-tips/). La plaza sirve de referencia recurrente. Desde la salida se ve el destino elevado y el acceso al siguiente patio a través del puente.
+- [Pat Howard sobre mapas de Quake](https://www.quake3world.com/forum/viewtopic.php?p=979959). El nivel alto ocupa una fracción de la planta, se ataca desde dos extremos y permite dejarse caer. Las tapias cortan líneas de visión.
+- [Guía de mapas de combate de Unreal Tournament](https://unrealarchive.org/wikis/unreal-wiki/Legacy%3AMapping_For_DM.html) y [colocación del inventario](https://unrealarchive.org/wikis/unreal-wiki/Legacy%3AInventory_Item_Placement.html). Ocho posiciones de entrada separadas, vías laterales y suministros repartidos. Salud, cartuchos y armadura vuelven a los 22, 12 y 31 segundos.
+- [Documentación de red de Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/networking-overview-for-unreal-engine). Separación entre la simulación y las vistas de los clientes.
+- [Andújar Peregrina](https://www.andujarperegrina.es/romeria-de-la-virgen-de-la-cabeza) y [Cofradía Matriz](https://cofradiamatrizandujar.org/la-romeria/elementos-tipicos). Inspiración visual de banderas, medallas y vestuario. Los personajes son ficticios. Los doce tipos de enemigos tienen arte propio. Las variantes comparten animación de pasos, balanceo y cambios de pose según el atlas. Las grabaciones y su licencia figuran más abajo.
+- Cartografía de referencia de Travesía © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. [PNOA del IGN](https://pnoa.ign.es/) y [Catastro](https://www.catastro.hacienda.gob.es/webinspire/). Fuentes y pendientes por tramo en andujar/data. El juego no reproduce mapas, personajes ni sonidos de las referencias de los años noventa.
+
+## Edición y pruebas
+
+Abre `noche/mapa_editable.tscn` desde el panel Sistema de archivos para inspeccionar y editar la geometría en el editor 3D sin ejecutar el juego. La escena de arranque es `noche/arena.tscn` y la arena jugable se construye a partir de `noche/barrio.gd`.
+
+noche/barrio.gd contiene edificios y alturas, suministros, rampas, campanas, límites, iluminación y navegación A*. El nivel usa cajas de colisión, con peldaños invisibles en las rampas y algunas plantas y banderolas solo decorativas. Las estatuas se apoyan en coberturas. Las llamas son visuales. Los caminos del parque, los interiores y las calles de fondo de Travesía están fuera del área de combate. La arena usa los mismos atlas y materiales de andujar/ciudad.gd.
+
+Desde la carpeta del proyecto se pueden repetir las pruebas.
+
+```sh
+./Jugar.command --headless --script res://tools/prueba.gd
+./Jugar.command --headless --script res://tools/combate.gd
+./Jugar.command --headless --fixed-fps 60 --quit-after 320 -- --travesia --bot
+sh tools/red.sh
+sh tools/cuatro.sh
+./Jugar.command --audio-driver Dummy -- --review
+python3 tools/exportar.py
+```
+
+Las pruebas guardan sus informes y capturas en `revision/`. El último comando necesita la plantilla Web de un solo hilo. Los generadores opcionales de sonido y del título requieren NumPy y Pillow respectivamente. El título se ha generado en macOS con Impact. Se incluyen los recursos ya compilados en PNG, WAV y OGG. El proyecto incluye los recursos necesarios para abrirlo en Godot.
+
+## Hierro de abril
+
+- [Partida normal](https://andujar-ultima-noche.inthee123.chatgpt.site/?v=agarre23) · [Empezar en la plaza](https://andujar-ultima-noche.inthee123.chatgpt.site/?plaza&v=agarre23) · [Travesía](https://andujar-ultima-noche.inthee123.chatgpt.site/?travesia&v=agarre23). El acceso es público y la partida web sigue siendo individual. La red ENet requiere el juego nativo y que todos tengan esta versión. Los paquetes anteriores no contienen los tipos de proyectil y de muerte.
+- Los 31 enemigos iniciales de la arena se distribuyen en doce tipos. Tres romeros, tres romeras, un caballo, un policía, un voluntario de Protección Civil y tres abanderados de hermandades ficticias. Los estandartes y la indumentaria se inspiran en la foto aportada. El [altar de la ofrenda](https://www.andujarperegrina.es/ofrenda-de-flores) es una interpretación en pixel art de la tradición local. El panel se alinea con la fachada del Palacio Municipal en ambos modos.
+- El caballo acelera a menos de diez metros. Las romeras tiran ramos con gravedad y los hombres lanzan medallas. Los proyectiles chocan con las paredes y se pueden esquivar. Los estandartes quedan fuera de la zona de impacto del cuerpo. La escopeta a corta distancia produce la mayor fragmentación. Los impactos en la cabeza tienen una animación distinta. Los cuerpos, los restos y los charcos quedan en el suelo hasta reiniciar el escenario. No bloquean el paso. Al asentarse dejan de simularse y se ocultan a distancia. Las gotas temporales reutilizan 144 sprites. En cooperativo cada cliente conserva los restos de las muertes que ha recibido desde su entrada. Las trayectorias cosméticas de caída se simulan localmente.
+- La banda sonora instrumental original «Hierro de abril» dura 72 segundos en bucle y combina cuatro secciones en 3/4, cuerdas sintetizadas, batería y [palmas de Santiago Sánchez Cifuentes](https://commons.wikimedia.org/wiki/File:Palmas_sevillanas_(flamenco_clapping),_220_BPM.ogg) (CC0) recortadas y ajustadas al tempo.
+- [Gunshot Sounds, Tabasco](https://opengameart.org/content/gunshot-sounds), © 2009 Vincent Sevedge. Se conservan las condiciones del archivo original en tools/muestras/creativecommons.txt, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Se han recortado y ecualizado las tomas de CZ-52 y de escopeta, con capas sintéticas de ataque, cola y mecanismo. Los créditos también se publican en [la página de audio](https://andujar-ultima-noche.inthee123.chatgpt.site/creditos.html).
+- Para reconstruir el audio con Python, instala numpy, scipy y soundfile y ejecuta python tools/sevillanas.py. Si regeneras los sonidos antiguos con tools/sintesis.py, ejecuta sevillanas.py al final. Para comprobar los ataques y la codificación de red ejecuta ./Jugar.command --headless --script res://tools/romeria.gd. El modo --review del juego nativo permite repetir las capturas, incluidas las vistas de los proyectiles y los fragmentos. La vista de proyectiles es una colocación de prueba para comparar las dos texturas.
+
+## Animación de armas
+
+El atlas noche/arsenal.png contiene 84 celdas de 320 × 176 píxeles. La fuente es la copia aportada de Brutal Doom v22test6, de Sergeant Mark IV y colaboradores. El generador interpreta los anclajes grAb de cada pose y redibuja por código la paleta, los bordes, las miras, el guante, el cargador y el cartucho. Las poses de mano derecha PI3GA y PI3FA–D conservan el guante entero durante el disparo. Las secuencias PISR y 2ISR solo muestran la izquierda al manipular el cargador. El PK3 original se necesita solo para regenerar el atlas. Las secuencias y los tiempos se editan en noche/armas.gd. Los ruidos mecánicos se generan con tools/mecanismo.py.
+
+- Para reconstruir el atlas usa `./Jugar.command --headless --script res://tools/dibujar_armas.gd -- /ruta/al/archivo.pk3` y luego `./Jugar.command --headless --import`.
+- Para comprobar los 84 fotogramas, las recargas, los impactos y la réplica en red usa `./Jugar.command --headless --script res://tools/prueba_armas.gd`.
+- Para repetir la prueba visual a 60 Hz usa `./Jugar.command --fixed-fps 60 --script res://tools/revision_armas.gd -- /tmp/tomas`. Se guardan 345 fotogramas de una prueba de tiro con enemigos fijos. Al final se simulan otros 100 segundos y se comprueba que los restos sigan en el suelo.

@@ -1,0 +1,26 @@
+{
+ "origin_utm30": [
+  406980,
+  4210650
+ ],
+ "units_per_m": 4,
+ "px_per_unit": 3,
+ "segments": [
+  "01_colon.json",
+  "02_hortelano.json",
+  "03_salida.json",
+  "04_fleming.json",
+  "05_agosto.json",
+  "06_minon.json",
+  "07_castillo.json",
+  "08_francisco.json",
+  "09_jamuga.json",
+  "10_ollerias_norte.json",
+  "11_ciros.json",
+  "12_ollerias_sur.json",
+  "13_mercao.json",
+  "14_correos.json",
+  "15_espana.json"
+ ],
+ "closed": false
+}

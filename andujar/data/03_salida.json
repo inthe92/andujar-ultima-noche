@@ -1,0 +1,99 @@
+{
+ "id": "salida",
+ "label": "Salida de la rotonda",
+ "original_section": 6,
+ "direction": "in → out",
+ "style": "calzada",
+ "photos": [],
+ "source": "© OpenStreetMap contributors · ODbL",
+ "ways": [
+  216868541
+ ],
+ "bounds": [
+  196.62,
+  47.900000000000006,
+  331.34,
+  279.18
+ ],
+ "axis": [
+  [
+   316.62,
+   207.08
+  ],
+  [
+   317.89,
+   205.72
+  ],
+  [
+   319.68,
+   204.7
+  ],
+  [
+   407.96,
+   167.9
+  ]
+ ],
+ "half_width": 16,
+ "checkpoints": [
+  [
+   396.88,
+   172.52
+  ]
+ ],
+ "collisions": {
+  "sides": [
+   -16,
+   16
+  ],
+  "obstacles": []
+ },
+ "finish_before_end": 0,
+ "facades": [],
+ "decor": [],
+ "streets": [],
+ "pending": [
+  "Confirmar acabados, retranqueos, alturas y posición de portales con fotos de calle."
+ ],
+ "in": [
+  316.62,
+  207.08
+ ],
+ "out": [
+  407.96,
+  167.9
+ ],
+ "fronts": [
+  [
+   [
+    324,
+    172
+   ],
+   [
+    404,
+    140
+   ],
+   5,
+   0,
+   -1,
+   ""
+  ],
+  [
+   [
+    340,
+    224
+   ],
+   [
+    408,
+    196
+   ],
+   8,
+   1,
+   1,
+   ""
+  ]
+ ],
+ "sources": [
+  "https://www.catastro.hacienda.gob.es/webinspire/",
+  "https://pnoa.ign.es/"
+ ]
+}

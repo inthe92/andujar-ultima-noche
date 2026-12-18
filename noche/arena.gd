@@ -1,0 +1,402 @@
+extends "res://noche/noche.gd"
+var sim=preload("res://noche/partida.gd").new()
+var crystals=[]
+var crates=[]
+var orbs=[]
+var avatars={}
+var inputs={}
+var net=false
+var client=false
+var linked=false
+var me=1
+var next_gun=1
+var reload_seq=0
+var last_reload={}
+var local_stats=[0,0,0,0]
+var bell_mask=0
+var sync_test=false
+var ticks_test=0
+const Packet=preload("res://noche/paquete.gd")
+var waiting=false
+var snapshots=0
+var server_receives=0
+var was_pause=false
+
+func draw_arena(town):
+	sim.level.render(town)
+
+func _ready():
+	var opts=OS.get_cmdline_user_args()
+	sync_test="--net-test" in opts
+	if "--travesia" in opts:
+		set_process(false)
+		set_physics_process(false)
+		carnage.free()
+		city.cam.free()
+		city.free()
+		hud.free()
+		get_tree().change_scene_to_file.call_deferred("res://noche/noche.tscn")
+		return
+	for i in 4:
+		var root=Node3D.new()
+		add_child(root)
+		var tint=COLORS[i] if i<3 else "7df8ee"
+		var point=sim.level.GOALS[i] if i<3 else sim.level.EXIT
+		root.position=point
+		var base=part(root,Vector3(0,.1,0),Vector3(1.96,.21,1.96),"302235")
+		base.rotation.y=PI*.25
+		part(root,Vector3(0,.21,0),Vector3(1.79,.037,1.79),tint).rotation.y=PI*.25
+		part(root,Vector3(0,.24,0),Vector3(1.52,.04,1.52),"362031").rotation.y=PI*.25
+		var bell=Node3D.new()
+		root.add_child(bell)
+		bell.position.y=1.38
+		for j in 7:
+			var mesh=MeshInstance3D.new()
+			var ring=CylinderMesh.new()
+			ring.bottom_radius=[.64,.58,.49,.42,.39,.33,.23][j]
+			ring.top_radius=[.64,.49,.42,.39,.33,.23,.06][j]
+			ring.radial_segments=12
+			ring.height=.137
+			var mat=StandardMaterial3D.new()
+			mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.albedo_color=Color(tint).darkened([.04,.47,.21,.33,.10,.26,.12][j])
+			ring.material=mat
+			mesh.mesh=ring
+			mesh.position.y=j*.136
+			bell.add_child(mesh)
+		part(bell,Vector3(0,-.17,0),Vector3(.19,.28,.19),tint)
+		part(bell,Vector3(0,.98,0),Vector3(.14,.28,.14),tint)
+		crystals.append(root)
+	for item in sim.items:crates.append(cache_box(item.kind))
+	for i in 16:
+		var bolt=Clan.icon()
+		add_child(bolt)
+		orbs.append(bolt)
+	super._ready()
+	if "--host" in opts:network("")
+	for arg in opts:
+		if arg.begins_with("--join="):network(arg.trim_prefix("--join="))
+	if net and not client:begin()
+
+func prepare():
+	carnage.reset()
+	cases.clear()
+	previous_sound=[0,0.,0.]
+	last_reload.clear()
+	sim=preload("res://noche/partida.gd").new()
+	sim.spawn(1)
+	if "--plaza" in OS.get_cmdline_user_args() and not net:
+		sim.players[1].p=Vector3(40,0,16.9)
+	sim.online=net
+	inputs.clear()
+	if net and not client:
+		for id in multiplayer.get_peers():sim.spawn(id)
+	next_gun=1
+	yaw=0
+	pitch=0
+	local_stats=[0,0,0,0]
+	msg_time=0
+	clear_input()
+	reflect()
+	update_view()
+
+func start_over():
+	if client:return
+	var start_tick=sim.tick
+	prepare()
+	sim.tick=start_tick
+
+func begin():
+	super.begin()
+	say("ACTIVA TRES CAMPANAS  ·  ESCAPA POR EL PALACIO",3.4)
+	if net:music.stream_paused=false
+
+func network(host):
+	var peer=ENetMultiplayerPeer.new()
+	client=host!=""
+	var code=peer.create_client(host,24589) if client else peer.create_server(24589,3)
+	if code!=OK:
+		push_error("No se pudo iniciar ENet "+str(code))
+		if sync_test:get_tree().quit(4)
+		return
+	net=true
+	sim.online=true
+	multiplayer.multiplayer_peer=peer
+	if client:
+		waiting=true
+		multiplayer.connected_to_server.connect(func():
+			me=multiplayer.get_unique_id()
+			linked=true
+			print("CONECTADO ",me)
+		)
+		multiplayer.connection_failed.connect(disconnected)
+		multiplayer.server_disconnected.connect(disconnected)
+	else:
+		multiplayer.peer_connected.connect(func(id):
+			sim.spawn(id)
+			linked=true
+			print("ALTA ",id," ",sim.players[id].p)
+		)
+		multiplayer.peer_disconnected.connect(func(id):
+			inputs.erase(id)
+			sim.players.erase(id)
+		)
+
+func disconnected():
+	linked=false
+	if sync_test:
+		get_tree().quit(5)
+		return
+	if "--net-test" in OS.get_cmdline_user_args():return
+	net=false
+	client=false
+	me=1
+	multiplayer.multiplayer_peer=OfflineMultiplayerPeer.new()
+	prepare()
+	state="title"
+
+@rpc("any_peer","call_remote","unreliable_ordered",1)
+func controls(axes:Vector2,dir:Vector2,fire_:bool,jump_:bool,fast_:bool,weapon_id:int,sequence:int):
+	if client or not net or not axes.is_finite() or not dir.is_finite():return
+	var id=multiplayer.get_remote_sender_id()
+	if not id in sim.players:return
+	server_receives+=1
+	inputs[id]={"axes":axes.limit_length(1.),"dir":Vector2(wrapf(dir.x,-PI,PI),clampf(dir.y,-1.19,1.19)),"fire":fire_,"jump":jump_,"fast":fast_,"gun":clampi(weapon_id,0,1),"reload":sequence!=last_reload.get(id,0) or inputs.get(id,{}).get("reload",false),"tick":sim.tick}
+	last_reload[id]=sequence
+
+@rpc("authority","call_remote","unreliable",2)
+func snapshot(bytes:PackedByteArray):
+	if not client or not linked:return
+	if not Packet.apply(sim,bytes) or not sim.players.has(me):return
+	if snapshots==0:print("Estado inicial ",bytes.size()," bytes")
+	snapshots+=1
+	if waiting:
+		waiting=false
+		if sync_test:begin()
+	reflect()
+
+func swap():
+	if next_gun==0 and shells==0:
+		say("SIN CARTUCHOS")
+		return
+	next_gun=1-next_gun
+	audio("recoge",-15.,.66)
+
+func _physics_process(dt):
+	if screenshots or (client and waiting):return
+	if sync_test:
+		ticks_test+=1
+		if ticks_test>1200:
+			print("TIEMPO AGOTADO")
+			get_tree().quit(6)
+	if state!="play" and not net:return
+	pitch=clampf(pitch+dt*1.77*(float(Input.is_key_pressed(KEY_PAGEUP))-float(Input.is_key_pressed(KEY_PAGEDOWN))),-1.19,1.19)
+	var axes=pad_input.stick+Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
+	yaw+=dt*2.7*(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)))
+	if state!="play":axes=Vector2.ZERO
+	var control={"axes":axes.limit_length(1.),"dir":Vector2(yaw,pitch),"fire":state=="play" and (firing or pad_input.firing_now() or Input.is_key_pressed(KEY_CTRL)),"jump":jump,"fast":Input.is_key_pressed(KEY_SHIFT),"gun":next_gun,"reload":reload_pressed}
+	if reload_pressed:reload_seq+=1
+	reload_pressed=false
+	if sync_test:
+		control.fire=true
+		control.axes=Vector2(.33,-.28)
+	jump=false
+	if client:
+		if linked and multiplayer.multiplayer_peer.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED:controls.rpc_id(1,control.axes,control.dir,control.fire,control.jump,control.fast,control.gun,reload_seq)
+	else:
+		inputs[1]=control
+		for id in inputs.keys():
+			if id!=1 and sim.tick-inputs[id].tick>14:inputs.erase(id)
+		sim.step(inputs,dt)
+		for entry in inputs.values():entry.reload=false
+		if net and sim.tick%3==0 and not multiplayer.get_peers().is_empty():
+			snapshot.rpc(Packet.write(sim))
+		reflect()
+	if sync_test and sim.players.size()>= (4 if "--four" in OS.get_cmdline_user_args() else 2):
+		var id=sim.players.keys().filter(func(k):return k!=1)[0]
+		if sim.players.values().all(func(p):return p.shots>0) and (snapshots>=25 or server_receives>=87*(sim.players.size()-1)):
+			print("RED OK · jugadores ",sim.players.size()," · disparos ",sim.players[id].shots," · estados ",snapshots," · órdenes ",server_receives)
+			sync_test=false
+			get_tree().create_timer(1.2 if client else .4).timeout.connect(clean_end)
+
+func clean_end():
+	set_physics_process(false)
+	linked=false
+	for sound in fx:sound.stop()
+	music.stop()
+	if net:multiplayer.multiplayer_peer.close()
+	await get_tree().create_timer(.26).timeout
+	get_tree().quit()
+
+func reflect():
+	if not me in sim.players:return
+	var p=sim.players[me]
+	pos=p.p
+	speed=p.v
+	killed=p.kills
+	armour=p.armour
+	hp=p.hp
+	gun=p.gun
+	shells=p.ammo
+	if shells<=0 and gun==0:next_gun=0
+	flash=p.shot
+	marker=p.hit
+	cooldown=p.cool
+	weapon=p
+	mechanism()
+	hurt=p.hurt
+	last_hit=p.angle
+	elapsed=sim.timer
+	if int(steps/PI)!=int(p.step/PI) and pos.y<.3:audio("paso",-17.)
+	steps=p.step
+	if local_stats[0]<p.shots:audio("bomba" if gun else "pistola",-3.)
+	if local_stats[1]<p.collect:
+		audio("recoge",-5.,.85)
+		say(p.msg)
+	if local_stats[2]<p.leaps:audio("salto")
+	if local_stats[3]<p.kills:audio("grito",-15.,.72)
+	if hurt>.39:audio("herida")
+	local_stats=[p.shots,p.collect,p.leaps,p.kills]
+	bell_mask=sim.bells
+	stage=int(bool(bell_mask&1))+int(bool(bell_mask&2))+int(bool(bell_mask&4))
+	foes=sim.enemies
+	for i in crystals.size():
+		crystals[i].visible=(not bool(bell_mask&(1<<i))) if i<3 else stage==3
+	for i in crates.size():
+		crates[i].visible=sim.items[i].wait<=0
+		crates[i].position=sim.items[i].p+Vector3.UP*.38
+	for j in orbs.size():
+		orbs[j].visible=j<sim.bolts.size()
+		if orbs[j].visible:Clan.animate(orbs[j],sim.bolts[j],camera,clock)
+	if net:
+		for id in avatars:avatars[id].visible=false
+		for id in sim.players:
+			if id==me:continue
+			if not avatars.has(id):
+				var actor=Node3D.new()
+				add_child(actor)
+				part(actor,Vector3(0,1.,0),Vector3(.58,.8,.39),"345057")
+				part(actor,Vector3(0,1.55,0),Vector3(.41,.36,.38),"aca392")
+				part(actor,Vector3(0,1.67,0),Vector3(.47,.18,.45),"253d42")
+				part(actor,Vector3(0,1.53,-.201),Vector3(.37,.1,.036),"76d9cb")
+				part(actor,Vector3(.24,1.23,-.49),Vector3(.19,.18,.88),"312f40")
+				for x in [-.16,.16]:part(actor,Vector3(x,.37,0),Vector3(.23,.71,.32),"2b2b38")
+				avatars[id]=actor
+			avatars[id].visible=sim.players[id].hp>0
+			avatars[id].position=sim.players[id].p
+			avatars[id].rotation.y=-sim.players[id].dir.x
+	if state=="won" and client and not sim.finished:begin()
+	if state=="play":
+		if hp<=0 and not net:stop("dead")
+		if sim.finished:stop("won")
+
+func _process(dt):
+	fit_window()
+	if screenshots:return
+	clock+=dt
+	msg_time=maxf(0,msg_time-dt)
+	if state=="title":
+		yaw=.08*sin(clock*.45)
+		pitch=.01
+	for box in crates:box.rotation.y=clock*1.72
+	for root in crystals:
+		root.get_child(3).position.y=1.34+.1*sin(clock*3)
+		root.get_child(3).rotation.z=sin(clock*2)*.14
+	for j in mini(orbs.size(),sim.bolts.size()):Clan.animate(orbs[j],sim.bolts[j],camera,clock)
+	if state=="play":
+		time_since_cry+=dt
+		if time_since_cry>4.:
+			for e in foes:
+				if e.awake and e.p.distance_to(pos)<10:
+					audio("grito",-12.,Clan.VOICE[e.k])
+					time_since_cry=0
+					break
+	update_view()
+
+func objective():
+	var best=INF
+	var q=sim.level.EXIT
+	for i in 3:
+		var bell=sim.level.GOALS[i]
+		if not bell_mask&(1<<i) and pos.distance_to(bell)<best:
+			best=pos.distance_to(bell)
+			q=bell
+	return q
+
+func compass(cx,vertical):
+	var delta=objective()-pos
+	var angle=angle_difference(yaw,atan2(delta.x,-delta.z))
+	var bearing=Vector2.UP.rotated(angle)
+	var guide=Vector2(cx,47)
+	txt(sim.level.district(pos),cx,24,16)
+	hud.draw_circle(guide,15,Color(.03,.02,.06,.75))
+	hud.draw_colored_polygon(PackedVector2Array([guide+bearing*12,guide-bearing*7+bearing.orthogonal()*6,guide-bearing*7-bearing.orthogonal()*6]),GOLD)
+	txt("%d m"%ceili(delta.length()),cx+53,53,14,GOLD)
+	for k in 3:
+		var anchor=Vector2(cx-82+k*23,47)
+		diamond(anchor,10,INK)
+		diamond(anchor,8,Color(COLORS[k]))
+		if not bell_mask&(1<<k):diamond(anchor,5,INK)
+	if hp<=0 and net:txt("REAPARECIENDO",cx,88,18,RED)
+	elif msg_time>0:txt(notice,cx,88,14 if vertical else 16,GOLD)
+	elif stage==3:txt("ENTRA EN EL PALACIO",cx,88,16,CYAN)
+	elif objective().y>pos.y+2:txt("CAMPANA ALTA   ·   SUBE POR LAS RAMPAS",cx,86,14,GOLD)
+	if net:txt("COOP   %d/4"%sim.players.size(),72,86 if touch else 25,15,CYAN)
+
+func arena_map(w,y):
+	var sc=minf(w/88.,(y-68)/76.)
+	var base=Vector2(w/2-40*sc,y/2-38*sc)
+	bar(0,0,w,y,Color(.03,.02,.065,.91))
+	hud.draw_rect(Rect2(base,Vector2(80,76)*sc),Color("483638"))
+	for b in sim.level.BOXES:hud.draw_rect(Rect2(base+Vector2(b[0],b[1])*sc,Vector2(b[2],b[3])*sc),Color("171422"))
+	for r in sim.level.RAMPS+[sim.level.BRIDGE]:
+		hud.draw_rect(Rect2(base+r.position*sc,r.size*sc),Color("ac7857"))
+	for item in sim.items:
+		if item.wait<=0:hud.draw_circle(base+Vector2(item.p.x,item.p.z)*sc,2.8,[RED,GOLD,CYAN][item.kind])
+	for i in 4:
+		if crystals[i].visible:
+			var p=crystals[i].position
+			diamond(base+Vector2(p.x,p.z)*sc,8,Color(COLORS[i]) if i<3 else CYAN)
+	for id in sim.players:
+		var p=sim.players[id].p
+		var pt=base+Vector2(p.x,p.z)*sc
+		hud.draw_circle(pt,5,IVORY if id==me else CYAN)
+		hud.draw_line(pt,pt+Vector2.UP.rotated(sim.players[id].dir.x)*17,IVORY,3)
+	txt("LAS TRES CAMPANAS    ·    %d / 3"%stage,w*.5,23,16)
+	txt("RAMPAS EN COBRE   ·   CAMPANAS EN ROMBOS",w*.5,y-9,13,GOLD)
+
+func review():
+	state="title"
+	await snap("portada")
+	state="play"
+	for row in [["mercao",40,67,0.,.03,0],["puente",39,51,0.,.17,1],["fleming",71,49,.55,.0,0],["parque",6,54,0.,0.,1],["correos",40,34,0.,.04,0],["palacio",40,16.9,0.,.12,0],["estandartes",40,11.4,0.,.08,0],["guardia",71,45,.53,.0,1],["mapa",40,66,0.,0.,1]]:
+		pos=Vector3(row[1],0,row[2])
+		yaw=row[3]
+		pitch=row[4]
+		gun=row[5]
+		map=row[0]=="mapa"
+		update_view()
+		await snap(row[0])
+	map=false
+	pos=Vector3(40,0,57.7)
+	pitch=0.
+	yaw=0.
+	gun=1
+	update_view()
+	await snap("caballo")
+	var player=sim.players[1]
+	player.p=pos
+	sim.shoot(player,Vector3.FORWARD,Vector3.RIGHT)
+	update_view()
+	for i in 12:carnage.advance(.016,self)
+	await snap("impacto")
+	carnage.reset()
+	pos=Vector3(40,0,13)
+	pitch=0.
+	gun=0
+	update_view()
+	for k in 2:
+		var b=Clan.launch(1 if k==0 else 10,pos+Vector3((k-.5)*1.6,0,-3.3),Vector3.BACK*3.3)
+		Clan.animate(orbs[k],b,camera,0.)
+	await snap("ofrendas")
+	get_tree().quit()

@@ -1,0 +1,212 @@
+extends Node3D
+# Local cosmetics. Bounded sprays. Once a body has landed only the renderer handles it.
+const Clan=preload("res://noche/cofradia.gd")
+const CAP=144
+var remains=[]
+var settling=[]
+var seen={}
+var previous={}
+var pieces=[]
+var cursor=0
+var seed_fx=RandomNumberGenerator.new()
+var drops=[]
+var pool
+
+const UP=Vector3.UP
+func _ready():
+	seed_fx.seed=883
+	for i in 4:drops.append(stain(20))
+	pool=puddle()
+
+func stain(n):
+	var im=Image.create(n,n,false,Image.FORMAT_RGBA8)
+	var palette=[Color("390e22"),Color("681129"),Color("a51021"),Color("dc2021"),Color("ff6d52")]
+	for j in 9:
+		var center=Vector2.ONE*n*.5
+		if j>0:center+=Vector2.RIGHT.rotated(rand(-PI,PI))*rand(.09,.46)*n
+		var radius=n*(.24 if j==0 else rand(.015,.13))
+		for x in range(maxi(0,int(center.x-radius-1)),mini(n,ceili(center.x+radius+1))):
+			for y in range(maxi(0,int(center.y-radius-1)),mini(n,ceili(center.y+radius+1))):
+				var rel=(Vector2(x,y)-center)/radius
+				if rel.length()>rand(.8,1.12):continue
+				var c=2
+				if rel.y<-.3:c+=1
+				if rel.y>.48:c-=1
+				if rel.y<-.55 and rel.x<0:c+=1
+				im.set_pixel(x,y,palette[c])
+	return ImageTexture.create_from_image(im)
+
+func reset():
+	for b in remains:b.node.queue_free()
+	settling.clear()
+	remains.clear()
+	cursor=0
+	seen.clear()
+	previous.clear()
+	for b in pieces:
+		b.node.visible=false
+		b.life=0.
+
+func rand(a,b):return seed_fx.randf_range(a,b)
+
+func emit(tex,p,v,floor_y,size,duration,flat=false,permanent=false):
+	var b
+	if permanent or pieces.size()<CAP:
+		var sp=Sprite3D.new()
+		add_child(sp)
+		sp.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sp.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
+		sp.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b={"node":sp}
+		sp.visibility_range_end=38.
+		sp.visibility_range_end_margin=3.
+		if permanent:
+			remains.append(b)
+			settling.append(b)
+		else:pieces.append(b)
+	else:
+		b=pieces[cursor]
+		cursor=(cursor+1)%CAP
+	var node=b.node
+	node.material_override=null
+	node.region_enabled=false
+	node.texture=tex
+	node.alpha_scissor_threshold=.43
+	node.modulate=Color.WHITE
+	node.pixel_size=size/tex.get_height()
+	node.position=p
+	node.visible=true
+	node.flip_h=false
+	b.floor_y=floor_y
+	b.flat=flat
+	b.v=v
+	b.life=duration
+	b.turn=rand(-8.,8.)
+	b.angle=rand(-PI,PI)
+	b.rest=flat
+	b.bounced=false
+	b.size=node.pixel_size
+	b.age=0.
+	return b
+
+func spray(p,amount,base):
+	for j in amount:
+		var vel=Vector3(rand(-3.1,3.1),rand(.65,5.3),rand(-3.1,3.1))
+		emit(drops[j%4],p,vel,base,rand(.09,.32),rand(1.3,4.4))
+
+func impact(game,e,p):
+	var id=e.id
+	var hit=e.flash>previous.get(id,0.)+.005
+	previous[id]=e.flash
+	var h=Clan.HEIGHT[e.k]
+	var high=e.death==1
+	var floor_y=p.y+.058
+	if e.life>0:
+		if hit:spray(p+UP*(h*.68),13,floor_y)
+		return
+	if seen.has(id):return
+	seen[id]=true
+	var heavy=e.death==2
+	game.audio("impacto",-8. if heavy else -13.,rand(.83,1.2))
+	spray(p+UP*(h*(.84 if high else .56)),43 if heavy else 26,floor_y)
+	emit(pool,p+UP*.057,Vector3.ZERO,floor_y,rand(2.35,3.12),INF,true,true)
+	# Disjoint areas of the current costume, relative to the 512px source cell.
+	var head=Rect2(161,0,190,118)
+	if e.k==3:head=Rect2(201,0,158,203)
+	if e.k in [6,7]:head=Rect2(155,0,200,138)
+	var zones=[head,Rect2(32,118,123,204),Rect2(355,118,133,204),Rect2(155,118,200,204),Rect2(79,322,177,190),Rect2(256,322,177,190)]
+	if e.k==3:
+		zones=[head,Rect2(65,84,136,229),Rect2(359,84,112,229),Rect2(201,203,158,110),Rect2(92,313,164,199),Rect2(256,313,164,199)]
+	elif high:zones=[head,Rect2(36,head.end.y,440,512-head.end.y)]
+
+	if e.k>=9:
+		zones=[Rect2(0,0,222,235),Rect2(222,144,167,90),Rect2(0,235,191,277),Rect2(191,234,201,125),Rect2(392,212,120,160),Rect2(191,359,206,153)]
+	if not heavy and not high:zones=[Rect2(0,0,512,512)]
+	var right=game.side(game.yaw)
+	for i in zones.size():
+		var zone=zones[i]
+		var point=zone.get_center()/512.
+		var cell=Clan.region(e.k,false)
+		var start=p+Clan.display_height(e.k)*(right*(point.x-.5)*cell.size.aspect()+UP*(1.-point.y))
+		var v=right*((point.x-.5)*rand(4.,8.))+game.forward(game.yaw)*rand(.3,1.9)
+		v.y=rand(2.,4.7) if heavy or (high and i==0) else rand(.1,1.5)
+		var b=emit(Clan.ORIGINAL,start,v,floor_y+.002+i*.002,h,INF,false,true)
+		var sp=b.node
+		sp.region_enabled=true
+		Clan.dress(sp,e.k,false)
+		sp.region_rect=Rect2(cell.position+cell.size*zone.position/512.,zone.size*cell.size/512.)
+		var mat=ShaderMaterial.new()
+		mat.shader=preload("res://noche/desgarro.gdshader")
+		mat.set_shader_parameter("skin",sp.texture)
+		mat.set_shader_parameter("cutoff",sp.alpha_scissor_threshold)
+		var start_uv=sp.region_rect.position/sp.texture.get_size()
+		var extent=sp.region_rect.size/sp.texture.get_size()
+		mat.set_shader_parameter("crop",Vector4(start_uv.x,start_uv.y,extent.x,extent.y))
+		sp.material_override=mat
+		b.size=sp.pixel_size
+		b.angle=0.
+		b.turn=rand(-6.,6.) if heavy or (high and i==0) else rand(-1.1,1.1)
+
+func advance(dt,game):
+	for i in range(settling.size()-1,-1,-1):
+		var b=settling[i]
+		_move_piece(dt,game,b)
+		if b.rest and b.age>.55:settling.remove_at(i)
+	for b in pieces:
+		if b.life>0:_move_piece(dt,game,b)
+
+func _move_piece(dt,game,b):
+	var sp=b.node
+	b.life-=dt
+	b.age+=dt
+	if b.life<=0:
+		sp.visible=false
+		return
+	if not b.rest:
+		b.v.y-=14.*dt
+		b.angle+=b.turn*dt
+		var q=sp.position+b.v*dt
+		if game.has_method("draw_arena"):
+			if game.sim.level.blocked(q,.06):
+				q.x=sp.position.x
+				q.z=sp.position.z
+				b.v.x*=-.38
+				b.v.z*=-.38
+			b.floor_y=game.sim.level.surface(q.x,q.z,b.floor_y)+.061+(sp.get_instance_id()%25)*.001
+		if q.y<b.floor_y:
+			q.y=b.floor_y
+			if not b.bounced and sp.region_enabled:
+				b.v*=.34
+				b.v.y=absf(b.v.y)
+				b.bounced=true
+			else:b.rest=true
+		sp.position=q
+	var facing=Basis(Vector3.RIGHT,-PI*.5) if b.rest else game.camera.basis
+	sp.basis=facing*Basis(Vector3.BACK,b.angle)
+	if b.rest and not sp.region_enabled and not b.flat:
+		sp.modulate=Color("902c3b")
+	var close=1. if is_inf(b.life) else clampf(sp.position.distance_to(game.camera.position)*.64,.12,1.)
+	sp.pixel_size=b.size*close*minf(1.,b.life*3.)*(minf(1.,.28+b.age*1.6) if b.flat else 1.)
+
+# Irregular central pool with narrow trails, separate droplets and a broken wet rim.
+func puddle():
+	var im=Image.create(144,144,false,Image.FORMAT_RGBA8)
+	var colors=[Color("340e1c"),Color("510f20"),Color("780d1d"),Color("a30f1a"),Color("e34228")]
+	for i in 145:
+		var angle=rand(-PI,PI)
+		var d=rand(18.,65.)
+		var r=rand(1.,3.8) if i>30 else rand(4.,14.)
+		if i<11:
+			d=rand(0.,24.)
+			r=rand(13.,24.)
+		var c=Vector2(72,72)+Vector2.RIGHT.rotated(angle)*d
+		var length_=r*rand(1.,2.)
+		for x in range(maxi(0,int(c.x-length_-2)),mini(144,ceili(c.x+length_+2))):
+			for y in range(maxi(0,int(c.y-length_-2)),mini(144,ceili(c.y+length_+2))):
+				var u=(Vector2(x,y)-c).rotated(-angle)/Vector2(length_,r)
+				var f=u.length()+rand(-.09,.09)
+				if f>=1.:continue
+				var shade=0 if f>.92 else (1 if f>.76 else 2)
+				if u.y<-.32 and f<.87:shade=4 if f>.77 and rand(0.,1.)>.61 else 3
+				if im.get_pixel(x,y).a<.2 or f<.69:im.set_pixel(x,y,colors[shade])
+	return ImageTexture.create_from_image(im)

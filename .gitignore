@@ -1,0 +1,14 @@
+/.godot/
+/revision/*
+!/revision/.gdignore
+/web/*
+!/web/.gdignore
+/sitio/*
+!/sitio/.gdignore
+.DS_Store
+__pycache__/
+*.pyc
+.env
+.env.*
+*.pk3
+*.wad

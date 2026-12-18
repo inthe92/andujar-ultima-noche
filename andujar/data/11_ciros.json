@@ -1,0 +1,123 @@
+{
+ "id": "ciros",
+ "label": "Cruce del Ciros",
+ "original_section": 19,
+ "direction": "in → out",
+ "style": "cruce",
+ "photos": [
+  "https://visitarprovinciajaen.com/andujar/restaurantes/cafeterias/cafeteria-ciros"
+ ],
+ "source": "© OpenStreetMap contributors · ODbL",
+ "ways": [
+  143126746,
+  143135169,
+  143135170
+ ],
+ "bounds": [
+  1885.79,
+  -249.32,
+  282.20000000000005,
+  297.33
+ ],
+ "axis": [
+  [
+   2005.79,
+   -129.32
+  ],
+  [
+   2026.34,
+   -101.55
+  ],
+  [
+   2047.99,
+   -71.99
+  ]
+ ],
+ "half_width": 13,
+ "checkpoints": [
+  [
+   2040.9,
+   -81.67
+  ]
+ ],
+ "collisions": {
+  "sides": [
+   -13,
+   13
+  ],
+  "obstacles": []
+ },
+ "finish_before_end": 0,
+ "facades": [],
+ "decor": [
+  [
+   "pot",
+   [
+    2031.19,
+    -123.17
+   ],
+   1
+  ],
+  [
+   "fans",
+   [
+    2050.21,
+    -97.33
+   ],
+   3
+  ],
+  [
+   "fans",
+   [
+    2004.25,
+    -103.23
+   ],
+   2
+  ],
+  [
+   "fans",
+   [
+    2023.17,
+    -77.52
+   ],
+   2
+  ]
+ ],
+ "streets": [
+  [
+   [
+    2026.34,
+    -101.55
+   ],
+   [
+    2117.69,
+    -112.99
+   ],
+   "Calle Doctor Montoro",
+   143135169
+  ],
+  [
+   [
+    2026.34,
+    -101.55
+   ],
+   [
+    1946.63,
+    -55.76
+   ],
+   "Avenida Doce de Agosto",
+   143135170
+  ]
+ ],
+ "pending": [
+  "Validar fachadas, anchos y mobiliario con fotos a pie de calle"
+ ],
+ "in": [
+  2005.79,
+  -129.32
+ ],
+ "out": [
+  2047.99,
+  -71.99
+ ]
+}

@@ -1,0 +1,120 @@
+{
+ "id": "hortelano",
+ "label": "Rotonda del Hortelano",
+ "original_section": 5,
+ "direction": "in → out",
+ "style": "rotonda",
+ "photos": [
+  "https://www.turismodeandujar.com/espacios-singulares",
+  "https://andujarhistorica.blogspot.com/2010/03/el-hortelano-nueva-obra-de-manuel-lopez.html"
+ ],
+ "source": "© OpenStreetMap contributors · ODbL",
+ "ways": [
+  1212577692,
+  1575874174
+ ],
+ "bounds": [
+  192.51,
+  87.08000000000001,
+  244.11,
+  280.91999999999996
+ ],
+ "axis": [
+  [
+   313.0,
+   248.0
+  ],
+  [
+   312.51,
+   228.89
+  ],
+  [
+   312.66,
+   225.56
+  ],
+  [
+   313.27,
+   222.3
+  ],
+  [
+   315.22,
+   215.53
+  ],
+  [
+   315.85,
+   208.78
+  ],
+  [
+   316.62,
+   207.08
+  ]
+ ],
+ "half_width": 15,
+ "checkpoints": [],
+ "collisions": {
+  "sides": [
+   -15,
+   15
+  ],
+  "obstacles": []
+ },
+ "finish_before_end": 0,
+ "facades": [],
+ "decor": [],
+ "streets": [],
+ "pending": [
+  "Confirmar dimensiones del pedestal y jardinería actual"
+ ],
+ "in": [
+  313.0,
+  248.0
+ ],
+ "out": [
+  316.62,
+  207.08
+ ],
+ "statue": [
+  287.0,
+  210.0
+ ],
+ "height_m": 4.0,
+ "plinth_m": 1.35,
+ "perimeter": [
+  [
+   [
+    324,
+    168
+   ],
+   [
+    300,
+    112
+   ],
+   5,
+   633727516
+  ],
+  [
+   [
+    300,
+    112
+   ],
+   [
+    256,
+    28
+   ],
+   5,
+   633727517
+  ],
+  [
+   [
+    256,
+    28
+   ],
+   [
+    332,
+    -4
+   ],
+   5,
+   633727517
+  ]
+ ]
+}

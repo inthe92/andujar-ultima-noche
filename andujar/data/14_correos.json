@@ -1,0 +1,75 @@
+{
+ "id": "correos",
+ "label": "Arco de Correos",
+ "original_section": 23,
+ "direction": "in → out",
+ "style": "arco",
+ "photos": [
+  "https://www.andujar.es/fileadmin/pdfs/urbanismo/pgou/catalogo/fichas-catalogo.pdf#page=77"
+ ],
+ "source": "© OpenStreetMap contributors · ODbL",
+ "ways": [
+  1060365687,
+  1060365686
+ ],
+ "bounds": [
+  1898.63,
+  455.17999999999995,
+  267.78,
+  298.6
+ ],
+ "axis": [
+  [
+   2046.41,
+   575.18
+  ],
+  [
+   2045.22,
+   576.42
+  ],
+  [
+   2043.25,
+   579.38
+  ],
+  [
+   2029.94,
+   607.22
+  ],
+  [
+   2021.76,
+   625.14
+  ],
+  [
+   2019.25,
+   631.58
+  ],
+  [
+   2018.63,
+   633.78
+  ]
+ ],
+ "half_width": 10,
+ "checkpoints": [],
+ "collisions": {
+  "sides": [
+   -10,
+   10
+  ],
+  "obstacles": []
+ },
+ "finish_before_end": 0,
+ "facades": [],
+ "decor": [],
+ "streets": [],
+ "pending": [
+  "Validar fachadas, anchos y mobiliario con fotos a pie de calle"
+ ],
+ "in": [
+  2046.41,
+  575.18
+ ],
+ "out": [
+  2018.63,
+  633.78
+ ]
+}

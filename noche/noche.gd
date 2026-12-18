@@ -1,0 +1,996 @@
+extends Node
+const Clan=preload("res://noche/cofradia.gd")
+var carnage=preload("res://noche/impactos.gd").new()
+const Arms=preload("res://noche/armas.gd")
+const HANDS=preload("res://noche/arsenal.png")
+var weapon={}
+var reload_pressed=false
+var previous_sound=[0,0.,0.]
+var cases=[]
+const NAMES=["PISTOLA","ESCOPETA"]
+const COLORS=["ffcf64","81ebd5","ff7154"]
+const KEYS=["ÁMBAR","JADE","CARMESÍ"]
+var route=preload("res://andujar/ruta.gd").new()
+var city=preload("res://andujar/ciudad.gd").new()
+var data=[]
+var camera
+var hud=Control.new()
+var clock=0.0
+var state="title"
+var end=0.
+var gates=[]
+var stage=0
+var gate_node
+var trail=[]
+var foes=[]
+var loot=[]
+var projectiles=[]
+var burn=[]
+var s=0.
+var lateral=0.
+var pos=Vector3.ZERO
+var yaw=0.
+var pitch=0.
+var speed=Vector3.ZERO
+var rise=0.
+var vz=0.
+var jump=false
+var firing=false
+var gun=1
+var shells=16
+var hp=100
+var armour=25
+var killed=0
+var hurt=0.
+var last_hit=0.
+var cooldown=0.
+var flash=0.
+var marker=0.
+var steps=0.
+var notice=""
+var msg_time=0.
+var voices={}
+var music
+var fx=[]
+var channel=0
+var muted=false
+var checkpoint=0.
+var checkpoint_kills=0
+var pad_input=preload("res://noche/tactil.gd").new()
+var touch=false
+var map=false
+var automatic=false
+var screenshots=false
+var elapsed=0.
+var running=true
+var previous_floor=0.
+var rng=RandomNumberGenerator.new()
+var total=0
+var time_since_cry=0.
+var fire_mesh=QuadMesh.new()
+var fire_mats=[]
+var sprites=[]
+var pickups=[]
+var hud_font=ThemeDB.fallback_font
+
+func read(path):
+	return JSON.parse_string(FileAccess.get_file_as_string("res://andujar/"+path))
+
+func fit_window():
+	var win=get_window()
+	var wanted=Vector2i(486,864) if win.size.y>win.size.x else Vector2i(960,540)
+	if win.content_scale_size!=wanted:win.content_scale_size=wanted
+	if hud.is_inside_tree() and pad_input.layout(hud.size):jump=false
+
+func lost_focus():
+	if touch and state=="play" and not automatic and not screenshots:stop("pause")
+
+func _ready():
+	fit_window()
+	var index=read("route.json")
+	for name_ in index.segments:data.append(read("data/"+name_))
+	route.build(data,index.px_per_unit,false)
+	end=route.metres(route.finish)
+	gates=[route.join_points[2]/12-route.start/12+48,route.join_points[7]/12-route.start/12+16,end-8]
+	for i in ceili(end)+2:trail.append(at(i,0))
+	add_child(city)
+	city.setup(self)
+	camera=city.cam
+	camera.fov=71
+	fire_mesh.size=Vector2(1,1)
+	for i in 9:
+		var mat=ShaderMaterial.new()
+		mat.shader=preload("res://noche/fuego.gdshader")
+		mat.set_shader_parameter("phase",i*4.73)
+		fire_mats.append(mat)
+	for i in 36:
+		var mesh=MeshInstance3D.new()
+		mesh.mesh=fire_mesh
+		mesh.material_override=fire_mats[i%9]
+		mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mesh)
+		burn.append(mesh)
+	add_child(carnage)
+	for i in 40:
+		var sp=Sprite3D.new()
+		sp.texture=Clan.ORIGINAL
+		sp.region_enabled=true
+		sp.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
+		sp.alpha_scissor_threshold=.43
+		sp.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sp.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
+		add_child(sp)
+		var shade=solid(Vector3.ONE,"170d1b")
+		var disc=CylinderMesh.new()
+		disc.material=shade.mesh.material
+		disc.material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		disc.material.albedo_color=Color(.037,.021,.051,.77)
+		disc.height=.01
+		disc.radial_segments=18
+		shade.mesh=disc
+		shade.scale=Vector3(1.09,1,.65)
+		sprites.append([sp,shade])
+	for i in 5:pickups.append(cache_box(i))
+	var layer=CanvasLayer.new()
+	add_child(layer)
+	layer.add_child(hud)
+	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	hud.draw.connect(paint)
+	touch=DisplayServer.is_touchscreen_available()
+	pad_input.layout(hud.size)
+	get_window().focus_exited.connect(lost_focus)
+	for key in ["pistola","bomba","herida","recoge","grito","paso","salto","impacto","cerrojo","cartucho","cargador","laton"]:
+		voices[key]=load("res://noche/"+key+".wav")
+	for i in 10:
+		var pl=AudioStreamPlayer.new()
+		add_child(pl)
+		fx.append(pl)
+	music=AudioStreamPlayer.new()
+	music.stream=load("res://noche/metal.ogg")
+	music.volume_db=-9
+	add_child(music)
+	music.finished.connect(music.play)
+	var opts=OS.get_cmdline_user_args()
+	automatic="--bot" in opts
+	screenshots="--review" in opts
+	prepare()
+	state="title"
+	update_view()
+	if automatic:begin()
+	if screenshots:review()
+	if not has_method("draw_arena"):print("TRAVESÍA · ",end," m · sellos ",gates," · romeros ",foes.size())
+	else:print("ARENA · 80 × 76 m · romeros ",foes.size())
+
+func solid(size_,col):
+	var n=MeshInstance3D.new()
+	var mesh=BoxMesh.new()
+	mesh.size=size_
+	var mat=StandardMaterial3D.new()
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color=Color(col)
+	mesh.material=mat
+	n.mesh=mesh
+	n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n)
+	return n
+
+func part(parent,p,dims,col):
+	var n=solid(dims,col)
+	n.reparent(parent,false)
+	n.position=p
+	return n
+
+func cache_box(i):
+	var box=Node3D.new()
+	add_child(box)
+	var c=["e45348","fec459","48bfdb","6be388","dea364"][i]
+	part(box,Vector3.ZERO,Vector3(.66,.36,.4),"2b2c3a")
+	for j in [-1,1]:
+		part(box,Vector3(.28*j,0,0),Vector3(.055,.4,.43),c)
+		part(box,Vector3(0,j*.16,0),Vector3(.7,.032,.42),"8796a2")
+		if i==0:
+			part(box,Vector3(0,0,.22*j),Vector3(.23,.075,.025),c)
+			part(box,Vector3(0,0,.22*j),Vector3(.075,.23,.025),c)
+		else:
+			for q in 4:part(box,Vector3(q*.095-.14,0,.22*j),Vector3(.052,.19,.02),c)
+	return box
+
+func s_game(m):return m*12./route.longitudinal
+func at(m,x):
+	return city.xyz(route.world(x*40,s_game(m)))
+func heading(m):return route.direction(s_game(m))
+func half(m):return route.limits(s_game(m)).y*.025
+func forward(angle):return Vector3(sin(angle),0,-cos(angle))
+func side(angle):return Vector3(cos(angle),0,sin(angle))
+
+func audio(key,db=-6.,rate=1.):
+	if muted or automatic or screenshots:return
+	var pl=fx[channel]
+	channel=(channel+1)%fx.size()
+	pl.stream=voices[key]
+	pl.volume_db=db
+	pl.pitch_scale=rate
+	pl.play()
+
+func start_over():
+	stage=0
+	checkpoint=0.
+	checkpoint_kills=0
+	elapsed=0
+	prepare()
+
+func prepare():
+	carnage.reset()
+	rng.seed=377
+	hp=100
+	armour=25
+	shells=16
+	gun=1
+	weapon={"gun":1,"ammo":16,"cool":0.,"shot":0.,"shots":0}
+	Arms.init(weapon)
+	cases.clear()
+	previous_sound=[0,0.,0.]
+	killed=checkpoint_kills
+	s=checkpoint
+	lateral=0.
+	yaw=heading(s)
+	pitch=0.
+	rise=0.
+	vz=0.
+	speed=Vector3.ZERO
+	cooldown=0.
+	hurt=0.
+	flash=0.
+	msg_time=0.
+	pos=at(s,0)
+	foes.clear()
+	loot.clear()
+	for b in projectiles:b.node.queue_free()
+	projectiles.clear()
+	for entry in [[7.2,-1.7,0],[9.,1.95,1],[12.5,.4,3],[18.,-.9,9],[21.,1.4,7],[24.,-1.6,4]]:
+		spawn(entry[0],entry[1],entry[2])
+	var m=34.
+	while m<end-17:
+		var available=true
+		for g in gates:
+			if abs(m-g)<16:available=false
+		if available:
+			for i in range(2+int(m>420)+int(m>920)):
+				spawn(m+i*2.,rng.randf_range(-1.95,1.95),rng.randi_range(0,11))
+		m+=rng.randf_range(24.,38.)
+	for j in 3:
+		var g=gates[j]
+		for i in range(4+j):spawn(g-4-i*1.65,(1 if i%2 else -1)*(1+i%3*.45),(9+i if i<3 and j==2 else (i+j*3)%9),j)
+	for i in range(1,ceili(end/23.)):
+		var kind=[1,0,1,2][i%4]
+		var loc=i*23.
+		if loc>checkpoint:loot.append({"s":loc,"x":1.55 if i%2 else -1.55,"kind":kind})
+	total=foes.size()
+	make_gate()
+	clear_input()
+	update_view()
+
+func spawn(m,x,kind,guardian=-1):
+	if m<checkpoint:return
+	foes.append({"id":foes.size(),"death":0,"s":m,"x":x,"k":kind,"life":Clan.HP[kind],"guard":guardian,"delay":.85+foes.size()%5*.32,"flash":0.,"phase":rng.randf()*6.,"active":false,"dead":0.,"base":x})
+
+func make_gate():
+	if gate_node:gate_node.queue_free()
+	gate_node=Node3D.new()
+	add_child(gate_node)
+	if stage>2:return
+	var m=gates[stage]
+	var w=half(m)
+	gate_node.position=at(m,0)
+	gate_node.rotation.y=-heading(m)
+	for j in [-1,1]:
+		part(gate_node,Vector3(j*(w-.12),1.91,0),Vector3(.3,3.82,.33),"282330")
+		for i in range(6):
+			part(gate_node,Vector3(j*(w-.12),.44+i*.61,0),Vector3(.32,.23,.35),COLORS[stage])
+	for i in range(6):
+		part(gate_node,Vector3(0,.27+i*.54,0),Vector3(w*2,.036,.035),COLORS[stage])
+	var sigil=part(gate_node,Vector3(0,2,0),Vector3(.76,.76,.14),COLORS[stage])
+	sigil.rotation.z=PI*.25
+	part(gate_node,Vector3(0,2,.09),Vector3(.47,.47,.03),"241524").rotation.z=PI*.25
+	for i in stage+1:part(gate_node,Vector3((i-stage*.5)*.117,2,.14),Vector3(.06,.31,.05),COLORS[stage])
+
+func begin():
+	state="play"
+	if not automatic and not screenshots and not music.playing:music.play()
+	if not touch and not OS.has_feature("web") and not automatic and not screenshots:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+	say("ABRE LOS TRES SELLOS  ·  LLEGA A PLAZA DE ESPAÑA",3.)
+func say(txt,duration=1.4):
+	notice=txt
+	msg_time=duration
+func clear_input():
+	reload_pressed=false
+	firing=false
+	jump=false
+	pad_input.clear()
+	map=false
+
+func stop(mode):
+	state=mode
+	clear_input()
+	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+	music.stream_paused=true
+
+func swap():
+	if gun==0 and shells==0:
+		say("SIN CARTUCHOS")
+		return
+	gun=1-gun
+	Arms.change(weapon,gun)
+	audio("recoge",-14.,.52)
+
+func _input(e):
+	if screenshots or automatic:return
+	var pressed=e is InputEventKey and e.pressed and not e.echo
+	var click=e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT
+	var tap=e is InputEventScreenTouch and e.pressed
+	if e is InputEventScreenTouch or e is InputEventScreenDrag:
+		if pad_input.layout(hud.size):jump=false
+		if e is InputEventScreenTouch and e.canceled:
+			if pad_input.fire_id==e.index:pad_input.shot=false
+			if pad_input.jump_id==e.index:jump=false
+			pad_input.release(e.index)
+			return
+	if tap:
+		touch=true
+		firing=false
+	if state=="pause" and touch:
+		if ((tap or click) and pad_input.menu_action(e.position)) or (pressed and e.keycode in [KEY_P,KEY_ESCAPE,KEY_ENTER]):
+			clear_input()
+			state="play"
+			music.stream_paused=false
+		hud.queue_redraw()
+		return
+	if state=="title" and has_method("draw_arena") and ((pressed and e.keycode==KEY_C) or ((tap or click) and e.position.y>hud.size.y*.91 and e.position.x<hud.size.x*.37)):
+		get_tree().change_scene_to_file("res://noche/noche.tscn")
+		return
+	if pressed and e.keycode==KEY_M:
+		muted=not muted
+		AudioServer.set_bus_mute(0,muted)
+	if state!="play":
+		if click or tap or (pressed and e.keycode in [KEY_ENTER,KEY_SPACE,KEY_ESCAPE,KEY_R]):
+			if state=="won" or (state=="dead" and pressed and e.keycode==KEY_R):start_over()
+			elif state=="dead":prepare()
+			if state=="title" and touch:
+				yaw=0. if has_method("compass") else heading(0)
+				pitch=0.
+			music.stream_paused=false
+			begin()
+		return
+	if pressed:
+		match e.keycode:
+			KEY_ESCAPE,KEY_P:stop("pause")
+			KEY_SPACE:jump=true
+			KEY_R:reload_pressed=true
+			KEY_Q:swap()
+			KEY_1:if gun==1:swap()
+			KEY_2:if gun==0:swap()
+			KEY_TAB:map=not map
+	if e is InputEventMouseMotion and not touch:
+		if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED or e.button_mask&MOUSE_BUTTON_MASK_LEFT or OS.has_feature("web"):
+			rotate_aim(e.relative*.00255)
+	if e is InputEventMouseButton and not touch:
+		if e.button_index==MOUSE_BUTTON_LEFT:
+			firing=e.pressed
+			if firing and not OS.has_feature("web") and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+		if e.pressed and e.button_index in [MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:swap()
+	if e is InputEventScreenTouch:
+		if not e.pressed:
+			pad_input.release(e.index)
+			return
+		match pad_input.press(e.index,e.position,map):
+			"pause":stop("pause")
+			"map":
+				var opening=not map
+				clear_input()
+				map=opening
+			"weapon":swap()
+			"reload":reload_pressed=true
+			"jump":jump=true
+			"level":pitch=0.
+	elif e is InputEventScreenDrag:
+		rotate_aim(pad_input.drag(e.index,e.position))
+
+func rotate_aim(d):
+	yaw=wrapf(yaw+d.x,-PI,PI)
+	pitch=clampf(pitch-d.y,-1.19,1.19)
+
+# Motion in world space with a sliding collision boundary along each street.
+func closest(p,m):
+	var best=INF
+	var station=m
+	for i in range(maxi(0,floori(m)-5),mini(trail.size()-1,ceili(m)+5)):
+		var v=trail[i+1]-trail[i]
+		var t=clampf((p-trail[i]).dot(v)/maxf(v.length_squared(),.001),0.,1.)
+		var d=p.distance_squared_to(trail[i]+v*t)
+		if d<best:
+			station=i+t
+			best=d
+	return station
+
+func sight(p,a,q,b):
+	var n=ceili(absf(b-a)/1.15)
+	if n<3:return true
+	for i in range(1,n):
+		var t=float(i)/n
+		var x=lerpf(a,b,t)
+		if p.lerp(q,t).distance_squared_to(at(x,0))>pow(half(x)+.3,2):return false
+	return true
+
+func move_player(dt,v):
+	var wish=side(yaw)*v.x-forward(yaw)*v.y
+	var ground=rise<=.001
+	if ground and not jump:
+		speed=speed.move_toward(Vector3.ZERO,dt*maxf(24.,speed.length()*9.))
+	if wish.length()>.03:
+		var dir=wish.normalized()
+		var target=wish.length()*(10.3 if Input.is_key_pressed(KEY_SHIFT) else 8.45)
+		var gain=target-speed.dot(dir)
+		if gain>0:speed+=dir*minf(gain,dt*(108. if ground else 22.))
+	if ground and jump:
+		vz=7.65
+		audio("salto")
+	jump=false
+	vz-=21.5*dt
+	rise+=vz*dt
+	if rise<=0.:
+		if vz< -4.:audio("paso",-6.)
+		vz=0.
+		rise=0.
+	speed=speed.limit_length(12.7)
+	var next=pos+speed*dt
+	var m=clampf(closest(next,s),0.,end)
+	var limit=gates[stage]-.53 if stage<3 else end
+	if m>limit:
+		m=limit
+		var f=forward(heading(m))
+		speed-=f*maxf(0.,speed.dot(f))
+	var normal=side(heading(m))
+	var offset=normal.dot(next-at(m,0))
+	var width=half(m)-.48
+	lateral=clampf(offset,-width,width)
+	if absf(offset)>width and speed.dot(normal)*offset>0:speed-=normal*speed.dot(normal)
+	s=m
+	# Only project back onto a wall when it is actually touched. Re-projecting
+	# unconditionally loses longitudinal motion on the inside of a tight turn.
+	pos=next
+	if s>=limit or s<.001:pos=at(s,lateral)
+	else:
+		var center=at(s,0)
+		pos=center+(pos-center).limit_length(width)
+	var stride=steps
+	steps+=speed.length()*dt*2.15
+	if ground and int(stride/PI)!=int(steps/PI):audio("paso",-16.,rng.randf_range(.85,1.1))
+	if s>end-.45 and stage==3:stop("won")
+
+func hurt_player(amount,angle):
+	if hurt>.16:return
+	var soak=mini(armour,ceili(amount*.55))
+	armour-=soak
+	hp=maxi(0,hp-amount+soak)
+	hurt=.41
+	last_hit=angle
+	audio("herida")
+	if hp<=0:stop("dead")
+
+func fire():
+	if not Arms.consume(weapon):return
+	shells=weapon.ammo
+	audio("bomba" if gun else "pistola",-3.,rng.randf_range(.96,1.05))
+	var rows=[]
+	for e in foes:
+		if e.life<=0 or abs(s-e.s)>43:continue
+		var target=at(e.s,e.x)
+		var delta=target-pos
+		var dist=delta.dot(forward(yaw))
+		if dist<=.08:continue
+		var dx=delta.dot(side(yaw))
+		var aim=1.48+rise+tan(pitch)*dist
+		var radius=Clan.SIZE[e.k]+.025+minf(.58,dist*(.055 if touch else .015))
+		if absf(dx)>radius+dist*.1 or aim<-.05*dist or aim>Clan.HEIGHT[e.k]+dist*.05:continue
+		if not sight(pos,s,target,e.s):continue
+		rows.append([dist,dx,aim,radius,Clan.HEIGHT[e.k],e])
+	for h in Arms.trace(rows,weapon):
+		var e=h[0]
+		e.life-=h[1]
+		e.flash=.134
+		e.active=true
+		marker=.15
+		if e.life<=0:
+			killed+=1
+			e.death=2 if gun and h[4]<10 and h[3]>=6 else int(h[2]*2>=h[3])
+			e.dead=.66
+			if killed%6==0:loot.append({"s":e.s,"x":e.x,"kind":0 if hp<65 else 1})
+			audio("grito",-15.,Clan.VOICE[e.k])
+		else:e.delay=maxf(.21,e.delay)
+
+func combat(dt):
+	time_since_cry+=dt
+	for e in foes:
+		if absf(e.s-s)>48.:continue
+		e.flash=maxf(0.,e.flash-dt)
+		e.delay-=dt
+		if e.life<=0:
+			e.dead=maxf(0.,e.dead-dt)
+			continue
+		if stage<3 and e.s>gates[stage]+.12:continue
+		var target=at(e.s,e.x)
+		var delta=pos-target
+		var distance=delta.length()
+		if not e.active and distance<23. and sight(pos,s,target,e.s):
+			e.active=true
+			if time_since_cry>2.7:
+				audio("grito",-9.,Clan.VOICE[e.k])
+				time_since_cry=0.
+		if not e.active:continue
+		var step=Clan.speed(e,distance)*.83*dt
+		e.phase+=step*4.
+		if distance>1.13:
+			var side_goal=lateral+sin(e.phase*.53)*minf(.76,distance*.052)
+			var dx=side_goal-e.x
+			var dz=s-e.s
+			var path=Vector2(dx,dz).normalized()
+			e.s=clampf(e.s+path.y*step,0,end)
+			e.x=clampf(e.x+path.x*step,.53-half(e.s),half(e.s)-.53)
+		elif distance<.94 and rise<1.:
+			var bump=delta.normalized()
+			speed+=bump*dt*24.
+			e.s=clampf(e.s-signf(s-e.s)*dt*1.3,0,end)
+		if e.delay<=0.:
+			if distance<1.62 and rise<1.1 and abs(e.s-s)<2.:
+				hurt_player(Clan.BITE[e.k],atan2(-delta.x,delta.z))
+				e.delay=1.16
+			elif Clan.projectile(e.k)>=0 and distance>4 and distance<18 and sight(pos,s,target,e.s) and projectiles.size()<16:
+				var bolt=Clan.launch(e.k,target,delta)
+				bolt.m=e.s
+				bolt.node=Clan.icon()
+				add_child(bolt.node)
+				projectiles.append(bolt)
+				e.delay=3.65+e.id%4*.25
+				audio("salto",-13.,.84)
+	for shot in projectiles.duplicate():
+		shot.v.y-=shot.g*dt
+		shot.p+=shot.v*dt
+		Clan.animate(shot.node,shot,camera,clock)
+		shot.life-=dt
+		var foot=shot.p-Vector3.UP*shot.p.y
+		shot.m=closest(foot,shot.m)
+		if foot.distance_to(at(shot.m,0))>half(shot.m):shot.life=0.
+		elif shot.p.distance_to(pos+Vector3.UP*(1.07+rise))<.67:
+			hurt_player(10 if shot.kind==Clan.RAMO else 12,atan2(-shot.v.x,shot.v.z))
+			shot.life=0.
+		if shot.life<=0:
+			shot.node.queue_free()
+			projectiles.erase(shot)
+	if stage<3 and s>gates[stage]-27:
+		var left=remaining()
+		if left==0:
+			checkpoint=gates[stage]+.6
+			checkpoint_kills=killed
+			stage+=1
+			say("SELLO ROTO   ·   "+("EVACUACIÓN ABIERTA" if stage==3 else "PUNTO DE CONTROL"),2.)
+			hp=mini(100,hp+27)
+			shells+=8
+			audio("recoge")
+			make_gate()
+
+func remaining():
+	var n=0
+	for e in foes:
+		if e.guard==stage and e.life>0:n+=1
+	return n
+
+func supplies():
+	for box in pickups:box.visible=false
+	var count=0
+	for item in loot.duplicate():
+		if absf(s-item.s)>32:continue
+		var p=at(item.s,item.x)
+		if p.distance_to(pos)<1.17 and rise<.92 and not (item.kind==0 and hp>=100):
+			if item.kind==0:
+				hp=mini(100,hp+32)
+			elif item.kind==1:shells=mini(88,shells+9)
+			else:armour=mini(100,armour+30)
+			say(["BOTIQUÍN   +32","CARTUCHOS   +9","BLINDAJE   +30"][item.kind])
+			audio("recoge")
+			loot.erase(item)
+			continue
+		var box=pickups[item.kind]
+		if not box.visible or p.distance_to(pos)<box.position.distance_to(pos):
+			box.visible=true
+			box.position=p+Vector3.UP*(.33+.073*sin(4*clock))
+			box.rotation.y=clock*1.66
+		count+=1
+
+func update_view():
+	var vert=hud.size.y>hud.size.x
+	if touch:
+		# Keep the reticle aligned with the shot. Recoil animates the weapon only.
+		camera.fov=96 if vert else 68
+		camera.position=pos+Vector3.UP*(1.48+rise)
+		camera.rotation=Vector3(pitch,-yaw,0)
+	else:
+		camera.fov=86 if vert else 68+speed.length()*.38
+		camera.position=pos+Vector3.UP*(1.48+rise+.034*sin(steps*2.))
+		camera.rotation=Vector3(pitch+flash*.33,-yaw,-speed.dot(side(yaw))*.0038)
+	var n=0
+	for item in city.fires:
+		if item[0].distance_squared_to(pos)>60*60:continue
+		if n>=burn.size():break
+		var node=burn[n]
+		node.visible=true
+		node.position=item[0]+Vector3.UP*(item[1]*.83-.05)
+		node.scale=Vector3(item[1]*.83,item[1]*1.66,1)
+		n+=1
+	for j in range(n,burn.size()):burn[j].visible=false
+	n=0
+	for e in foes:
+		if (not e.has("p") and abs(e.s-s)>54) or (e.life<=0 and e.dead<=0):continue
+		var p=e.p if e.has("p") else at(e.s,e.x)
+		if not automatic and (e.life<=0 or pos.distance_squared_to(p)<45*45):carnage.impact(self,e,p)
+		if e.life<=0 or n>=sprites.size():continue
+		var pair=sprites[n]
+		var sp=pair[0]
+		var h=Clan.display_height(e.k)
+		sp.visible=true
+		Clan.dress(sp,e.k,sin(e.phase)>0.)
+		var stride=absf(sin(e.phase))
+		sp.position=p+Vector3.UP*(h*.5+(.082 if e.k==3 else .032)*stride)
+		if e.k>=9:sp.position+=side(yaw)*sin(e.phase*.5)*.045
+		sp.modulate=Color(1.95,1.13,.91) if e.flash>0 else Color("fff3e5")
+		pair[1].position=p+Vector3.UP*.048
+		pair[1].visible=true
+		pair[1].rotation.y=-yaw
+		n+=1
+	for j in range(n,sprites.size()):
+		sprites[j][0].visible=false
+		sprites[j][1].visible=false
+	if state=="play":carnage.advance(minf(get_process_delta_time(),.05),self)
+	hud.queue_redraw()
+
+func _process(delta):
+	fit_window()
+	if screenshots:return
+	var dt=minf(delta,.05)
+	clock+=dt
+	if state=="play":
+		var times=90 if automatic else 1
+		for i in times:
+			if state!="play":break
+			game_tick(1./60 if automatic else dt)
+		update_view()
+	elif state=="title":
+		yaw=heading(0)+.07*sin(clock*.46)
+		pitch=.01
+		update_view()
+	else:hud.queue_redraw()
+	if automatic and (state!="play" or elapsed>360.):
+		print("RESULTADO ",state," · ",s," m · ",stage," sellos · ",hp," vida · ",killed," bajas · ",elapsed," s")
+		get_tree().quit(0 if state=="won" else 1)
+
+func game_tick(dt):
+	elapsed+=dt
+	marker=maxf(0,marker-dt)
+	hurt=maxf(0,hurt-dt)
+	msg_time=maxf(0,msg_time-dt)
+	var v=pad_input.stick
+	if automatic:
+		v=bot()
+	else:
+		v+=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
+		yaw+=dt*2.65*(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)))
+	move_player(dt,v.limit_length(1))
+	weapon.ammo=shells
+	var ready=Arms.step(weapon,dt,gun,firing or pad_input.firing_now() or Input.is_key_pressed(KEY_CTRL),reload_pressed)
+	reload_pressed=false
+	gun=weapon.gun
+	if ready:fire()
+	flash=weapon.shot
+	cooldown=weapon.cool
+	mechanism()
+	combat(dt)
+	supplies()
+
+func bot():
+	var aim=at(minf(end,s+3.3),0)-pos
+	for supply in loot:
+		if supply.s>s+.15 and supply.s<s+8. and (supply.kind!=0 or hp<100):
+			aim=at(supply.s,supply.x)-pos
+			break
+	var nearest=16.
+	firing=false
+	for e in foes:
+		if e.life<=0 or absf(e.s-s)>16.:continue
+		var v=at(e.s,e.x)-pos
+		if v.length()<nearest and sight(pos,s,pos+v,e.s):
+			nearest=v.length()
+			aim=v
+			firing=true
+	yaw=atan2(aim.x,-aim.z)
+	pitch=0
+	if firing and shells>0 and gun==0:swap()
+	for shot in projectiles:
+		if shot.node.position.distance_to(pos)<3.45:jump=true
+	return Vector2.ZERO if firing else Vector2.UP
+
+const TITLE=preload("res://noche/titulo.png")
+const GOLD=Color("ffcc70")
+const IVORY=Color("fff1d2")
+const RED=Color("ff6641")
+const CYAN=Color("75e3d8")
+const INK=Color("130f19")
+func txt(t,x,y,size_,tint=IVORY):
+	var length=hud_font.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,size_).x
+	var base=Vector2(roundf(x-length*.5),roundf(y))
+	hud.draw_string_outline(hud_font,base,t,HORIZONTAL_ALIGNMENT_LEFT,-1,size_,4,Color("100c18"))
+	hud.draw_string(hud_font,base,t,HORIZONTAL_ALIGNMENT_LEFT,-1,size_,tint)
+
+func bar(x,y,w,h,tint):
+	hud.draw_rect(Rect2(roundf(x),roundf(y),roundf(w),roundf(h)),tint)
+
+func diamond(p,r,c):
+	var pts=PackedVector2Array([p+Vector2.UP*r,p+Vector2.RIGHT*r,p+Vector2.DOWN*r,p+Vector2.LEFT*r])
+	hud.draw_colored_polygon(pts,c)
+
+func draw_settings(cx,cy):
+	var menu=pad_input.menu
+	hud.draw_rect(Rect2(Vector2.ZERO,hud.size),Color(.035,.02,.055,.78))
+	bar(cx-223,cy-195,446,388,Color("221c25"))
+	bar(cx-223,cy-195,446,3,GOLD)
+	txt("PAUSA",cx,cy-153,28,GOLD)
+	txt("SENSIBILIDAD DE LA CÁMARA",cx,cy-119,16)
+	for i in 2:
+		var row=cy-60+i*66
+		txt(["Giro horizontal","Giro vertical"][i],cx-109,row,19)
+		txt("%d %%"%roundi(100*pad_input.GAIN[pad_input.sensitivity[i]]),cx+106,row,18,GOLD)
+		for sign_ in ["-","+"]:
+			var rect=menu[str(i)+sign_]
+			hud.draw_rect(rect,Color("49323a"))
+			hud.draw_rect(rect,Color("a67251"),false,2.)
+			txt(sign_,rect.get_center().x,row+2,26)
+	txt("Invertir eje vertical",cx-109,cy+71,18)
+	hud.draw_rect(menu.invert,Color("49323a"))
+	txt("SÍ" if pad_input.invert else "NO",cx+107,cy+71,20,GOLD)
+	hud.draw_rect(menu.resume,Color("913125"))
+	hud.draw_rect(menu.resume,GOLD,false,2.)
+	txt("CONTINUAR",cx,cy+149,20)
+	txt("Toca la brújula para nivelar la vista",cx,cy+220,17,GOLD)
+	txt("Cambia de arma en la barra inferior",cx,cy+244,16)
+
+func draw_pad():
+	var d=pad_input
+	var reload_rect=d.buttons.reload
+	hud.draw_rect(reload_rect,Color(.08,.046,.09,.75))
+	hud.draw_rect(reload_rect,GOLD,false,1.)
+	var mid_r=reload_rect.get_center()
+	txt("RECARGA",mid_r.x,mid_r.y+5,14,GOLD)
+	for key in ["map","pause"]:
+		var rect=d.buttons[key]
+		hud.draw_rect(rect,Color(.06,.03,.08,.68))
+		hud.draw_rect(rect,Color(.84,.59,.36,.65),false,1.)
+		var mid=rect.get_center()
+		if key=="map":txt("MAPA",mid.x,mid.y+6,16,GOLD)
+		else:
+			for x in [-8,3]:bar(mid.x+x,mid.y-10,5,20,IVORY)
+	hud.draw_arc(d.buttons.level.get_center(),20,0,TAU,32,GOLD,1.5)
+	var start=d.origin if d.move_id!=-1 else d.centers.move
+	var r=d.radii.move
+	hud.draw_circle(start,r,Color(.05,.04,.09,.38))
+	hud.draw_arc(start,r,0,TAU,48,Color(.85,.85,.85,.48),2.)
+	hud.draw_circle(start+d.stick*r*.71,r*.43,Color(.96,.87,.71,.49))
+	for key in ["fire","jump"]:
+		var p=d.centers[key]
+		var rad=d.radii[key]
+		var active=d.fire_id>=0 if key=="fire" else d.jump_id>=0
+		var tint=Color(.51,.11,.08,.56) if key=="fire" else Color(.05,.04,.09,.58)
+		hud.draw_circle(p,rad,Color(.85,.33,.15,.78) if active else tint)
+		hud.draw_arc(p,rad,0,TAU,48,IVORY if active else (RED if key=="fire" else GOLD),2.)
+		txt("FUEGO" if key=="fire" else "SALTO",p.x,p.y+5,15)
+
+func mechanism():
+	var r=weapon.stage_r
+	var progress=weapon.progress
+	var old=previous_sound[1] if r==previous_sound[0] and progress>=previous_sound[1] else 0.
+	if r==Arms.MAG:
+		if old<.13 and progress>=.13:audio("cargador",-9.,.79)
+		if old<.64 and progress>=.64:audio("cargador",-5.,1.16)
+		if weapon.dry and old<.78 and progress>=.78:audio("cerrojo",-6.)
+	elif r==Arms.INSERT and old<.195 and progress>=.195:audio("cartucho",-6.,.94+(weapon.tube%3)*.06)
+	elif r==Arms.CLOSE and previous_sound[0]!=r:audio("cerrojo",-8.,.78)
+	var at=.375 if gun else .142
+	if previous_sound[2]>at and cooldown<=at and weapon.swap_time==0.:
+		cases.append([clock,gun])
+		if gun:audio("cerrojo",-8.,.81)
+	previous_sound=[r,progress,cooldown]
+	while not cases.is_empty() and clock-cases[0][0]>.37:
+		var spent=cases.pop_front()
+		audio("laton",-20. if spent[1] else -16.,.78 if spent[1] else 1.18)
+
+func draw_gun(w,h,y):
+	var k=Arms.frame(weapon,gun)
+	if weapon.swap_time>.105:k=Arms.Frames.NAMES.find("PISTE" if gun else "SHTNA")
+	if k<0:return
+	var u=minf(w,h)
+	var size_=minf(u*.00364,w/319.)
+	var bob=clampf(speed.length()/8.,0.,1.)
+	var bottom=y+1.+bob*absf(sin(steps))*5.
+	if weapon.swap_time>0:bottom+=sin(PI*weapon.swap_time/.21)*u*.32
+	var left=w*.5-160.*size_+bob*cos(steps)*5.
+	# Leave the firing wrist clear of the right-side touch buttons in portrait.
+	var pistol_offset=44.*size_ if touch and w<h else 0.
+	var showing_pistol=(gun==0) != (weapon.swap_time>.105)
+	if showing_pistol:left-=pistol_offset
+	var at=Vector2(roundf(left),roundf(bottom-176.*size_))
+	if flash>.064:bar(0,0,w,h,Color(1.,.51,.19,flash*.79))
+	hud.draw_texture_rect_region(HANDS,Rect2(at,Vector2(320,176)*size_),Rect2((k%6)*320,(k/6)*176,320,176))
+	for spent in cases:
+		var t=(clock-spent[0])/.37
+		if t<0 or t>1:continue
+		var shell=spent[1]==1
+		var start=Vector2(-.18*u,-.22*u) if shell else Vector2(66.*size_-pistol_offset,-87.*size_)
+		var xy=Vector2(w*.5,y)+start+u*Vector2(.48*t,.91*t*t-.69*t)
+		hud.draw_set_transform(xy,t*13.,Vector2.ONE*size_)
+		bar(-5,-2,10,5,INK)
+		bar(-4,-1,8,3,Color("c02621") if shell else Color("de8f37"))
+		bar(-4,-1,8,1,Color("ff9973") if shell else Color("fff3ae"))
+		bar(3,-2,2,5,GOLD)
+		hud.draw_set_transform(Vector2.ZERO)
+
+func paint():
+	var size_=hud.size
+	var w=size_.x
+	var h=size_.y
+	var center=size_*.5
+	var u=minf(w,h)
+	var vertical=w<h
+	var pad=69. if not vertical else 75.
+	var y=h-pad
+	var cx=w*.5
+	var cy=h*.5
+	if touch:
+		if pad_input.layout(size_):jump=false
+		if state=="pause":
+			draw_settings(cx,cy)
+			return
+	# Heat, grit and ash over the game, beneath the interface.
+	for j in 17:
+		var width=ceilf(u*.010)
+		var tint=Color(.017,.007,.037,(1.-j/17.)*.064)
+		if hurt>0:tint=Color(.71,.035,.01,(1.-j/17.)*hurt*.44)
+		bar(0,width*j,w,width,tint)
+		bar(0,h-width*(1+j),w,width,tint)
+		bar(width*j,0,width,h,tint)
+		bar(w-width*(1+j),0,width,h,tint)
+	for j in 51:
+		var e=Vector2(fposmod(j*731.+clock*19.+sin(clock*1.6+j)*13.-yaw*w*.36,w),fposmod(j*213.-clock*(23.+j%29)+pitch*h*.65,h))
+		bar(e.x,e.y,1+j%2,1+j%3,Color(1.,.4+.22*sin(j),.13,.53+.3*sin(j+clock*3.1)))
+	if state=="title":
+		bar(0,0,w,h,Color(.018,.006,.02,.22))
+		var tw=minf(w*.91,610.)
+		var logo_h=tw*TITLE.get_height()/TITLE.get_width()
+		var yy=h*.082 if not vertical else h*.178
+		txt("A N D Ú J A R",cx,yy,21,GOLD)
+		for sign_ in [-1,1]:
+			bar(cx+sign_*127-38,yy-9,76,2,Color("bd5b38"))
+			diamond(Vector2(cx+sign_*169,yy-8),4,GOLD)
+		hud.draw_texture_rect(TITLE,Rect2(cx-tw*.5,yy+8,tw,logo_h),false)
+		txt("LA ROMERÍA DE LOS MUERTOS",cx,yy+logo_h+36,16,IVORY)
+		var y0=h*(.691 if vertical else .733)
+		bar(cx-131,y0-27,262,47,Color("190f18"))
+		bar(cx-128,y0-24,256,41,Color("933223"))
+		bar(cx-128,y0-24,256,2,Color("ff8e47"))
+		bar(cx-128,y0+15,256,2,Color("56202a"))
+		txt("INICIAR PARTIDA",cx,y0+4,18,IVORY)
+		if touch:
+			txt("Izquierda para moverte  ·  Derecha para mirar",cx,y0+55,16)
+			txt("Arrastra Fuego para apuntar y disparar",cx,y0+79,16,GOLD)
+			txt("Ajusta la cámara en Pausa",cx,y0+103,16)
+		else:
+			txt("WASD   Mover      ·      Ratón   Apuntar y disparar      ·      Espacio   Saltar",cx,y0+54,16)
+			txt("R   Recargar     ·     Q   Arma     ·     Tab   Mapa     ·     M   Sonido     ·     P   Pausa",cx,y0+79,15,GOLD)
+		if has_method("draw_arena"):
+			txt("TRAVESÍA" if touch else "C   TRAVESÍA",56,h-14,13,GOLD)
+		txt("© OpenStreetMap   ·   PNOA IGN",cx,h-14,12,Color("bfb4ab"))
+		return
+	draw_gun(w,h,y)
+	var spread=5.+flash*(62. if gun else 29.)
+	for i in 4:
+		var axis=Vector2.RIGHT.rotated(i*PI*.5)
+		hud.draw_line(center+axis*spread,center+axis*(spread+6.),INK,4)
+		hud.draw_line(center+axis*spread,center+axis*(spread+6.),IVORY,2)
+		if marker>0:hud.draw_line(center+axis.rotated(.785)*8,center+axis.rotated(.785)*16,RED,3)
+	if hurt>0:
+		var a=Vector2.UP.rotated(last_hit-yaw)
+		diamond(center+a*62,7,RED)
+	if has_method("compass"):call("compass",cx,vertical)
+	else:
+		var dist=maxf(0.,(gates[stage] if stage<3 else end)-s)
+		var delta=at(minf(end,s+7.),0)-pos
+		var angle=angle_difference(yaw,atan2(delta.x,-delta.z))
+		var bearing=Vector2.UP.rotated(angle)
+		var guide=Vector2(cx,47)
+		var place=route.street(s_game(s))
+		txt(place,cx,24,16)
+		hud.draw_circle(guide,15,Color(.03,.02,.06,.75))
+		hud.draw_colored_polygon(PackedVector2Array([guide+bearing*12,guide-bearing*7+bearing.orthogonal()*6,guide-bearing*4,guide-bearing*7-bearing.orthogonal()*6]),GOLD)
+		txt("%d m"%ceili(dist),cx+58,53,14,GOLD)
+		for k in 3:
+			var anchor=Vector2(cx-82+k*23,47)
+			diamond(anchor,10,INK)
+			diamond(anchor,8,Color(COLORS[k]) if stage>=k else Color("695658"))
+			if stage<=k:diamond(anchor,5,INK)
+		if msg_time>0:txt(notice,cx,88,14 if vertical else 16,GOLD)
+		elif dist<27 and stage<3:txt("GUARDIANES DEL SELLO   ·   %d"%remaining(),cx,88,16,RED)
+		elif stage==3:txt("EVACUACIÓN",cx,88,16,CYAN)
+	# Riveted lower strip. Four gauges remain visible on narrow phones.
+	bar(0,y,w,pad,Color("17151c"))
+	bar(0,y,w,3,Color("9c745a"))
+	bar(0,y+3,w,2,Color("442f31"))
+	bar(0,h-4,w,4,INK)
+	var gw=w/4.
+	for k in range(4):
+		var x=k*gw
+		var mid=x+gw*.5
+		bar(x+1,y+6,gw-2,pad-11,Color("302931"))
+		bar(x+4,y+9,gw-8,pad-17,Color("211d27"))
+		for t in [-1,1]:hud.draw_circle(Vector2(mid+t*(gw*.5-9),y+12),2,Color("987360"))
+		var tint=[RED,CYAN,GOLD,IVORY][k]
+		var name_=NAMES[gun] if weapon.stage_r==0 else "RECARGANDO"
+		txt(["VIDA","ARMADURA",name_,"BAJAS"][k],mid,y+21,13,tint)
+		var rounds=("%d / %d"%[weapon.tube,maxi(0,shells-weapon.tube)]) if gun else ("%d / ∞"%weapon.mag)
+		txt([str(hp),str(armour),rounds,str(killed)][k],mid,y+51,22 if k==2 else 27,IVORY)
+		if k==2:
+			var cap=Arms.TUBE if gun else Arms.PISTOL
+			for slot in cap:
+				var step_=(gw-22.)/cap
+				bar(x+11+slot*step_,y+55,step_-1,4,GOLD if slot<Arms.loaded(weapon) else Color("53383a"))
+		if k<2:bar(x+11,y+55,(gw-22)*clampf((hp if k==0 else armour)/100.,0.,1.),4,tint)
+	if touch:draw_pad()
+	if map and has_method("arena_map"):call("arena_map",w,y)
+	elif map:
+		bar(0,0,w,y,Color(.03,.02,.065,.9))
+		var sc=minf(w*.85/route.extent.size.x,(y-98)/route.extent.size.y)
+		var base=Vector2(cx,y*.5)-route.extent.get_center()*sc
+		var pts=PackedVector2Array()
+		for i in range(0,trail.size(),3):pts.append(base+route.center(s_game(i))*sc)
+		hud.draw_polyline(pts,IVORY,4)
+		for i in range(3):diamond(base+route.center(s_game(gates[i]))*sc,8,Color(COLORS[i]))
+		var p=base+route.center(s_game(s))*sc
+		hud.draw_circle(p,8,CYAN)
+		hud.draw_line(p,p+Vector2.UP.rotated(yaw)*19,CYAN,4)
+		txt("ANDÚJAR   ·   "+route.street(s_game(s)),cx,31,16)
+		txt("PLAZA DE ESPAÑA    ·    %d m"%int(end-s),cx,y-14,16,GOLD)
+	if state!="play":
+		bar(0,0,w,h,Color(.03,.01,.04,.82))
+		txt({"won":"HAS SOBREVIVIDO","dead":"HAS CAÍDO","pause":"PAUSA"}[state],cx,cy-47,37,GOLD)
+		txt(("%d bajas    ·    %d campanas"%[killed,stage]) if has_method("draw_arena") else ("%d bajas    ·    %d m    ·    %d sellos"%[killed,s,stage]),cx,cy,19)
+		txt("JUGAR DE NUEVO" if state=="won" else ("CONTINUAR" if state=="pause" else ("REINTENTAR" if has_method("draw_arena") else "REINTENTAR DESDE EL CONTROL")),cx,cy+48,18,RED)
+
+func review():
+	state="title"
+	await snap("portada")
+	state="play"
+	for row in [["colon",0,0.,0],["romeria",3.,0.,1],["fleming",382.,.17,0],["memphis",489.,-.18,1],["jamuga",878.,0.,1],["correos",1197.,0.,0],["espana",1253.,0.,1]]:
+		s=row[1]
+		pos=at(s,0)
+		yaw=heading(s)+row[2]
+		pitch=-.034
+		gun=row[3]
+		if s>50:
+			foes.clear()
+			for j in range(3):spawn(s+5+j*3,[-1.4,1.5,.1][j],j)
+			stage=0 if s<gates[0] else (1 if s<gates[1] else 2)
+			make_gate()
+		update_view()
+		await snap(row[0])
+	get_tree().quit()
+
+func snap(name_):
+	for i in 4:await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://revision/"+name_+".png"))
+	print("Captura ",name_)

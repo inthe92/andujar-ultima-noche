@@ -1,0 +1,141 @@
+{
+ "id": "espana",
+ "label": "Plaza de España · Meta",
+ "original_section": 24,
+ "direction": "in → out",
+ "style": "meta",
+ "photos": [
+  "https://www.andujar.es/fileadmin/pdfs/urbanismo/pgou/catalogo/fichas-catalogo.pdf#page=6",
+  "https://www.andujar.es/fileadmin/pdfs/urbanismo/pgou/catalogo/fichas-catalogo.pdf#page=16",
+  "https://www.turismodeandujar.com/palacio-municipal",
+  "https://www.turismodeandujar.com/parroquia-san-miguel",
+  "https://commons.wikimedia.org/wiki/File:Ayuntamiento_de_And%C3%BAjar,_2025.jpg"
+ ],
+ "source": "© OpenStreetMap contributors · ODbL",
+ "ways": [
+  1514028519,
+  401472825
+ ],
+ "bounds": [
+  1864.4,
+  513.78,
+  274.23,
+  451.82000000000005
+ ],
+ "axis": [
+  [
+   2018.63,
+   633.78
+  ],
+  [
+   2017.38,
+   638.21
+  ],
+  [
+   2012.63,
+   666.21
+  ],
+  [
+   1984.4,
+   845.6
+  ]
+ ],
+ "half_width": 16,
+ "checkpoints": [],
+ "collisions": {
+  "sides": [
+   -16,
+   16
+  ],
+  "obstacles": [
+   [
+    1999.41,
+    750.2,
+    1,
+    2.4
+   ]
+  ]
+ },
+ "finish_before_end": 44,
+ "facades": [],
+ "decor": [
+  [
+   "fans",
+   [
+    2029.48,
+    686.3
+   ],
+   2
+  ],
+  [
+   "fans",
+   [
+    2019.53,
+    749.52
+   ],
+   0
+  ],
+  [
+   "fans",
+   [
+    2009.57,
+    812.74
+   ],
+   0
+  ],
+  [
+   "fans",
+   [
+    1990.44,
+    680.15
+   ],
+   3
+  ],
+  [
+   "fans",
+   [
+    1975.51,
+    774.98
+   ],
+   1
+  ]
+ ],
+ "streets": [],
+ "pending": [
+  "Confirmar eje de meta y arbolado tras la nueva urbanización. Cornisas y altura de la torre aproximadas."
+ ],
+ "in": [
+  2018.63,
+  633.78
+ ],
+ "out": [
+  1984.4,
+  845.6
+ ],
+ "landmarks": [
+  [
+   "palacio",
+   [
+    1902.4,
+    822.4
+   ],
+   [
+    1933.2,
+    658.8
+   ],
+   17.8
+  ],
+  [
+   "san_miguel",
+   [
+    2060.8,
+    752
+   ],
+   [
+    2068.8,
+    864
+   ],
+   34.8
+  ]
+ ]
+}

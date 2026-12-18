@@ -1,0 +1,138 @@
+extends RefCounted
+# Simulation is shared by the host and the campaign. Ammo includes loaded shells.
+const PISTOL=15
+const TUBE=8
+const RATE=[.18333,.70]
+const IDLE=0
+const MAG=1
+const OPEN=2
+const INSERT=3
+const CLOSE=4
+const TIMES=[0.,1.02,.21,.30,.24]
+const FIRE=["ABBCDE","ABCDEWABCDEFGHIJKLMNOPQRGFEDCB"]
+const CHANGE="ABCDEFGGHIJKKLLLMNOPQRSTTUVWDCBA"
+const DRY="ABCDEFGGHIJKKLLLMNOPQRSSTUV"
+const ACTION=["",CHANGE,"BCDEFST","UUUVWXYZ[]","TSFEDCBA"]
+const Frames=preload("res://noche/fotogramas.gd")
+
+static func init(p):
+	p.mag=PISTOL
+	p.tube=mini(TUBE,p.ammo)
+	p.stage_r=0
+	p.progress=0.
+	p.queued=false
+	p.buffer=0.
+	p.swap_time=0.
+	p.dry=false
+	p.was_down=false
+	p.stop_load=false
+
+static func loaded(p):
+	return p.tube if p.gun else p.mag
+
+static func can_load(p):
+	return p.tube<mini(TUBE,p.ammo) if p.gun else p.mag<PISTOL
+
+static func change(p,desired):
+	if desired==p.gun or (desired==1 and p.ammo<=0):return
+	p.gun=desired
+	p.stage_r=IDLE
+	p.progress=0.
+	p.queued=false
+	p.buffer=0.
+	p.stop_load=false
+	p.swap_time=.21
+	p.shot=0.
+	p.cool=.21
+
+static func step(p,dt,want,down,request):
+	p.cool=maxf(0.,p.cool-dt)
+	p.shot=maxf(0.,p.shot-dt)
+	p.swap_time=maxf(0.,p.swap_time-dt)
+	p.buffer=maxf(0.,p.buffer-dt)
+	var pressed=down and not p.was_down
+	p.was_down=down
+	if p.ammo<=0 and p.gun and p.cool<=.0001:want=0
+	change(p,want)
+	if request and p.stage_r==IDLE and can_load(p):p.queued=true
+	if pressed:p.buffer=.125
+	if p.stage_r!=IDLE:
+		var stage=p.stage_r
+		if p.gun and (down or pressed) and stage!=CLOSE:p.stop_load=true
+		if pressed and p.gun:p.buffer=.82
+		var old=p.progress
+		p.progress+=dt
+		if stage==MAG and old<.64 and p.progress>=.64:p.mag=PISTOL
+		if stage==INSERT and old<.195 and p.progress>=.195:p.tube+=1
+		if p.progress+.00001>=TIMES[stage]:
+			p.progress=0.
+			if stage in [OPEN,INSERT]:
+				p.stage_r=CLOSE if (p.stop_load and p.tube>0) or not can_load(p) else INSERT
+			else:
+				p.stage_r=IDLE
+				p.stop_load=false
+		return false
+	if p.cool>.0001:return false
+	if loaded(p)==0 or p.queued:
+		p.queued=false
+		if can_load(p):
+			p.dry=loaded(p)==0
+			p.stage_r=OPEN if p.gun else MAG
+			p.progress=0.
+			p.stop_load=false
+			return false
+	return (down or p.buffer>0.) and loaded(p)>0
+
+static func consume(p):
+	if loaded(p)<=0 or p.stage_r!=IDLE or p.cool>.0001:return false
+	p.cool=RATE[p.gun]
+	p.shot=.115
+	p.buffer=0.
+	p.shots+=1
+	if p.gun:
+		p.ammo-=1
+		p.tube-=1
+	else:p.mag-=1
+	return true
+
+static func frame(p,gun):
+	var name_="SHTNA" if gun else "PISTE"
+	if p.stage_r:
+		var seq=ACTION[p.stage_r]
+		var prefix="SHTN" if gun else "PISR"
+		if p.stage_r==MAG and p.dry:seq=DRY+"TTUVWDCBA"
+		var i=mini(seq.length()-1,int(seq.length()*p.progress/TIMES[p.stage_r]))
+		if p.stage_r==MAG and p.dry and i<DRY.length():prefix="2ISR"
+		name_=prefix+seq[i]
+	elif p.cool>.0001 and p.swap_time<=0 and p.shots>0:
+		var seq=FIRE[gun]
+		var i=clampi(int(seq.length()*(1.-p.cool/RATE[gun])),0,seq.length()-1)
+		name_=(("SHTA" if i<6 else "SHTN") if gun else "PIST")+seq[i]
+	return Frames.NAMES.find(name_)
+
+# Four inner and ten outer rays. A pellet stops at the closest visible body.
+const PATTERN=[Vector2(0,0),Vector2(.014,.012),Vector2(-.017,.006),Vector2(.008,-.015),
+	Vector2(-.035,-.021),Vector2(.043,.027),Vector2(-.056,.016),Vector2(.069,-.033),Vector2(-.083,-.008),
+	Vector2(.093,.016),Vector2(.023,.043),Vector2(-.03,.04),Vector2(-.016,-.046),Vector2(.055,.003)]
+static func trace(rows,p):
+	rows.sort_custom(func(a,b):return a[0]<b[0])
+	var result={}
+	for i in (PATTERN.size() if p.gun else 1):
+		var ray=PATTERN[i]
+		if p.gun:
+			ray.x*=1 if p.shots%2 else -1
+			ray.y*=1 if (p.shots/2)%2 else -1
+		for row in rows:
+			var d=row[0]
+			var offset=absf(row[1]-ray.x*d)
+			var aim=row[2]+ray.y*d
+			if offset>row[3] or aim<0 or aim>row[4]:continue
+			var e=row[5]
+			var head=aim>row[4]*.79 and offset<row[3]*.76
+			if not result.has(e.id):result[e.id]=[e,0.,0,0,d]
+			var hit=result[e.id]
+			hit[1]+=(10. if p.gun else 25.)*(1.85 if head else 1.)
+			hit[2]+=int(head)
+			hit[3]+=1
+			break
+	return result.values()
