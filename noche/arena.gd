@@ -10,6 +10,8 @@ var crates=[]
 var orbs=[]
 var avatars={}
 var inputs={}
+var room
+var room_ids=[]
 var net=false
 var client=false
 var linked=false
@@ -66,6 +68,7 @@ func _ready():
 		add_child(bolt)
 		orbs.append(bolt)
 	super._ready()
+	if district and OS.has_feature("web"):room=JavaScriptBridge.get_interface("equipo")
 	if "--host" in opts:network("")
 	for arg in opts:
 		if arg.begins_with("--join="):network(arg.trim_prefix("--join="))
@@ -153,7 +156,7 @@ func prepare():
 	sim.online=net
 	inputs.clear()
 	if net and not client:
-		for id in multiplayer.get_peers():sim.spawn(id)
+		for id in (room_ids if room else multiplayer.get_peers()):sim.spawn(id)
 	next_gun=sync_weapon if sync_weapon>=0 else Arms.SHOTGUN
 	yaw=facing
 	pitch=0
@@ -222,7 +225,9 @@ func disconnected():
 @rpc("any_peer","call_remote","unreliable_ordered",1)
 func controls(axes:Vector2,dir:Vector2,fire_:bool,jump_:bool,fast_:bool,weapon_id:int,sequence:int):
 	if client or not net or not axes.is_finite() or not dir.is_finite():return
-	var id=multiplayer.get_remote_sender_id()
+	accept_input(multiplayer.get_remote_sender_id(),axes,dir,fire_,jump_,fast_,weapon_id,sequence)
+
+func accept_input(id,axes,dir,fire_,jump_,fast_,weapon_id,sequence):
 	if not id in sim.players:return
 	server_receives+=1
 	inputs[id]={"axes":axes.limit_length(1.),"dir":Vector2(wrapf(dir.x,-PI,PI),clampf(dir.y,-1.19,1.19)),"fire":fire_,"jump":jump_,"fast":fast_,"gun":clampi(weapon_id,0,Arms.COUNT-1),"reload":sequence!=last_reload.get(id,0) or inputs.get(id,{}).get("reload",false),"tick":sim.tick}
@@ -245,7 +250,46 @@ func selected_weapon():
 func request_weapon(desired):
 	next_gun=desired
 
+func _input(event):
+	if room and (not net or waiting):return
+	super._input(event)
+
+func web_step():
+	var slot=int(room.slot())
+	if slot<=0:return false
+	if not net:
+		net=true
+		sim.online=true
+		me=slot
+		client=me!=1
+		linked=true
+		waiting=client
+		begin()
+	if client:
+		var encoded=room.receive()
+		if encoded!="":snapshot(Marshalls.base64_to_raw(encoded))
+	else:
+		var batch=JSON.parse_string(room.poll())
+		var ids=[]
+		for value in batch[0]:ids.append(int(value))
+		for id in room_ids:
+			if id not in ids:
+				inputs.erase(id)
+				last_reload.erase(id)
+				sim.players.erase(id)
+		for id in ids:
+			if not sim.players.has(id):sim.spawn(id)
+		room_ids=ids
+		for row in batch[1]:
+			var v=row[1]
+			var axes=Vector2(v[0],v[1])
+			var aim=Vector2(v[2],v[3])
+			if axes.is_finite() and aim.is_finite():
+				accept_input(int(row[0]),axes,aim,bool(v[4]),bool(v[5]),bool(v[6]),int(v[7]),int(v[8]))
+	return true
+
 func _physics_process(dt):
+	if room and not web_step():return
 	if screenshots or (client and waiting):return
 	if sync_test:
 		ticks_test+=1
@@ -265,15 +309,19 @@ func _physics_process(dt):
 		control.axes=Vector2(.33,-.28)
 	jump=false
 	if client:
-		if linked and multiplayer.multiplayer_peer.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED:controls.rpc_id(1,control.axes,control.dir,control.fire,control.jump,control.fast,control.gun,reload_seq)
+		if room:
+			room.input(JSON.stringify([axes.x,axes.y,yaw,pitch,int(control.fire),int(control.jump),int(control.fast),next_gun,reload_seq]))
+		elif linked and multiplayer.multiplayer_peer.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED:controls.rpc_id(1,control.axes,control.dir,control.fire,control.jump,control.fast,control.gun,reload_seq)
 	else:
 		inputs[1]=control
 		for id in inputs.keys():
 			if id!=1 and sim.tick-inputs[id].tick>14:inputs.erase(id)
 		sim.step(inputs,dt)
 		for entry in inputs.values():entry.reload=false
-		if net and sim.tick%3==0 and not multiplayer.get_peers().is_empty():
-			snapshot.rpc(Packet.write(sim))
+		if net and (sim.tick%3==0 or sim.finished):
+			if room:
+				room.push(Marshalls.raw_to_base64(Packet.write(sim)))
+			elif not multiplayer.get_peers().is_empty():snapshot.rpc(Packet.write(sim))
 		reflect()
 	if sync_test and sim.players.size()>= (4 if "--four" in OS.get_cmdline_user_args() else 2):
 		var id=sim.players.keys().filter(func(k):return k!=1)[0]
@@ -358,7 +406,7 @@ func reflect():
 				avatar_shaker(actor)
 				for x in [-.16,.16]:part(actor,Vector3(x,.37,0),Vector3(.23,.71,.32),"2b2b38")
 				avatars[id]=actor
-			avatars[id].visible=sim.players[id].hp>0
+			avatars[id].visible=sim.players[id].hp>0 and pos.distance_squared_to(sim.players[id].p)>1.21
 			avatars[id].position=sim.players[id].p
 			avatars[id].rotation.y=-sim.players[id].dir.x
 			var other=sim.players[id]

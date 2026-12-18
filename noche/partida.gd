@@ -45,8 +45,14 @@ func spawn(id):
 	var best=-INF
 	var at=level.STARTS[0]
 	if players.size()>0 or timer>0:
-		for a in level.STARTS:
+		var candidates=level.STARTS
+		if timer==0. and "reachable" in level and not level.reachable.is_empty():
+			var origin=level.STARTS[0]
+			candidates=level.reachable.filter(func(point):return point.distance_to(origin)<7. and level.visible(origin,point))
+		for a in candidates:
 			var score=100.
+			var occupied=players.values().any(func(other):return other.hp>0 and other.p.distance_to(a)<2.)
+			if occupied:continue
 			for other in players.values():score=minf(score,a.distance_to(other.p))
 			for e in enemies:
 				if e.life>0:score=minf(score,a.distance_to(e.p)-(6. if level.visible(a+UP,e.p+UP) else 0.))

@@ -45,6 +45,11 @@ func run():
   for j in 3:await RenderingServer.frame_post_draw
   root.get_texture().get_image().save_png("res://revision/huida38.png")
  for id in [2,3,4]:sim.spawn(id)
+ for id in sim.players:
+  var spawn=sim.players[id].p
+  print("Salida ",id," ",spawn)
+  for other in sim.players:
+   if other!=id:check(spawn.distance_to(sim.players[other].p)>=2.)
  for i in 9:sim.summon(l.STARTS[0],0)
  for i in 16:sim.bolts.append({"p":Vector3.ZERO,"kind":0})
  sim.tick=1

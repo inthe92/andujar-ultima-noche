@@ -6,7 +6,7 @@ root=Path(__file__).resolve().parents[1]
 src=root/'web'
 dest=root/'sitio/dist'
 dest.mkdir(exist_ok=True,parents=True)
-for name in ["index.html","arranque.js","creditos.html"]:shutil.copyfile(root/"tools"/name,dest/name)
+for name in ["index.html","equipo.js","peerjs.min.js","peerjs-LICENSE.txt","arranque.js","creditos.html"]:shutil.copyfile(root/"tools"/name,dest/name)
 shutil.copyfile(root/"noche/titulo.png",dest/"titulo.png")
 shutil.copyfile(root/"tools/portada.jpg",dest/"portada.jpg")
 subprocess.run([str(root/'Jugar.command'),'--headless','--export-release','Web'],cwd=root,check=True)
