@@ -1,13 +1,11 @@
 (()=>{
- const params=new URLSearchParams(location.search)
- if(!params.has('coop'))return
- const code=location.hash.slice(1),host=!code
+ const code=location.hash.replace(/^#(sala=)?/,""),host=!code
  const panel=document.createElement('main')
  panel.id='sala'
  panel.innerHTML=`<section><h1>ANDÚJAR</h1><h2>Cooperativo · Centro</h2><p id="aviso" role="status">Conectando…</p>
  <div id="invite" hidden><input readonly aria-label="Enlace de invitación"><button id="copy">Copiar enlace</button></div>
  <p id="equipo"></p><button id="start" hidden>Iniciar misión</button>
- <p><a href="?centro&v=plaza42">Jugar en solitario</a> · <a href="?centro&coop&v=plaza42">Crear otra sala</a></p></section>`
+ <p><a href="./">Volver al menú</a> · <a href="?coop">Crear otra sala</a></p></section>`
  panel.hidden=true
  document.body.append(panel)
  const el=id=>panel.querySelector('#'+id),say=t=>el('aviso').textContent=t
@@ -91,7 +89,7 @@
    peer.on('connection',c=>host?accept(c):c.close())
    peer.on('open',key=>{
     if(!host)return connect()
-    input.value=location.href.split('#')[0]+'#'+key
+    input.value=location.origin+location.pathname+'#sala='+key
     el('invite').hidden=el('start').hidden=false
     count(1);say('Comparte el enlace con hasta tres compañeros.')
    })

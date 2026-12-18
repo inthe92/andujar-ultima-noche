@@ -1,1 +1,1 @@
-const blocks={"index.wasm": 2, "index.pck": 12}, total=73026321;
+const blocks={"index.wasm": 2, "index.pck": 12}, total=73026373;
