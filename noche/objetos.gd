@@ -43,3 +43,18 @@ static func dress(layout,heat):
    contact.pixel_size=SHADOW_WIDTH[group]/64.
    contact.visibility_range_end=38.
    item.add_child(contact)
+ # Optional hand-placed props, never tied to a particular map folder.
+ for item in layout.get_tree().get_nodes_in_group("atrezzo"):
+  if not layout.get_parent().is_ancestor_of(item) or not item is Sprite3D:continue
+  var fixed=item.billboard==BaseMaterial3D.BILLBOARD_DISABLED
+  var glow=item.get_meta("luminoso",false)
+  var key="atrezzo:"+item.texture.resource_path+str(fixed)+str(glow)
+  if not materials.has(key):
+   var ink=ShaderMaterial.new()
+   ink.shader=INK
+   ink.set_shader_parameter("sheet",item.texture)
+   ink.set_shader_parameter("heat",heat)
+   ink.set_shader_parameter("fixed_plane",fixed)
+   ink.set_shader_parameter("lamp",glow)
+   materials[key]=ink
+  item.material_override=materials[key]

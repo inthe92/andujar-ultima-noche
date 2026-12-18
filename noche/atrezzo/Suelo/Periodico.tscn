@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://noche/atrezzo/atlas/verbena.png" id="1"]
+
+[node name="Periodico" type="Node3D"]
+
+[node name="Huella" type="Sprite3D" parent="." groups=["atrezzo"]]
+position = Vector3(0, 0.058, 0)
+axis = 1
+cast_shadow = 0
+visibility_range_end = 48.0
+pixel_size = 0.0014617940
+billboard = 0
+alpha_cut = 1
+alpha_scissor_threshold = 0.47
+texture_filter = 2
+texture = ExtResource("1")
+region_enabled = true
+region_rect = Rect2(311, 359, 301, 229)

@@ -3,7 +3,7 @@ let loaded=0
 async function loadBlock(file){
  if(!Object.hasOwn(blocks,file))return fetch(file)
  const parts=await Promise.all(Array.from({length:blocks[file]},async(_,i)=>{
-   const response=await fetch(file+'.'+i+'.bin'+(file.endsWith('.pck')?'?v=voz32':''))
+   const response=await fetch(file+'.'+i+'.bin'+(file.endsWith('.pck')?'?v=feria33':''))
    if(!response.ok)throw Error('Conexión interrumpida')
    const blob=await response.blob()
    loaded+=blob.size

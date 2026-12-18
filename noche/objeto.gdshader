@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled;
 #include "res://noche/luz.gdshaderinc"
 uniform sampler2D sheet : source_color, filter_nearest_mipmap, repeat_disable;
 uniform bool lamp;
+uniform bool fixed_plane;
 uniform bool water;
 uniform bool reward;
 uniform bool bell;
@@ -16,6 +17,7 @@ void vertex() {
  float bob = bell ? .45 + .075 * sin(TIME * 2.8 + seed) : .035;
  world = base + right * VERTEX.x * length(MODEL_MATRIX[0].xyz)
        + vec3(0., bob + VERTEX.y * length(MODEL_MATRIX[1].xyz), 0.);
+ if (fixed_plane) world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
  POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(world, 1.);
 }
 

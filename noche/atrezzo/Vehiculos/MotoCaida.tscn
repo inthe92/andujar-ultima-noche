@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://noche/atrezzo/atlas/siniestro.png" id="1"]
+
+[node name="MotoCaida" type="Sprite3D" groups=["atrezzo"]]
+offset = Vector2(0, 108.0)
+cast_shadow = 0
+visibility_range_end = 95.0
+pixel_size = 0.0050439883
+billboard = 2
+alpha_cut = 1
+alpha_scissor_threshold = 0.47
+texture_filter = 2
+texture = ExtResource("1")
+region_enabled = true
+region_rect = Rect2(1114, 35, 341, 216)

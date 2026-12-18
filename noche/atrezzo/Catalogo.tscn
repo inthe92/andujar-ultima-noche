@@ -1,0 +1,609 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://noche/atrezzo/atlas/calle.png" id="calle"]
+
+[ext_resource type="Texture2D" path="res://noche/atrezzo/atlas/siniestro.png" id="siniestro"]
+
+[ext_resource type="Texture2D" path="res://noche/atrezzo/atlas/verbena.png" id="verbena"]
+
+[node name="Catalogo" type="Node2D"]
+
+[node name="CocheRojo" type="Sprite2D" parent="."]
+position = Vector2(114, 64)
+scale = Vector2(0.4444444444444444, 0.4444444444444444)
+texture = ExtResource("calle")
+region_enabled = true
+region_rect = Rect2(18, 33, 459, 190)
+
+[node name="Nombre0" type="Label" parent="."]
+offset_left = 0.0
+offset_top = 124.0
+offset_right = 228.0
+offset_bottom = 152.0
+text = "CocheRojo"
+horizontal_alignment = 1
+
+[node name="CochePolicia" type="Sprite2D" parent="."]
+position = Vector2(342, 64)
+scale = Vector2(0.4214876033057851, 0.4214876033057851)
+texture = ExtResource("calle")
+region_enabled = true
+region_rect = Rect2(524, 17, 484, 206)
+
+[node name="Nombre1" type="Label" parent="."]
+offset_left = 228.0
+offset_top = 124.0
+offset_right = 456.0
+offset_bottom = 152.0
+text = "CochePolicia"
+horizontal_alignment = 1
+
+[node name="Furgoneta" type="Sprite2D" parent="."]
+position = Vector2(570, 64)
+scale = Vector2(0.44541484716157204, 0.44541484716157204)
+texture = ExtResource("calle")
+region_enabled = true
+region_rect = Rect2(1061, 8, 458, 215)
+
+[node name="Nombre2" type="Label" parent="."]
+offset_left = 456.0
+offset_top = 124.0
+offset_right = 684.0
+offset_bottom = 152.0
+text = "Furgoneta"
+horizontal_alignment = 1
+
+[node name="VallaJardin" type="Sprite2D" parent="."]
+position = Vector2(798, 64)
+scale = Vector2(0.4766355140186916, 0.4766355140186916)
+texture = ExtResource("calle")
+region_enabled = true
+region_rect = Rect2(42, 275, 428, 198)
+
+[node name="Nombre3" type="Label" parent="."]
+offset_left = 684.0
+offset_top = 124.0
+offset_right = 912.0
+offset_bottom = 152.0
+text = "VallaJardin"
+horizontal_alignment = 1
+
+[node name="VallaPolicia" type="Sprite2D" parent="."]
+position = Vector2(1026, 64)
+scale = Vector2(0.4811320754716981, 0.4811320754716981)
+texture = ExtResource("calle")
+region_enabled = true
+region_rect = Rect2(556, 275, 424, 206)
+
+[node name="Nombre4" type="Label" parent="."]
+offset_left = 912.0
+offset_top = 124.0
+offset_right = 1140.0
+offset_bottom = 152.0
+text = "VallaPolicia"
+horizontal_alignment = 1
+
+[node name="VallaObras" type="Sprite2D" parent="."]
+position = Vector2(114, 225)
+scale = Vector2(0.48695652173913045, 0.48695652173913045)
+texture = ExtResource("calle")
+region_enabled = true
+region_rect = Rect2(1078, 251, 411, 230)
+
+[node name="Nombre5" type="Label" parent="."]
+offset_left = 0.0
+offset_top = 285.0
+offset_right = 228.0
+offset_bottom = 313.0
+text = "VallaObras"
+horizontal_alignment = 1
+
+[node name="BarracaChurros" type="Sprite2D" parent="."]
+position = Vector2(342, 225)
+scale = Vector2(0.44621513944223107, 0.44621513944223107)
+texture = ExtResource("calle")
+region_enabled = true
+region_rect = Rect2(32, 512, 446, 251)
+
+[node name="Nombre6" type="Label" parent="."]
+offset_left = 228.0
+offset_top = 285.0
+offset_right = 456.0
+offset_bottom = 313.0
+text = "BarracaChurros"
+horizontal_alignment = 1
+
+[node name="BarracaDardos" type="Sprite2D" parent="."]
+position = Vector2(570, 225)
+scale = Vector2(0.4497991967871486, 0.4497991967871486)
+texture = ExtResource("calle")
+region_enabled = true
+region_rect = Rect2(551, 514, 433, 249)
+
+[node name="Nombre7" type="Label" parent="."]
+offset_left = 456.0
+offset_top = 285.0
+offset_right = 684.0
+offset_bottom = 313.0
+text = "BarracaDardos"
+horizontal_alignment = 1
+
+[node name="BarracaDulces" type="Sprite2D" parent="."]
+position = Vector2(798, 225)
+scale = Vector2(0.4444444444444444, 0.4444444444444444)
+texture = ExtResource("calle")
+region_enabled = true
+region_rect = Rect2(1054, 515, 451, 252)
+
+[node name="Nombre8" type="Label" parent="."]
+offset_left = 684.0
+offset_top = 285.0
+offset_right = 912.0
+offset_bottom = 313.0
+text = "BarracaDulces"
+horizontal_alignment = 1
+
+[node name="FarolMural" type="Sprite2D" parent="."]
+position = Vector2(1026, 225)
+scale = Vector2(0.4745762711864407, 0.4745762711864407)
+texture = ExtResource("calle")
+region_enabled = true
+region_rect = Rect2(116, 771, 237, 236)
+
+[node name="Nombre9" type="Label" parent="."]
+offset_left = 912.0
+offset_top = 285.0
+offset_right = 1140.0
+offset_bottom = 313.0
+text = "FarolMural"
+horizontal_alignment = 1
+
+[node name="Contenedor" type="Sprite2D" parent="."]
+position = Vector2(114, 386)
+scale = Vector2(0.47058823529411764, 0.47058823529411764)
+texture = ExtResource("calle")
+region_enabled = true
+region_rect = Rect2(601, 780, 328, 238)
+
+[node name="Nombre10" type="Label" parent="."]
+offset_left = 0.0
+offset_top = 446.0
+offset_right = 228.0
+offset_bottom = 474.0
+text = "Contenedor"
+horizontal_alignment = 1
+
+[node name="MontonBasura" type="Sprite2D" parent="."]
+position = Vector2(342, 386)
+scale = Vector2(0.4533333333333333, 0.4533333333333333)
+texture = ExtResource("calle")
+region_enabled = true
+region_rect = Rect2(1053, 782, 450, 232)
+
+[node name="Nombre11" type="Label" parent="."]
+offset_left = 228.0
+offset_top = 446.0
+offset_right = 456.0
+offset_bottom = 474.0
+text = "MontonBasura"
+horizontal_alignment = 1
+
+[node name="Ambulancia112" type="Sprite2D" parent="."]
+position = Vector2(570, 386)
+scale = Vector2(0.44835164835164837, 0.44835164835164837)
+texture = ExtResource("siniestro")
+region_enabled = true
+region_rect = Rect2(22, 16, 455, 236)
+
+[node name="Nombre12" type="Label" parent="."]
+offset_left = 456.0
+offset_top = 446.0
+offset_right = 684.0
+offset_bottom = 474.0
+text = "Ambulancia112"
+horizontal_alignment = 1
+
+[node name="AmbulanciaSiniestrada" type="Sprite2D" parent="."]
+position = Vector2(798, 386)
+scale = Vector2(0.42588726513569936, 0.42588726513569936)
+texture = ExtResource("siniestro")
+region_enabled = true
+region_rect = Rect2(530, 28, 479, 215)
+
+[node name="Nombre13" type="Label" parent="."]
+offset_left = 684.0
+offset_top = 446.0
+offset_right = 912.0
+offset_bottom = 474.0
+text = "AmbulanciaSiniestrada"
+horizontal_alignment = 1
+
+[node name="MotoCaida" type="Sprite2D" parent="."]
+position = Vector2(1026, 386)
+scale = Vector2(0.5185185185185185, 0.5185185185185185)
+texture = ExtResource("siniestro")
+region_enabled = true
+region_rect = Rect2(1114, 35, 341, 216)
+
+[node name="Nombre14" type="Label" parent="."]
+offset_left = 912.0
+offset_top = 446.0
+offset_right = 1140.0
+offset_bottom = 474.0
+text = "MotoCaida"
+horizontal_alignment = 1
+
+[node name="CadaverRomero" type="Sprite2D" parent="."]
+position = Vector2(114, 547)
+scale = Vector2(0.42323651452282157, 0.42323651452282157)
+texture = ExtResource("siniestro")
+region_enabled = true
+region_rect = Rect2(14, 304, 482, 192)
+
+[node name="Nombre15" type="Label" parent="."]
+offset_left = 0.0
+offset_top = 607.0
+offset_right = 228.0
+offset_bottom = 635.0
+text = "CadaverRomero"
+horizontal_alignment = 1
+
+[node name="CadaverRomera" type="Sprite2D" parent="."]
+position = Vector2(342, 547)
+scale = Vector2(0.422360248447205, 0.422360248447205)
+texture = ExtResource("siniestro")
+region_enabled = true
+region_rect = Rect2(523, 305, 483, 190)
+
+[node name="Nombre16" type="Label" parent="."]
+offset_left = 228.0
+offset_top = 607.0
+offset_right = 456.0
+offset_bottom = 635.0
+text = "CadaverRomera"
+horizontal_alignment = 1
+
+[node name="CadaverPolicia" type="Sprite2D" parent="."]
+position = Vector2(570, 547)
+scale = Vector2(0.42061855670103093, 0.42061855670103093)
+texture = ExtResource("siniestro")
+region_enabled = true
+region_rect = Rect2(1036, 306, 485, 188)
+
+[node name="Nombre17" type="Label" parent="."]
+offset_left = 456.0
+offset_top = 607.0
+offset_right = 684.0
+offset_bottom = 635.0
+text = "CadaverPolicia"
+horizontal_alignment = 1
+
+[node name="CaballoCastano" type="Sprite2D" parent="."]
+position = Vector2(798, 547)
+scale = Vector2(0.42323651452282157, 0.42323651452282157)
+texture = ExtResource("siniestro")
+region_enabled = true
+region_rect = Rect2(15, 544, 482, 204)
+
+[node name="Nombre18" type="Label" parent="."]
+offset_left = 684.0
+offset_top = 607.0
+offset_right = 912.0
+offset_bottom = 635.0
+text = "CaballoCastano"
+horizontal_alignment = 1
+
+[node name="CaballoTordo" type="Sprite2D" parent="."]
+position = Vector2(1026, 547)
+scale = Vector2(0.42323651452282157, 0.42323651452282157)
+texture = ExtResource("siniestro")
+region_enabled = true
+region_rect = Rect2(527, 548, 482, 198)
+
+[node name="Nombre19" type="Label" parent="."]
+offset_left = 912.0
+offset_top = 607.0
+offset_right = 1140.0
+offset_bottom = 635.0
+text = "CaballoTordo"
+horizontal_alignment = 1
+
+[node name="BalaPaja" type="Sprite2D" parent="."]
+position = Vector2(114, 708)
+scale = Vector2(0.5283018867924528, 0.5283018867924528)
+texture = ExtResource("siniestro")
+region_enabled = true
+region_rect = Rect2(1090, 537, 373, 212)
+
+[node name="Nombre20" type="Label" parent="."]
+offset_left = 0.0
+offset_top = 768.0
+offset_right = 228.0
+offset_bottom = 796.0
+text = "BalaPaja"
+horizontal_alignment = 1
+
+[node name="CharcoSangre" type="Sprite2D" parent="."]
+position = Vector2(342, 708)
+scale = Vector2(0.4733178654292343, 0.4733178654292343)
+texture = ExtResource("siniestro")
+region_enabled = true
+region_rect = Rect2(34, 818, 431, 186)
+
+[node name="Nombre21" type="Label" parent="."]
+offset_left = 228.0
+offset_top = 768.0
+offset_right = 456.0
+offset_bottom = 796.0
+text = "CharcoSangre"
+horizontal_alignment = 1
+
+[node name="RastroSangre" type="Sprite2D" parent="."]
+position = Vector2(570, 708)
+scale = Vector2(0.42677824267782427, 0.42677824267782427)
+texture = ExtResource("siniestro")
+region_enabled = true
+region_rect = Rect2(515, 816, 478, 175)
+
+[node name="Nombre22" type="Label" parent="."]
+offset_left = 456.0
+offset_top = 768.0
+offset_right = 684.0
+offset_bottom = 796.0
+text = "RastroSangre"
+horizontal_alignment = 1
+
+[node name="PajaSuelta" type="Sprite2D" parent="."]
+position = Vector2(798, 708)
+scale = Vector2(0.44638949671772427, 0.44638949671772427)
+texture = ExtResource("siniestro")
+region_enabled = true
+region_rect = Rect2(1043, 826, 457, 153)
+
+[node name="Nombre23" type="Label" parent="."]
+offset_left = 684.0
+offset_top = 768.0
+offset_right = 912.0
+offset_bottom = 796.0
+text = "PajaSuelta"
+horizontal_alignment = 1
+
+[node name="TercioAmbar" type="Sprite2D" parent="."]
+position = Vector2(1026, 708)
+scale = Vector2(0.37966101694915255, 0.37966101694915255)
+texture = ExtResource("verbena")
+region_enabled = true
+region_rect = Rect2(112, 10, 93, 295)
+
+[node name="Nombre24" type="Label" parent="."]
+offset_left = 912.0
+offset_top = 768.0
+offset_right = 1140.0
+offset_bottom = 796.0
+text = "TercioAmbar"
+horizontal_alignment = 1
+
+[node name="TercioVerdeCaido" type="Sprite2D" parent="."]
+position = Vector2(114, 869)
+scale = Vector2(0.7391304347826086, 0.7391304347826086)
+texture = ExtResource("verbena")
+region_enabled = true
+region_rect = Rect2(334, 168, 276, 105)
+
+[node name="Nombre25" type="Label" parent="."]
+offset_left = 0.0
+offset_top = 929.0
+offset_right = 228.0
+offset_bottom = 957.0
+text = "TercioVerdeCaido"
+horizontal_alignment = 1
+
+[node name="VasoCerveza" type="Sprite2D" parent="."]
+position = Vector2(342, 869)
+scale = Vector2(0.4765957446808511, 0.4765957446808511)
+texture = ExtResource("verbena")
+region_enabled = true
+region_rect = Rect2(691, 60, 181, 235)
+
+[node name="Nombre26" type="Label" parent="."]
+offset_left = 228.0
+offset_top = 929.0
+offset_right = 456.0
+offset_bottom = 957.0
+text = "VasoCerveza"
+horizontal_alignment = 1
+
+[node name="VasoTirado" type="Sprite2D" parent="."]
+position = Vector2(570, 869)
+scale = Vector2(0.6436781609195402, 0.6436781609195402)
+texture = ExtResource("verbena")
+region_enabled = true
+region_rect = Rect2(977, 118, 227, 174)
+
+[node name="Nombre27" type="Label" parent="."]
+offset_left = 456.0
+offset_top = 929.0
+offset_right = 684.0
+offset_bottom = 957.0
+text = "VasoTirado"
+horizontal_alignment = 1
+
+[node name="LataChafada" type="Sprite2D" parent="."]
+position = Vector2(798, 869)
+scale = Vector2(0.49777777777777776, 0.49777777777777776)
+texture = ExtResource("verbena")
+region_enabled = true
+region_rect = Rect2(56, 377, 190, 225)
+
+[node name="Nombre28" type="Label" parent="."]
+offset_left = 684.0
+offset_top = 929.0
+offset_right = 912.0
+offset_bottom = 957.0
+text = "LataChafada"
+horizontal_alignment = 1
+
+[node name="Periodico" type="Sprite2D" parent="."]
+position = Vector2(1026, 869)
+scale = Vector2(0.4890829694323144, 0.4890829694323144)
+texture = ExtResource("verbena")
+region_enabled = true
+region_rect = Rect2(311, 359, 301, 229)
+
+[node name="Nombre29" type="Label" parent="."]
+offset_left = 912.0
+offset_top = 929.0
+offset_right = 1140.0
+offset_bottom = 957.0
+text = "Periodico"
+horizontal_alignment = 1
+
+[node name="Servilleta" type="Sprite2D" parent="."]
+position = Vector2(114, 1030)
+scale = Vector2(0.47863247863247865, 0.47863247863247865)
+texture = ExtResource("verbena")
+region_enabled = true
+region_rect = Rect2(645, 367, 272, 234)
+
+[node name="Nombre30" type="Label" parent="."]
+offset_left = 0.0
+offset_top = 1090.0
+offset_right = 228.0
+offset_bottom = 1118.0
+text = "Servilleta"
+horizontal_alignment = 1
+
+[node name="BolsaBasura" type="Sprite2D" parent="."]
+position = Vector2(342, 1030)
+scale = Vector2(0.3929824561403509, 0.3929824561403509)
+texture = ExtResource("verbena")
+region_enabled = true
+region_rect = Rect2(964, 327, 270, 285)
+
+[node name="Nombre31" type="Label" parent="."]
+offset_left = 228.0
+offset_top = 1090.0
+offset_right = 456.0
+offset_bottom = 1118.0
+text = "BolsaBasura"
+horizontal_alignment = 1
+
+[node name="Cono" type="Sprite2D" parent="."]
+position = Vector2(570, 1030)
+scale = Vector2(0.4057971014492754, 0.4057971014492754)
+texture = ExtResource("verbena")
+region_enabled = true
+region_rect = Rect2(48, 642, 219, 276)
+
+[node name="Nombre32" type="Label" parent="."]
+offset_left = 456.0
+offset_top = 1090.0
+offset_right = 684.0
+offset_bottom = 1118.0
+text = "Cono"
+horizontal_alignment = 1
+
+[node name="CajaTercios" type="Sprite2D" parent="."]
+position = Vector2(798, 1030)
+scale = Vector2(0.4497991967871486, 0.4497991967871486)
+texture = ExtResource("verbena")
+region_enabled = true
+region_rect = Rect2(334, 662, 274, 249)
+
+[node name="Nombre33" type="Label" parent="."]
+offset_left = 684.0
+offset_top = 1090.0
+offset_right = 912.0
+offset_bottom = 1118.0
+text = "CajaTercios"
+horizontal_alignment = 1
+
+[node name="SillaTerraza" type="Sprite2D" parent="."]
+position = Vector2(1026, 1030)
+scale = Vector2(0.37209302325581395, 0.37209302325581395)
+texture = ExtResource("verbena")
+region_enabled = true
+region_rect = Rect2(657, 631, 244, 301)
+
+[node name="Nombre34" type="Label" parent="."]
+offset_left = 912.0
+offset_top = 1090.0
+offset_right = 1140.0
+offset_bottom = 1118.0
+text = "SillaTerraza"
+horizontal_alignment = 1
+
+[node name="MesaTerraza" type="Sprite2D" parent="."]
+position = Vector2(114, 1191)
+scale = Vector2(0.4014336917562724, 0.4014336917562724)
+texture = ExtResource("verbena")
+region_enabled = true
+region_rect = Rect2(963, 644, 269, 279)
+
+[node name="Nombre35" type="Label" parent="."]
+offset_left = 0.0
+offset_top = 1251.0
+offset_right = 228.0
+offset_bottom = 1279.0
+text = "MesaTerraza"
+horizontal_alignment = 1
+
+[node name="MacetaGeranios" type="Sprite2D" parent="."]
+position = Vector2(342, 1191)
+scale = Vector2(0.3745819397993311, 0.3745819397993311)
+texture = ExtResource("verbena")
+region_enabled = true
+region_rect = Rect2(27, 946, 265, 299)
+
+[node name="Nombre36" type="Label" parent="."]
+offset_left = 228.0
+offset_top = 1251.0
+offset_right = 456.0
+offset_bottom = 1279.0
+text = "MacetaGeranios"
+horizontal_alignment = 1
+
+[node name="Papelera" type="Sprite2D" parent="."]
+position = Vector2(570, 1191)
+scale = Vector2(0.3745819397993311, 0.3745819397993311)
+texture = ExtResource("verbena")
+region_enabled = true
+region_rect = Rect2(378, 946, 181, 299)
+
+[node name="Nombre37" type="Label" parent="."]
+offset_left = 456.0
+offset_top = 1251.0
+offset_right = 684.0
+offset_bottom = 1279.0
+text = "Papelera"
+horizontal_alignment = 1
+
+[node name="Bolardo" type="Sprite2D" parent="."]
+position = Vector2(798, 1191)
+scale = Vector2(0.3745819397993311, 0.3745819397993311)
+texture = ExtResource("verbena")
+region_enabled = true
+region_rect = Rect2(721, 946, 121, 299)
+
+[node name="Nombre38" type="Label" parent="."]
+offset_left = 684.0
+offset_top = 1251.0
+offset_right = 912.0
+offset_bottom = 1279.0
+text = "Bolardo"
+horizontal_alignment = 1
+
+[node name="Hidrante" type="Sprite2D" parent="."]
+position = Vector2(1026, 1191)
+scale = Vector2(0.3745819397993311, 0.3745819397993311)
+texture = ExtResource("verbena")
+region_enabled = true
+region_rect = Rect2(993, 946, 204, 299)
+
+[node name="Nombre39" type="Label" parent="."]
+offset_left = 912.0
+offset_top = 1251.0
+offset_right = 1140.0
+offset_bottom = 1279.0
+text = "Hidrante"
+horizontal_alignment = 1

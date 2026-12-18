@@ -1,5 +1,6 @@
 """Publicación estática del juego. Comprimir y fragmentar el WASM y PCK."""
 from pathlib import Path
+import atrezzo
 import gzip,json,shutil,subprocess
 root=Path(__file__).resolve().parents[1]
 src=root/'web'
@@ -17,6 +18,8 @@ if (root/'revision/policia.mp4').is_file():
  shutil.copyfile(root/'revision/policia.mp4',dest/'policia.mp4')
 if (root/'revision/plano-centro.png').is_file():
  shutil.copyfile(root/'revision/plano-centro.png',dest/'plano-centro.png')
+shutil.copyfile(root/'noche/romeria.ogg',dest/'romeria.ogg')
+atrezzo.web(atrezzo.scenes_data())
 parts={}
 amount=0
 for name in ['index.wasm','index.pck']:

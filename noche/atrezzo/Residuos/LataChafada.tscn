@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://noche/atrezzo/atlas/verbena.png" id="1"]
+
+[node name="LataChafada" type="Sprite3D" groups=["atrezzo"]]
+offset = Vector2(0, 112.5)
+cast_shadow = 0
+visibility_range_end = 20.0
+pixel_size = 0.0004421053
+billboard = 2
+alpha_cut = 1
+alpha_scissor_threshold = 0.47
+texture_filter = 2
+texture = ExtResource("1")
+region_enabled = true
+region_rect = Rect2(56, 377, 190, 225)

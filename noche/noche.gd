@@ -165,8 +165,8 @@ func _ready():
 	brush_motor=looping_motor("res://noche/desbrozadora.wav")
 	shaker_motor=looping_motor("res://noche/vareador.wav")
 	music=AudioStreamPlayer.new()
-	music.stream=load("res://noche/metal.ogg")
-	music.volume_db=-9
+	music.stream=load("res://noche/romeria.ogg")
+	music.volume_db=-6
 	add_child(music)
 	lines=preload("res://noche/frases.gd").new(self,music)
 	music.finished.connect(music.play)
