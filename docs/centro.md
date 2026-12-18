@@ -1,6 +1,6 @@
 # Centro histórico de Andújar
 
-[Jugar](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&v=cuadrilla41) · [Visita libre](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&visita&v=cuadrilla41) · [Plano PNG](https://andujar-ultima-noche.inthee123.chatgpt.site/plano-centro.png)
+[Jugar](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&v=plaza42) · [Visita libre](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&visita&v=plaza42) · [Plano PNG](https://andujar-ultima-noche.inthee123.chatgpt.site/plano-centro.png)
 
 Se sale de la plaza de la Constitución mirando hacia Correos. Al frente se cruza bajo el arco, a la izquierda se puede rodear el edificio. Ambas rutas desembocan en la plaza de España. San Miguel queda en el lado este y el Ayuntamiento cierra el sur. A espaldas del jugador, la calle peatonal conecta con Ollerías. La manzana de Hoyo, Valenciana y Truco permite volver a la plaza por los jardines. Las tres campanas están junto a la ermita, junto a Caldereros y en Valenciana. Se puede llegar a ellas en cualquier orden. La extracción está frente a la ofrenda.
 
@@ -114,3 +114,11 @@ En `noche/ambiente/asedio.gd` se reutilizan seis emisores espaciales. La hoguera
 Las seis grabaciones de Freesound se obtuvieron bajo CC0. Los enlaces de origen y autores figuran en `tools/creditos.html`. Las versiones del juego son mono Ogg Vorbis a 24 kHz, con niveles ajustados, fundidos y bucles de fuego y rotor.
 
 Prueba con `./Jugar.command --script res://tools/prueba_asedio.gd`. Guarda la vista inicial en `revision/aire39.png`.
+
+## Plaza de España
+
+[Abrir la plaza en visita libre](https://inthe92.github.io/andujar-ultima-noche/?centro&visita&espana&v=plaza42). En escritorio usa `./Jugar.command -- --centro --visita --espana`.
+
+En `noche/centro.tscn`, abre `Centro/PlazaEspana` para editar ambas terrazas, las papeleras y los dos accidentes. Mirando hacia el Ayuntamiento, las mesas quedan en los soportales de la derecha y dejan libre el acceso central al colegio Capitán Cortés. Las fotos orientan la composición. El espacio ocupado por las mesas es aproximado y los accidentes son ficticios.
+
+Los naranjos y farolas con sufijo Plaza permanecen en Arbolado y Farolas para usar las colisiones del Centro. RestosPlaza agrupa los vasos, tercios y papeles adicionales en un MultiMesh con densidad ajustable y descarte por distancia.

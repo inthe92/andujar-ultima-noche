@@ -68,7 +68,7 @@ func _ready():
 		add_child(bolt)
 		orbs.append(bolt)
 	super._ready()
-	if district and OS.has_feature("web"):room=JavaScriptBridge.get_interface("equipo")
+	if district and OS.has_feature("web") and "--coop" in opts:room=JavaScriptBridge.get_interface("equipo")
 	if "--host" in opts:network("")
 	for arg in opts:
 		if arg.begins_with("--join="):network(arg.trim_prefix("--join="))
@@ -126,6 +126,9 @@ func prepare():
 	if district and not tour:crowd.reset(self,district)
 	if tour:
 		sim.tour=true
+		if "--espana" in OS.get_cmdline_user_args():
+			sim.players[1].p=Vector3(-31,0,72)
+			facing=-2.98
 		sim.enemies.clear()
 	if district:
 		sim.players[1].dir.x=facing
@@ -175,7 +178,7 @@ func start_over():
 func begin():
 	if state=="title":yaw=facing
 	super.begin()
-	say("ACTIVA TRES CAMPANAS  ·  ESCAPA POR EL PALACIO",3.4)
+	if not tour:say("ACTIVA TRES CAMPANAS  ·  ESCAPA POR EL PALACIO",3.4)
 	if net:music.stream_paused=false
 
 func network(host):

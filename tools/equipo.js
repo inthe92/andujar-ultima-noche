@@ -7,7 +7,7 @@
  panel.innerHTML=`<section><h1>ANDÚJAR</h1><h2>Cooperativo · Centro</h2><p id="aviso" role="status">Conectando…</p>
  <div id="invite" hidden><input readonly aria-label="Enlace de invitación"><button id="copy">Copiar enlace</button></div>
  <p id="equipo"></p><button id="start" hidden>Iniciar misión</button>
- <p><a href="?centro&v=cuadrilla41">Jugar en solitario</a> · <a href="?centro&coop&v=cuadrilla41">Crear otra sala</a></p></section>`
+ <p><a href="?centro&v=plaza42">Jugar en solitario</a> · <a href="?centro&coop&v=plaza42">Crear otra sala</a></p></section>`
  panel.hidden=true
  document.body.append(panel)
  const el=id=>panel.querySelector('#'+id),say=t=>el('aviso').textContent=t
