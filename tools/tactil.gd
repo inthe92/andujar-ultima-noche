@@ -1,4 +1,5 @@
 extends SceneTree
+const Arms=preload("res://noche/armas.gd")
 var failures=0
 var game
 func _initialize():
@@ -47,6 +48,7 @@ func run():
   root.add_child(game)
   game.set_process(false)
   game.set_physics_process(false)
+  game.muted=true
   game.touch=true
   game.state="play"
   game.fit_window()
@@ -101,6 +103,37 @@ func run():
   check(game.state=="pause" and not pad.firing_now(),"Pausa al perder foco")
   finger(9,pad.menu.resume.get_center())
   check(game.state=="play" and pad.aim_id<0,"Continuar sin giro")
+  game.clear_input()
+  game.select_weapon(Arms.SIDEARM)
+  finger(10,pad.buttons.weapon.get_center())
+  finger(10,pad.buttons.weapon.get_center(),false)
+  check(game.selected_weapon()==Arms.SHOTGUN,"Cambiar a escopeta tocando el HUD")
+  finger(11,pad.buttons.weapon.get_center())
+  finger(11,pad.buttons.weapon.get_center(),false)
+  check(game.selected_weapon()==Arms.BRUSH,"Tercera arma en el HUD táctil")
+  finger(12,pad.buttons.reload.get_center())
+  finger(12,pad.buttons.reload.get_center(),false)
+  check(not game.reload_pressed,"Desbrozadora sin recarga")
+  game.select_weapon(Arms.SIDEARM)
+  var three=InputEventKey.new()
+  three.keycode=KEY_3
+  three.pressed=true
+  game._input(three)
+  check(game.selected_weapon()==Arms.BRUSH,"Tecla 3 selecciona directamente")
+  if scene=="noche":
+   game.foes.clear()
+   game.s=5.
+   game.pos=game.at(game.s,0.)
+   game.rise=0.
+   game.spawn(game.s+1.5,0.,0)
+   var enemy=game.foes[0]
+   enemy.life=Arms.BRUSH_DAMAGE
+   var delta=game.at(enemy.s,enemy.x)-game.pos
+   game.yaw=atan2(delta.x,-delta.z)
+   game.pitch=0.
+   for i in 16:Arms.step(game.weapon,1./60.,Arms.BRUSH,false,false)
+   game.fire()
+   check(enemy.life<=0. and enemy.death==Arms.CUT_DEATH and game.weapon.brush_blood==1,"Travesía aplica corte, muerte y textura ensangrentada")
   game.free()
  print("Fallos: ",failures)
  quit(1 if failures else 0)

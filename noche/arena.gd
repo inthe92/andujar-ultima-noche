@@ -15,6 +15,7 @@ var last_reload={}
 var local_stats=[0,0,0,0]
 var bell_mask=0
 var sync_test=false
+var brush_test=false
 var ticks_test=0
 const Packet=preload("res://noche/paquete.gd")
 var waiting=false
@@ -28,6 +29,7 @@ func draw_arena(town):
 func _ready():
 	var opts=OS.get_cmdline_user_args()
 	sync_test="--net-test" in opts
+	brush_test=sync_test and "--brush-test" in opts
 	if "--travesia" in opts:
 		set_process(false)
 		set_physics_process(false)
@@ -116,7 +118,7 @@ func prepare():
 	inputs.clear()
 	if net and not client:
 		for id in multiplayer.get_peers():sim.spawn(id)
-	next_gun=1
+	next_gun=Arms.BRUSH if brush_test else Arms.SHOTGUN
 	yaw=0
 	pitch=0
 	local_stats=[0,0,0,0]
@@ -186,7 +188,7 @@ func controls(axes:Vector2,dir:Vector2,fire_:bool,jump_:bool,fast_:bool,weapon_i
 	var id=multiplayer.get_remote_sender_id()
 	if not id in sim.players:return
 	server_receives+=1
-	inputs[id]={"axes":axes.limit_length(1.),"dir":Vector2(wrapf(dir.x,-PI,PI),clampf(dir.y,-1.19,1.19)),"fire":fire_,"jump":jump_,"fast":fast_,"gun":clampi(weapon_id,0,1),"reload":sequence!=last_reload.get(id,0) or inputs.get(id,{}).get("reload",false),"tick":sim.tick}
+	inputs[id]={"axes":axes.limit_length(1.),"dir":Vector2(wrapf(dir.x,-PI,PI),clampf(dir.y,-1.19,1.19)),"fire":fire_,"jump":jump_,"fast":fast_,"gun":clampi(weapon_id,0,Arms.COUNT-1),"reload":sequence!=last_reload.get(id,0) or inputs.get(id,{}).get("reload",false),"tick":sim.tick}
 	last_reload[id]=sequence
 
 @rpc("authority","call_remote","unreliable",2)
@@ -200,12 +202,11 @@ func snapshot(bytes:PackedByteArray):
 		if sync_test:begin()
 	reflect()
 
-func swap():
-	if next_gun==0 and shells==0:
-		say("SIN CARTUCHOS")
-		return
-	next_gun=1-next_gun
-	audio("recoge",-15.,.66)
+func selected_weapon():
+	return next_gun
+
+func request_weapon(desired):
+	next_gun=desired
 
 func _physics_process(dt):
 	if screenshots or (client and waiting):return
@@ -239,7 +240,7 @@ func _physics_process(dt):
 		reflect()
 	if sync_test and sim.players.size()>= (4 if "--four" in OS.get_cmdline_user_args() else 2):
 		var id=sim.players.keys().filter(func(k):return k!=1)[0]
-		if sim.players.values().all(func(p):return p.shots>0) and (snapshots>=25 or server_receives>=87*(sim.players.size()-1)):
+		if sim.players.values().all(func(p):return p.shots>0 and (not brush_test or p.gun==Arms.BRUSH)) and (snapshots>=25 or server_receives>=87*(sim.players.size()-1)):
 			print("RED OK · jugadores ",sim.players.size()," · disparos ",sim.players[id].shots," · estados ",snapshots," · órdenes ",server_receives)
 			sync_test=false
 			get_tree().create_timer(1.2 if client else .4).timeout.connect(clean_end)
@@ -249,6 +250,7 @@ func clean_end():
 	linked=false
 	for sound in fx:sound.stop()
 	music.stop()
+	brush_motor.stop()
 	if net:multiplayer.multiplayer_peer.close()
 	await get_tree().create_timer(.26).timeout
 	get_tree().quit()
@@ -270,7 +272,7 @@ func reflect():
 	hp=p.hp
 	gun=p.gun
 	shells=p.ammo
-	if shells<=0 and gun==0:next_gun=0
+	if shells<=0 and gun==Arms.SIDEARM and next_gun==Arms.SHOTGUN:next_gun=Arms.SIDEARM
 	flash=p.shot
 	marker=p.hit
 	cooldown=p.cool
@@ -280,7 +282,7 @@ func reflect():
 	elapsed=sim.timer
 	if int(steps/PI)!=int(p.step/PI) and pos.y<.3:audio("paso",-17.)
 	steps=p.step
-	if local_stats[0]<p.shots:audio("bomba" if gun else "pistola",-3.)
+	if local_stats[0]<p.shots and gun!=Arms.BRUSH:audio("bomba" if gun==Arms.SHOTGUN else "pistola",-3.)
 	if local_stats[1]<p.collect:
 		audio("recoge",-5.,.85)
 		say(p.msg)
@@ -309,16 +311,36 @@ func reflect():
 				part(actor,Vector3(0,1.55,0),Vector3(.41,.36,.38),"aca392")
 				part(actor,Vector3(0,1.67,0),Vector3(.47,.18,.45),"253d42")
 				part(actor,Vector3(0,1.53,-.201),Vector3(.37,.1,.036),"76d9cb")
-				part(actor,Vector3(.24,1.23,-.49),Vector3(.19,.18,.88),"312f40")
+				part(actor,Vector3(.24,1.23,-.49),Vector3(.19,.18,.88),"312f40").name="ArmaFuego"
+				avatar_brush(actor)
 				for x in [-.16,.16]:part(actor,Vector3(x,.37,0),Vector3(.23,.71,.32),"2b2b38")
 				avatars[id]=actor
 			avatars[id].visible=sim.players[id].hp>0
 			avatars[id].position=sim.players[id].p
 			avatars[id].rotation.y=-sim.players[id].dir.x
+			var cutting_tool=sim.players[id].gun==Arms.BRUSH
+			avatars[id].get_node("ArmaFuego").visible=not cutting_tool
+			var brush=avatars[id].get_node("Desbrozadora")
+			brush.visible=cutting_tool
+			if cutting_tool:
+				brush.get_node("Hilo").mesh.material.albedo_color=Color("c61e2a") if sim.players[id].brush_blood else Color("ccc0aa")
 	if state=="won" and client and not sim.finished:begin()
 	if state=="play":
 		if hp<=0 and not net:stop("dead")
 		if sim.finished:stop("won")
+
+func avatar_brush(actor):
+	var tool=Node3D.new()
+	tool.name="Desbrozadora"
+	actor.add_child(tool)
+	part(tool,Vector3(.08,.99,-.67),Vector3(.068,.068,1.50),"909198")
+	part(tool,Vector3(.08,1.05,-.38),Vector3(.78,.075,.09),"8d8e96")
+	for x in [-.29,.45]:
+		part(tool,Vector3(x,1.14,-.38),Vector3(.085,.20,.09),"25212a")
+	part(tool,Vector3(.24,.89,.14),Vector3(.39,.30,.31),"2a2730")
+	part(tool,Vector3(.08,.98,-1.37),Vector3(.46,.13,.32),"2b2630")
+	part(tool,Vector3(.08,.91,-1.46),Vector3(.56,.035,.040),"ccc0aa").name="Hilo"
+	tool.visible=false
 
 func _process(dt):
 	fit_window()
@@ -342,6 +364,7 @@ func _process(dt):
 					audio("grito",-12.,Clan.VOICE[e.k])
 					time_since_cry=0
 					break
+	update_brush_motor(dt)
 	update_view()
 
 func objective():

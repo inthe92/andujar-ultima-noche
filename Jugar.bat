@@ -12,7 +12,13 @@ if not defined motor (
     echo No se encuentra Godot. Copia el ejecutable de Godot 4.7.2 junto a Jugar.bat o agrega godot.exe al PATH.
     goto error
 )
-if not exist ".godot\imported\" (
+rem Reimport after a pull that adds or changes project resources.
+set "import_needed=1"
+if exist ".godot\imported\" if exist ".godot\editor\filesystem_cache10" (
+    powershell.exe -NoProfile -NonInteractive -Command "$cache=Get-Item '.godot/editor/filesystem_cache10'; $changed=Get-ChildItem -LiteralPath 'andujar','noche','project.godot' -Recurse -File | Where-Object { $_.LastWriteTimeUtc -gt $cache.LastWriteTimeUtc } | Select-Object -First 1; if ($changed) { exit 1 }; exit 0"
+    if not errorlevel 1 set "import_needed="
+)
+if defined import_needed (
     "%motor%" --headless --import
     if errorlevel 1 goto error
 )

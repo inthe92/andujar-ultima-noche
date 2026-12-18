@@ -17,5 +17,8 @@ if [ -z "$motor" ]; then
     echo "Instala Godot 4.7.2 en Aplicaciones o coloca Godot.app junto a Jugar.command." >&2
     exit 1
 fi
-[ -d .godot/imported ] || "$motor" --headless --import
+cache=.godot/editor/filesystem_cache10
+if [ ! -d .godot/imported ] || [ ! -f "$cache" ] || [ -n "$(find andujar noche project.godot -type f -newer "$cache" -print)" ]; then
+    "$motor" --headless --import
+fi
 exec "$motor" --path . "$@"

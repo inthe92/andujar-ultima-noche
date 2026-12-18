@@ -20,7 +20,8 @@ static func write(sim):
 		vector(buf,p.v)
 		buf.put_float(p.dir.x)
 		buf.put_float(p.dir.y)
-		buf.put_u8(int(p.dry) | (int(p.shocked)<<1))
+		# Dry reload, electric hit, previous weapon (two bits), stained cutter.
+		buf.put_u8(int(p.dry) | (int(p.shocked)<<1) | (p.swap_from<<2) | (p.brush_blood<<4))
 		for key in INTEGER:buf.put_u16(p[key])
 		for key in REAL:buf.put_float(p[key])
 	buf.put_u8(sim.enemies.size())
@@ -28,7 +29,8 @@ static func write(sim):
 		vector(buf,e.p)
 		buf.put_u8(e.id)
 		buf.put_u8(e.k | (e.death<<4))
-		buf.put_u8(int(e.awake) | (int(e.charge>0.)<<1) | (int(e.release>0.)<<2) | (int(e.stride>0.)<<3) | (Behavior.pose(e)<<4))
+		# Bits 4–6 hold the six police poses; bit 7 records cutter contact.
+		buf.put_u8(int(e.awake) | (int(e.charge>0.)<<1) | (int(e.release>0.)<<2) | (int(e.stride>0.)<<3) | (Behavior.pose(e)<<4) | (int(e.get("cut",false))<<7))
 		buf.put_u8(clampi(ceili(e.life),0,255))
 		buf.put_u8(roundi(e.flash*255))
 		buf.put_u8(roundi(e.dead*255))
@@ -54,6 +56,8 @@ static func apply(sim,bytes):
 		var flags=buf.get_u8()
 		p.dry=bool(flags&1)
 		p.shocked=bool(flags&2)
+		p.swap_from=(flags>>2)&3
+		p.brush_blood=int(bool(flags&16))
 		for key in INTEGER:p[key]=buf.get_u16()
 		for key in REAL:p[key]=buf.get_float()
 		sim.players[id]=p
@@ -63,7 +67,7 @@ static func apply(sim,bytes):
 		var key=buf.get_u8()
 		var tag=buf.get_u8()
 		var flags=buf.get_u8()
-		sim.enemies.append({"p":point,"id":key,"k":tag&15,"death":tag>>4,"remote_pose":flags>>4,"awake":bool(flags&1),"charge":float(bool(flags&2)),"release":float(bool(flags&4)),"stride":float(bool(flags&8)),"life":buf.get_u8(),"flash":buf.get_u8()/255.,"dead":buf.get_u8()/255.,"phase":buf.get_float()})
+		sim.enemies.append({"p":point,"id":key,"k":tag&15,"death":tag>>4,"remote_pose":(flags>>4)&7,"awake":bool(flags&1),"charge":float(bool(flags&2)),"release":float(bool(flags&4)),"stride":float(bool(flags&8)),"cut":bool(flags&128),"life":buf.get_u8(),"flash":buf.get_u8()/255.,"dead":buf.get_u8()/255.,"phase":buf.get_float()})
 	for item in sim.items:item.wait=buf.get_u8()
 	sim.bolts.clear()
 	for i in buf.get_u8():sim.bolts.append({"p":read_vector(buf),"kind":buf.get_u8()})

@@ -1,6 +1,7 @@
 extends Node3D
 # Local cosmetics. Bounded sprays. Once a body has landed only the renderer handles it.
 const Clan=preload("res://noche/cofradia.gd")
+const Arms=preload("res://noche/armas.gd")
 const CAP=144
 var remains=[]
 var settling=[]
@@ -102,14 +103,19 @@ func impact(game,e,p):
 	var high=e.death==1
 	var floor_y=p.y+.058
 	if e.life>0:
-		if hit:spray(p+UP*(h*.68),13,floor_y)
+		if hit:spray(p+UP*(h*.68),35 if e.get("cut",false) else 13,floor_y)
 		return
 	if seen.has(id):return
 	seen[id]=true
-	var heavy=e.death==2
+	var cut=e.death==Arms.CUT_DEATH
+	var heavy=e.death==2 or cut
 	game.audio("impacto",-8. if heavy else -13.,rand(.83,1.2))
-	spray(p+UP*(h*(.84 if high else .56)),43 if heavy else 26,floor_y)
-	emit(pool,p+UP*.057,Vector3.ZERO,floor_y,rand(2.35,3.12),INF,true,true)
+	if cut:
+		spray(p+UP*(h*.42),62,floor_y)
+		spray(p+UP*(h*.82),32,floor_y)
+	else:spray(p+UP*(h*(.84 if high else .56)),43 if heavy else 26,floor_y)
+	var pool_size=rand(3.35,4.35) if cut else rand(2.35,3.12)
+	emit(pool,p+UP*.057,Vector3.ZERO,floor_y,pool_size,INF,true,true)
 	# Disjoint areas of the current costume, relative to the 512px source cell.
 	var head=Rect2(161,0,190,118)
 	if e.k==3:head=Rect2(201,0,158,203)
@@ -122,6 +128,18 @@ func impact(game,e,p):
 	if e.k>=9:
 		zones=[Rect2(0,0,222,235),Rect2(222,144,167,90),Rect2(0,235,191,277),Rect2(191,234,201,125),Rect2(392,212,120,160),Rect2(191,359,206,153)]
 	if not heavy and not high:zones=[Rect2(0,0,512,512)]
+	if cut:
+		# Two extra separations, with a fixed maximum of eight costume fragments.
+		var divided=[]
+		var splits=0
+		for zone in zones:
+			if splits<2 and zone.size.y>=160. and zone.size.x>=120.:
+				var half_y=floorf(zone.size.y*.53)
+				divided.append(Rect2(zone.position,Vector2(zone.size.x,half_y)))
+				divided.append(Rect2(zone.position+Vector2(0,half_y),Vector2(zone.size.x,zone.size.y-half_y)))
+				splits+=1
+			else:divided.append(zone)
+		zones=divided
 	var right=game.side(game.yaw)
 	for i in zones.size():
 		var zone=zones[i]
@@ -129,7 +147,7 @@ func impact(game,e,p):
 		var cell=Clan.region(e.k,false)
 		var start=p+Clan.display_height(e.k)*(right*(point.x-.5)*cell.size.aspect()+UP*(1.-point.y))
 		var v=right*((point.x-.5)*rand(4.,8.))+game.forward(game.yaw)*rand(.3,1.9)
-		v.y=rand(2.,4.7) if heavy or (high and i==0) else rand(.1,1.5)
+		v.y=rand(3.,6.) if cut else (rand(2.,4.7) if heavy or (high and i==0) else rand(.1,1.5))
 		var b=emit(Clan.ORIGINAL,start,v,floor_y+.002+i*.002,h,INF,false,true)
 		var sp=b.node
 		sp.region_enabled=true

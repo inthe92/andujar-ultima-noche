@@ -2,7 +2,15 @@ extends RefCounted
 # Simulation is shared by the host and the campaign. Ammo includes loaded shells.
 const PISTOL=15
 const TUBE=8
-const RATE=[.18333,.70]
+const SIDEARM=0
+const SHOTGUN=1
+const BRUSH=2
+const COUNT=3
+const NAMES=["PISTOLA","ESCOPETA","DESBROZADORA"]
+const RATE=[.18333,.70,.16]
+const BRUSH_REACH=2.2
+const BRUSH_DAMAGE=20.
+const CUT_DEATH=3
 const IDLE=0
 const MAG=1
 const OPEN=2
@@ -23,18 +31,36 @@ static func init(p):
 	p.queued=false
 	p.buffer=0.
 	p.swap_time=0.
+	p.swap_from=p.gun
+	p.brush_blood=0
 	p.dry=false
 	p.was_down=false
 	p.stop_load=false
 
 static func loaded(p):
-	return p.tube if p.gun else p.mag
+	match p.gun:
+		SHOTGUN:return p.tube
+		BRUSH:return 1
+		_:return p.mag
 
 static func can_load(p):
-	return p.tube<mini(TUBE,p.ammo) if p.gun else p.mag<PISTOL
+	match p.gun:
+		SHOTGUN:return p.tube<mini(TUBE,p.ammo)
+		BRUSH:return false
+		_:return p.mag<PISTOL
+
+static func available(gun,ammo):
+	return gun>=0 and gun<COUNT and (gun!=SHOTGUN or ammo>0)
+
+static func next_weapon(gun,ammo,direction=1):
+	var desired=posmod(gun+direction,COUNT)
+	if not available(desired,ammo):
+		desired=posmod(desired+direction,COUNT)
+	return desired
 
 static func change(p,desired):
-	if desired==p.gun or (desired==1 and p.ammo<=0):return
+	if desired==p.gun or not available(desired,p.ammo):return
+	p.swap_from=p.gun
 	p.gun=desired
 	p.stage_r=IDLE
 	p.progress=0.
@@ -52,14 +78,14 @@ static func step(p,dt,want,down,request):
 	p.buffer=maxf(0.,p.buffer-dt)
 	var pressed=down and not p.was_down
 	p.was_down=down
-	if p.ammo<=0 and p.gun and p.cool<=.0001:want=0
+	if p.ammo<=0 and p.gun==SHOTGUN and want==SHOTGUN and p.cool<=.0001:want=SIDEARM
 	change(p,want)
 	if request and p.stage_r==IDLE and can_load(p):p.queued=true
 	if pressed:p.buffer=.125
 	if p.stage_r!=IDLE:
 		var stage=p.stage_r
-		if p.gun and (down or pressed) and stage!=CLOSE:p.stop_load=true
-		if pressed and p.gun:p.buffer=.82
+		if p.gun==SHOTGUN and (down or pressed) and stage!=CLOSE:p.stop_load=true
+		if pressed and p.gun==SHOTGUN:p.buffer=.82
 		var old=p.progress
 		p.progress+=dt
 		if stage==MAG and old<.64 and p.progress>=.64:p.mag=PISTOL
@@ -77,7 +103,7 @@ static func step(p,dt,want,down,request):
 		p.queued=false
 		if can_load(p):
 			p.dry=loaded(p)==0
-			p.stage_r=OPEN if p.gun else MAG
+			p.stage_r=OPEN if p.gun==SHOTGUN else MAG
 			p.progress=0.
 			p.stop_load=false
 			return false
@@ -86,20 +112,36 @@ static func step(p,dt,want,down,request):
 static func consume(p):
 	if loaded(p)<=0 or p.stage_r!=IDLE or p.cool>.0001:return false
 	p.cool=RATE[p.gun]
-	p.shot=.115
+	p.shot=RATE[BRUSH]+.025 if p.gun==BRUSH else .115
 	p.buffer=0.
 	p.shots+=1
-	if p.gun:
+	if p.gun==SHOTGUN:
 		p.ammo-=1
 		p.tube-=1
-	else:p.mag-=1
+	elif p.gun==SIDEARM:p.mag-=1
 	return true
 
+static func cutting(p):
+	return p.get("gun",SIDEARM)==BRUSH and p.get("shot",0.)>0. and p.get("swap_time",0.)<=0.
+
+static func mark_kill(p):
+	if p.gun==BRUSH:p.brush_blood=1
+
+static func death_kind(gun,hit):
+	if gun==BRUSH:return CUT_DEATH
+	if gun==SHOTGUN and hit[4]<10 and hit[3]>=6:return 2
+	return int(hit[2]*2>=hit[3])
+
+static func displayed(p,gun):
+	return p.swap_from if p.swap_time>.105 else gun
+
 static func frame(p,gun):
-	var name_="SHTNA" if gun else "PISTE"
+	if gun==BRUSH:
+		return p.brush_blood*2+int(cutting(p))
+	var name_="SHTNA" if gun==SHOTGUN else "PISTE"
 	if p.stage_r:
 		var seq=ACTION[p.stage_r]
-		var prefix="SHTN" if gun else "PISR"
+		var prefix="SHTN" if gun==SHOTGUN else "PISR"
 		if p.stage_r==MAG and p.dry:seq=DRY+"TTUVWDCBA"
 		var i=mini(seq.length()-1,int(seq.length()*p.progress/TIMES[p.stage_r]))
 		if p.stage_r==MAG and p.dry and i<DRY.length():prefix="2ISR"
@@ -107,8 +149,13 @@ static func frame(p,gun):
 	elif p.cool>.0001 and p.swap_time<=0 and p.shots>0:
 		var seq=FIRE[gun]
 		var i=clampi(int(seq.length()*(1.-p.cool/RATE[gun])),0,seq.length()-1)
-		name_=(("SHTA" if i<6 else "SHTN") if gun else "PIST")+seq[i]
+		name_=(("SHTA" if i<6 else "SHTN") if gun==SHOTGUN else "PIST")+seq[i]
 	return Frames.NAMES.find(name_)
+
+static func target_in_range(gun,d,x,aim,radius,height):
+	if gun==BRUSH:
+		return Vector2(d,x).length()<=BRUSH_REACH and d>0.04 and absf(x)<=radius+.48 and aim>=-.25 and aim<=height+.25
+	return absf(x)<=radius+.1*d and aim>=-.05*d and aim<=height+.05*d
 
 # Four inner and ten outer rays. A pellet stops at the closest visible body.
 const PATTERN=[Vector2(0,0),Vector2(.014,.012),Vector2(-.017,.006),Vector2(.008,-.015),
@@ -116,10 +163,17 @@ const PATTERN=[Vector2(0,0),Vector2(.014,.012),Vector2(-.017,.006),Vector2(.008,
 	Vector2(.093,.016),Vector2(.023,.043),Vector2(-.03,.04),Vector2(-.016,-.046),Vector2(.055,.003)]
 static func trace(rows,p):
 	rows.sort_custom(func(a,b):return a[0]<b[0])
+	if p.gun==BRUSH:
+		# The cutting head reaches one nearby target; scenery already occludes
+		# candidates in both the arena and the route.
+		for row in rows:
+			if target_in_range(BRUSH,row[0],row[1],row[2],row[3],row[4]):
+				return [[row[5],BRUSH_DAMAGE,0,1,row[0]]]
+		return []
 	var result={}
-	for i in (PATTERN.size() if p.gun else 1):
+	for i in (PATTERN.size() if p.gun==SHOTGUN else 1):
 		var ray=PATTERN[i]
-		if p.gun:
+		if p.gun==SHOTGUN:
 			ray.x*=1 if p.shots%2 else -1
 			ray.y*=1 if (p.shots/2)%2 else -1
 		for row in rows:
@@ -131,7 +185,7 @@ static func trace(rows,p):
 			var head=aim>row[4]*.79 and offset<row[3]*.76
 			if not result.has(e.id):result[e.id]=[e,0.,0,0,d]
 			var hit=result[e.id]
-			hit[1]+=(10. if p.gun else 25.)*(1.85 if head else 1.)
+			hit[1]+=(10. if p.gun==SHOTGUN else 25.)*(1.85 if head else 1.)
 			hit[2]+=int(head)
 			hit[3]+=1
 			break

@@ -30,7 +30,7 @@ func _init():
 func summon(p,k):
 	var enemy={
 		"id":next_id,"p":p,"home":p,"patrol":next_id%4,"pause":0.,"k":k,
-		"life":Clan.HP[k],"death":0,"flash":0.,"phase":rng.randf()*6.,"dead":0.,
+		"life":Clan.HP[k],"death":0,"flash":0.,"cut":false,"phase":rng.randf()*6.,"dead":0.,
 		"delay":1.1+next_id%6*.28,"awake":false,"path":0.,"way":p,"goal":p,"last_seen":p,"vy":0.
 	}
 	Behavior.init(enemy)
@@ -134,19 +134,21 @@ func shoot(p,front,right):
 		var aim=tan(p.dir.y)*d-delta.y
 		var x=delta.dot(right)
 		var radius=SIZE[e.k]+minf(.42,.017*d)
-		if absf(x)>radius+.10*d or aim<-.05*d or aim>HEIGHT[e.k]+.05*d:continue
+		if not Arms.target_in_range(p.gun,d,x,aim,radius,HEIGHT[e.k]):continue
 		if not level.visible(eye,e.p+UP*clampf(aim,.22,HEIGHT[e.k]-.05)):continue
 		rows.append([d,x,aim,radius,HEIGHT[e.k],e])
 	for h in Arms.trace(rows,p):
 		var e=h[0]
 		e.life-=h[1]
 		e.flash=.12
+		e.cut=p.gun==Arms.BRUSH
 		e.awake=true
 		p.hit=.16
 		if e.life<=0:
-			e.death=2 if p.gun and h[4]<10 and h[3]>=6 else int(h[2]*2>=h[3])
+			e.death=Arms.death_kind(p.gun,h)
 			e.dead=.66
 			p.kills+=1
+			Arms.mark_kill(p)
 
 func wound(p,dmg,dir,shocked=false):
 	if p.safe>0 or p.hurt>.14 or p.hp<=0:return
