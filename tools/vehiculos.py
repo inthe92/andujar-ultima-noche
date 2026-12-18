@@ -42,7 +42,7 @@ def label(word,x,y,z,p,c):
             if v=='1':side(c,x+(4*n+i%3-2*len(word)+1)*p*(1 if z>0 else -1),y-(i//3)*p,p*1.01,p*1.01,z)
 def model(name):
     global xyz,colors,W
-    xyz=[];colors=[]
+    xyz=[];colors=[];wheels={}
     l,w,h=MODELS[name]; W=w/2; L=l/2-.065
     amb=name.startswith('Ambulancia'); cop=name=='CochePolicia'; wreck=name.endswith('Siniestrada')
     van=amb or name=='Furgoneta'
@@ -123,7 +123,10 @@ def model(name):
         # Wing mirrors, wheels and vertically stacked lamps.
         box(trim,a+.29,belt+.145,z+s*.085,.15,.13,.21)
         end(steel,a+.368,belt+.108,z+s*.105,.126,.069)
-        wheel(front,r,s);wheel(back,r,s)
+        for axle in [front,back]:
+            first=len(xyz)
+            wheel(axle,r,s)
+            wheels.update(dict.fromkeys(range(first,len(xyz),3),axle))
         decal(red,L-.067,.62,.137,.24,.026)
         decal(amber,-L+.055,.65,.107,.116,.026)
     x=-L-.008
@@ -158,6 +161,62 @@ def model(name):
             for i in range(57):
                 x=rng.uniform(-L+.12,L-.12);y=rng.uniform(.36,belt-.03)
                 side(rng.choice(['64332a','754432','c99468','36252a']),x,y,rng.uniform(.02,.14),.023,s*(W+.028))
+    # Unwrap before deforming the wreck so the grille follows the bent bonnet.
+    uv=[]
+    row=list(MODELS).index(name)
+    # Atlas coordinates for the roof edge, windscreen base, bonnet and bumper.
+    nose,tail=[
+      ((261,169,14,109,158,264),(762,169,14,110,110,263)),
+      ((258,162,346,423,475,568),(762,163,346,421,451,566)),
+      ((257,153,621,738,789,884),(762,154,621,738,738,883)),
+      ((260,148,945,1076,1100,1198),(762,150,945,1076,1076,1198)),
+      ((260,147,1257,1378,1418,1506),(762,148,1257,1378,1378,1506))][row]
+    # Side panels use the original pixel art. Coordinates run from bonnet to tail.
+    sx,ex,sy,wy,by,fw,bw,wr=[
+      (27,469,36,101,192,(114,184),(400,184),37),
+      (534,997,44,106,194,(599,186),(930,186),34),
+      (1070,1508,12,100,193,(1132,183),(1452,183),36),
+      (464,33,45,139,220,(394,216),(123,216),34),
+      (995,540,47,137,215,(879,213),(617,213),32)][row]
+    def lerp(a,b,t):return a+(b-a)*t
+    def clamp(x):return min(1,max(0,x))
+    for k in range(0,len(xyz),3):
+        q,u,v=xyz[k:k+3]
+        f=[u[i]-q[i] for i in range(3)]
+        g=[v[i]-q[i] for i in range(3)]
+        normal=[abs(f[i-2]*g[i-1]-f[i-1]*g[i-2]) for i in range(3)]
+        axis=normal.index(max(normal))
+        X,Y,Z=[sum(vals)/3 for vals in zip(q,u,v)]
+        lateral=axis==2 and abs(Z)>.66*W
+        windshield=(a-.04<X<b+.02 or (not van and e-.01<X<d+.03)) and Y>belt
+        for x,y,z in (q,u,v):
+            if k in wheels:
+                cx,cy=fw if wheels[k]==front else bw
+                px=cx+(x-wheels[k])*wr/r*(-1 if amb else 1)
+                py=cy-(y-r)*wr/r
+                tex=(1+px/1536,py/1024)
+            elif Y>roof+.01 or abs(Z)>W+.061:
+                tex=(4,0)
+            elif lateral:
+                px=lerp(sx,ex,clamp((x+L)/(2*L)))
+                if y>belt:py=lerp(wy,sy,clamp((y-belt)/(roof-belt)))
+                else:py=lerp(by,wy,clamp((y-.31)/(belt-.31)))
+                tex=((3 if (z<0) != amb else 2)+px/1536,py/1024)
+            elif abs(X)>L-.085 or windshield or (axis==1 and (X<a or X>d) and Y>=belt):
+                rear=X>0
+                center,span,top,base,grille,bottom=tail if rear else nose
+                if y>belt+.055:
+                    t=clamp((y-belt-.055)/(roof-belt-.055))
+                    py=lerp(base,top,t)
+                else:
+                    t=0
+                    py=lerp(bottom,grille,clamp((y-.31)/(belt-.31)))
+                    if y>=belt-.001:
+                        py=lerp(grille,base,clamp((L-abs(x))/(L-d if rear else a+L)))
+                px=center+span*clamp(abs(z)/(W-t*(W-U)))*(1-.19*t)*(1 if z>0 else -1)*(-1 if rear else 1)
+                tex=(px/1024,py/1536)
+            else:tex=(4,0)
+            uv.append(tex)
     if wreck:
         # Crumple the bonnet and twist the front bumper around the impact.
         for i,(x,y,z) in enumerate(xyz):
@@ -166,17 +225,17 @@ def model(name):
                 xyz[i]=(x+.46*f,y+.23*f*sin(x*9+y*7),z-.22*f)
                 colors[i]=[v*(1-.83*f) for v in colors[i]]
     if amb:xyz=[(-x,y,-z) for x,y,z in xyz]
-    save(name)
-def save(name):
+    save(name,uv)
+def save(name,uv):
     blob=b'';views=[];access=[]
-    for data in [xyz,colors]:
-        raw=b''.join(struct.pack('<3f',*p) for p in data)
+    for data in [xyz,colors,uv]:
+        raw=b''.join(struct.pack('<%df'%len(p),*p) for p in data)
         views.append(dict(buffer=0,byteOffset=len(blob),byteLength=len(raw)))
-        access.append(dict(bufferView=len(access),componentType=5126,count=len(data),type='VEC3',
+        access.append(dict(bufferView=len(access),componentType=5126,count=len(data),type='VEC%d'%len(data[0]),
                            min=list(map(min,zip(*data))),max=list(map(max,zip(*data)))))
         blob+=raw
     doc=dict(asset=dict(version='2.0'),scene=0,scenes=[dict(nodes=[0])],nodes=[dict(mesh=0,name=name)],
-      meshes=[dict(primitives=[dict(attributes=dict(POSITION=0,COLOR_0=1),material=0)])],
+      meshes=[dict(primitives=[dict(attributes=dict(POSITION=0,COLOR_0=1,TEXCOORD_0=2),material=0)])],
       extensionsUsed=['KHR_materials_unlit'],materials=[dict(doubleSided=True,extensions={'KHR_materials_unlit':{}})],
       buffers=[dict(byteLength=len(blob))],bufferViews=views,accessors=access)
     js=json.dumps(doc).encode();js+=b' '*(-len(js)%4)

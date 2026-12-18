@@ -11,3 +11,5 @@ Abre `res://noche/atrezzo/Catalogo.tscn` en la vista 2D de Godot. Las miniaturas
 - **Residuos** y **Terraza** incluyen los vasos, tercios y restos pequeños. Para poner un tercio encima de la mesa sitúa su base a unos 0,68 m. Las dimensiones son aproximadas y admiten escala uniforme.
 
 Conserva la carpeta atlas completa con los shaders de recorte. Para usar el ZIP en otro proyecto Godot 4 copia la carpeta noche en la raíz, junto a project.godot. El ZIP incluye las escenas independientes. Para que el FPS use las colisiones y el recorte, actualiza también el código del proyecto desde GitHub. El ZIP solo incluye la biblioteca.
+
+Los cinco modelos usan las vistas laterales de calle.png y siniestro.png y las vistas delanteras y traseras de frentes.png. Para conservar la pintura en otro proyecto Godot 4 importa la carpeta completa con las rutas originales. El GLB guarda geometría y coordenadas UV. El script de importación pintura.gd asigna el material de Godot. Los GLB sueltos en otros programas no llevan los atlas incrustados.

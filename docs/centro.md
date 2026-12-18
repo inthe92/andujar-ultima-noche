@@ -1,6 +1,6 @@
 # Centro histórico de Andújar
 
-[Jugar](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&v=centro36) · [Visita libre](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&visita&v=centro36) · [Plano PNG](https://andujar-ultima-noche.inthee123.chatgpt.site/plano-centro.png)
+[Jugar](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&v=chapa37) · [Visita libre](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&visita&v=chapa37) · [Plano PNG](https://andujar-ultima-noche.inthee123.chatgpt.site/plano-centro.png)
 
 Se sale de la plaza de la Constitución mirando hacia Correos. Al frente se cruza bajo el arco, a la izquierda se puede rodear el edificio. Ambas rutas desembocan en la plaza de España. San Miguel queda en el lado este y el Ayuntamiento cierra el sur. A espaldas del jugador, la calle peatonal conecta con Ollerías. La manzana de Hoyo, Valenciana y Truco permite volver a la plaza por los jardines. Las tres campanas están junto a la ermita, junto a Caldereros y en Valenciana. Se puede llegar a ellas en cualquier orden. La extracción está frente a la ofrenda.
 

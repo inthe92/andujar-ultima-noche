@@ -1,6 +1,6 @@
 """Genera escenas reutilizables, catálogo de Godot y muestrario web. Nunca escribe mapas."""
 from pathlib import Path
-from zipfile import ZipFile, ZIP_STORED
+from zipfile import ZipFile, ZIP_DEFLATED
 import json
 if __package__:
     from .vehiculos import MODELS
@@ -201,7 +201,7 @@ def web(items):
         shutil.copy(OUT/'atlas'/(atlas+'.png'), WEB)
     template = (ROOT/'tools/atrezzo.html').read_text()
     (WEB/'index.html').write_text(template.replace('/*LISTA*/', json.dumps(items, ensure_ascii=False)))
-    with ZipFile(WEB/'objetos-godot.zip', 'w', ZIP_STORED) as z:
+    with ZipFile(WEB/'objetos-godot.zip', 'w', ZIP_DEFLATED) as z:
         for path in sorted(OUT.rglob('*')):
             if path.suffix in ('.tscn', '.png', '.import', '.md', '.gdshader', '.gdshaderinc', '.uid', '.glb', '.gd'):
                 z.write(path, path.relative_to(ROOT))
