@@ -5,18 +5,31 @@ const TUBE=8
 const SIDEARM=0
 const SHOTGUN=1
 const BRUSH=2
-const COUNT=3
-const NAMES=["PISTOLA","ESCOPETA","DESBROZADORA"]
-const RATE=[.18333,.70,.16]
+const SHAKER=3
+const COUNT=4
+const NAMES=["PISTOLA","ESCOPETA","DESBROZADORA","VAREADOR"]
+const RATE=[.18333,.70,.16,.14]
 const BRUSH_REACH=2.2
 const BRUSH_DAMAGE=20.
+const BRUSH_LIFE=10
+const MAX_HEADS=2
+const HEAD_PICKUP=3
+const HEAD_RESPAWN=60.
+const SHAKER_REACH=3.35
+const SHAKER_DAMAGE=12.
+const SHAKER_BATTERY=100.
+const SHAKER_COST=4.
+const SHAKER_REST=1.35
+const SHAKER_RECOVERY=16.
 const CUT_DEATH=3
 const IDLE=0
 const MAG=1
 const OPEN=2
 const INSERT=3
 const CLOSE=4
-const TIMES=[0.,1.02,.21,.30,.24]
+const HEAD_SWAP=5
+const HEAD_MOUNT_AT=.82
+const TIMES=[0.,1.02,.21,.30,.24,1.35]
 const FIRE=["ABBCDE","ABCDEWABCDEFGHIJKLMNOPQRGFEDCB"]
 const CHANGE="ABCDEFGGHIJKKLLLMNOPQRSTTUVWDCBA"
 const DRY="ABCDEFGGHIJKKLLLMNOPQRSSTUV"
@@ -33,6 +46,11 @@ static func init(p):
 	p.swap_time=0.
 	p.swap_from=p.gun
 	p.brush_blood=0
+	p.brush_left=BRUSH_LIFE
+	p.brush_spares=0
+	p.shaker_blood=0
+	p.shaker_battery=SHAKER_BATTERY
+	p.shaker_recover=0.
 	p.dry=false
 	p.was_down=false
 	p.stop_load=false
@@ -40,14 +58,24 @@ static func init(p):
 static func loaded(p):
 	match p.gun:
 		SHOTGUN:return p.tube
-		BRUSH:return 1
+		BRUSH:return p.brush_left
+		SHAKER:return floori(p.shaker_battery/SHAKER_COST)
 		_:return p.mag
 
 static func can_load(p):
 	match p.gun:
 		SHOTGUN:return p.tube<mini(TUBE,p.ammo)
-		BRUSH:return false
+		BRUSH:return p.brush_left==0 and p.brush_spares>0
+		SHAKER:return false
 		_:return p.mag<PISTOL
+
+static func firearm(gun):
+	return gun==SIDEARM or gun==SHOTGUN
+
+static func collect_head(p):
+	if p.brush_spares>=MAX_HEADS:return false
+	p.brush_spares+=1
+	return true
 
 static func available(gun,ammo):
 	return gun>=0 and gun<COUNT and (gun!=SHOTGUN or ammo>0)
@@ -76,10 +104,14 @@ static func step(p,dt,want,down,request):
 	p.shot=maxf(0.,p.shot-dt)
 	p.swap_time=maxf(0.,p.swap_time-dt)
 	p.buffer=maxf(0.,p.buffer-dt)
+	p.shaker_recover=maxf(0.,p.shaker_recover-dt)
 	var pressed=down and not p.was_down
 	p.was_down=down
 	if p.ammo<=0 and p.gun==SHOTGUN and want==SHOTGUN and p.cool<=.0001:want=SIDEARM
 	change(p,want)
+	# The battery recovers only after resting, including while another weapon is equipped.
+	if p.shaker_recover<=0. and (p.gun!=SHAKER or not down):
+		p.shaker_battery=minf(SHAKER_BATTERY,p.shaker_battery+SHAKER_RECOVERY*dt)
 	if request and p.stage_r==IDLE and can_load(p):p.queued=true
 	if pressed:p.buffer=.125
 	if p.stage_r!=IDLE:
@@ -90,6 +122,12 @@ static func step(p,dt,want,down,request):
 		p.progress+=dt
 		if stage==MAG and old<.64 and p.progress>=.64:p.mag=PISTOL
 		if stage==INSERT and old<.195 and p.progress>=.195:p.tube+=1
+		if stage==HEAD_SWAP and old<HEAD_MOUNT_AT and p.progress>=HEAD_MOUNT_AT:
+			# Consume the reserve only when the replacement clicks into place.
+			if can_load(p):
+				p.brush_spares-=1
+				p.brush_left=BRUSH_LIFE
+				p.brush_blood=0
 		if p.progress+.00001>=TIMES[stage]:
 			p.progress=0.
 			if stage in [OPEN,INSERT]:
@@ -99,11 +137,14 @@ static func step(p,dt,want,down,request):
 				p.stop_load=false
 		return false
 	if p.cool>.0001:return false
-	if loaded(p)==0 or p.queued:
+	if (firearm(p.gun) and loaded(p)==0) or p.queued:
 		p.queued=false
 		if can_load(p):
 			p.dry=loaded(p)==0
-			p.stage_r=OPEN if p.gun==SHOTGUN else MAG
+			match p.gun:
+				SHOTGUN:p.stage_r=OPEN
+				BRUSH:p.stage_r=HEAD_SWAP
+				_:p.stage_r=MAG
 			p.progress=0.
 			p.stop_load=false
 			return false
@@ -112,20 +153,32 @@ static func step(p,dt,want,down,request):
 static func consume(p):
 	if loaded(p)<=0 or p.stage_r!=IDLE or p.cool>.0001:return false
 	p.cool=RATE[p.gun]
-	p.shot=RATE[BRUSH]+.025 if p.gun==BRUSH else .115
+	p.shot=.115 if firearm(p.gun) else RATE[p.gun]+.025
 	p.buffer=0.
 	p.shots+=1
 	if p.gun==SHOTGUN:
 		p.ammo-=1
 		p.tube-=1
 	elif p.gun==SIDEARM:p.mag-=1
+	elif p.gun==SHAKER:
+		p.shaker_battery=maxf(0.,p.shaker_battery-SHAKER_COST)
+		p.shaker_recover=SHAKER_REST
 	return true
 
 static func cutting(p):
-	return p.get("gun",SIDEARM)==BRUSH and p.get("shot",0.)>0. and p.get("swap_time",0.)<=0.
+	return p.get("gun",SIDEARM)==BRUSH and p.get("brush_left",0)>0 and p.get("shot",0.)>0. and p.get("swap_time",0.)<=0.
+
+static func shaking(p):
+	return p.get("gun",SIDEARM)==SHAKER and p.get("shot",0.)>0. and p.get("swap_time",0.)<=0.
 
 static func mark_kill(p):
-	if p.gun==BRUSH:p.brush_blood=1
+	if p.gun==BRUSH:
+		p.brush_blood=1
+		p.brush_left=maxi(0,p.brush_left-1)
+		if p.brush_left==0:
+			p.shot=0.
+			p.buffer=0.
+	elif p.gun==SHAKER:p.shaker_blood=1
 
 static func death_kind(gun,hit):
 	if gun==BRUSH:return CUT_DEATH
@@ -135,9 +188,15 @@ static func death_kind(gun,hit):
 static func displayed(p,gun):
 	return p.swap_from if p.swap_time>.105 else gun
 
-static func frame(p,gun):
+static func frame(p,gun,clock=-1.):
 	if gun==BRUSH:
+		if p.brush_left==0:return 4
 		return p.brush_blood*2+int(cutting(p))
+	if gun==SHAKER:
+		var base=3*p.shaker_blood
+		if not shaking(p):return base
+		var phase=int(clock*24.) if clock>=0. else p.shots+int((RATE[SHAKER]-p.cool)*24.)
+		return base+1+posmod(phase,2)
 	var name_="SHTNA" if gun==SHOTGUN else "PISTE"
 	if p.stage_r:
 		var seq=ACTION[p.stage_r]
@@ -155,6 +214,8 @@ static func frame(p,gun):
 static func target_in_range(gun,d,x,aim,radius,height):
 	if gun==BRUSH:
 		return Vector2(d,x).length()<=BRUSH_REACH and d>0.04 and absf(x)<=radius+.48 and aim>=-.25 and aim<=height+.25
+	if gun==SHAKER:
+		return Vector2(d,x).length()<=SHAKER_REACH and d>0.04 and absf(x)<=radius+.60 and aim>=-.25 and aim<=height+.35
 	return absf(x)<=radius+.1*d and aim>=-.05*d and aim<=height+.05*d
 
 # Four inner and ten outer rays. A pellet stops at the closest visible body.
@@ -170,6 +231,18 @@ static func trace(rows,p):
 			if target_in_range(BRUSH,row[0],row[1],row[2],row[3],row[4]):
 				return [[row[5],BRUSH_DAMAGE,0,1,row[0]]]
 		return []
+	if p.gun==SHAKER:
+		# Each oscillating comb can strike one visible body beside the other.
+		# Bodies directly behind the first one cannot be hit by the second comb.
+		var contacts=[]
+		var first_offset=0.
+		for row in rows:
+			if not target_in_range(SHAKER,row[0],row[1],row[2],row[3],row[4]):continue
+			if not contacts.is_empty() and absf(row[1]-first_offset)<.40:continue
+			contacts.append([row[5],SHAKER_DAMAGE,0,1,row[0]])
+			if contacts.size()==2:break
+			first_offset=row[1]
+		return contacts
 	var result={}
 	for i in (PATTERN.size() if p.gun==SHOTGUN else 1):
 		var ray=PATTERN[i]

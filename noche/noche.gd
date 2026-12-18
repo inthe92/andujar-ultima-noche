@@ -5,9 +5,15 @@ var carnage=preload("res://noche/impactos.gd").new()
 const Arms=preload("res://noche/armas.gd")
 const HANDS=preload("res://noche/arsenal.png")
 const BRUSH_HANDS=preload("res://noche/desbrozadora.png")
+const SHAKER_HANDS=preload("res://noche/vareador.png")
+const HEAD_ITEM=preload("res://noche/cabezal_repuesto.png")
 var weapon={}
 var reload_pressed=false
 var previous_sound=[0,0.,0.]
+var previous_head_left=Arms.BRUSH_LIFE
+var previous_head_spares=0
+var head_break_fx=0.
+var previous_shaker_battery=Arms.SHAKER_BATTERY
 var cases=[]
 const COLORS=["ffcf64","81ebd5","ff7154"]
 const KEYS=["ÁMBAR","JADE","CARMESÍ"]
@@ -55,6 +61,7 @@ var msg_time=0.
 var voices={}
 var music
 var brush_motor
+var shaker_motor
 var fx=[]
 var channel=0
 var muted=false
@@ -148,19 +155,14 @@ func _ready():
 	touch=DisplayServer.is_touchscreen_available()
 	pad_input.layout(hud.size)
 	get_window().focus_exited.connect(lost_focus)
-	for key in ["pistola","bomba","herida","recoge","grito","paso","salto","impacto","cerrojo","cartucho","cargador","laton","descarga"]:
+	for key in ["pistola","bomba","herida","recoge","grito","paso","salto","impacto","cerrojo","cartucho","cargador","laton","descarga","cabezal_roto"]:
 		voices[key]=load("res://noche/"+key+".wav")
 	for i in 10:
 		var pl=AudioStreamPlayer.new()
 		add_child(pl)
 		fx.append(pl)
-	var motor_stream=load("res://noche/desbrozadora.wav") as AudioStreamWAV
-	motor_stream.loop_mode=AudioStreamWAV.LOOP_FORWARD
-	motor_stream.loop_end=roundi(motor_stream.get_length()*motor_stream.mix_rate)
-	brush_motor=AudioStreamPlayer.new()
-	brush_motor.stream=motor_stream
-	brush_motor.volume_db=-36.
-	add_child(brush_motor)
+	brush_motor=looping_motor("res://noche/desbrozadora.wav")
+	shaker_motor=looping_motor("res://noche/vareador.wav")
 	music=AudioStreamPlayer.new()
 	music.stream=load("res://noche/metal.ogg")
 	music.volume_db=-9
@@ -176,6 +178,16 @@ func _ready():
 	if screenshots:review()
 	if not has_method("draw_arena"):print("TRAVESÍA · ",end," m · sellos ",gates," · romeros ",foes.size())
 	else:print("CENTRO · " if has_node("Centro") else "ARENA · ", "romeros ",foes.size())
+
+func looping_motor(path):
+	var stream=load(path) as AudioStreamWAV
+	stream.loop_mode=AudioStreamWAV.LOOP_FORWARD
+	stream.loop_end=roundi(stream.get_length()*stream.mix_rate)
+	var player=AudioStreamPlayer.new()
+	player.stream=stream
+	player.volume_db=-36.
+	add_child(player)
+	return player
 
 func solid(size_,col):
 	var n=MeshInstance3D.new()
@@ -199,6 +211,21 @@ func part(parent,p,dims,col):
 func cache_box(i):
 	var box=Node3D.new()
 	add_child(box)
+	if i==Arms.HEAD_PICKUP:
+		part(box,Vector3(0,-.31,0),Vector3(.66,.055,.52),"31403b")
+		for side_ in [-1,1]:
+			part(box,Vector3(.30*side_,-.27,0),Vector3(.05,.05,.52),"6be388")
+		var sprite=Sprite3D.new()
+		box.add_child(sprite)
+		sprite.texture=HEAD_ITEM
+		sprite.position.y=.04
+		sprite.pixel_size=.96/HEAD_ITEM.get_width()
+		sprite.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		sprite.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
+		sprite.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sprite.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sprite.modulate=Color(1.35,1.35,1.35)
+		return box
 	var c=["e45348","fec459","48bfdb","6be388","dea364"][i]
 	part(box,Vector3.ZERO,Vector3(.66,.36,.4),"2b2c3a")
 	for j in [-1,1]:
@@ -246,6 +273,10 @@ func prepare():
 	Arms.init(weapon)
 	cases.clear()
 	previous_sound=[0,0.,0.]
+	previous_head_left=Arms.BRUSH_LIFE
+	previous_head_spares=0
+	head_break_fx=0.
+	previous_shaker_battery=Arms.SHAKER_BATTERY
 	killed=checkpoint_kills
 	s=checkpoint
 	lateral=0.
@@ -283,6 +314,11 @@ func prepare():
 		var kind=[1,0,1,2][i%4]
 		var loc=i*23.
 		if loc>checkpoint:loot.append({"s":loc,"x":1.55 if i%2 else -1.55,"kind":kind})
+	# Rare mechanical spares, approximately every 150 metres of the route.
+	for i in range(1,ceili(end/150.)+1):
+		var loc=i*150.-45.
+		if loc>checkpoint and loc<end-10.:
+			loot.append({"s":loc,"x":-1.3 if i%2 else 1.3,"kind":Arms.HEAD_PICKUP})
 	total=foes.size()
 	make_gate()
 	clear_input()
@@ -333,6 +369,7 @@ func clear_input():
 	pad_input.clear()
 	map=false
 	if is_instance_valid(brush_motor):brush_motor.stop()
+	if is_instance_valid(shaker_motor):shaker_motor.stop()
 
 func stop(mode):
 	state=mode
@@ -355,9 +392,30 @@ func select_weapon(desired):
 		return
 	request_weapon(desired)
 	audio("recoge",-14.,.52)
+	if desired==Arms.BRUSH and weapon.brush_left==0:say(head_break_message(),2.4)
+	if desired==Arms.SHAKER and weapon.shaker_battery<Arms.SHAKER_COST:say("BATERÍA AGOTADA · DEJA REPOSAR",2.4)
 
 func swap(direction=1):
 	select_weapon(Arms.next_weapon(selected_weapon(),shells,direction))
+
+func head_break_message():
+	if weapon.brush_spares>0:return "CABEZAL ROTO · CAMBIA CON R" if not touch else "CABEZAL ROTO · PULSA CAMBIAR"
+	return "CABEZAL ROTO · BUSCA RECAMBIO"
+
+func request_reload():
+	if tour:return
+	if selected_weapon()==Arms.SHAKER:
+		say("BATERÍA SE RECUPERA EN REPOSO",1.9)
+		return
+	if selected_weapon()==Arms.BRUSH:
+		if weapon.stage_r==Arms.HEAD_SWAP:return
+		if weapon.brush_left>0:
+			say("EL CABEZAL TODAVÍA FUNCIONA",1.2)
+			return
+		if weapon.brush_spares==0:
+			say(head_break_message(),2.2)
+			return
+	reload_pressed=true
 
 func _input(e):
 	if screenshots or automatic:return
@@ -405,11 +463,12 @@ func _input(e):
 		match e.keycode:
 			KEY_ESCAPE,KEY_P:stop("pause")
 			KEY_SPACE:jump=true
-			KEY_R:reload_pressed=selected_weapon()!=Arms.BRUSH
+			KEY_R:request_reload()
 			KEY_Q:swap()
 			KEY_1:select_weapon(Arms.SIDEARM)
 			KEY_2:select_weapon(Arms.SHOTGUN)
 			KEY_3:select_weapon(Arms.BRUSH)
+			KEY_4:select_weapon(Arms.SHAKER)
 			KEY_TAB:map=not map
 	if e is InputEventMouseMotion and not touch:
 		if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED or e.button_mask&MOUSE_BUTTON_MASK_LEFT or OS.has_feature("web"):
@@ -431,7 +490,7 @@ func _input(e):
 				clear_input()
 				map=opening
 			"weapon":swap()
-			"reload":reload_pressed=selected_weapon()!=Arms.BRUSH
+			"reload":request_reload()
 			"jump":jump=true
 			"level":pitch=0.
 	elif e is InputEventScreenDrag:
@@ -521,7 +580,7 @@ func hurt_player(amount,angle,shocked=false):
 func fire():
 	if not Arms.consume(weapon):return
 	shells=weapon.ammo
-	if gun!=Arms.BRUSH:audio("bomba" if gun==Arms.SHOTGUN else "pistola",-3.,rng.randf_range(.96,1.05))
+	if Arms.firearm(gun):audio("bomba" if gun==Arms.SHOTGUN else "pistola",-3.,rng.randf_range(.96,1.05))
 	var rows=[]
 	for e in foes:
 		if e.life<=0 or abs(s-e.s)>43:continue
@@ -538,7 +597,7 @@ func fire():
 	for h in Arms.trace(rows,weapon):
 		var e=h[0]
 		e.life-=h[1]
-		e.flash=.134
+		e.flash=.24 if gun==Arms.SHAKER else .134
 		e.cut=gun==Arms.BRUSH
 		e.active=true
 		marker=.15
@@ -668,25 +727,26 @@ func remaining():
 
 func supplies():
 	for box in pickups:box.visible=false
-	var count=0
 	for item in loot.duplicate():
 		if absf(s-item.s)>32:continue
 		var p=at(item.s,item.x)
 		if p.distance_to(pos)<1.17 and rise<.92 and not (item.kind==0 and hp>=100):
-			if item.kind==0:
-				hp=mini(100,hp+32)
-			elif item.kind==1:shells=mini(88,shells+9)
-			else:armour=mini(100,armour+30)
-			say(["BOTIQUÍN   +32","CARTUCHOS   +9","BLINDAJE   +30"][item.kind])
-			audio("recoge")
-			loot.erase(item)
-			continue
+			var collected=true
+			match item.kind:
+				0:hp=mini(100,hp+32)
+				1:shells=mini(88,shells+9)
+				2:armour=mini(100,armour+30)
+				Arms.HEAD_PICKUP:collected=Arms.collect_head(weapon)
+			if collected:
+				say(["BOTIQUÍN   +32","CARTUCHOS   +9","BLINDAJE   +30","CABEZAL DE REPUESTO +1"][item.kind])
+				audio("recoge")
+				loot.erase(item)
+				continue
 		var box=pickups[item.kind]
 		if not box.visible or p.distance_to(pos)<box.position.distance_to(pos):
 			box.visible=true
 			box.position=p+Vector3.UP*(.33+.073*sin(4*clock))
 			box.rotation.y=clock*1.66
-		count+=1
 
 func damage_feedback(damage:int,armour_loss:int,angle:float,shocked=false):
 	if automatic:return
@@ -704,7 +764,7 @@ func update_view():
 	else:
 		camera.fov=86 if vert else 68+speed.length()*.38
 		camera.position=pos+Vector3.UP*(1.48+rise+.034*sin(steps*2.))
-		camera.rotation=Vector3(pitch+(0. if gun==Arms.BRUSH else flash*.33),-yaw,-speed.dot(side(yaw))*.0038)
+		camera.rotation=Vector3(pitch+(flash*.33 if Arms.firearm(gun) else 0.),-yaw,-speed.dot(side(yaw))*.0038)
 	var n=0
 	for item in city.fires:
 		if item[0].distance_squared_to(pos)>60*60:continue
@@ -785,7 +845,7 @@ func _process(delta):
 		pitch=.01
 		update_view()
 	else:hud.queue_redraw()
-	update_brush_motor(dt)
+	update_tool_motors(dt)
 	if automatic and (state!="play" or elapsed>360.):
 		print("RESULTADO ",state," · ",s," m · ",stage," sellos · ",hp," vida · ",killed," bajas · ",elapsed," s")
 		get_tree().quit(0 if state=="won" else 1)
@@ -816,6 +876,7 @@ func game_tick(dt):
 func bot():
 	var aim=at(minf(end,s+3.3),0)-pos
 	for supply in loot:
+		if supply.kind==Arms.HEAD_PICKUP:continue
 		if supply.s>s+.15 and supply.s<s+8. and (supply.kind!=0 or hp<100):
 			aim=at(supply.s,supply.x)-pos
 			break
@@ -840,6 +901,7 @@ const GOLD=Color("ffcc70")
 const IVORY=Color("fff1d2")
 const RED=Color("ff6641")
 const CYAN=Color("75e3d8")
+const HEAD_GREEN=Color("6be388")
 const INK=Color("130f19")
 func txt(t,x,y,size_,tint=IVORY):
 	var length=hud_font.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,size_).x
@@ -883,11 +945,28 @@ func draw_pad():
 	var d=pad_input
 	if not tour:
 		var reload_rect=d.buttons.reload
-		var reload_tint=GOLD if gun!=Arms.BRUSH else Color("8c7c75")
+		var reload_tint=GOLD
+		var reload_label="RECARGA"
+		if gun==Arms.BRUSH:
+			if weapon.stage_r==Arms.HEAD_SWAP:
+				reload_label="CAMBIANDO"
+				reload_tint=HEAD_GREEN
+			elif weapon.brush_left>0:
+				reload_label="CABEZAL %d/10"%weapon.brush_left
+				reload_tint=Color("8c7c75")
+			elif weapon.brush_spares>0:
+				reload_label="CAMBIAR"
+				reload_tint=HEAD_GREEN
+			else:
+				reload_label="SIN RECAMBIO"
+				reload_tint=RED
+		elif gun==Arms.SHAKER:
+			reload_label="BATERÍA %d%%"%floori(weapon.shaker_battery)
+			reload_tint=CYAN if weapon.shaker_battery>=Arms.SHAKER_COST else RED
 		hud.draw_rect(reload_rect,Color(.08,.046,.09,.75))
 		hud.draw_rect(reload_rect,reload_tint,false,1.)
 		var mid_r=reload_rect.get_center()
-		txt("SIN RECARGA" if gun==Arms.BRUSH else "RECARGA",mid_r.x,mid_r.y+5,13,reload_tint)
+		txt(reload_label,mid_r.x,mid_r.y+5,13,reload_tint)
 	for key in ["map","pause"]:
 		var rect=d.buttons[key]
 		hud.draw_rect(rect,Color(.06,.03,.08,.68))
@@ -910,65 +989,113 @@ func draw_pad():
 		var tint=Color(.51,.11,.08,.56) if key=="fire" else Color(.05,.04,.09,.58)
 		hud.draw_circle(p,rad,Color(.85,.33,.15,.78) if active else tint)
 		hud.draw_arc(p,rad,0,TAU,48,IVORY if active else (RED if key=="fire" else GOLD),2.)
-		txt(("CORTAR" if gun==Arms.BRUSH else "FUEGO") if key=="fire" else "SALTO",p.x,p.y+5,15)
+		var fire_label="FUEGO"
+		if gun==Arms.BRUSH:fire_label="ROTO" if weapon.brush_left==0 else "CORTAR"
+		elif gun==Arms.SHAKER:fire_label="VAREAR" if weapon.shaker_battery>=Arms.SHAKER_COST or Arms.shaking(weapon) else "VACÍA"
+		txt(fire_label if key=="fire" else "SALTO",p.x,p.y+5,15)
 
-func update_brush_motor(dt):
-	var active=state=="play" and hp>0 and not muted and not automatic and not screenshots and not map and Arms.cutting(weapon)
+func update_tool_motors(dt):
+	head_break_fx=maxf(0.,head_break_fx-dt)
+	var audible=state=="play" and hp>0 and not muted and not automatic and not screenshots and not map
+	motor_ramp(brush_motor,audible and Arms.cutting(weapon),-8.,.72,dt)
+	motor_ramp(shaker_motor,audible and Arms.shaking(weapon),-10.,.82,dt)
+
+func motor_ramp(motor,active,volume,start_pitch,dt):
 	if active:
-		if not brush_motor.playing:
-			brush_motor.volume_db=-28.
-			brush_motor.pitch_scale=.72
-			brush_motor.play()
-		brush_motor.volume_db=move_toward(brush_motor.volume_db,-8.,dt*85.)
-		brush_motor.pitch_scale=move_toward(brush_motor.pitch_scale,1.,dt*1.7)
-	elif brush_motor.playing:
-		brush_motor.volume_db=move_toward(brush_motor.volume_db,-36.,dt*100.)
-		brush_motor.pitch_scale=move_toward(brush_motor.pitch_scale,.68,dt*1.7)
-		if brush_motor.volume_db<=-36.:brush_motor.stop()
+		if not motor.playing:
+			motor.volume_db=-28.
+			motor.pitch_scale=start_pitch
+			motor.play()
+		motor.volume_db=move_toward(motor.volume_db,volume,dt*85.)
+		motor.pitch_scale=move_toward(motor.pitch_scale,1.,dt*1.7)
+	elif motor.playing:
+		motor.volume_db=move_toward(motor.volume_db,-36.,dt*100.)
+		motor.pitch_scale=move_toward(motor.pitch_scale,start_pitch*.94,dt*1.7)
+		if motor.volume_db<=-36.:motor.stop()
 
 func mechanism():
 	var r=weapon.stage_r
 	var progress=weapon.progress
 	var old=previous_sound[1] if r==previous_sound[0] and progress>=previous_sound[1] else 0.
+	var spare_gained=weapon.brush_spares>previous_head_spares
+	if previous_head_left>0 and weapon.brush_left==0:
+		head_break_fx=.32
+		audio("cabezal_roto",-3.)
+		say(head_break_message(),3.)
+	elif previous_head_left>2 and weapon.brush_left>0 and weapon.brush_left<=2:
+		say("CABEZAL DESGASTADO",1.75)
+	elif previous_head_left==0 and weapon.brush_left>0 and (r==Arms.HEAD_SWAP or previous_sound[0]==Arms.HEAD_SWAP):
+		say("CABEZAL NUEVO",1.5)
+	previous_head_left=weapon.brush_left
+	previous_head_spares=weapon.brush_spares
+	if previous_shaker_battery>=Arms.SHAKER_COST and weapon.shaker_battery<Arms.SHAKER_COST:
+		say("BATERÍA AGOTADA · DEJA REPOSAR",2.4)
+	elif previous_shaker_battery>20. and weapon.shaker_battery<=20.:
+		say("BATERÍA BAJA",1.5)
+	elif gun==Arms.SHAKER and previous_shaker_battery<Arms.SHAKER_COST and weapon.shaker_battery>=Arms.SHAKER_COST:
+		say("VAREADOR LISTO",1.4)
+	elif gun==Arms.SHAKER and previous_shaker_battery<Arms.SHAKER_BATTERY and weapon.shaker_battery>=Arms.SHAKER_BATTERY:
+		say("BATERÍA CARGADA",1.4)
+	previous_shaker_battery=weapon.shaker_battery
 	if r==Arms.MAG:
 		if old<.13 and progress>=.13:audio("cargador",-9.,.79)
 		if old<.64 and progress>=.64:audio("cargador",-5.,1.16)
 		if weapon.dry and old<.78 and progress>=.78:audio("cerrojo",-6.)
 	elif r==Arms.INSERT and old<.195 and progress>=.195:audio("cartucho",-6.,.94+(weapon.tube%3)*.06)
 	elif r==Arms.CLOSE and previous_sound[0]!=r:audio("cerrojo",-8.,.78)
+	elif r==Arms.HEAD_SWAP:
+		if previous_sound[0]!=r:audio("cerrojo",-8.,.60)
+		if old<Arms.HEAD_MOUNT_AT and progress>=Arms.HEAD_MOUNT_AT:audio("cargador",-5.,.66)
 	var at=.375 if gun==Arms.SHOTGUN else .142
-	if gun!=Arms.BRUSH and previous_sound[2]>at and cooldown<=at and weapon.swap_time==0.:
+	if Arms.firearm(gun) and previous_sound[2]>at and cooldown<=at and weapon.swap_time==0.:
 		cases.append([clock,gun])
 		if gun==Arms.SHOTGUN:audio("cerrojo",-8.,.81)
 	previous_sound=[r,progress,cooldown]
 	while not cases.is_empty() and clock-cases[0][0]>.37:
 		var spent=cases.pop_front()
 		audio("laton",-20. if spent[1] else -16.,.78 if spent[1] else 1.18)
+	return spare_gained
 
 func draw_gun(w,h,y):
 	var showing=Arms.displayed(weapon,gun)
-	var k=Arms.frame(weapon,showing)
+	var k=Arms.frame(weapon,showing,clock)
 	if k<0:return
 	var u=minf(w,h)
 	var size_=minf(u*.00364,w/319.)
 	if showing==Arms.BRUSH:size_*=.88 if w<h else .70
+	elif showing==Arms.SHAKER:size_*=.94 if w<h else .77
 	var bob=clampf(speed.length()/8.,0.,1.)
 	var bottom=y+1.+bob*absf(sin(steps))*5.
 	if weapon.swap_time>0:bottom+=sin(PI*weapon.swap_time/.21)*u*.32
+	if showing==Arms.BRUSH and weapon.stage_r==Arms.HEAD_SWAP:
+		bottom+=sin(PI*weapon.progress/Arms.TIMES[Arms.HEAD_SWAP])*u*.43
 	var left=w*.5-160.*size_+bob*cos(steps)*5.
 	# Leave the firing wrist clear of the right-side touch buttons in portrait.
 	var pistol_offset=44.*size_ if touch and w<h else 0.
 	if showing==Arms.SIDEARM:left-=pistol_offset
+	elif showing==Arms.SHAKER:left+=u*(.04 if w<h else .095)
 	if showing==Arms.BRUSH and Arms.cutting(weapon):
 		left+=sin(clock*85.)*size_*1.1
 		bottom+=cos(clock*103.)*size_*.9
+	elif showing==Arms.BRUSH and head_break_fx>0.:
+		left+=sin(head_break_fx*88.)*size_*4.*head_break_fx/.32
+		bottom+=absf(cos(head_break_fx*88.))*size_*5.*head_break_fx/.32
+	elif showing==Arms.SHAKER and Arms.shaking(weapon):
+		left+=sin(clock*96.)*size_*.9
+		bottom+=cos(clock*73.)*size_*.7
 	var at=(Vector2(left,bottom-176.*size_)+screen_damage.weapon_offset(u)).round()
-	if gun!=Arms.BRUSH and flash>.064:bar(0,0,w,h,Color(1.,.51,.19,flash*.79))
+	if Arms.firearm(gun) and flash>.064:bar(0,0,w,h,Color(1.,.51,.19,flash*.79))
 	var destination=Rect2(at,Vector2(320,176)*size_)
 	if showing==Arms.BRUSH:
 		hud.draw_texture_rect_region(BRUSH_HANDS,destination,Rect2(k*320,0,320,176))
 		if Arms.cutting(weapon) and marker>0.:
-			draw_cut_spray(at+Vector2(158.,45.)*size_,size_)
+			draw_tool_spray(at+Vector2(158.,45.)*size_,size_,28)
+		elif head_break_fx>0. and weapon.brush_left==0:
+			draw_head_shards(at+Vector2(158.,45.)*size_,size_)
+	elif showing==Arms.SHAKER:
+		hud.draw_texture_rect_region(SHAKER_HANDS,destination,Rect2(k*320,0,320,176))
+		if Arms.shaking(weapon) and marker>0.:
+			draw_tool_spray(at+Vector2(173.,23.)*size_,size_,12)
 	else:
 		hud.draw_texture_rect_region(HANDS,destination,Rect2((k%6)*320,(k/6)*176,320,176))
 	for spent in cases:
@@ -984,10 +1111,10 @@ func draw_gun(w,h,y):
 		bar(3,-2,2,5,GOLD)
 		hud.draw_set_transform(Vector2.ZERO)
 
-func draw_cut_spray(origin,scale_):
+func draw_tool_spray(origin,scale_,amount):
 	var travel=clampf(1.-marker/.16,0.,1.)
-	# Pixelated droplets fan out from the spinning nylon at the point of contact.
-	for i in 28:
+	# Pixelated droplets fan out from the tool at the point of contact.
+	for i in amount:
 		var phase=i*2.399+weapon.shots*.43
 		var distance=(12.+(i%7)*4.)*(.44+travel)
 		var offset=Vector2(cos(phase)*distance,sin(phase)*distance*.53-travel*14.)
@@ -995,6 +1122,43 @@ func draw_cut_spray(origin,scale_):
 		var tone=Color("df292a") if i%3==0 else Color("820d23")
 		var radius=scale_*(2. if i%4==0 else 1.)
 		bar(pos_.x,pos_.y,radius,radius*(1.9 if i%5==0 else 1.),tone)
+
+func draw_head_shards(origin,scale_):
+	var t=1.-head_break_fx/.32
+	for i in 12:
+		var phase=i*2.399
+		var distance=(12.+i%5*7.)*(.25+t)
+		var offset=Vector2(cos(phase)*distance,sin(phase)*distance*.58+t*t*22.)
+		var at=(origin+offset*scale_).round()
+		var tone=Color("c5b7a5") if i%3==0 else Color("3b333b")
+		bar(at.x,at.y,maxf(2.,2.*scale_),maxf(2.,(1.+i%2)*scale_),tone)
+
+func draw_brush_gauge(x,gw,y):
+	var left=weapon.brush_left
+	var color=RED if left<=2 else GOLD
+	txt("%d/%d"%[left,Arms.BRUSH_LIFE],x+gw*.29,y+49,20,color)
+	var side_=minf(24.,gw*.19)
+	var icon=Rect2(x+gw*.58,y+30,side_,side_)
+	hud.draw_texture_rect(HEAD_ITEM,icon,false)
+	txt("×%d"%weapon.brush_spares,x+gw*.84,y+49,18,HEAD_GREEN if weapon.brush_spares>0 else IVORY)
+	var width=gw-22.
+	if weapon.stage_r==Arms.HEAD_SWAP:
+		bar(x+11,y+55,width,4,Color("53383a"))
+		bar(x+11,y+55,width*clampf(weapon.progress/Arms.TIMES[Arms.HEAD_SWAP],0.,1.),4,HEAD_GREEN)
+	else:
+		var step_=width/Arms.BRUSH_LIFE
+		for i in Arms.BRUSH_LIFE:
+			bar(x+11+i*step_,y+55,step_-1,4,color if i<left else Color("53383a"))
+
+func draw_shaker_gauge(x,gw,y):
+	var charge=weapon.shaker_battery
+	var color=CYAN if charge>20. else RED
+	txt("%d%%"%floori(charge),x+gw*.5,y+49,22,color)
+	var step_=(gw-22.)/10.
+	for i in 10:
+		bar(x+11+i*step_,y+55,step_-1,4,Color("53383a"))
+		var fraction=clampf((charge-i*10.)/10.,0.,1.)
+		if fraction>0.:bar(x+11+i*step_,y+55,(step_-1)*fraction,4,color)
 
 func paint():
 	var size_=hud.size
@@ -1046,7 +1210,7 @@ func paint():
 			txt("Ajusta la cámara en Pausa",cx,y0+103,16)
 		else:
 			txt("WASD   Mover      ·      Ratón   Mirar      ·      Espacio   Saltar" if tour else "WASD   Mover      ·      Ratón   Apuntar y disparar      ·      Espacio   Saltar",cx,y0+54,16)
-			txt("R   Recargar     ·     1–3 / Q   Arma     ·     Tab   Mapa     ·     M   Sonido     ·     P   Pausa",cx,y0+79,15,GOLD)
+			txt("R   Recargar     ·     1–4 / Q   Arma     ·     Tab   Mapa     ·     M   Sonido     ·     P   Pausa",cx,y0+79,15,GOLD)
 		if has_method("draw_arena"):
 			txt(("" if touch else "H   ")+("ARENA" if has_node("Centro") else "CENTRO"),w-55,h-14,13,GOLD)
 			txt("TRAVESÍA" if touch else "C   TRAVESÍA",56,h-14,13,GOLD)
@@ -1054,7 +1218,7 @@ func paint():
 		return
 	if not tour:draw_gun(w,h,y)
 	screen_damage.veil(hud,Vector2(w,y),hp,clock)
-	var spread=5.+(0. if gun==Arms.BRUSH else flash*(62. if gun==Arms.SHOTGUN else 29.))
+	var spread=5.+(flash*(62. if gun==Arms.SHOTGUN else 29.) if Arms.firearm(gun) else 0.)
 	for i in (0 if tour else 4):
 		var axis=Vector2.RIGHT.rotated(i*PI*.5)
 		hud.draw_line(center+axis*spread,center+axis*(spread+6.),INK,4)
@@ -1096,15 +1260,18 @@ func paint():
 			for t in [-1,1]:hud.draw_circle(Vector2(mid+t*(gw*.5-9),y+12),2,Color("987360"))
 			var tint=[RED,CYAN,GOLD,IVORY][k]
 			var name_=Arms.NAMES[gun] if weapon.stage_r==0 else "RECARGANDO"
+			if gun==Arms.BRUSH:
+				if weapon.stage_r==Arms.HEAD_SWAP:name_="CAMBIANDO"
+				elif weapon.brush_left==0:name_="CABEZAL ROTO"
+				if k==2 and weapon.brush_left==0:tint=RED
+			elif gun==Arms.SHAKER and k==2:tint=CYAN if weapon.shaker_battery>=Arms.SHAKER_COST else RED
 			txt(["VIDA","ARMADURA",name_,"BAJAS"][k],mid,y+21,13,tint)
-			var rounds="∞"
-			if gun==Arms.SIDEARM:rounds="%d / ∞"%weapon.mag
-			elif gun==Arms.SHOTGUN:rounds="%d / %d"%[weapon.tube,maxi(0,shells-weapon.tube)]
-			txt([str(hp),str(armour),rounds,str(killed)][k],mid,y+51,22 if k==2 else 27,IVORY)
-			if k==2:
-				if gun==Arms.BRUSH:
-					bar(x+11,y+55,gw-22,4,RED if Arms.cutting(weapon) else GOLD)
-				else:
+			if k==2 and gun==Arms.BRUSH:draw_brush_gauge(x,gw,y)
+			elif k==2 and gun==Arms.SHAKER:draw_shaker_gauge(x,gw,y)
+			else:
+				var rounds="%d / ∞"%weapon.mag if gun==Arms.SIDEARM else "%d / %d"%[weapon.tube,maxi(0,shells-weapon.tube)]
+				txt([str(hp),str(armour),rounds,str(killed)][k],mid,y+51,22 if k==2 else 27,IVORY)
+				if k==2:
 					var cap=Arms.TUBE if gun==Arms.SHOTGUN else Arms.PISTOL
 					for slot in cap:
 						var step_=(gw-22.)/cap
@@ -1120,10 +1287,16 @@ func paint():
 		for i in range(0,trail.size(),3):pts.append(base+route.center(s_game(i))*sc)
 		hud.draw_polyline(pts,IVORY,4)
 		for i in range(3):diamond(base+route.center(s_game(gates[i]))*sc,8,Color(COLORS[i]))
+		for item in loot:
+			if item.kind==Arms.HEAD_PICKUP:
+				var point=base+route.center(s_game(item.s))*sc
+				diamond(point,5,INK)
+				diamond(point,4,HEAD_GREEN)
 		var p=base+route.center(s_game(s))*sc
 		hud.draw_circle(p,8,CYAN)
 		hud.draw_line(p,p+Vector2.UP.rotated(yaw)*19,CYAN,4)
 		txt("ANDÚJAR   ·   "+route.street(s_game(s)),cx,31,16)
+		txt("◆ RECAMBIO",cx,y-31,13,HEAD_GREEN)
 		txt("PLAZA DE ESPAÑA    ·    %d m"%int(end-s),cx,y-14,16,GOLD)
 	if state!="play":
 		bar(0,0,w,h,Color(.03,.01,.04,.82))

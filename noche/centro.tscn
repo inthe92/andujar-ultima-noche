@@ -19,6 +19,8 @@
 [ext_resource type="PackedScene" path="res://noche/objetos/Platano.tscn" id="Platano"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Surtidor.tscn" id="Surtidor"]
 
+[ext_resource type="PackedScene" path="res://noche/objetos/Cabezal.tscn" id="Cabezal"]
+
 [node name="UltimaNoche" type="Node" unique_id=72391889]
 script = ExtResource("1")
 
@@ -836,6 +838,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 0, 104)
 
 [node name="Botiquin_12" parent="Centro/Suministros" unique_id=1312280977 instance=ExtResource("Botiquin")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0, 43)
+
+[node name="Cabezal_13" parent="Centro/Suministros" instance=ExtResource("Cabezal")]
+position = Vector3(24, 0, -53)
+
+[node name="Cabezal_14" parent="Centro/Suministros" instance=ExtResource("Cabezal")]
+position = Vector3(-35, 0, 90)
 
 [node name="Campanas" type="Node3D" parent="Centro" unique_id=861184406]
 

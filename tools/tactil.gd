@@ -113,7 +113,7 @@ func run():
   check(game.selected_weapon()==Arms.BRUSH,"Tercera arma en el HUD táctil")
   finger(12,pad.buttons.reload.get_center())
   finger(12,pad.buttons.reload.get_center(),false)
-  check(not game.reload_pressed,"Desbrozadora sin recarga")
+  check(not game.reload_pressed,"Un cabezal útil no necesita cambio")
   game.select_weapon(Arms.SIDEARM)
   var three=InputEventKey.new()
   three.keycode=KEY_3
@@ -121,6 +121,9 @@ func run():
   game._input(three)
   check(game.selected_weapon()==Arms.BRUSH,"Tecla 3 selecciona directamente")
   if scene=="noche":
+   var spares=game.loot.filter(func(item):return item.kind==Arms.HEAD_PICKUP).size()
+   var cartridge_count=game.loot.filter(func(item):return item.kind==1).size()
+   check(spares>0 and spares<cartridge_count,"Recambios escasos a lo largo de Travesía")
    game.foes.clear()
    game.s=5.
    game.pos=game.at(game.s,0.)
@@ -133,7 +136,51 @@ func run():
    game.pitch=0.
    for i in 16:Arms.step(game.weapon,1./60.,Arms.BRUSH,false,false)
    game.fire()
-   check(enemy.life<=0. and enemy.death==Arms.CUT_DEATH and game.weapon.brush_blood==1,"Travesía aplica corte, muerte y textura ensangrentada")
+   check(enemy.life<=0. and enemy.death==Arms.CUT_DEATH and game.weapon.brush_blood==1 and game.weapon.brush_left==9,"Travesía aplica corte, muerte, desgaste y textura ensangrentada")
+  game.weapon.brush_left=0
+  game.weapon.brush_spares=0
+  finger(12,pad.buttons.reload.get_center())
+  finger(12,pad.buttons.reload.get_center(),false)
+  check(not game.reload_pressed,"Cabezal roto sin recambio")
+  if scene=="noche":
+   var spare={"s":game.s,"x":0.,"kind":Arms.HEAD_PICKUP}
+   game.loot.append(spare)
+   game.supplies()
+   check(game.weapon.brush_spares==1 and not game.loot.has(spare),"Recoger recambio en Travesía")
+  else:game.weapon.brush_spares=1
+  finger(12,pad.buttons.reload.get_center())
+  finger(12,pad.buttons.reload.get_center(),false)
+  check(game.reload_pressed,"Cambiar el cabezal roto desde el botón táctil")
+  game.reload_pressed=false
+  var replace=InputEventKey.new()
+  replace.keycode=KEY_R
+  replace.pressed=true
+  game._input(replace)
+  check(game.reload_pressed,"R solicita montar el repuesto")
+  game.reload_pressed=false
+  finger(13,pad.buttons.weapon.get_center())
+  finger(13,pad.buttons.weapon.get_center(),false)
+  check(game.selected_weapon()==Arms.SHAKER,"Cuarta arma en el ciclo táctil")
+  finger(14,pad.buttons.reload.get_center())
+  finger(14,pad.buttons.reload.get_center(),false)
+  check(not game.reload_pressed,"Batería del vareador sin recarga manual")
+  game.select_weapon(Arms.SIDEARM)
+  var four=InputEventKey.new()
+  four.keycode=KEY_4
+  four.pressed=true
+  game._input(four)
+  check(game.selected_weapon()==Arms.SHAKER,"Tecla 4 selecciona directamente")
+  if scene=="noche":
+   game.foes.clear()
+   game.spawn(game.s+2.8,0.,0)
+   var enemy=game.foes[0]
+   enemy.life=Arms.SHAKER_DAMAGE
+   var delta=game.at(enemy.s,enemy.x)-game.pos
+   game.yaw=atan2(delta.x,-delta.z)
+   game.pitch=0.
+   for i in 16:Arms.step(game.weapon,1./60.,Arms.SHAKER,false,false)
+   game.fire()
+   check(enemy.life<=0. and game.weapon.shaker_blood==1 and game.weapon.shaker_battery==96.,"Travesía aplica el mayor alcance, batería y sangre del vareador")
   game.free()
  print("Fallos: ",failures)
  quit(1 if failures else 0)

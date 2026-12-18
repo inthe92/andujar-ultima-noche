@@ -119,10 +119,11 @@ func step(inputs,dt):
 			if item.kind==2:
 				if p.armour==100:continue
 				p.armour=mini(100,p.armour+40)
+			if item.kind==Arms.HEAD_PICKUP and not Arms.collect_head(p):continue
 			p.collect+=1
-			p.msg=["BOTIQUÍN","CARTUCHOS","BLINDAJE"][item.kind]
+			p.msg=["BOTIQUÍN","CARTUCHOS","BLINDAJE","CABEZAL DE REPUESTO +1"][item.kind]
 			p.note=.95
-			item.wait=[22.,12.,31.][item.kind]
+			item.wait=[22.,12.,31.,Arms.HEAD_RESPAWN][item.kind]
 	for item in items:item.wait=maxf(0.,item.wait-dt)
 	monsters(dt)
 
@@ -144,7 +145,7 @@ func shoot(p,front,right):
 	for h in Arms.trace(rows,p):
 		var e=h[0]
 		e.life-=h[1]
-		e.flash=.12
+		e.flash=.24 if p.gun==Arms.SHAKER else .12
 		e.cut=p.gun==Arms.BRUSH
 		e.awake=true
 		p.hit=.16

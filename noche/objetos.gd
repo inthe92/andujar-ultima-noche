@@ -21,7 +21,7 @@ static func dress(layout,heat):
  for group in ["Arbolado","Farolas","Bancos","Fuentes","Surtidores","Suministros","Campanas"]:
   for item in layout.get_node(group).get_children():
    var bell=group=="Campanas"
-   var key=group+str(item.get_meta("objetivo")) if bell else group
+   var key=group+str(item.get_meta("objetivo")) if bell else group+str(item.texture.resource_path)
    if not materials.has(key):
     var ink=ShaderMaterial.new()
     ink.shader=INK
