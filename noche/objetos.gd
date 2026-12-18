@@ -19,7 +19,7 @@ static func dress(layout,heat):
  tex.gradient=gradient
  var materials={}
  for group in ["Arbolado","Farolas","Bancos","Fuentes","Surtidores","Suministros","Campanas"]:
-  for item in layout.get_node(group).get_children():
+  for item in preload("res://noche/centro.gd").fixtures(layout,group):
    var bell=group=="Campanas"
    var key=group+str(item.get_meta("objetivo")) if bell else group+str(item.texture.resource_path)
    if not materials.has(key):

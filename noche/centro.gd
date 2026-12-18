@@ -74,13 +74,19 @@ static func xy(p):
 static func place(row):
  return v(pt(row[0],row[1]))
 
+# Godot adds dropped scenes under the selected folder. Props never become
+# fires, pickups or objectives just because they share a parent.
+static func fixtures(layout,folder):
+ return layout.get_node(folder).get_children().filter(func(node):
+  return node is Sprite3D and not node.is_in_group("atrezzo"))
+
 static func local_point(item):
  return item.get_parent().transform*item.position
 
 func _init(layout,playing=true):
  for key in RINGS:
   var ring=PackedVector2Array()
-  var points=layout.get_node(key).get_children()
+  var points=layout.get_node(key).get_children().filter(func(node):return node is Marker3D and node.has_meta("tipo"))
   for i in points.size():
    var marker=points[i]
    var a=xy(marker.position)
@@ -92,25 +98,25 @@ func _init(layout,playing=true):
    index_wall(a,b)
   rings.append(ring)
  # Read the saved transforms, including edits to the parent folders.
- for tree in layout.get_node("Arbolado").get_children():
+ for tree in fixtures(layout,"Arbolado"):
   var at=local_point(tree)
   var height=tree.pixel_size*tree.region_rect.size.y*tree.scale.y
   trees.append([at,height])
   index_wall(xy(at),xy(at),.16,2.7)
- for lamp in layout.get_node("Farolas").get_children():
+ for lamp in fixtures(layout,"Farolas"):
   var at=local_point(lamp)
   lamps.append(at)
   index_wall(xy(at),xy(at),.14,4.3)
- for fire in layout.get_node("Hogueras").get_children():
+ for fire in fixtures(layout,"Hogueras"):
   fires.append([local_point(fire),fire.texture.get_height()*fire.pixel_size*fire.scale.y])
- for fountain in layout.get_node("Fuentes").get_children():
+ for fountain in fixtures(layout,"Fuentes"):
   fountains.append(local_point(fountain))
- bells=layout.get_node("Campanas").get_children()
+ bells=fixtures(layout,"Campanas")
  bells.sort_custom(func(a,b):return a.get_meta("objetivo")<b.get_meta("objetivo"))
  for bell in bells:GOALS.append(local_point(bell))
  EXIT=GOALS.pop_back()
  for row in SPAWNS:STARTS.append(place(row))
- supplies=layout.get_node("Suministros").get_children()
+ supplies=fixtures(layout,"Suministros")
  for item in supplies:
   var at=local_point(item)
   SUPPLIES.append([at.x,at.z,item.get_meta("clase")])

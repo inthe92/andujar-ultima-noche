@@ -28,7 +28,7 @@ func run():
   check(not l.blocked(p,.75),"Posición ocupada "+str(p))
   check(not graph.get_id_path(start,graph.get_closest_point(p)).is_empty(),"Sin ruta a "+str(p))
  for group in ["Arbolado","Farolas","Bancos","Fuentes","Surtidores","Hogueras","Campanas","Suministros"]:
-  for item in game.get_node("Centro/"+group).get_children():
+  for item in l.fixtures(game.get_node("Centro"),group):
    check(item is Sprite3D and item.texture!=null,"Sprite "+str(item.name))
    check(l.inside(l.xy(l.local_point(item))),"Fuera "+str(item.name))
  for tree in l.trees:check(l.inside(l.xy(tree[0])),"Árbol fuera "+str(tree))
