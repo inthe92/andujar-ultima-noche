@@ -95,6 +95,9 @@ func prepare():
 	hurt=0.
 	cases.clear()
 	previous_sound=[0,0.,0.]
+	previous_head_left=Arms.BRUSH_LIFE
+	previous_head_spares=0
+	head_break_fx=0.
 	last_reload.clear()
 	enemy_sounds.clear()
 	sim=Match.new(district)
@@ -292,7 +295,7 @@ func reflect():
 	marker=p.hit
 	cooldown=p.cool
 	weapon=p
-	mechanism()
+	var spare_gained=mechanism()
 	hurt=p.hurt
 	elapsed=sim.timer
 	if int(steps/PI)!=int(p.step/PI) and pos.y<.3:audio("paso",-17.)
@@ -300,7 +303,7 @@ func reflect():
 	if local_stats[0]<p.shots and gun!=Arms.BRUSH:audio("bomba" if gun==Arms.SHOTGUN else "pistola",-3.)
 	if local_stats[1]<p.collect:
 		audio("recoge",-5.,.85)
-		say(p.msg)
+		say("CABEZAL DE REPUESTO +1" if spare_gained else p.msg)
 	if local_stats[2]<p.leaps:audio("salto")
 	if local_stats[3]<p.kills:audio("grito",-15.,.72)
 	local_stats=[p.shots,p.collect,p.leaps,p.kills]
@@ -338,7 +341,10 @@ func reflect():
 			var brush=avatars[id].get_node("Desbrozadora")
 			brush.visible=cutting_tool
 			if cutting_tool:
-				brush.get_node("Hilo").mesh.material.albedo_color=Color("c61e2a") if sim.players[id].brush_blood else Color("ccc0aa")
+				var hilo=brush.get_node("Hilo")
+				hilo.visible=sim.players[id].brush_left>0
+				brush.get_node("Cabezal").visible=hilo.visible
+				hilo.mesh.material.albedo_color=Color("c61e2a") if sim.players[id].brush_blood else Color("ccc0aa")
 	if state=="won" and client and not sim.finished:begin()
 	if state=="play":
 		if hp<=0 and not net:stop("dead")
@@ -354,6 +360,7 @@ func avatar_brush(actor):
 		part(tool,Vector3(x,1.14,-.38),Vector3(.085,.20,.09),"25212a")
 	part(tool,Vector3(.24,.89,.14),Vector3(.39,.30,.31),"2a2730")
 	part(tool,Vector3(.08,.98,-1.37),Vector3(.46,.13,.32),"2b2630")
+	part(tool,Vector3(.08,.90,-1.46),Vector3(.24,.10,.23),"302e34").name="Cabezal"
 	part(tool,Vector3(.08,.91,-1.46),Vector3(.56,.035,.040),"ccc0aa").name="Hilo"
 	tool.visible=false
 
@@ -439,7 +446,12 @@ func arena_map(w,y):
 		for r in sim.level.RAMPS+[sim.level.BRIDGE]:
 			hud.draw_rect(Rect2(base+r.position*sc,r.size*sc),Color("ac7857"))
 	for item in sim.items:
-		if not tour and item.wait<=0:hud.draw_circle(base+Vector2(item.p.x,item.p.z)*sc,2.8,[RED,GOLD,CYAN][item.kind])
+		if not tour and item.wait<=0:
+			var point=base+Vector2(item.p.x,item.p.z)*sc
+			if item.kind==Arms.HEAD_PICKUP:
+				diamond(point,5,INK)
+				diamond(point,4,HEAD_GREEN)
+			else:hud.draw_circle(point,2.8,[RED,GOLD,CYAN][item.kind])
 	for i in 4:
 		if crystals[i].visible:
 			var p=crystals[i].position
@@ -450,6 +462,7 @@ func arena_map(w,y):
 		hud.draw_circle(pt,5,IVORY if id==me else CYAN)
 		hud.draw_line(pt,pt+Vector2.UP.rotated(sim.players[id].dir.x)*17,IVORY,3)
 	txt("CENTRO DE ANDÚJAR" if tour else "LAS TRES CAMPANAS    ·    %d / 3"%stage,w*.5,23,16)
+	if not tour:txt("◆ RECAMBIO",w*.5,y-25,13,HEAD_GREEN)
 	txt("CORTES EN ROJO   ·   NORTE ARRIBA" if district else "RAMPAS EN COBRE   ·   CAMPANAS EN ROMBOS",w*.5,y-9,13,GOLD)
 
 func review():

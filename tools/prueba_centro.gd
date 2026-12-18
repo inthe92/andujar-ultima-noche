@@ -20,6 +20,9 @@ func run():
  var start=graph.get_closest_point(l.STARTS[0])
  print("Centro · ",graph.get_point_count()," nodos · ",l.cuts.size()," cortes · ",l.trees.size()," árboles")
  var points=l.STARTS+l.GOALS+[l.EXIT]
+ var spare_count=sim.items.filter(func(item):return item.kind==game.Arms.HEAD_PICKUP).size()
+ var cartridge_count=sim.items.filter(func(item):return item.kind==1).size()
+ check(spare_count==2 and spare_count<cartridge_count,"Recambios escasos en el centro")
  for e in sim.enemies+sim.items:points.append(e.p)
  for p in points:
   check(not l.blocked(p,.75),"Posición ocupada "+str(p))

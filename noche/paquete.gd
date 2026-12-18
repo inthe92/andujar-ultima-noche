@@ -22,6 +22,8 @@ static func write(sim):
 		buf.put_float(p.dir.y)
 		# Dry reload, electric hit, previous weapon (two bits), stained cutter.
 		buf.put_u8(int(p.dry) | (int(p.shocked)<<1) | (p.swap_from<<2) | (p.brush_blood<<4))
+		# Four bits of head durability, four of spare inventory.
+		buf.put_u8(p.brush_left | (p.brush_spares<<4))
 		for key in INTEGER:buf.put_u16(p[key])
 		for key in REAL:buf.put_float(p[key])
 	buf.put_u8(sim.enemies.size())
@@ -58,6 +60,9 @@ static func apply(sim,bytes):
 		p.shocked=bool(flags&2)
 		p.swap_from=(flags>>2)&3
 		p.brush_blood=int(bool(flags&16))
+		var brush=buf.get_u8()
+		p.brush_left=brush&15
+		p.brush_spares=brush>>4
 		for key in INTEGER:p[key]=buf.get_u16()
 		for key in REAL:p[key]=buf.get_float()
 		sim.players[id]=p

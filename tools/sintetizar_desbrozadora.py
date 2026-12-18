@@ -35,3 +35,25 @@ output = Path(__file__).resolve().parents[1] / "noche" / "desbrozadora.wav"
 with wave.open(str(output), "wb") as stream:
     stream.setparams((1, 2, RATE, 0, "NONE", "NONE"))
     stream.writeframes(samples)
+
+# Plastic housing fracture followed by a short mechanical rattle.
+broken = bytearray()
+last_noise = 0.0
+for index in range(round(0.30 * RATE)):
+    t = index / RATE
+    white = rng.uniform(-1.0, 1.0)
+    crack = (white - 0.72 * last_noise) * math.exp(-t * 105)
+    last_noise = white
+    click_time = max(0.0, t - 0.038)
+    clack = 0.0 if t < 0.038 else (
+        0.34 * math.sin(math.tau * 890 * click_time) * math.exp(-click_time * 68)
+    )
+    rattle = (
+        0.26 * math.sin(math.tau * (210 * t - 190 * t * t))
+        + 0.18 * math.sin(math.tau * 1560 * t)
+    ) * math.exp(-t * 23)
+    broken.extend(struct.pack("<h", round(27500 * math.tanh(crack + clack + rattle))))
+
+with wave.open(str(output.with_name("cabezal_roto.wav")), "wb") as stream:
+    stream.setparams((1, 2, RATE, 0, "NONE", "NONE"))
+    stream.writeframes(broken)

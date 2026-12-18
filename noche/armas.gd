@@ -10,13 +10,19 @@ const NAMES=["PISTOLA","ESCOPETA","DESBROZADORA"]
 const RATE=[.18333,.70,.16]
 const BRUSH_REACH=2.2
 const BRUSH_DAMAGE=20.
+const BRUSH_LIFE=10
+const MAX_HEADS=2
+const HEAD_PICKUP=3
+const HEAD_RESPAWN=60.
 const CUT_DEATH=3
 const IDLE=0
 const MAG=1
 const OPEN=2
 const INSERT=3
 const CLOSE=4
-const TIMES=[0.,1.02,.21,.30,.24]
+const HEAD_SWAP=5
+const HEAD_MOUNT_AT=.82
+const TIMES=[0.,1.02,.21,.30,.24,1.35]
 const FIRE=["ABBCDE","ABCDEWABCDEFGHIJKLMNOPQRGFEDCB"]
 const CHANGE="ABCDEFGGHIJKKLLLMNOPQRSTTUVWDCBA"
 const DRY="ABCDEFGGHIJKKLLLMNOPQRSSTUV"
@@ -33,6 +39,8 @@ static func init(p):
 	p.swap_time=0.
 	p.swap_from=p.gun
 	p.brush_blood=0
+	p.brush_left=BRUSH_LIFE
+	p.brush_spares=0
 	p.dry=false
 	p.was_down=false
 	p.stop_load=false
@@ -40,14 +48,19 @@ static func init(p):
 static func loaded(p):
 	match p.gun:
 		SHOTGUN:return p.tube
-		BRUSH:return 1
+		BRUSH:return p.brush_left
 		_:return p.mag
 
 static func can_load(p):
 	match p.gun:
 		SHOTGUN:return p.tube<mini(TUBE,p.ammo)
-		BRUSH:return false
+		BRUSH:return p.brush_left==0 and p.brush_spares>0
 		_:return p.mag<PISTOL
+
+static func collect_head(p):
+	if p.brush_spares>=MAX_HEADS:return false
+	p.brush_spares+=1
+	return true
 
 static func available(gun,ammo):
 	return gun>=0 and gun<COUNT and (gun!=SHOTGUN or ammo>0)
@@ -90,6 +103,12 @@ static func step(p,dt,want,down,request):
 		p.progress+=dt
 		if stage==MAG and old<.64 and p.progress>=.64:p.mag=PISTOL
 		if stage==INSERT and old<.195 and p.progress>=.195:p.tube+=1
+		if stage==HEAD_SWAP and old<HEAD_MOUNT_AT and p.progress>=HEAD_MOUNT_AT:
+			# Consume the reserve only when the replacement clicks into place.
+			if can_load(p):
+				p.brush_spares-=1
+				p.brush_left=BRUSH_LIFE
+				p.brush_blood=0
 		if p.progress+.00001>=TIMES[stage]:
 			p.progress=0.
 			if stage in [OPEN,INSERT]:
@@ -99,11 +118,14 @@ static func step(p,dt,want,down,request):
 				p.stop_load=false
 		return false
 	if p.cool>.0001:return false
-	if loaded(p)==0 or p.queued:
+	if (p.gun!=BRUSH and loaded(p)==0) or p.queued:
 		p.queued=false
 		if can_load(p):
 			p.dry=loaded(p)==0
-			p.stage_r=OPEN if p.gun==SHOTGUN else MAG
+			match p.gun:
+				SHOTGUN:p.stage_r=OPEN
+				BRUSH:p.stage_r=HEAD_SWAP
+				_:p.stage_r=MAG
 			p.progress=0.
 			p.stop_load=false
 			return false
@@ -122,10 +144,15 @@ static func consume(p):
 	return true
 
 static func cutting(p):
-	return p.get("gun",SIDEARM)==BRUSH and p.get("shot",0.)>0. and p.get("swap_time",0.)<=0.
+	return p.get("gun",SIDEARM)==BRUSH and p.get("brush_left",0)>0 and p.get("shot",0.)>0. and p.get("swap_time",0.)<=0.
 
 static func mark_kill(p):
-	if p.gun==BRUSH:p.brush_blood=1
+	if p.gun==BRUSH:
+		p.brush_blood=1
+		p.brush_left=maxi(0,p.brush_left-1)
+		if p.brush_left==0:
+			p.shot=0.
+			p.buffer=0.
 
 static func death_kind(gun,hit):
 	if gun==BRUSH:return CUT_DEATH
@@ -137,6 +164,7 @@ static func displayed(p,gun):
 
 static func frame(p,gun):
 	if gun==BRUSH:
+		if p.brush_left==0:return 4
 		return p.brush_blood*2+int(cutting(p))
 	var name_="SHTNA" if gun==SHOTGUN else "PISTE"
 	if p.stage_r:
