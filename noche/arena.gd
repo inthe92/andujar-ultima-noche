@@ -90,6 +90,15 @@ func prepare():
 	sim.spawn(1)
 	if "--plaza" in OS.get_cmdline_user_args() and not net:
 		sim.players[1].p=Vector3(40,0,16.9)
+	elif "--descarga" in OS.get_cmdline_user_args() and not net:
+		# Optional close encounter. Swap a romero for an existing volunteer.
+		var first=sim.enemies[0]
+		var medic=sim.enemies.filter(func(e):return e.k==Clan.RESCUE).front()
+		first.p=medic.p
+		first.home=first.p
+		medic.p=Vector3(40.85,0,62.65)
+		medic.home=medic.p
+		medic.delay=1.32
 	sim.online=net
 	inputs.clear()
 	if net and not client:
@@ -243,7 +252,7 @@ func reflect():
 	if state=="play" and p.hurt>.035 and (lost_health+lost_armour>0 or p.hurt>hurt+.07):
 		# A snapshot may arrive after the peak or with a simultaneous pickup.
 		if lost_health+lost_armour==0:lost_health=5
-		damage_feedback(lost_health,lost_armour,p.angle)
+		damage_feedback(lost_health,lost_armour,p.angle,p.shocked)
 	armour=p.armour
 	hp=p.hp
 	gun=p.gun

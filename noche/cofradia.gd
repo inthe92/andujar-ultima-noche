@@ -20,6 +20,11 @@ const PROJECTILE_DAMAGE=[9,10,12,15]
 const PROJECTILE_SPEED=[7.8,10.5,27.0,13.4]
 const ICONS=preload("res://noche/ofrendas.png")
 const ATTACK_ART=preload("res://noche/ataques.png")
+const SANITARIO=preload("res://noche/sanitario.png")
+# Normalized anchors on the 1024 × 1536 portrait. The electrodes are at
+# (256, 500) and (768, 500). Both the charge and the shot use this height.
+const PAD_HEIGHT=1.93*(1.-500./1536.)
+const PAD_WIDTH=1.93*1024./1536.
 const FLAGS=preload("res://noche/cofrades.png")
 const NEW=preload("res://noche/horda.png")
 const ORIGINAL=preload("res://noche/romeros.png")
@@ -55,10 +60,10 @@ static func animate(sp,b,camera,clock):
  if b.kind>=BALA:
   sp.texture=ATTACK_ART
   var electric=b.kind==DESCARGA
-  var frame=(4+int(clock*20.)%2) if electric else 3
+  var frame=(4+int(clock*16.)%4) if electric else 2
   sp.region_rect=Rect2(frame*64,0,64,64)
-  sp.pixel_size=(.70 if electric else .33)/64.
-  sp.basis=camera.basis*Basis(Vector3.BACK,clock*5. if electric else .17)
+  sp.pixel_size=(.86 if electric else .33)/64.
+  sp.basis=camera.basis*Basis(Vector3.BACK,clock*2.7 if electric else .17)
   sp.modulate=Color(1.42,1.42,1.48)
  else:
   sp.texture=ICONS
@@ -68,35 +73,40 @@ static func animate(sp,b,camera,clock):
   sp.basis=camera.basis*Basis(Vector3.BACK,clock*(4. if b.kind==RAMO else -7.))
   sp.modulate=Color(1.38,1.24,1.21)
 
-static func equipment(sp,e,foot,camera,yaw):
- if e.k not in [POLICE,RESCUE]:
-  sp.visible=false
-  return
- var police=e.k==POLICE
+static func equipment(sp,e,foot,camera,yaw,clock):
  var flash=e.release>0.
  var charge=e.charge>0.
- var frame=(2 if flash else 0) if police else (6 if flash or charge else 1)
- var scale_= (.68 if flash else .40) if police else .75
+ sp.visible=e.k==POLICE or (e.k==RESCUE and (charge or flash))
+ if not sp.visible:return
  sp.texture=ATTACK_ART
- sp.region_rect=Rect2(frame*64.,0,64.,64.)
- sp.pixel_size=scale_/64.
  var right=Vector3(cos(yaw),0,sin(yaw))
+ if e.k==RESCUE:
+  # Same vertical billboard as the body. The coils stay fixed when looking up.
+  var frame=(8 if flash else 4)+(int(clock*16.)+e.id)%4
+  sp.region_rect=Rect2(frame*128,0,128,64)
+  sp.pixel_size=PAD_WIDTH/128.
+  sp.basis=Basis(Vector3.UP,-yaw)
+  sp.position=foot+Vector3.UP*PAD_HEIGHT+sp.basis.z*.024
+  sp.modulate=Color.WHITE
+  return
+ sp.region_rect=Rect2(64 if flash else 0,0,64,64)
+ sp.pixel_size=(.68 if flash else .40)/64.
  var front=(camera.position-foot).normalized()
- sp.position=foot+Vector3.UP*(1.10 if police else 1.14)-right*(.46 if police else .08)+front*.12
+ sp.position=foot+Vector3.UP*1.10-right*.46+front*.12
  sp.basis=camera.basis
  sp.modulate=Color(1.35,1.35,1.44) if charge or flash else Color.WHITE
- sp.visible=true
 
 static func hit_radius(kind):
  return [.69,.48,.35,.55][kind]
 
 static func muzzle_height(kind):
- return 1.11 if kind==DESCARGA else (1.14 if kind==BALA else 1.22)
+ return PAD_HEIGHT if kind==DESCARGA else (1.14 if kind==BALA else 1.22)
 
 static func display_height(k):
  return HEIGHT[k]*(1.47 if k>=9 else 1.)
 
 static func region(k,step):
+ if k==RESCUE:return Rect2(Vector2.ZERO,SANITARIO.get_size())
  if k>=9:
   var bounds=[0,558,1104,1536]
   return Rect2(bounds[k-9],0,bounds[k-8]-bounds[k-9],1024)
@@ -104,7 +114,7 @@ static func region(k,step):
  return Rect2((k%3)*512,512 if k>=6 else 0,512,512)
 
 static func dress(sp,k,step):
- sp.texture=FLAGS if k>=9 else (ORIGINAL if k<3 else NEW)
+ sp.texture=SANITARIO if k==RESCUE else (FLAGS if k>=9 else (ORIGINAL if k<3 else NEW))
  sp.alpha_scissor_threshold=.91 if k>=3 and k<9 else .43
  sp.region_rect=region(k,step)
  sp.flip_h=k>=3 and k<9 and step

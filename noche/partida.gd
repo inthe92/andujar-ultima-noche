@@ -50,7 +50,7 @@ func spawn(id):
 				best=score
 				at=a
 	var kills=players[id].kills if id in players else 0
-	players[id]={"p":at,"v":Vector3.ZERO,"vy":0.,"dir":Vector2.ZERO,"hp":100,"armour":25,"gun":1,"ammo":16,"kills":kills,"cool":0.,"shot":0.,"hurt":0.,"hit":0.,"angle":0.,"step":0.,"safe":2.,"respawn":3.,"collect":0,"shots":0,"leaps":0,"msg":"","note":0.}
+	players[id]={"p":at,"v":Vector3.ZERO,"vy":0.,"dir":Vector2.ZERO,"hp":100,"armour":25,"gun":1,"ammo":16,"kills":kills,"cool":0.,"shot":0.,"hurt":0.,"shocked":false,"hit":0.,"angle":0.,"step":0.,"safe":2.,"respawn":3.,"collect":0,"shots":0,"leaps":0,"msg":"","note":0.}
 
 	Arms.init(players[id])
 
@@ -148,12 +148,13 @@ func shoot(p,front,right):
 			e.dead=.66
 			p.kills+=1
 
-func wound(p,dmg,dir):
+func wound(p,dmg,dir,shocked=false):
 	if p.safe>0 or p.hurt>.14 or p.hp<=0:return
 	var soak=mini(ceili(dmg*.55),p.armour)
 	p.armour-=soak
 	p.hp=maxi(0,p.hp-dmg+soak)
 	p.hurt=.41
+	p.shocked=shocked
 	p.angle=atan2(dir.x,-dir.z)
 
 # Idle enemies follow short local routes. Once alerted, they seek a firing
@@ -282,7 +283,7 @@ func step_bolts(dt):
 					hit_distance=impact
 					hit=player
 		if hit!=null:
-			wound(hit,Clan.PROJECTILE_DAMAGE[b.kind],-b.v)
+			wound(hit,Clan.PROJECTILE_DAMAGE[b.kind],-b.v,b.kind==Clan.DESCARGA)
 			bolts.erase(b)
 		elif b.life<=0. or not level.visible(b.p,q) or q.y<.10 or not level.BOUNDS.has_point(Vector2(q.x,q.z)):
 			bolts.erase(b)

@@ -480,13 +480,13 @@ func move_player(dt,v):
 	if ground and int(stride/PI)!=int(steps/PI):audio("paso",-16.,rng.randf_range(.85,1.1))
 	if s>end-.45 and stage==3:stop("won")
 
-func hurt_player(amount,angle):
+func hurt_player(amount,angle,shocked=false):
 	if hurt>.16:return
 	var soak=mini(armour,ceili(amount*.55))
 	armour-=soak
 	hp=maxi(0,hp-amount+soak)
 	hurt=.41
-	damage_feedback(amount-soak,soak,angle)
+	damage_feedback(amount-soak,soak,angle,shocked)
 	if hp<=0:stop("dead")
 
 func fire():
@@ -621,7 +621,7 @@ func course_bolts(dt):
 			var chest=pos+Vector3.UP*(1.08+rise)
 			var contact=Geometry3D.get_closest_point_to_segment(chest,shot.p,next)
 			if chest.distance_to(contact)<Clan.hit_radius(shot.kind) and sight(chest,s,contact,shot.m):
-				hurt_player(Clan.PROJECTILE_DAMAGE[shot.kind],atan2(-shot.v.x,shot.v.z))
+				hurt_player(Clan.PROJECTILE_DAMAGE[shot.kind],atan2(-shot.v.x,shot.v.z),shot.kind==Clan.DESCARGA)
 				shot.life=0.
 		if shot.life<=0.:
 			shot.node.queue_free()
@@ -658,9 +658,10 @@ func supplies():
 			box.rotation.y=clock*1.66
 		count+=1
 
-func damage_feedback(damage:int,armour_loss:int,angle:float):
+func damage_feedback(damage:int,armour_loss:int,angle:float,shocked=false):
 	if automatic:return
-	screen_damage.impact(damage,armour_loss,angle,yaw)
+	screen_damage.impact(damage,armour_loss,angle,yaw,shocked)
+	if shocked:audio("descarga",-7.,.69)
 	audio("herida",-9. if damage+armour_loss<12 else -5.)
 
 func update_view():
@@ -701,9 +702,10 @@ func update_view():
 		if e.k>=9 and stride>0.:sp.position+=side(yaw)*sin(e.phase*.5)*.045
 		sp.modulate=Color("fff3e5")
 		if e.flash>0.:sp.modulate=Color(1.95,1.13,.91)
+		elif e.release>0. and e.k==Clan.RESCUE:sp.modulate=Color(1.,1.54,1.95)
 		elif e.charge>0. and e.k==Clan.RESCUE:sp.modulate=Color(.91,1.25,1.42)
 		elif e.release>0. and e.k==Clan.POLICE:sp.modulate=Color(1.44,1.26,.94)
-		Clan.equipment(pair[2],e,p,camera,yaw)
+		Clan.equipment(pair[2],e,p,camera,yaw,clock)
 		pair[1].position=p+Vector3.UP*.048
 		pair[1].visible=true
 		pair[1].rotation.y=-yaw

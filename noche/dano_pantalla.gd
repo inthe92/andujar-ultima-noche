@@ -13,6 +13,7 @@ var strength=0.
 var bearing=0.
 var last_direction=Vector2.ZERO
 var absorbed=0.
+var electric=false
 
 func clear():
 	stains.clear()
@@ -20,6 +21,7 @@ func clear():
 	strength=0.
 	last_direction=Vector2.ZERO
 	absorbed=0.
+	electric=false
 
 func advance(dt: float):
 	age=minf(MARK_TIME,age+dt)
@@ -29,15 +31,16 @@ func advance(dt: float):
 		if stain.age>=stain.life:
 			stains.remove_at(i)
 
-func impact(damage: int, armour_loss: int, angle: float, yaw: float):
+func impact(damage: int, armour_loss: int, angle: float, yaw: float, shocked=false):
 	if damage+armour_loss<=0:
 		return
 	strength=clampf(float(damage+armour_loss)/20.,.25,1.)
 	absorbed=float(armour_loss)/float(damage+armour_loss)
 	bearing=angle
+	electric=shocked
 	age=0.
 	last_direction=Vector2.UP.rotated(angle-yaw)
-	if damage<=0:
+	if damage<=0 or electric:
 		return
 	var edge_distance=.43/maxf(absf(last_direction.x),absf(last_direction.y))
 	var tangent=last_direction.orthogonal()
@@ -72,11 +75,14 @@ func veil(canvas: CanvasItem, size: Vector2, health: int, clock: float):
 		critical=(.072+.035*sin(clock*TAU*.86))*(1.-float(health)/28.)
 	if pulse>0.:
 		var tint=Color("e32719").lerp(Color("f0a36d"),absorbed*.56)
+		if electric:tint=Color("69cfff")
 		tint.a=pulse*(.047+.137*strength)
 		canvas.draw_rect(Rect2(Vector2.ZERO,size),tint)
 	var edge_opacity=pulse*(.20+.47*strength)+critical
 	if edge_opacity>0.:
-		canvas.draw_texture_rect(VIGNETTE,Rect2(Vector2.ZERO,size),false,Color(.64,.032,.082,edge_opacity))
+		var edge=Color(.64,.032,.082,edge_opacity)
+		if electric and pulse>0.:edge=edge.lerp(Color(.05,.56,1.,edge_opacity),smoothstep(0.,.26,pulse))
+		canvas.draw_texture_rect(VIGNETTE,Rect2(Vector2.ZERO,size),false,edge)
 	var unit=minf(size.x,size.y)
 	for stain in stains:
 		var life_ratio=stain.age/stain.life
@@ -97,6 +103,7 @@ func indicator(canvas: CanvasItem, center: Vector2, unit: float, yaw: float):
 	var heading=bearing-yaw-PI*.5
 	var radius=clampf(unit*.119,41.,70.)
 	var tint=Color("ff5548").lerp(Color("ffc192"),absorbed*.57)
+	if electric:tint=Color("78faff")
 	tint.a=a
 	canvas.draw_arc(center,radius,heading-.37,heading+.37,12,Color(.075,.006,.02,a*.95),7.)
 	canvas.draw_arc(center,radius,heading-.33,heading+.33,12,tint,3.)

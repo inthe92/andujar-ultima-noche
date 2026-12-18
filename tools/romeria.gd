@@ -46,6 +46,29 @@ func _initialize():
 		sim.enemies.clear()
 		for tick in 145:sim.monsters(DT)
 		test(player.hp<100,"Impacto "+str(k))
+		test(player.shocked==(k==Clan.RESCUE),"Daño eléctrico exclusivo "+str(k))
+
+	# El origen está entre las palas. Un paso lateral durante la carga evita el golpe.
+	player.p=eye
+	player.hp=100
+	player.hurt=0.
+	var source=Vector3(40,0,59)
+	sim.summon(source,Clan.RESCUE)
+	var medic=sim.enemies[0]
+	medic.delay=0.
+	sim.monsters(DT)
+	player.p.x+=2.
+	for tick in 110:sim.monsters(DT)
+	test(player.hp==100 and sim.bolts.is_empty(),"Se puede esquivar la descarga")
+	player.p=eye
+	medic.delay=0.
+	medic.p=source
+	sim.monsters(DT)
+	medic.flash=.15
+	sim.monsters(DT)
+	test(medic.charge==0. and medic.delay>0. and sim.bolts.is_empty(),"Una herida interrumpe la carga")
+	var bolt=Clan.launch(Clan.RESCUE,source,eye-source)
+	test(is_equal_approx(bolt.p.y,Clan.HEIGHT[Clan.RESCUE]*(1.-500./1536.)),"Disparo a la altura de las palas")
 
 	sim.enemies.clear()
 	sim.bolts.clear()
@@ -76,9 +99,12 @@ func _initialize():
 	sim.enemies[-1].charge=.41
 	sim.enemies[-1].release=.17
 	sim.enemies[-1].stride=.03
+	sim.players[2].shocked=true
+	sim.players[3].dry=true
 	var bytes=Packet.write(sim)
 	var peer=Sim.new()
 	var received=Packet.apply(peer,bytes)
+	test(peer.players[2].shocked and not peer.players[2].dry and not peer.players[3].shocked and peer.players[3].dry,"La descarga se replica sin alterar la recarga")
 	var types=peer.bolts.slice(0,4).map(func(b):return b.kind)
 	test(received and peer.enemies[-1].death==2 and peer.enemies[-1].k==8 and types==[0,1,2,3],"Red replica los cuatro proyectiles")
 	test(received and peer.enemies[-1].charge>0. and peer.enemies[-1].release>0. and peer.enemies[-1].stride>0. and bytes.size()<1200,"Red a máxima carga · "+str(bytes.size())+" bytes")

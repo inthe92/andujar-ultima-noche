@@ -1,16 +1,18 @@
 extends SceneTree
-# Seven cells for the police weapon, defibrillator, and their attack effects.
-var sheet=Image.create(448,64,false,Image.FORMAT_RGBA8)
+# 64px cells. Police, four moving bolts, then 128px pairs for both paddles.
+var sheet=Image.create(1536,64,false,Image.FORMAT_RGBA8)
+var rng=RandomNumberGenerator.new()
 
 func _initialize():
+	rng.seed=4517
 	gun(0)
-	defib(1,false)
-	gun(2)
-	burst(2,Vector2i(16,25),Color("ff743b"),Color("ffe7a4"),14)
-	burst(3,Vector2i(32,32),Color("e87629"),Color("fff0ba"),12)
-	spark(4,false)
-	spark(5,true)
-	defib(6,true)
+	gun(1)
+	burst(1,Vector2i(16,25),Color("ff743b"),Color("ffe7a4"),14)
+	burst(2,Vector2i(32,32),Color("e87629"),Color("fff0ba"),12)
+	for i in 4:
+		spark(4+i)
+		paddles(8+i*2,false)
+		paddles(16+i*2,true)
 	quit(sheet.save_png("res://noche/ataques.png"))
 
 func box(cell:int,x:int,y:int,w:int,h:int,color:String):
@@ -28,37 +30,44 @@ func gun(cell:int):
 	for x in [36,39,42,45]:
 		box(cell,x,26,1,6,"272f40")
 
-func defib(cell:int,charged:bool):
-	box(cell,13,18,38,31,"231824")
-	box(cell,15,20,34,26,"d87a29")
-	box(cell,17,21,30,4,"ffc86a")
-	box(cell,18,25,20,14,"242c39")
-	box(cell,20,27,16,10,"304450")
-	box(cell,20,34,16,1,"7ac5aa")
-	box(cell,40,26,6,9,"883326")
-	box(cell,41,27,4,4,"ffcf65")
-	box(cell,17,43,29,2,"9c4a26")
-	for k in [10,49]:
-		box(cell,k,28,7,16,"1c2633")
-		box(cell,k+1,30,4,9,"788f98")
-		box(cell,k+2,43,2,7,"332939")
-		box(cell,k+2,49,9 if k==10 else 4,2,"161424")
-		box(cell,k+1,29,5,1,"a6b0a7")
-	box(cell,25,29,2,4,"a4f6cb")
-	box(cell,27,31,3,2,"a4f6cb")
-	box(cell,30,28,2,5,"a4f6cb")
-	if charged:
-		line(cell,[Vector2i(9,34),Vector2i(4,24),Vector2i(13,28),Vector2i(10,14),Vector2i(20,18)],Color("95ffe9"),2)
-		line(cell,[Vector2i(50,35),Vector2i(56,27),Vector2i(51,26),Vector2i(57,17),Vector2i(49,13)],Color("95ffe9"),2)
+func arc(cell:int,a:Vector2i,b:Vector2i,strong:bool):
+	var points: Array[Vector2i]=[a]
+	var steps=maxi(2,roundi(a.distance_to(b)/4.))
+	var side=Vector2(b-a).normalized().orthogonal()
+	for i in range(1,steps):
+		var offset=side*rng.randf_range(-4.5,4.5)
+		points.append(Vector2i(Vector2(a).lerp(Vector2(b),float(i)/steps)+offset))
+	points.append(b)
+	line(cell,points,Color("2846c1"),5 if strong else 3)
+	line(cell,points,Color("34bdff"),3 if strong else 2)
+	line(cell,points,Color("e4ffff"),2 if strong else 1)
 
-func spark(cell:int,flipped:bool):
-	var points: Array[Vector2i]=[]
-	for p in [Vector2i(14,32),Vector2i(20,20),Vector2i(28,33),Vector2i(36,28),Vector2i(35,39),Vector2i(49,27)]:
-		points.append(Vector2i(p.x,64-p.y) if flipped else p)
-	line(cell,points,Color("214d8f"),6)
-	line(cell,points,Color("4abaf1"),4)
-	line(cell,points,Color("bbfff8"),2)
-	burst(cell,points[2],Color("51bfe9"),Color("d7fff2"),8)
+func paddles(cell:int,firing:bool):
+	var core=Vector2i(64,32+rng.randi_range(-4,4))
+	for sign_ in [-1,1]:
+		var pad=Vector2i(64+sign_*32,32)
+		var joint=pad+Vector2i(-sign_*15,rng.randi_range(-6,6))
+		arc(cell,pad,joint,firing)
+		arc(cell,joint,core,firing)
+		arc(cell,joint,joint+Vector2i(-sign_*8,rng.randi_range(10,19)),false)
+		for y in [-1,1]:
+			arc(cell,pad,pad+Vector2i(rng.randi_range(-6,6),y*rng.randi_range(8,13)),false)
+		burst(cell,pad,Color("50dfff"),Color("ffffff"),10 if firing else 5)
+	if firing:
+		for side in [-1,1]:
+			arc(cell,core,core+Vector2i(rng.randi_range(-11,11),22*side),true)
+		burst(cell,core,Color("72edff"),Color("ffffff"),15)
+
+func spark(cell:int):
+	var core=Vector2i(32,32)
+	for i in 6:
+		var direction=Vector2.from_angle(i*TAU/6.+rng.randf_range(-.29,.29))
+		var joint=core+Vector2i(direction*14.)
+		arc(cell,joint,core+Vector2i(direction*rng.randf_range(21.,28.)),false)
+		arc(cell,core,joint,true)
+		arc(cell,joint,joint+Vector2i(direction.rotated(.88)*10.),false)
+	burst(cell,core,Color("4cbafa"),Color("caffff"),13)
+	burst(cell,core,Color("e7ffff"),Color("ffffff"),8)
 
 func burst(cell:int,center:Vector2i,outer:Color,inner:Color,radius:int):
 	for y in range(-radius,radius+1):
