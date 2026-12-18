@@ -101,19 +101,20 @@ func _ready():
 	city.setup(self)
 	camera=city.cam
 	camera.fov=71
-	fire_mesh.size=Vector2(1,1)
-	for i in 9:
-		var mat=ShaderMaterial.new()
-		mat.shader=preload("res://noche/fuego.gdshader")
-		mat.set_shader_parameter("phase",i*4.73)
-		fire_mats.append(mat)
-	for i in 36:
-		var mesh=MeshInstance3D.new()
-		mesh.mesh=fire_mesh
-		mesh.material_override=fire_mats[i%9]
-		mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mesh)
-		burn.append(mesh)
+	if not has_node("Centro"):
+		fire_mesh.size=Vector2(1,1)
+		for i in 9:
+			var mat=ShaderMaterial.new()
+			mat.shader=preload("res://noche/fuego.gdshader")
+			mat.set_shader_parameter("phase",i*4.73)
+			fire_mats.append(mat)
+		for i in 36:
+			var mesh=MeshInstance3D.new()
+			mesh.mesh=fire_mesh
+			mesh.material_override=fire_mats[i%9]
+			mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mesh)
+			burn.append(mesh)
 	add_child(carnage)
 	for i in 40:
 		var sp=Sprite3D.new()
@@ -136,7 +137,8 @@ func _ready():
 		var gear=Clan.icon()
 		add_child(gear)
 		sprites.append([sp,shade,gear])
-	for i in 5:pickups.append(cache_box(i))
+	if not has_method("draw_arena"):
+		for i in 5:pickups.append(cache_box(i))
 	var layer=CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(hud)

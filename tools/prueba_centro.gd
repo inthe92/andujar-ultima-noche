@@ -24,9 +24,24 @@ func run():
  for p in points:
   check(not l.blocked(p,.75),"Posición ocupada "+str(p))
   check(not graph.get_id_path(start,graph.get_closest_point(p)).is_empty(),"Sin ruta a "+str(p))
- for row in l.FIRE+l.seats+l.lamps:
-  check(l.inside(l.xy(l.place(row))),"Fuera "+str(row))
+ for group in ["Arbolado","Farolas","Bancos","Fuentes","Surtidores","Hogueras","Campanas","Suministros"]:
+  for item in game.get_node("Centro/"+group).get_children():
+   check(item is Sprite3D and item.texture!=null and item.billboard==BaseMaterial3D.BILLBOARD_FIXED_Y,"Sprite "+str(item.name))
+   check(l.inside(l.xy(l.local_point(item))),"Fuera "+str(item.name))
  for tree in l.trees:check(l.inside(l.xy(tree[0])),"Árbol fuera "+str(tree))
+ # Reposition a single instance as in the editor and rebuild from the scene.
+ var layout=game.get_node("Centro")
+ var lamp=layout.get_node("Farolas").get_child(0)
+ var old=lamp.position
+ var neighbor=layout.get_node("Farolas").get_child(1)
+ var fixed=neighbor.position
+ lamp.position=l.STARTS[0]
+ var edited=preload("res://noche/centro.gd").new(layout,false)
+ check(l.blocked(old) and not edited.blocked(old),"Queda un obstáculo en la posición anterior")
+ check(edited.blocked(l.STARTS[0]) and edited.lamps[0]==l.STARTS[0],"Luz o colisión desalineada")
+ check(neighbor.position==fixed and edited.blocked(fixed),"Se ha movido otra farola")
+ lamp.position=old
+ print("Farola · luz y colisión independientes")
  for cut in l.cuts:
   var mid=l.v((cut[0]+cut[1])*.5)
   var normal=l.v(cut[0].direction_to(cut[1])).cross(Vector3.UP)

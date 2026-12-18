@@ -21,28 +21,22 @@ func build(level,town):
  for edge in l.edges:
   facade(edge[0],edge[1],edge[2],edge[3],edge[4])
  arch()
- for tree in l.trees:
-  orange_tree(tree[0],tree[1],tree[2]=="naranjo")
- for pos in l.lamps:lamp(l.place(pos))
- for pos in l.seats:bench(l.place(pos))
 
 func lighting():
  var im=Image.create(768,768,false,Image.FORMAT_RG8)
- for f in l.FIRE:
-  var p=l.place(f)
-  c.fires.append([p,f[2]])
-  heat(im,p,f[2]*1.55,1.)
- for pos in l.lamps:heat(im,l.place(pos),5.,.53)
+ for f in l.fires:heat(im,f[0],f[1]*1.55/1.66,1.)
+ for pos in l.lamps:heat(im,pos,5.,.53)
  for row in [[476,434],[509,640],[540,610],[488,498],[502,521],[490,451],[497,462],[567,582],[553,495]]:
   heat(im,l.place(row),10.,.79)
  c.heat=ImageTexture.create_from_image(im)
 
 func heat(im,p,r,power):
+ var bounds=Rect2i(Vector2i.ZERO,im.get_size())
  var width=ceili(r*2.)
  for x in range(-width,width+1):
   for z in range(-width,width+1):
    var at=Vector2i(roundi(p.x)+60+x,roundi(p.z)+256+z)
-   if at.x<0:continue
+   if not bounds.has_point(at):continue
    var val=power*exp(-float(x*x+z*z)/(r*r))
    if val>im.get_pixelv(at).r:im.set_pixelv(at,Color(val,.5+.48*sin(p.x*3.1),0))
 
@@ -66,14 +60,6 @@ func ground():
     paving("marmol",t+u*i*5.7,u,.17,8.2,.018,"82594a")
   var pad=point(476.9,439)+u*sign_*9.
   paving("adoquin",pad,u,6.6,4.7,.023,"584b48")
-  for i in 4:
-   var jet=pad+u*(i-1.5)*1.3
-   c.stone_ring(jet+UP*.03,.25,.04,Color("79f6fc"),Color("193e5f"),10)
-   for j in 6:
-    var t=j/6.
-    var a=jet+UP*(.08+t*.86)+n*t*t*.4
-    var b=jet+UP*(.08+(t+.17)*.86)+n*(t+.17)*(t+.17)*.4
-    c.quad("",a,a+u*.046,b+u*.046,b,Rect2(),Color(1.0,3.8,5.8))
  var centre=point(508.2,524.)
  u=Vector3(.8,0,-.6)
  n=u.cross(UP)
@@ -91,13 +77,6 @@ func ground():
    for j in row[3]:
     var slab=x+dir*(i-(row[2]-1)*.5)+dir.cross(UP)*(j-(row[3]-1)*.5)
     paving("marmol",slab,dir,.64,.65,.031,"afa886")
- for row in [[517,518],[508,469]]:
-  var fountain=l.place(row)
-  c.stone_ring(fountain,1.9,.13,Color("c9beac"),Color("7e6555"))
-  c.stone_ring(fountain+UP*.131,1.68,.04,Color("478b9e"),Color("627374"))
-  for i in 9:
-   var t=i/8.
-   c.stone_ring(fountain+UP*(.18+t*.82),.12+.05*cos(i),.105,Color("abedff"),Color("66d7ff"),8)
  # Pedestrian paving continues through the bends along Ollerías.
  var i=0
  for line in l.road:
@@ -124,7 +103,6 @@ func facade(a,b,h,skin,title):
    return
   "palacio":
    c.wall("palacio",mid,u,w,h,FULL)
-   c.ofrenda(mid+n*.28,u)
    for j in [-1,1]:
     c.wall("sillar",mid+u*j*w*.493+n*.09,u,.53,h*.83,FULL)
    return
@@ -227,38 +205,3 @@ func arch():
   var start=x*width*.5+UP*h*.24
   var stop=y*width*.5+UP*h*.24
   c.quad("sillar",centre+start,centre+stop,rear+stop,rear+start,FULL,Color("ceb392"))
-
-func orange_tree(p,h,small):
- var r=.78 if small else 1.15
- c.stone_ring(p+UP*.04,r,.16,Color("886444"),Color("b4885e"),12)
- c.stone_ring(p+UP*.21,r*.9,.035,Color("35481d"),Color("655136"),12)
- c.stone_ring(p+UP*.22,.14,h*.6,Color("836343"),Color("5d4127"),9)
- # Crop the leafy part of the tree and keep a narrow, fixed trunk underneath.
- var uv=c.region(0)
- uv.size.y*=.64
- c.billboard("arboles" if small else "parque",p+UP*h*.44,h*.56,uv,Color("9ebe72") if small else Color("9bb680"))
-
-func lamp(p):
- c.stone_ring(p,.42,.3,Color("ccae92"),Color("8f7367"),8)
- c.stone_ring(p+UP*.3,.16,3.15,Color("c5ab95"),Color("4a4741"),8)
- for y in [.34,.87,3.32]:c.stone_ring(p+UP*y,.205,.12,Color("c5ab95"),Color("b78669"),8)
- c.stone_ring(p+UP*3.45,.31,.16,Color("b39b74"),Color("936d57"),8)
- for side in [-1,0,1]:
-  var t=p+UP*(3.72+(.28 if side==0 else 0.))+Vector3.RIGHT*.4*side
-  c.stone_ring(t-UP*.09,.18,.09,Color("a37353"),Color("523a33"),6)
-  for k in 6:
-   var a=t+Vector3.RIGHT.rotated(UP,k*TAU/6.)*.15
-   var b=t+Vector3.RIGHT.rotated(UP,(k+1)*TAU/6.)*.15
-   c.quad("farol",a,b,t+(b-t)*1.46+UP*.45,t+(a-t)*1.46+UP*.45,FULL,Color("fff0a5"))
-  if side==0:c.stone_ring(t-UP*.44,.07,.37,Color("a37353"),Color("523a33"),6)
-  c.stone_ring(t+UP*.45,.24,.14,Color("28202a"),Color("302126"),6)
-  c.stone_ring(t+UP*.59,.086,.16,Color("9f783f"),Color("35242b"),6)
- c.wall("",p+UP*3.64,Vector3.RIGHT,1.,.1,Rect2(),Color("392832"))
-
-func bench(p):
- for side in [-1,1]:
-  c.stone_ring(p+Vector3.RIGHT*.83*side,.17,.48,Color("c8b596"),Color("948777"),6)
- for i in 4:
-  var a=p+UP*.48+Vector3.BACK*(i-1.5)*.17
-  paving("",a,Vector3.RIGHT,2.54,.15,0.,"ac6443")
-  c.wall("",a+Vector3.BACK*.075-UP*.1,Vector3.RIGHT,2.54,.1,Rect2(),Color("6d3e2b"))

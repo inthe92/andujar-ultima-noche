@@ -1,0 +1,16 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://andujar/atlas/arbolado_centro.png" id="1"]
+
+[node name="Almez" type="Sprite3D"]
+cast_shadow = 0
+visibility_range_end = 115.0
+offset = Vector2(39, 260)
+pixel_size = 0.011538462
+billboard = 2
+alpha_cut = 1
+alpha_scissor_threshold = 0.42
+texture_filter = 2
+texture = ExtResource("1")
+region_enabled = true
+region_rect = Rect2(1004, 480, 528, 520)

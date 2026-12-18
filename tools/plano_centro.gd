@@ -79,8 +79,8 @@ func paint():
   var r=tree[1]*1.64
   canvas.draw_circle(p,r+1.5,Color("265343"))
   canvas.draw_circle(p,r,Color("65a264"))
- for p in [[517,518],[508,469]]:
-  var q=project(l.xy(l.place(p)))
+ for p in l.fountains:
+  var q=project(l.xy(p))
   canvas.draw_circle(q,11.,Color("397596"))
   canvas.draw_circle(q,8.,BLUE)
  for row in [[503,649,70,194,"Ollerías"],[502,641,70,276,"Ermita de la Cabeza"],[540,611,742,336,"San Juan de Dios"],[571,596,922,437,"Juego Pelotas"],[567,584,958,523,"BBVA"],[531,560,296,591,"El Buen Aroma"],[616,550,973,661,"Caldereros"],[612,535,865,884,"Ollerías"],[486,542,65,737,"Guadalupe"],[503,524,65,830,"Constitución"],[489,501,42,955,"Arco de Correos"],[462,502,44,1022,"Argentina"],[543,532,776,976,"Hoyo"],[550,494,796,1135,"Valenciana"],[561,458,915,1269,"Truco"],[519,468,514,1352,"Jardines"],[496,448,655,1410,"San Miguel Arcángel"],[479,465,385,1449,"Pza. de España"],[478,432,340,1530,"Ayuntamiento"]]:

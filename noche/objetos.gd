@@ -1,0 +1,45 @@
+extends RefCounted
+
+# Every sprite remains a separate scene instance. Only textures and materials
+# are shared. Offsets in the sprite scenes anchor the trunk/foot to its origin.
+const INK=preload("res://noche/objeto.gdshader")
+const SHADOW_WIDTH={"Arbolado":2.4,"Farolas":1.12,"Bancos":1.95,"Fuentes":2.64,"Suministros":.86,"Campanas":1.35}
+const TINT=["ffcf64","81ebd5","ff7154","7df8ee"]
+
+static func dress(layout,heat):
+ var gradient=Gradient.new()
+ gradient.set_color(0,Color(.018,.012,.036,.87))
+ gradient.set_color(1,Color(.018,.012,.036,0))
+ var tex=GradientTexture2D.new()
+ tex.width=64
+ tex.height=64
+ tex.fill=GradientTexture2D.FILL_RADIAL
+ tex.fill_from=Vector2(.5,.5)
+ tex.fill_to=Vector2(.5,0.)
+ tex.gradient=gradient
+ var materials={}
+ for group in ["Arbolado","Farolas","Bancos","Fuentes","Surtidores","Suministros","Campanas"]:
+  for item in layout.get_node(group).get_children():
+   var bell=group=="Campanas"
+   var key=group+str(item.get_meta("objetivo")) if bell else group
+   if not materials.has(key):
+    var ink=ShaderMaterial.new()
+    ink.shader=INK
+    ink.set_shader_parameter("sheet",item.texture)
+    ink.set_shader_parameter("heat",heat)
+    ink.set_shader_parameter("lamp",group=="Farolas")
+    ink.set_shader_parameter("water",group in ["Surtidores","Fuentes"])
+    ink.set_shader_parameter("reward",bell or group=="Suministros")
+    ink.set_shader_parameter("bell",bell)
+    if bell:ink.set_shader_parameter("tint",Color(TINT[item.get_meta("objetivo")]))
+    materials[key]=ink
+   item.material_override=materials[key]
+   if not SHADOW_WIDTH.has(group):continue
+   var contact=Sprite3D.new()
+   contact.texture=tex
+   contact.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+   contact.position.y=.045
+   contact.rotation.x=-PI*.5
+   contact.pixel_size=SHADOW_WIDTH[group]/64.
+   contact.visibility_range_end=38.
+   item.add_child(contact)

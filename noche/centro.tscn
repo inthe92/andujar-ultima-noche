@@ -1,529 +1,997 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://cf6jjmkp27jjv"]
 
-[ext_resource path="res://noche/arena.gd" type="Script" id="1"]
-[ext_resource path="res://noche/editor_centro.gd" type="Script" id="2"]
+[ext_resource type="Script" uid="uid://bgnewomc5nabt" path="res://noche/arena.gd" id="1"]
+[ext_resource type="Script" uid="uid://badmu8etp2vwb" path="res://noche/editor_centro.gd" id="2"]
+[ext_resource type="PackedScene" path="res://noche/objetos/Almez.tscn" id="Almez"]
+[ext_resource type="PackedScene" path="res://noche/objetos/Banco.tscn" id="Banco"]
+[ext_resource type="PackedScene" path="res://noche/objetos/Botiquin.tscn" id="Botiquin"]
+[ext_resource type="PackedScene" path="res://noche/objetos/Campana.tscn" id="Campana"]
+[ext_resource type="PackedScene" path="res://noche/objetos/Cartuchos.tscn" id="Cartuchos"]
+[ext_resource type="PackedScene" path="res://noche/objetos/Chaleco.tscn" id="Chaleco"]
+[ext_resource type="PackedScene" path="res://noche/objetos/Farola.tscn" id="Farola"]
+[ext_resource type="PackedScene" path="res://noche/objetos/Fuente.tscn" id="Fuente"]
+[ext_resource type="PackedScene" path="res://noche/objetos/Hoguera.tscn" id="Hoguera"]
+[ext_resource type="PackedScene" path="res://noche/objetos/Jacaranda.tscn" id="Jacaranda"]
+[ext_resource type="PackedScene" path="res://noche/objetos/NaranjoAlto.tscn" id="NaranjoAlto"]
+[ext_resource type="PackedScene" path="res://noche/objetos/NaranjoAncho.tscn" id="NaranjoAncho"]
+[ext_resource type="PackedScene" path="res://noche/objetos/NaranjoViejo.tscn" id="NaranjoViejo"]
+[ext_resource type="PackedScene" path="res://noche/objetos/Ofrenda.tscn" id="Ofrenda"]
+[ext_resource type="PackedScene" path="res://noche/objetos/Platano.tscn" id="Platano"]
+[ext_resource type="PackedScene" path="res://noche/objetos/Surtidor.tscn" id="Surtidor"]
 
-[node name="UltimaNoche" type="Node"]
+[node name="UltimaNoche" type="Node" unique_id=72391889]
 script = ExtResource("1")
 
-[node name="Centro" type="Node3D" parent="."]
+[node name="Centro" type="Node3D" parent="." unique_id=2019377412]
 script = ExtResource("2")
 
-[node name="Perimetro" type="Node3D" parent="Centro"]
+[node name="Perimetro" type="Node3D" parent="Centro" unique_id=1231125405]
 
-[node name="00_OLLERÍAS" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-17.40, 3, -95.50)
+[node name="00_OLLERÍAS" type="Marker3D" parent="Centro/Perimetro" unique_id=1726133653]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.4, 3, -95.5)
 metadata/tipo = "corte"
 metadata/rotulo = "OLLERÍAS"
 
-[node name="01_comercio" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-5.40, 14, -99.00)
+[node name="01_comercio" type="Marker3D" parent="Centro/Perimetro" unique_id=1109490892]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.4, 14, -99)
 metadata/tipo = "comercio"
 
-[node name="02_casas" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(5.30, 14, -85.50)
+[node name="02_casas" type="Marker3D" parent="Centro/Perimetro" unique_id=375947786]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.3, 14, -85.5)
 metadata/tipo = "casas"
 
-[node name="03_galeria" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(13.70, 17, -74.50)
+[node name="03_galeria" type="Marker3D" parent="Centro/Perimetro" unique_id=692579686]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.7, 17, -74.5)
 metadata/tipo = "galeria"
 
-[node name="04_SAN_JUAN_DE_DIOS" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(22.30, 12, -63.20)
+[node name="04_SAN_JUAN_DE_DIOS" type="Marker3D" parent="Centro/Perimetro" unique_id=1250350987]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.3, 12, -63.2)
 metadata/tipo = "convento"
 metadata/rotulo = "SAN JUAN DE DIOS"
 
-[node name="05_asilo" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(28.40, 12, -55.80)
+[node name="05_asilo" type="Marker3D" parent="Centro/Perimetro" unique_id=633217051]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.4, 12, -55.8)
 metadata/tipo = "asilo"
 
-[node name="06_asilo" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(49.10, 12, -34.80)
+[node name="06_asilo" type="Marker3D" parent="Centro/Perimetro" unique_id=267729624]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.1, 12, -34.8)
 metadata/tipo = "asilo"
 
-[node name="07_JUEGO_PELOTAS" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(54.50, 3, -45.00)
+[node name="07_JUEGO_PELOTAS" type="Marker3D" parent="Centro/Perimetro" unique_id=1471293288]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.5, 3, -45)
 metadata/tipo = "corte"
 metadata/rotulo = "JUEGO PELOTAS"
 
-[node name="08_tienda" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(58.70, 13, -43.60)
+[node name="08_tienda" type="Marker3D" parent="Centro/Perimetro" unique_id=251112305]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.7, 13, -43.6)
 metadata/tipo = "tienda"
 
-[node name="09_BBVA" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(52.30, 13, -32.40)
+[node name="09_BBVA" type="Marker3D" parent="Centro/Perimetro" unique_id=1310845894]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.3, 13, -32.4)
 metadata/tipo = "galeria"
 metadata/rotulo = "BBVA"
 
-[node name="10_tienda" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(70.60, 14, -15.20)
+[node name="10_tienda" type="Marker3D" parent="Centro/Perimetro" unique_id=1569061571]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70.6, 14, -15.2)
 metadata/tipo = "tienda"
 
-[node name="11_galeria" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(81.00, 16, -4.70)
+[node name="11_galeria" type="Marker3D" parent="Centro/Perimetro" unique_id=1716296530]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81, 16, -4.7)
 metadata/tipo = "galeria"
 
-[node name="12_piedra" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(92.50, 16, 6.80)
+[node name="12_piedra" type="Marker3D" parent="Centro/Perimetro" unique_id=1718644624]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 92.5, 16, 6.8)
 metadata/tipo = "piedra"
 
-[node name="13_casas" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(96.20, 16, 6.40)
+[node name="13_casas" type="Marker3D" parent="Centro/Perimetro" unique_id=1211849352]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96.2, 16, 6.4)
 metadata/tipo = "casas"
 
-[node name="14_CALDEREROS" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(99.00, 3, 0.00)
+[node name="14_CALDEREROS" type="Marker3D" parent="Centro/Perimetro" unique_id=875951650]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 99, 3, 0)
 metadata/tipo = "corte"
 metadata/rotulo = "CALDEREROS"
 
-[node name="15_casas" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(104.00, 12, 3.00)
+[node name="15_casas" type="Marker3D" parent="Centro/Perimetro" unique_id=1090468934]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 104, 12, 3)
 metadata/tipo = "casas"
 
-[node name="16_comercio" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(97.40, 12, 11.70)
+[node name="16_comercio" type="Marker3D" parent="Centro/Perimetro" unique_id=606967075]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 97.4, 12, 11.7)
 metadata/tipo = "comercio"
 
-[node name="17_OLLERÍAS" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(101.00, 3, 14.70)
+[node name="17_OLLERÍAS" type="Marker3D" parent="Centro/Perimetro" unique_id=1893941055]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 101, 3, 14.7)
 metadata/tipo = "corte"
 metadata/rotulo = "OLLERÍAS"
 
-[node name="18_cafe" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(95.20, 11, 19.10)
+[node name="18_cafe" type="Marker3D" parent="Centro/Perimetro" unique_id=2144460552]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95.2, 11, 19.1)
 metadata/tipo = "cafe"
 
-[node name="19_DEPORTES" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(85.50, 12, 10.00)
+[node name="19_DEPORTES" type="Marker3D" parent="Centro/Perimetro" unique_id=1203705373]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 85.5, 12, 10)
 metadata/tipo = "comercio"
 metadata/rotulo = "DEPORTES"
 
-[node name="20_tienda" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(76.20, 14, 1.10)
+[node name="20_tienda" type="Marker3D" parent="Centro/Perimetro" unique_id=153820899]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 76.2, 14, 1.1)
 metadata/tipo = "tienda"
 
-[node name="21_comercio" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(65.60, 14, -9.40)
+[node name="21_comercio" type="Marker3D" parent="Centro/Perimetro" unique_id=990541292]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.6, 14, -9.4)
 metadata/tipo = "comercio"
 
-[node name="22_tienda" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(54.20, 14, -21.10)
+[node name="22_tienda" type="Marker3D" parent="Centro/Perimetro" unique_id=1565220348]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.2, 14, -21.1)
 metadata/tipo = "tienda"
 
-[node name="23_comercio" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(49.60, 14, -17.20)
+[node name="23_comercio" type="Marker3D" parent="Centro/Perimetro" unique_id=1157918956]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.6, 14, -17.2)
 metadata/tipo = "comercio"
 
-[node name="24_galeria" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(35.20, 16, -5.20)
+[node name="24_galeria" type="Marker3D" parent="Centro/Perimetro" unique_id=2016558543]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.2, 16, -5.2)
 metadata/tipo = "galeria"
 
-[node name="25_galeria" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(20.30, 15, 7.60)
+[node name="25_galeria" type="Marker3D" parent="Centro/Perimetro" unique_id=16057218]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.3, 15, 7.6)
 metadata/tipo = "galeria"
 
-[node name="26_casas" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(25.20, 11, 12.60)
+[node name="26_casas" type="Marker3D" parent="Centro/Perimetro" unique_id=547677152]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.2, 11, 12.6)
 metadata/tipo = "casas"
 
-[node name="27_tienda" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(38.40, 13, 24.20)
+[node name="27_tienda" type="Marker3D" parent="Centro/Perimetro" unique_id=225790139]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.4, 13, 24.2)
 metadata/tipo = "tienda"
 
-[node name="28_casas" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(47.20, 13, 32.20)
+[node name="28_casas" type="Marker3D" parent="Centro/Perimetro" unique_id=271635728]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.2, 13, 32.2)
 metadata/tipo = "casas"
 
-[node name="29_tienda" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(56.50, 11, 40.30)
+[node name="29_tienda" type="Marker3D" parent="Centro/Perimetro" unique_id=156930404]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.5, 11, 40.3)
 metadata/tipo = "tienda"
 
-[node name="30_HOYO" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(60.50, 3, 44.00)
+[node name="30_HOYO" type="Marker3D" parent="Centro/Perimetro" unique_id=528505813]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.5, 3, 44)
 metadata/tipo = "corte"
 metadata/rotulo = "HOYO"
 
-[node name="31_casas" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(55.40, 13, 50.00)
+[node name="31_casas" type="Marker3D" parent="Centro/Perimetro" unique_id=1366602819]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55.4, 13, 50)
 metadata/tipo = "casas"
 
-[node name="32_galeria" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(51.00, 14, 44.40)
+[node name="32_galeria" type="Marker3D" parent="Centro/Perimetro" unique_id=1256118790]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51, 14, 44.4)
 metadata/tipo = "galeria"
 
-[node name="33_casas" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(43.60, 13, 53.00)
+[node name="33_casas" type="Marker3D" parent="Centro/Perimetro" unique_id=224312027]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.6, 13, 53)
 metadata/tipo = "casas"
 
-[node name="34_galeria" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(35.00, 14, 67.70)
+[node name="34_galeria" type="Marker3D" parent="Centro/Perimetro" unique_id=768974006]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 14, 67.7)
 metadata/tipo = "galeria"
 
-[node name="35_casas" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(27.30, 14, 82.70)
+[node name="35_casas" type="Marker3D" parent="Centro/Perimetro" unique_id=1893512269]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.3, 14, 82.7)
 metadata/tipo = "casas"
 
-[node name="36_tienda" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(48.70, 14, 89.50)
+[node name="36_tienda" type="Marker3D" parent="Centro/Perimetro" unique_id=41229259]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48.7, 14, 89.5)
 metadata/tipo = "tienda"
 
-[node name="37_TRUCO" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(63.30, 3, 94.40)
+[node name="37_TRUCO" type="Marker3D" parent="Centro/Perimetro" unique_id=365072813]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63.3, 3, 94.4)
 metadata/tipo = "corte"
 metadata/rotulo = "TRUCO"
 
-[node name="38_casas" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(60.00, 10, 104.60)
+[node name="38_casas" type="Marker3D" parent="Centro/Perimetro" unique_id=365088153]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 10, 104.6)
 metadata/tipo = "casas"
 
-[node name="39_casas" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(37.00, 10, 96.20)
+[node name="39_casas" type="Marker3D" parent="Centro/Perimetro" unique_id=567289267]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 10, 96.2)
 metadata/tipo = "casas"
 
-[node name="40_casas" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(24.00, 9, 91.50)
+[node name="40_casas" type="Marker3D" parent="Centro/Perimetro" unique_id=1809195901]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 9, 91.5)
 metadata/tipo = "casas"
 
-[node name="41_sillar" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(13.80, 14, 94.90)
+[node name="41_sillar" type="Marker3D" parent="Centro/Perimetro" unique_id=1573061765]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.8, 14, 94.9)
 metadata/tipo = "sillar"
 
-[node name="42_sillar" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(4.60, 14, 91.90)
+[node name="42_sillar" type="Marker3D" parent="Centro/Perimetro" unique_id=425575582]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 14, 91.9)
 metadata/tipo = "sillar"
 
-[node name="43_torre" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-10.80, 29, 90.10)
+[node name="43_torre" type="Marker3D" parent="Centro/Perimetro" unique_id=436954323]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.8, 29, 90.1)
 metadata/tipo = "torre"
 
-[node name="44_SAN_MIGUEL" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-20.10, 30, 89.70)
+[node name="44_SAN_MIGUEL" type="Marker3D" parent="Centro/Perimetro" unique_id=809906813]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.1, 30, 89.7)
 metadata/tipo = "san_miguel"
 metadata/rotulo = "SAN MIGUEL"
 
-[node name="45_SAN_MIGUEL" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-18.40, 3, 117.60)
+[node name="45_SAN_MIGUEL" type="Marker3D" parent="Centro/Perimetro" unique_id=1367313284]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.4, 3, 117.6)
 metadata/tipo = "corte"
 metadata/rotulo = "SAN MIGUEL"
 
-[node name="46_AYUNTAMIENTO" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-19.50, 18, 122.60)
+[node name="46_AYUNTAMIENTO" type="Marker3D" parent="Centro/Perimetro" unique_id=1932316614]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.5, 18, 122.6)
 metadata/tipo = "palacio"
 metadata/rotulo = "AYUNTAMIENTO"
 
-[node name="47_FERIA" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-58.60, 3, 116.10)
+[node name="47_FERIA" type="Marker3D" parent="Centro/Perimetro" unique_id=2058883687]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -58.6, 3, 116.1)
 metadata/tipo = "corte"
 metadata/rotulo = "FERIA"
 
-[node name="48_CAPITÁN_CORTÉS" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-61.70, 12, 109.00)
+[node name="48_CAPITÁN_CORTÉS" type="Marker3D" parent="Centro/Perimetro" unique_id=1597058247]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61.7, 12, 109)
 metadata/tipo = "colegio"
 metadata/rotulo = "CAPITÁN CORTÉS"
 
-[node name="49_colegio" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-49.80, 12, 54.40)
+[node name="49_colegio" type="Marker3D" parent="Centro/Perimetro" unique_id=934236882]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49.8, 12, 54.4)
 metadata/tipo = "colegio"
 
-[node name="50_ARGENTINA" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-55.00, 3, 52.15)
+[node name="50_ARGENTINA" type="Marker3D" parent="Centro/Perimetro" unique_id=1997624315]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55, 3, 52.15)
 metadata/tipo = "corte"
 metadata/rotulo = "ARGENTINA"
 
-[node name="51_casas" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-52.00, 10, 47.80)
+[node name="51_casas" type="Marker3D" parent="Centro/Perimetro" unique_id=145708851]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 10, 47.8)
 metadata/tipo = "casas"
 
-[node name="52_correos" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-45.10, 10, 50.90)
+[node name="52_correos" type="Marker3D" parent="Centro/Perimetro" unique_id=105835937]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45.1, 10, 50.9)
 metadata/tipo = "correos"
 
-[node name="53_paso" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-33.50, 10, 56.10)
+[node name="53_paso" type="Marker3D" parent="Centro/Perimetro" unique_id=1118236516]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.5, 10, 56.1)
 metadata/tipo = "paso"
 
-[node name="54_correos" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-28.10, 10, 47.10)
+[node name="54_correos" type="Marker3D" parent="Centro/Perimetro" unique_id=420979186]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.1, 10, 47.1)
 metadata/tipo = "correos"
 
-[node name="55_LA_SALLE" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-39.90, 10, 41.70)
+[node name="55_LA_SALLE" type="Marker3D" parent="Centro/Perimetro" unique_id=561635274]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39.9, 10, 41.7)
 metadata/tipo = "aulas"
 metadata/rotulo = "LA SALLE"
 
-[node name="56_aulas" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-24.20, 10, 15.00)
+[node name="56_aulas" type="Marker3D" parent="Centro/Perimetro" unique_id=946510213]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.2, 10, 15)
 metadata/tipo = "aulas"
 
-[node name="57_GUADALUPE" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-29.90, 3, 11.20)
+[node name="57_GUADALUPE" type="Marker3D" parent="Centro/Perimetro" unique_id=1816482625]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.9, 3, 11.2)
 metadata/tipo = "corte"
 metadata/rotulo = "GUADALUPE"
 
-[node name="58_comercio" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-26.80, 14, 8.60)
+[node name="58_comercio" type="Marker3D" parent="Centro/Perimetro" unique_id=577147224]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.8, 14, 8.6)
 metadata/tipo = "comercio"
 
-[node name="59_cafe" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-22.10, 13, 12.30)
+[node name="59_cafe" type="Marker3D" parent="Centro/Perimetro" unique_id=1614291747]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.1, 13, 12.3)
 metadata/tipo = "cafe"
 
-[node name="60_galeria" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-9.90, 16, -0.90)
+[node name="60_galeria" type="Marker3D" parent="Centro/Perimetro" unique_id=750221707]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.9, 16, -0.9)
 metadata/tipo = "galeria"
 
-[node name="61_casas" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(2.80, 14, -13.00)
+[node name="61_casas" type="Marker3D" parent="Centro/Perimetro" unique_id=790854448]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 14, -13)
 metadata/tipo = "casas"
 
-[node name="62_EL_BUEN_AROMA" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(11.20, 14, -3.30)
+[node name="62_EL_BUEN_AROMA" type="Marker3D" parent="Centro/Perimetro" unique_id=1699917761]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.2, 14, -3.3)
 metadata/tipo = "cafe"
 metadata/rotulo = "EL BUEN AROMA"
 
-[node name="63_tienda" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(25.50, 16, -13.80)
+[node name="63_tienda" type="Marker3D" parent="Centro/Perimetro" unique_id=1818743736]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 16, -13.8)
 metadata/tipo = "tienda"
 
-[node name="64_tienda" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(41.00, 14, -28.00)
+[node name="64_tienda" type="Marker3D" parent="Centro/Perimetro" unique_id=71069217]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 14, -28)
 metadata/tipo = "tienda"
 
-[node name="65_comercio" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(31.30, 14, -39.20)
+[node name="65_comercio" type="Marker3D" parent="Centro/Perimetro" unique_id=1411401307]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.3, 14, -39.2)
 metadata/tipo = "comercio"
 
-[node name="66_tienda" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(15.90, 14, -53.70)
+[node name="66_tienda" type="Marker3D" parent="Centro/Perimetro" unique_id=1215067445]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.9, 14, -53.7)
 metadata/tipo = "tienda"
 
-[node name="67_comercio" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(6.20, 14, -65.40)
+[node name="67_comercio" type="Marker3D" parent="Centro/Perimetro" unique_id=1049206521]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 14, -65.4)
 metadata/tipo = "comercio"
 
-[node name="68_VIRGEN_DE_LA_CABEZA" type="Marker3D" parent="Centro/Perimetro"]
-position = Vector3(-8.60, 16, -82.90)
+[node name="68_VIRGEN_DE_LA_CABEZA" type="Marker3D" parent="Centro/Perimetro" unique_id=1023027761]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.6, 16, -82.9)
 metadata/tipo = "capilla"
 metadata/rotulo = "VIRGEN DE LA CABEZA"
 
-[node name="Correos" type="Node3D" parent="Centro"]
+[node name="Correos" type="Node3D" parent="Centro" unique_id=1677806414]
 
-[node name="00_paso" type="Marker3D" parent="Centro/Correos"]
-position = Vector3(-21.90, 10, 49.90)
+[node name="00_paso" type="Marker3D" parent="Centro/Correos" unique_id=1310884246]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.9, 10, 49.9)
 metadata/tipo = "paso"
 
-[node name="01_correos" type="Marker3D" parent="Centro/Correos"]
-position = Vector3(-27.30, 10, 58.90)
+[node name="01_correos" type="Marker3D" parent="Centro/Correos" unique_id=2074805526]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.3, 10, 58.9)
 metadata/tipo = "correos"
 
-[node name="02_casas" type="Marker3D" parent="Centro/Correos"]
-position = Vector3(-15.60, 10, 64.10)
+[node name="02_casas" type="Marker3D" parent="Centro/Correos" unique_id=140591850]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.6, 10, 64.1)
 metadata/tipo = "casas"
 
-[node name="03_correos" type="Marker3D" parent="Centro/Correos"]
-position = Vector3(-10.00, 10, 55.30)
+[node name="03_correos" type="Marker3D" parent="Centro/Correos" unique_id=976878971]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 10, 55.3)
 metadata/tipo = "correos"
 
-[node name="Hoyo_Valenciana_Truco" type="Node3D" parent="Centro"]
+[node name="Hoyo_Valenciana_Truco" type="Node3D" parent="Centro" unique_id=35271242]
 
-[node name="00_central" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco"]
-position = Vector3(24.90, 11, 23.40)
+[node name="00_central" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco" unique_id=269588390]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.9, 11, 23.4)
 metadata/tipo = "central"
 
-[node name="01_TELEFÓNICA" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco"]
-position = Vector3(12.30, 11, 46.70)
+[node name="01_TELEFÓNICA" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco" unique_id=265271576]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.3, 11, 46.7)
 metadata/tipo = "central"
 metadata/rotulo = "TELEFÓNICA"
 
-[node name="02_piedra" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco"]
-position = Vector3(3.90, 11, 61.20)
+[node name="02_piedra" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco" unique_id=848957517]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, 11, 61.2)
 metadata/tipo = "piedra"
 
-[node name="03_central" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco"]
-position = Vector3(4.50, 11, 64.20)
+[node name="03_central" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco" unique_id=1778747892]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 11, 64.2)
 metadata/tipo = "central"
 
-[node name="04_piedra" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco"]
-position = Vector3(22.40, 11, 73.80)
+[node name="04_piedra" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco" unique_id=1566274437]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.4, 11, 73.8)
 metadata/tipo = "piedra"
 
-[node name="05_casas" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco"]
-position = Vector3(24.40, 11, 72.20)
+[node name="05_casas" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco" unique_id=449387964]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.4, 11, 72.2)
 metadata/tipo = "casas"
 
-[node name="06_VALENCIANA" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco"]
-position = Vector3(33.10, 11, 58.20)
+[node name="06_VALENCIANA" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco" unique_id=1056105775]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.1, 11, 58.2)
 metadata/tipo = "comercio"
 metadata/rotulo = "VALENCIANA"
 
-[node name="07_central" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco"]
-position = Vector3(46.00, 11, 36.70)
+[node name="07_central" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco" unique_id=1400204376]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 11, 36.7)
 metadata/tipo = "central"
 
-[node name="08_piedra" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco"]
-position = Vector3(29.50, 11, 22.80)
+[node name="08_piedra" type="Marker3D" parent="Centro/Hoyo_Valenciana_Truco" unique_id=360057042]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.5, 11, 22.8)
 metadata/tipo = "piedra"
 
-[node name="Arbolado" type="Node3D" parent="Centro"]
+[node name="Arbolado" type="Node3D" parent="Centro" unique_id=72343807]
 
-[node name="00_naranjo" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-9.00, 3.75, -89.00)
-metadata/tipo = "naranjo"
+[node name="NaranjoAlto_01" parent="Centro/Arbolado" unique_id=1803406740 instance=ExtResource("NaranjoAlto")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -8.654318, 0, -87.28189)
+pixel_size = 0.008205689
 
-[node name="01_naranjo" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-2.00, 4.13, -79.00)
-metadata/tipo = "naranjo"
+[node name="NaranjoAlto_02" parent="Centro/Arbolado" unique_id=1964215225 instance=ExtResource("NaranjoAlto")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -13.215055, 0, -92.734604)
+pixel_size = 0.008205689
 
-[node name="02_naranjo" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(6.00, 4.51, -71.00)
-metadata/tipo = "naranjo"
+[node name="NaranjoAncho_03" parent="Centro/Arbolado" unique_id=18342567 instance=ExtResource("NaranjoAncho")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3829045, 0, -75.076805)
+pixel_size = 0.010134831
 
-[node name="03_naranjo" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(18.00, 3.75, -61.00)
-metadata/tipo = "naranjo"
+[node name="NaranjoAncho_04" parent="Centro/Arbolado" unique_id=2074382425 instance=ExtResource("NaranjoAncho")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.0464783, 0, -81.01356)
+pixel_size = 0.010134831
 
-[node name="04_naranjo" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(22.00, 4.13, -53.00)
-metadata/tipo = "naranjo"
+[node name="NaranjoAncho_06" parent="Centro/Arbolado" unique_id=804873719 instance=ExtResource("NaranjoAncho")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.956525, 0, -70.22531)
+pixel_size = 0.010134831
 
-[node name="05_naranjo" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(32.00, 4.51, -47.00)
-metadata/tipo = "naranjo"
+[node name="NaranjoAncho_07" parent="Centro/Arbolado" unique_id=603514767 instance=ExtResource("NaranjoAncho")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.361603, 0, -64.786705)
+pixel_size = 0.010134831
 
-[node name="06_naranjo" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(67.00, 3.75, -11.00)
-metadata/tipo = "naranjo"
+[node name="NaranjoAlto_04" parent="Centro/Arbolado" unique_id=1158045738 instance=ExtResource("NaranjoAlto")]
+transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 1.4, 27.523458, 0, -44.77941)
+pixel_size = 0.008205689
 
-[node name="07_naranjo" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(81.00, 4.13, 1.00)
-metadata/tipo = "naranjo"
+[node name="NaranjoAlto_09" parent="Centro/Arbolado" unique_id=1861194788 instance=ExtResource("NaranjoAlto")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 39.610455, -4.7683716e-07, -23.357561)
+pixel_size = 0.008205689
 
-[node name="08_naranjo" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(34.00, 4.51, -16.00)
-metadata/tipo = "naranjo"
+[node name="NaranjoAlto_10" parent="Centro/Arbolado" unique_id=90422483 instance=ExtResource("NaranjoAlto")]
+transform = Transform3D(1.7, 0, 0, 0, 1.7, 0, 0, 0, 1.7, 36.206818, -7.1525574e-07, -19.730946)
+pixel_size = 0.008205689
 
-[node name="09_naranjo" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(21.00, 3.75, -3.00)
-metadata/tipo = "naranjo"
+[node name="NaranjoAlto_12" parent="Centro/Arbolado" unique_id=1654265543 instance=ExtResource("NaranjoAlto")]
+transform = Transform3D(1.7, 0, 0, 0, 1.7, 0, 0, 0, 1.7, 28.514202, -7.1525574e-07, -13.0508995)
+pixel_size = 0.008205689
 
-[node name="10_arbol" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-17.00, 6.28, 13.00)
-metadata/tipo = "arbol"
+[node name="NaranjoAlto_11" parent="Centro/Arbolado" unique_id=999223643 instance=ExtResource("NaranjoAlto")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 32.74058, -7.1525574e-07, -16.33695)
+pixel_size = 0.008205689
 
-[node name="11_arbol" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-11.00, 6.82, 8.00)
-metadata/tipo = "arbol"
+[node name="NaranjoAlto_13" parent="Centro/Arbolado" unique_id=664425843 instance=ExtResource("NaranjoAlto")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 15.320826, 7.1525574e-07, -3.546249)
+pixel_size = 0.008205689
 
-[node name="12_arbol" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-4.00, 5.2, 2.00)
-metadata/tipo = "arbol"
+[node name="NaranjoAlto_14" parent="Centro/Arbolado" unique_id=1627326420 instance=ExtResource("NaranjoAlto")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 24.986977, 4.7683716e-07, -10.692264)
+pixel_size = 0.008205689
 
-[node name="13_arbol" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(1.00, 5.74, 28.00)
-metadata/tipo = "arbol"
+[node name="NaranjoAlto_06" parent="Centro/Arbolado" unique_id=2137403582 instance=ExtResource("NaranjoAlto")]
+transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 1.4, 21.998634, 0, -60.037075)
+pixel_size = 0.008205689
 
-[node name="14_arbol" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(8.00, 6.28, 22.00)
-metadata/tipo = "arbol"
+[node name="NaranjoAlto_05" parent="Centro/Arbolado" unique_id=67986949 instance=ExtResource("NaranjoAlto")]
+transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 1.4, 30.414206, 0, -51.68744)
+pixel_size = 0.008205689
 
-[node name="15_arbol" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(13.00, 6.82, 17.00)
-metadata/tipo = "arbol"
+[node name="NaranjoAncho_05" parent="Centro/Arbolado" unique_id=1947559156 instance=ExtResource("NaranjoAncho")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.0494, 0.22040749, -53.945755)
+pixel_size = 0.009280899
 
-[node name="16_arbol" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(6.00, 5.2, 33.00)
-metadata/tipo = "arbol"
+[node name="NaranjoAlto_07" parent="Centro/Arbolado" unique_id=1688733551 instance=ExtResource("NaranjoAlto")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 67, 0, -11)
+pixel_size = 0.008205689
 
-[node name="17_arbol" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(0.00, 5.74, 40.00)
-metadata/tipo = "arbol"
+[node name="NaranjoAlto_08" parent="Centro/Arbolado" unique_id=1358961194 instance=ExtResource("NaranjoAlto")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81, 0, 1)
+pixel_size = 0.009037199
 
-[node name="18_arbol" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-3.00, 6.28, 46.00)
-metadata/tipo = "arbol"
+[node name="Platano_11" parent="Centro/Arbolado" unique_id=1749117979 instance=ExtResource("Platano")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.335238, 0, 13)
+pixel_size = 0.012076923
 
-[node name="19_arbol" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-22.00, 6.82, 22.00)
-metadata/tipo = "arbol"
+[node name="Almez_12" parent="Centro/Arbolado" unique_id=998775128 instance=ExtResource("Almez")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, 8)
+pixel_size = 0.013115385
 
-[node name="20_arbol" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-25.00, 5.2, 28.00)
-metadata/tipo = "arbol"
+[node name="Almez_12" parent="Centro/Arbolado/Almez_12" unique_id=108228808 instance=ExtResource("Almez")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 12.824232, -0.11054313, -2.916525)
+pixel_size = 0.013115385
 
-[node name="21_arbol" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-28.00, 5.74, 35.00)
-metadata/tipo = "arbol"
+[node name="Jacaranda_13" parent="Centro/Arbolado" unique_id=1434730219 instance=ExtResource("Jacaranda")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 2)
+pixel_size = 0.009942639
 
-[node name="22_arbol" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-12.00, 6.28, 28.00)
-metadata/tipo = "arbol"
+[node name="Jacaranda_13" parent="Centro/Arbolado/Jacaranda_13" unique_id=430797024 instance=ExtResource("Jacaranda")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9202638, 0.14269686, 2.8218827)
+pixel_size = 0.009942639
 
-[node name="23_arbol" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-10.00, 6.82, 80.00)
-metadata/tipo = "arbol"
+[node name="Almez_14" parent="Centro/Arbolado" unique_id=226626080 instance=ExtResource("Almez")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 28)
+pixel_size = 0.011038462
 
-[node name="24_arbol" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-4.00, 5.2, 84.00)
-metadata/tipo = "arbol"
+[node name="Platano_15" parent="Centro/Arbolado" unique_id=1016501795 instance=ExtResource("Platano")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 22)
+pixel_size = 0.012076923
 
-[node name="25_arbol" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(2.00, 5.74, 80.00)
-metadata/tipo = "arbol"
+[node name="Almez_16" parent="Centro/Arbolado" unique_id=738973950 instance=ExtResource("Almez")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 17)
+pixel_size = 0.013115385
 
-[node name="26_arbol" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(8.00, 6.28, 86.00)
-metadata/tipo = "arbol"
+[node name="Jacaranda_17" parent="Centro/Arbolado" unique_id=679335361 instance=ExtResource("Jacaranda")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 33)
+pixel_size = 0.009942639
 
-[node name="27_arbol" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(15.00, 6.82, 86.00)
-metadata/tipo = "arbol"
+[node name="Platano_18" parent="Centro/Arbolado" unique_id=1676005657 instance=ExtResource("Platano")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 40)
+pixel_size = 0.011038462
 
-[node name="28_naranjo" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-53.00, 4.13, 101.00)
-metadata/tipo = "naranjo"
+[node name="Almez_19" parent="Centro/Arbolado" unique_id=306792538 instance=ExtResource("Almez")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 46)
+pixel_size = 0.012076923
 
-[node name="29_naranjo" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-50.00, 4.51, 91.00)
-metadata/tipo = "naranjo"
+[node name="Jacaranda_20" parent="Centro/Arbolado" unique_id=346215372 instance=ExtResource("Jacaranda")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0, 22)
+pixel_size = 0.013040153
 
-[node name="30_naranjo" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-48.00, 3.75, 81.00)
-metadata/tipo = "naranjo"
+[node name="Almez_21" parent="Centro/Arbolado" unique_id=132801941 instance=ExtResource("Almez")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -21.966496, 0, 27.308712)
+pixel_size = 0.01
 
-[node name="31_naranjo" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-46.00, 4.13, 71.00)
-metadata/tipo = "naranjo"
+[node name="Almez_22" parent="Centro/Arbolado" unique_id=1499798494 instance=ExtResource("Almez")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -5.4287586, 0, 40.74946)
+pixel_size = 0.01
 
-[node name="32_naranjo" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-23.00, 4.51, 79.00)
-metadata/tipo = "naranjo"
+[node name="Almez_24" parent="Centro/Arbolado" unique_id=1413512163 instance=ExtResource("Almez")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 9.857258, -9.536743e-07, 28.529655)
+pixel_size = 0.01
 
-[node name="33_naranjo" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-24.00, 3.75, 89.00)
-metadata/tipo = "naranjo"
+[node name="Platano_22" parent="Centro/Arbolado" unique_id=1128609489 instance=ExtResource("Platano")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, 35)
+pixel_size = 0.011038462
 
-[node name="34_naranjo" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-25.00, 4.13, 99.00)
-metadata/tipo = "naranjo"
+[node name="Almez_23" parent="Centro/Arbolado" unique_id=1937712788 instance=ExtResource("Almez")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.929025, 0.46190262, 10.22962)
+pixel_size = 0.012076923
 
-[node name="35_naranjo" type="Marker3D" parent="Centro/Arbolado"]
-position = Vector3(-26.00, 4.51, 108.00)
-metadata/tipo = "naranjo"
+[node name="Jacaranda_24" parent="Centro/Arbolado" unique_id=1450127881 instance=ExtResource("Jacaranda")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 80)
+pixel_size = 0.013040153
 
-[node name="Campanas" type="Node3D" parent="Centro"]
+[node name="Platano_25" parent="Centro/Arbolado" unique_id=1449365832 instance=ExtResource("Platano")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 84)
+pixel_size = 0.01
 
-[node name="00_Capilla" type="Marker3D" parent="Centro/Campanas"]
-position = Vector3(-7.00, 0, -89.00)
-metadata/tipo = "Capilla"
+[node name="Almez_26" parent="Centro/Arbolado" unique_id=1302855537 instance=ExtResource("Almez")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 80)
+pixel_size = 0.011038462
 
-[node name="01_Caldereros" type="Marker3D" parent="Centro/Campanas"]
-position = Vector3(89.00, 0, 10.00)
-metadata/tipo = "Caldereros"
+[node name="Jacaranda_27" parent="Centro/Arbolado" unique_id=857168361 instance=ExtResource("Jacaranda")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 86)
+pixel_size = 0.012007648
 
-[node name="02_Valenciana" type="Marker3D" parent="Centro/Campanas"]
-position = Vector3(37.00, 0, 54.00)
-metadata/tipo = "Valenciana"
+[node name="Almez_28" parent="Centro/Arbolado" unique_id=1616517927 instance=ExtResource("Almez")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 86)
+pixel_size = 0.013115385
 
-[node name="03_Salida" type="Marker3D" parent="Centro/Campanas"]
-position = Vector3(-38.00, 0, 113.00)
-metadata/tipo = "Salida"
+[node name="NaranjoAlto_29" parent="Centro/Arbolado" unique_id=1139144237 instance=ExtResource("NaranjoAlto")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -53, 0, 101)
+pixel_size = 0.009037199
+
+[node name="NaranjoViejo_30" parent="Centro/Arbolado" unique_id=990267535 instance=ExtResource("NaranjoViejo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50, 0, 91)
+pixel_size = 0.01025
+
+[node name="NaranjoAncho_31" parent="Centro/Arbolado" unique_id=1057075225 instance=ExtResource("NaranjoAncho")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48, 0, 81)
+pixel_size = 0.008426966
+
+[node name="NaranjoAlto_32" parent="Centro/Arbolado" unique_id=164409423 instance=ExtResource("NaranjoAlto")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 0, 71)
+pixel_size = 0.009037199
+
+[node name="NaranjoAncho_33" parent="Centro/Arbolado" unique_id=631509856 instance=ExtResource("NaranjoAncho")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 0, 79)
+pixel_size = 0.010134831
+
+[node name="NaranjoViejo_34" parent="Centro/Arbolado" unique_id=779513228 instance=ExtResource("NaranjoViejo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, 89)
+pixel_size = 0.008522727
+
+[node name="NaranjoAlto_35" parent="Centro/Arbolado" unique_id=538756837 instance=ExtResource("NaranjoAlto")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0, 99)
+pixel_size = 0.009037199
+
+[node name="NaranjoAlto_36" parent="Centro/Arbolado" unique_id=871244259 instance=ExtResource("NaranjoAlto")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 0, 108)
+pixel_size = 0.009868709
+
+[node name="Farolas" type="Node3D" parent="Centro" unique_id=1284563485]
+
+[node name="Farola_02" parent="Centro/Farolas" unique_id=1293937567 instance=ExtResource("Farola")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 28)
+
+[node name="Farola_08" parent="Centro/Farolas" unique_id=1561247229 instance=ExtResource("Farola")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49, 0, 103)
+
+[node name="Farola_09" parent="Centro/Farolas" unique_id=324315686 instance=ExtResource("Farola")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, 106)
+
+[node name="Farola_10" parent="Centro/Farolas" unique_id=1651603485 instance=ExtResource("Farola")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45, 0, 75)
+
+[node name="Farola_11" parent="Centro/Farolas" unique_id=514699365 instance=ExtResource("Farola")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0, 77)
+
+[node name="Farola_12" parent="Centro/Farolas" unique_id=1378636471 instance=ExtResource("Farola")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 79)
+
+[node name="Farola_14" parent="Centro/Farolas" unique_id=1120935743 instance=ExtResource("Farola")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58, 0, -18)
+
+[node name="Farola_15" parent="Centro/Farolas" unique_id=1157035415 instance=ExtResource("Farola")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0, 4)
+
+[node name="Farola_17" parent="Centro/Farolas" unique_id=1999199294 instance=ExtResource("Farola")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, 39)
+
+[node name="Farola_18" parent="Centro/Farolas" unique_id=1297455568 instance=ExtResource("Farola")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 76)
+
+[node name="Bancos" type="Node3D" parent="Centro" unique_id=1192007948]
+
+[node name="Banco_01" parent="Centro/Bancos" unique_id=1421500856 instance=ExtResource("Banco")]
+transform = Transform3D(1.1577231, 0, 1.6308517, 0, 2, 0, -1.6308517, 0, 1.1577231, -24.7028, -0.03246236, 32.37951)
+billboard = 0
+
+[node name="Banco_02" parent="Centro/Bancos" unique_id=800555179 instance=ExtResource("Banco")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 18)
+
+[node name="Banco_03" parent="Centro/Bancos" unique_id=267464950 instance=ExtResource("Banco")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 22)
+
+[node name="Banco_04" parent="Centro/Bancos" unique_id=975617119 instance=ExtResource("Banco")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 34)
+
+[node name="Banco_05" parent="Centro/Bancos" unique_id=946877999 instance=ExtResource("Banco")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 82)
+
+[node name="Banco_06" parent="Centro/Bancos" unique_id=1670500032 instance=ExtResource("Banco")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 83)
+
+[node name="Banco_07" parent="Centro/Bancos" unique_id=780386314 instance=ExtResource("Banco")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49, 0, 94)
+
+[node name="Banco_08" parent="Centro/Bancos" unique_id=31241362 instance=ExtResource("Banco")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44, 0, 74)
+
+[node name="Banco_09" parent="Centro/Bancos" unique_id=512530111 instance=ExtResource("Banco")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 0, 92)
+
+[node name="Banco_10" parent="Centro/Bancos" unique_id=1802682320 instance=ExtResource("Banco")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 0, 72)
+
+[node name="Fuentes" type="Node3D" parent="Centro" unique_id=129060989]
+
+[node name="Fuente_01" parent="Centro/Fuentes" unique_id=88104975 instance=ExtResource("Fuente")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 34)
+
+[node name="Fuente_02" parent="Centro/Fuentes" unique_id=307233249 instance=ExtResource("Fuente")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, 83)
+
+[node name="Surtidores" type="Node3D" parent="Centro" unique_id=1658700151]
+
+[node name="Surtidor_01" parent="Centro/Surtidores" unique_id=535180227 instance=ExtResource("Surtidor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.9039, 0, 111.2174)
+pixel_size = 0.002651869
+
+[node name="Surtidor_02" parent="Centro/Surtidores" unique_id=610668992 instance=ExtResource("Surtidor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.6213, 0, 111.429)
+pixel_size = 0.003095794
+
+[node name="Surtidor_03" parent="Centro/Surtidores" unique_id=1184344663 instance=ExtResource("Surtidor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.3386, 0, 111.6406)
+pixel_size = 0.002873832
+
+[node name="Surtidor_04" parent="Centro/Surtidores" unique_id=745151005 instance=ExtResource("Surtidor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45.0559, 0, 111.8523)
+pixel_size = 0.002429907
+
+[node name="Surtidor_05" parent="Centro/Surtidores" unique_id=1563981328 instance=ExtResource("Surtidor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.1441, 0, 114.1477)
+pixel_size = 0.002651869
+
+[node name="Surtidor_06" parent="Centro/Surtidores" unique_id=643861402 instance=ExtResource("Surtidor")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -29.8614, 0, 114.3594)
+pixel_size = 0.003095794
+
+[node name="Surtidor_07" parent="Centro/Surtidores" unique_id=1555572866 instance=ExtResource("Surtidor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.5787, 0, 114.571)
+pixel_size = 0.002873832
+
+[node name="Surtidor_08" parent="Centro/Surtidores" unique_id=285440817 instance=ExtResource("Surtidor")]
+transform = Transform3D(4, 0, 0, 0, 4, 0, 0, 0, 4, -27.2961, 0, 114.7826)
+pixel_size = 0.002429907
+
+[node name="Hogueras" type="Node3D" parent="Centro" unique_id=485300618]
+
+[node name="Hoguera_01" parent="Centro/Hogueras" unique_id=1460260674 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, -95)
+pixel_size = 0.03890625
+
+[node name="Hoguera_02" parent="Centro/Hogueras" unique_id=1250938518 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -76)
+pixel_size = 0.03890625
+
+[node name="Hoguera_03" parent="Centro/Hogueras" unique_id=1049352373 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.490564, 0, -54.30238)
+pixel_size = 0.04928125
+
+[node name="Hoguera_04" parent="Centro/Hogueras" unique_id=172137916 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.9685, 0.44121647, -35.583252)
+pixel_size = 0.051875
+
+[node name="Hoguera_05" parent="Centro/Hogueras" unique_id=1707857620 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 0, -13)
+pixel_size = 0.0570625
+
+[node name="Hoguera_06" parent="Centro/Hogueras" unique_id=814114038 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 0, 7)
+pixel_size = 0.035015624
+
+[node name="Hoguera_07" parent="Centro/Hogueras" unique_id=1454942760 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 93, 0, 10)
+pixel_size = 0.047984377
+
+[node name="Hoguera_08" parent="Centro/Hogueras" unique_id=601176633 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0, -9)
+pixel_size = 0.045390625
+
+[node name="Hoguera_09" parent="Centro/Hogueras" unique_id=543186813 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 0, -10)
+pixel_size = 0.0415
+
+[node name="Hoguera_10" parent="Centro/Hogueras" unique_id=1611177076 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 0)
+pixel_size = 0.045390625
+
+[node name="Hoguera_11" parent="Centro/Hogueras" unique_id=2001039495 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, 12)
+pixel_size = 0.037609376
+
+[node name="Hoguera_12" parent="Centro/Hogueras" unique_id=749938856 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, 0, 34)
+pixel_size = 0.05446875
+
+[node name="Hoguera_13" parent="Centro/Hogueras" unique_id=1726791110 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 21)
+pixel_size = 0.047984377
+
+[node name="Hoguera_14" parent="Centro/Hogueras" unique_id=1049147294 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 56)
+pixel_size = 0.040203124
+
+[node name="Hoguera_15" parent="Centro/Hogueras" unique_id=1816529325 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0, 21)
+pixel_size = 0.0674375
+
+[node name="Hoguera_16" parent="Centro/Hogueras" unique_id=1890053277 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, 36)
+pixel_size = 0.04928125
+
+[node name="Hoguera_17" parent="Centro/Hogueras" unique_id=47364222 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0, 53)
+pixel_size = 0.053171877
+
+[node name="Hoguera_18" parent="Centro/Hogueras" unique_id=1291721764 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 72)
+pixel_size = 0.0415
+
+[node name="Hoguera_19" parent="Centro/Hogueras" unique_id=1685186460 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, 0, 91)
+pixel_size = 0.055765625
+
+[node name="Hoguera_20" parent="Centro/Hogueras" unique_id=1821006850 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 75)
+pixel_size = 0.0415
+
+[node name="Hoguera_21" parent="Centro/Hogueras" unique_id=909566315 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -42, 0, 54)
+pixel_size = 0.0415
+
+[node name="Hoguera_22" parent="Centro/Hogueras" unique_id=781199380 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 57)
+pixel_size = 0.04409375
+
+[node name="Hoguera_23" parent="Centro/Hogueras" unique_id=1450696758 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49, 0, 63)
+pixel_size = 0.03890625
+
+[node name="Hoguera_24" parent="Centro/Hogueras" unique_id=1335855142 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -57, 0, 94)
+pixel_size = 0.0570625
+
+[node name="Hoguera_25" parent="Centro/Hogueras" unique_id=657656872 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -51, 0, 113)
+pixel_size = 0.06225
+
+[node name="Hoguera_26" parent="Centro/Hogueras" unique_id=1029131291 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, 117)
+pixel_size = 0.053171877
+
+[node name="Hoguera_27" parent="Centro/Hogueras" unique_id=1427137542 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 0, 88)
+pixel_size = 0.04409375
+
+[node name="Hoguera_28" parent="Centro/Hogueras" unique_id=1750749352 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 0, 71)
+pixel_size = 0.047984377
+
+[node name="Hoguera_29" parent="Centro/Hogueras" unique_id=19949170 instance=ExtResource("Hoguera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, 18)
+pixel_size = 0.058359373
+
+[node name="Suministros" type="Node3D" parent="Centro" unique_id=1432918403]
+
+[node name="Botiquin_01" parent="Centro/Suministros" unique_id=1892884009 instance=ExtResource("Botiquin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 0, 19)
+
+[node name="Cartuchos_02" parent="Centro/Suministros" unique_id=1287331374 instance=ExtResource("Cartuchos")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -2)
+
+[node name="Chaleco_03" parent="Centro/Suministros" unique_id=1321550711 instance=ExtResource("Chaleco")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 0, -33)
+
+[node name="Botiquin_04" parent="Centro/Suministros" unique_id=398872063 instance=ExtResource("Botiquin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, -92)
+
+[node name="Cartuchos_05" parent="Centro/Suministros" unique_id=1712050376 instance=ExtResource("Cartuchos")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, -57)
+
+[node name="Botiquin_06" parent="Centro/Suministros" unique_id=862624279 instance=ExtResource("Botiquin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83, 0, 3)
+
+[node name="Cartuchos_07" parent="Centro/Suministros" unique_id=507623584 instance=ExtResource("Cartuchos")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 30)
+
+[node name="Chaleco_08" parent="Centro/Suministros" unique_id=159509303 instance=ExtResource("Chaleco")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 79)
+
+[node name="Botiquin_09" parent="Centro/Suministros" unique_id=1142944220 instance=ExtResource("Botiquin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 76)
+
+[node name="Cartuchos_10" parent="Centro/Suministros" unique_id=425524861 instance=ExtResource("Cartuchos")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45, 0, 63)
+
+[node name="Chaleco_11" parent="Centro/Suministros" unique_id=537985674 instance=ExtResource("Chaleco")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 0, 104)
+
+[node name="Botiquin_12" parent="Centro/Suministros" unique_id=1312280977 instance=ExtResource("Botiquin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0, 43)
+
+[node name="Campanas" type="Node3D" parent="Centro" unique_id=861184406]
+
+[node name="00_Capilla" parent="Centro/Campanas" unique_id=823477781 instance=ExtResource("Campana")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -89)
+metadata/objetivo = 0
+
+[node name="01_Caldereros" parent="Centro/Campanas" unique_id=1584569686 instance=ExtResource("Campana")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 89, 0, 10)
+metadata/objetivo = 1
+
+[node name="02_Valenciana" parent="Centro/Campanas" unique_id=116959223 instance=ExtResource("Campana")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 0, 54)
+metadata/objetivo = 2
+
+[node name="03_Salida" parent="Centro/Campanas" unique_id=1671511242 instance=ExtResource("Campana")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 0, 113)
+metadata/objetivo = 3
+
+[node name="Ayuntamiento" type="Node3D" parent="Centro" unique_id=1962729455]
+
+[node name="Ofrenda" parent="Centro/Ayuntamiento" unique_id=1140198787 instance=ExtResource("Ofrenda")]
+transform = Transform3D(0.98646206, 0, -0.16398984, 0, 1, 0, 0.16398984, 0, 0.98646206, -39.05, 0, 119.024)
+
+[node name="Almez_12" parent="." unique_id=1868443515 instance=ExtResource("Almez")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3926063, 0.09624529, 8.351427)
+pixel_size = 0.013115385
+
+[node name="Almez_13" parent="." unique_id=1358837504 instance=ExtResource("Almez")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1089325, 0.116259575, 1.8980699)
+pixel_size = 0.013115385
+
+[node name="Farola_03" parent="." unique_id=2074769605 instance=ExtResource("Farola")]
+transform = Transform3D(1.6096561, 0, 1.1870161, 0, 2, 0, -1.1870161, 0, 1.6096561, -13.397209, 0.2982719, 25.530104)
+billboard = 0
+
+[node name="Farola_03" parent="Farola_03" unique_id=1306781228 instance=ExtResource("Farola")]
+transform = Transform3D(-0.085116774, 0, 0.99637115, 0, 1, 0, -0.99637115, 0, -0.085116774, 0.0142326355, 0.002964139, 0.057001114)
+billboard = 0
+
+[node name="Farola_06" parent="." unique_id=1910649689 instance=ExtResource("Farola")]
+transform = Transform3D(0.93195283, 0, 0.90634644, 0, 1.3, 0, -0.90634644, 0, 0.93195283, 37.794945, 0.2982719, -35.650616)
+billboard = 0
+
+[node name="Farola_03" parent="Farola_06" unique_id=1116517620 instance=ExtResource("Farola")]
+transform = Transform3D(-0.03411886, 0, 0.9994178, 0, 1, 0, -0.9994178, 0, -0.03411886, 0.028648376, 0.002964139, 0.03747177)
+billboard = 0
+
+[node name="Farola_08" parent="." unique_id=82458310 instance=ExtResource("Farola")]
+transform = Transform3D(0.93195283, 0, 0.90634644, 0, 1.3, 0, -0.90634644, 0, 0.93195283, 24.214344, 0.2982719, -49.275394)
+billboard = 0
+
+[node name="Farola_03" parent="Farola_08" unique_id=2020069601 instance=ExtResource("Farola")]
+transform = Transform3D(-0.03411886, 0, 0.9994178, 0, 1, 0, -0.9994178, 0, -0.03411886, 0.028648376, 0.002964139, 0.03747177)
+billboard = 0
+
+[node name="Farola_09" parent="." unique_id=1863067531 instance=ExtResource("Farola")]
+transform = Transform3D(0.93195283, 0, 0.90634644, 0, 1.3, 0, -0.90634644, 0, 0.93195283, 14.539028, 0.29827094, -58.941948)
+billboard = 0
+
+[node name="Farola_03" parent="Farola_09" unique_id=236702768 instance=ExtResource("Farola")]
+transform = Transform3D(-0.03411886, 0, 0.9994178, 0, 1, 0, -0.9994178, 0, -0.03411886, 0.028648376, 0.002964139, 0.03747177)
+billboard = 0
+
+[node name="Farola_10" parent="." unique_id=2085405974 instance=ExtResource("Farola")]
+transform = Transform3D(0.93195283, 0, 0.90634644, 0, 1.3, 0, -0.90634644, 0, 0.93195283, 16.776571, 0.29827094, -66.242905)
+billboard = 0
+
+[node name="Farola_03" parent="Farola_10" unique_id=2109867066 instance=ExtResource("Farola")]
+transform = Transform3D(-0.03411886, 0, 0.9994178, 0, 1, 0, -0.9994178, 0, -0.03411886, 0.028648376, 0.002964139, 0.03747177)
+billboard = 0
+
+[node name="Farola_11" parent="." unique_id=942344199 instance=ExtResource("Farola")]
+transform = Transform3D(0.93195283, 0, 0.90634644, 0, 1.3, 0, -0.90634644, 0, 0.93195283, 6.329587, 0.29827094, -69.26776)
+billboard = 0
+
+[node name="Farola_03" parent="Farola_11" unique_id=1871387981 instance=ExtResource("Farola")]
+transform = Transform3D(-0.03411886, 0, 0.9994178, 0, 1, 0, -0.9994178, 0, -0.03411886, 0.028648376, 0.002964139, 0.03747177)
+billboard = 0
+
+[node name="Farola_12" parent="." unique_id=1330714219 instance=ExtResource("Farola")]
+transform = Transform3D(0.93195283, 0, 0.90634644, 0, 1.3, 0, -0.90634644, 0, 0.93195283, 8.89887, 0.29827046, -75.88982)
+billboard = 0
+
+[node name="Farola_03" parent="Farola_12" unique_id=1559707583 instance=ExtResource("Farola")]
+transform = Transform3D(-0.03411886, 0, 0.9994178, 0, 1, 0, -0.9994178, 0, -0.03411886, 0.028648376, 0.002964139, 0.03747177)
+billboard = 0
+
+[node name="Farola_13" parent="." unique_id=2083971127 instance=ExtResource("Farola")]
+transform = Transform3D(0.93195283, 0, 0.90634644, 0, 1.3, 0, -0.90634644, 0, 0.93195283, -1.2541237, 0.29827094, -78.66468)
+billboard = 0
+
+[node name="Farola_03" parent="Farola_13" unique_id=1224384589 instance=ExtResource("Farola")]
+transform = Transform3D(-0.03411886, 0, 0.9994178, 0, 1, 0, -0.9994178, 0, -0.03411886, 0.028648376, 0.002964139, 0.03747177)
+billboard = 0
+
+[node name="Farola_14" parent="." unique_id=306843265 instance=ExtResource("Farola")]
+transform = Transform3D(0.93195283, 0, 0.90634644, 0, 1.3, 0, -0.90634644, 0, 0.93195283, -3.1020555, 0.29827094, -90.437294)
+billboard = 0
+
+[node name="Farola_03" parent="Farola_14" unique_id=486888996 instance=ExtResource("Farola")]
+transform = Transform3D(-0.03411886, 0, 0.9994178, 0, 1, 0, -0.9994178, 0, -0.03411886, 0.028648376, 0.002964139, 0.03747177)
+billboard = 0
+
+[node name="Farola_07" parent="." unique_id=397837091 instance=ExtResource("Farola")]
+transform = Transform3D(1.0462765, 0, 0.77156043, 0, 1.3, 0, -0.77156043, 0, 1.0462765, 35.547985, 0.2982719, -46.1097)
+billboard = 0
+
+[node name="Farola_03" parent="Farola_07" unique_id=2124043843 instance=ExtResource("Farola")]
+transform = Transform3D(-0.085116774, 0, 0.99637115, 0, 1, 0, -0.99637115, 0, -0.085116774, 0.0142326355, 0.002964139, 0.057001114)
+billboard = 0
+
+[node name="Farola_05" parent="." unique_id=1472122369 instance=ExtResource("Farola")]
+transform = Transform3D(1.6096561, 0, 1.1870161, 0, 2, 0, -1.1870161, 0, 1.6096561, -6.463564, 0.2959087, 18.602554)
+billboard = 0
+
+[node name="Farola_03" parent="Farola_05" unique_id=636255288 instance=ExtResource("Farola")]
+transform = Transform3D(-0.085116774, 0, 0.99637115, 0, 1, 0, -0.99637115, 0, -0.085116774, 0.0142326355, 0.002964139, 0.057001114)
+billboard = 0
+
+[node name="Farola_04" parent="." unique_id=1381120420 instance=ExtResource("Farola")]
+transform = Transform3D(1.6096561, 0, 1.1870161, 0, 2, 0, -1.1870161, 0, 1.6096561, -19.292282, 0.31893563, 31.220566)
+billboard = 0
+
+[node name="Farola_03" parent="Farola_04" unique_id=228080633 instance=ExtResource("Farola")]
+transform = Transform3D(-0.085116774, 0, 0.99637115, 0, 1, 0, -0.99637115, 0, -0.085116774, 0.0142326355, 0.002964139, 0.057001114)
+billboard = 0
+
+[node name="Farola_15" parent="." unique_id=222021103 instance=ExtResource("Farola")]
+transform = Transform3D(1.6096561, 0, 1.1870161, 0, 2, 0, -1.1870161, 0, 1.6096561, -11.848331, 0.31893563, 36.79188)
+billboard = 0
+
+[node name="Farola_03" parent="Farola_15" unique_id=2040456292 instance=ExtResource("Farola")]
+transform = Transform3D(-0.085116774, 0, 0.99637115, 0, 1, 0, -0.99637115, 0, -0.085116774, 0.0142326355, 0.002964139, 0.057001114)
+billboard = 0
+
+[node name="Farola_16" parent="." unique_id=1546987812 instance=ExtResource("Farola")]
+transform = Transform3D(1.6096561, 0, 1.1870161, 0, 2, 0, -1.1870161, 0, 1.6096561, -7.5210185, 0.31893563, 31.888401)
+billboard = 0
+
+[node name="Farola_03" parent="Farola_16" unique_id=980734892 instance=ExtResource("Farola")]
+transform = Transform3D(-0.085116774, 0, 0.99637115, 0, 1, 0, -0.99637115, 0, -0.085116774, 0.0142326355, 0.002964139, 0.057001114)
+billboard = 0
+
+[node name="Farola_17" parent="." unique_id=588832546 instance=ExtResource("Farola")]
+transform = Transform3D(1.6096561, 0, 1.1870161, 0, 2, 0, -1.1870161, 0, 1.6096561, -2.1660266, 0.31893563, 26.79264)
+billboard = 0
+
+[node name="Farola_03" parent="Farola_17" unique_id=1438050283 instance=ExtResource("Farola")]
+transform = Transform3D(-0.085116774, 0, 0.99637115, 0, 1, 0, -0.99637115, 0, -0.085116774, 0.0142326355, 0.002964139, 0.057001114)
+billboard = 0
+
+[node name="Farola_18" parent="." unique_id=2046214195 instance=ExtResource("Farola")]
+transform = Transform3D(1.6096561, 0, 1.1870161, 0, 2, 0, -1.1870161, 0, 1.6096561, 8.184771, 0.31893563, 16.558237)
+billboard = 0
+
+[node name="Farola_03" parent="Farola_18" unique_id=10182914 instance=ExtResource("Farola")]
+transform = Transform3D(-0.085116774, 0, 0.99637115, 0, 1, 0, -0.99637115, 0, -0.085116774, 0.0142326355, 0.002964139, 0.057001114)
+billboard = 0

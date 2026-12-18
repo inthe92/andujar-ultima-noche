@@ -1,0 +1,14 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://noche/ofrenda_real.png" id="1"]
+
+[node name="Ofrenda" type="Sprite3D"]
+cast_shadow = 0
+visibility_range_end = 115.0
+offset = Vector2(0, 627)
+pixel_size = 0.012599681
+billboard = 0
+alpha_cut = 1
+alpha_scissor_threshold = 0.42
+texture_filter = 2
+texture = ExtResource("1")

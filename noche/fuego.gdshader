@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled,depth_draw_never,blend_mix;
 uniform float phase;
+uniform bool positioned;
 float hash(vec2 p){return fract(sin(dot(p,vec2(31.713,87.211)))*17682.61);}
 float N(vec2 uv){
  vec2 p=floor(uv),v=smoothstep(vec2(0.),vec2(1.),fract(uv));
@@ -14,6 +15,7 @@ void fragment(){
  vec2 u=floor(UV*vec2(68.,128.))/vec2(68.,128.);
  float y=1.-u.y;
  float t=floor(TIME*19.)/19.+phase;
+ if(positioned)t+=dot(MODEL_MATRIX[3].xz,vec2(.73,.41));
  float x=u.x-.5-.19*y*sin(phase+2.*y+.4*t);
  vec2 p=vec2(x*7.,-y*5.+t*2.7);
  float a=N(p)*.49+N(p*2.2)*.32+N(p*5.7)*.19;

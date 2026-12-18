@@ -28,6 +28,7 @@ var was_pause=false
 
 func draw_arena(town):
 	sim.level.render(town)
+	if district:preload("res://noche/objetos.gd").dress($Centro,town.heat)
 
 func _ready():
 	var opts=OS.get_cmdline_user_args()
@@ -48,6 +49,22 @@ func _ready():
 		facing=district.origin_yaw
 		tour="--visita" in opts and "--host" not in opts and not opts.any(func(arg):return arg.begins_with("--join="))
 	sim=Match.new(district)
+	if district:
+		crystals=district.bells
+		crates=district.supplies
+	else:
+		build_arena_items()
+	for i in Clan.BOLT_CAP:
+		var bolt=Clan.icon()
+		add_child(bolt)
+		orbs.append(bolt)
+	super._ready()
+	if "--host" in opts:network("")
+	for arg in opts:
+		if arg.begins_with("--join="):network(arg.trim_prefix("--join="))
+	if net and not client:begin()
+
+func build_arena_items():
 	for i in 4:
 		var root=Node3D.new()
 		add_child(root)
@@ -79,15 +96,6 @@ func _ready():
 		part(bell,Vector3(0,.98,0),Vector3(.14,.28,.14),tint)
 		crystals.append(root)
 	for item in sim.items:crates.append(cache_box(item.kind))
-	for i in Clan.BOLT_CAP:
-		var bolt=Clan.icon()
-		add_child(bolt)
-		orbs.append(bolt)
-	super._ready()
-	if "--host" in opts:network("")
-	for arg in opts:
-		if arg.begins_with("--join="):network(arg.trim_prefix("--join="))
-	if net and not client:begin()
 
 func prepare():
 	carnage.reset()
@@ -311,7 +319,7 @@ func reflect():
 		crystals[i].visible=not tour and ((not bool(bell_mask&(1<<i))) if i<3 else stage==3)
 	for i in crates.size():
 		crates[i].visible=not tour and sim.items[i].wait<=0
-		crates[i].position=sim.items[i].p+Vector3.UP*.38
+		if not district:crates[i].position=sim.items[i].p+Vector3.UP*.38
 	for j in orbs.size():
 		orbs[j].visible=j<sim.bolts.size()
 		if orbs[j].visible:Clan.animate(orbs[j],sim.bolts[j],camera,clock)
@@ -366,10 +374,11 @@ func _process(dt):
 	if state=="title":
 		yaw=facing+.08*sin(clock*.45)
 		pitch=.01
-	for box in crates:box.rotation.y=clock*1.72
-	for root in crystals:
-		root.get_child(3).position.y=1.34+.1*sin(clock*3)
-		root.get_child(3).rotation.z=sin(clock*2)*.14
+	if not district:
+		for box in crates:box.rotation.y=clock*1.72
+		for root in crystals:
+			root.get_child(3).position.y=1.34+.1*sin(clock*3)
+			root.get_child(3).rotation.z=sin(clock*2)*.14
 	for j in mini(orbs.size(),sim.bolts.size()):Clan.animate(orbs[j],sim.bolts[j],camera,clock)
 	if state=="play":
 		time_since_cry+=dt
@@ -442,7 +451,7 @@ func arena_map(w,y):
 		if not tour and item.wait<=0:hud.draw_circle(base+Vector2(item.p.x,item.p.z)*sc,2.8,[RED,GOLD,CYAN][item.kind])
 	for i in 4:
 		if crystals[i].visible:
-			var p=crystals[i].position
+			var p=crystals[i].global_position
 			diamond(base+Vector2(p.x,p.z)*sc,8,Color(COLORS[i]) if i<3 else CYAN)
 	for id in sim.players:
 		var p=sim.players[id].p
@@ -455,7 +464,7 @@ func arena_map(w,y):
 func review():
 	if district:
 		state="play"
-		for row in [["constitucion",512,531,-2.49,.08],["correos",497,513,-2.56,.19],["paso",487,498,-2.90,.06],["espana",482,474,-2.98,.14],["miguel",471,454,1.63,.40],["ollerias",563,579,-.74,.17],["ermita",517,632,-1.03,.39],["hoyo",541,535,2.29,.17],["valenciana",562,510,-2.6,.09],["truco",541,469,-1.24,.15],["plano",512,531,-2.49,0.]]:
+		for row in [["constitucion",512,531,-2.49,.08],["correos",497,513,-2.56,.19],["paso",487,498,-2.90,.06],["espana",482,474,-2.98,.14],["miguel",471,454,1.63,.40],["ollerias",563,579,-.74,.17],["ermita",517,632,-1.03,.39],["hoyo",541,535,2.29,.17],["valenciana",562,510,-2.6,.09],["truco",541,469,-1.24,.15],["fuente",510,522,2.1,-.04],["banco",492,525,3.0,-.09],["jardines",513,476,-2.53,-.01],["farola",500,530,.73,.11],["plano",512,531,-2.49,0.]]:
 			pos=district.place([row[1],row[2]])
 			yaw=row[3]
 			pitch=row[4]
