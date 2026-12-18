@@ -1,0 +1,55 @@
+extends RefCounted
+
+const AUDIO={
+ "inicio_1":preload("res://noche/voces/inicio_1.mp3"),
+ "inicio_2":preload("res://noche/voces/inicio_2.mp3"),
+ "ofrenda":preload("res://noche/voces/ofrenda.mp3"),
+ "burla_1":preload("res://noche/voces/burla_1.mp3"),
+ "burla_2":preload("res://noche/voces/burla_2.mp3"),
+ "burla_3":preload("res://noche/voces/burla_3.mp3")
+}
+const INTRO=["inicio_1","inicio_2"]
+const COMBAT=["burla_1","burla_2","burla_3"]
+var player:AudioStreamPlayer
+var random=RandomNumberGenerator.new()
+var wait=12.
+var last=""
+var started=false
+
+func _init(parent):
+ player=AudioStreamPlayer.new()
+ player.name="VozProtagonista"
+ player.volume_db=-5.
+ parent.add_child(player)
+ random.randomize()
+
+func reset():
+ player.stop()
+ wait=12.
+ started=false
+ last=""
+
+func advance(dt,active):
+ player.stream_paused=not active
+ if not active:return
+ wait=maxf(0.,wait-dt)
+ if not started and wait<=0.:
+  started=true
+  play_one(INTRO)
+
+func play_one(options):
+ if wait>0. or player.playing:return false
+ var choices=options.filter(func(x):return x!=last)
+ if choices.is_empty():choices=options
+ var name_=choices[random.randi_range(0,choices.size()-1)]
+ player.stream=AUDIO[name_]
+ player.play()
+ last=name_
+ wait=48.+random.randf_range(0.,18.)
+ return true
+
+func combat():
+ if wait<=0. and random.randf()<.35:play_one(COMBAT)
+
+func objective():
+ if wait<=0. and random.randf()<.5:play_one(["ofrenda"])

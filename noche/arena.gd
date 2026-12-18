@@ -100,6 +100,7 @@ func build_arena_items():
 	for item in sim.items:crates.append(cache_box(item.kind))
 
 func prepare():
+	if lines:lines.reset()
 	carnage.reset()
 	screen_damage.clear()
 	hurt=0.
@@ -317,8 +318,11 @@ func reflect():
 		audio("recoge",-5.,.85)
 		say("CABEZAL DE REPUESTO +1" if spare_gained else p.msg)
 	if local_stats[2]<p.leaps:audio("salto")
-	if local_stats[3]<p.kills:audio("grito",-15.,.72)
+	if local_stats[3]<p.kills:
+		audio("grito",-15.,.72)
+		if lines and state=="play" and not tour and not muted and not map:lines.combat()
 	local_stats=[p.shots,p.collect,p.leaps,p.kills]
+	if lines and sim.bells==7 and bell_mask!=7 and state=="play" and not tour and not muted and not map:lines.objective()
 	bell_mask=sim.bells
 	stage=int(bool(bell_mask&1))+int(bool(bell_mask&2))+int(bool(bell_mask&4))
 	foes=sim.enemies
@@ -416,6 +420,7 @@ func _process(dt):
 	fit_window()
 	if screenshots:return
 	clock+=dt
+	if lines:lines.advance(dt,state=="play" and not tour and not muted and not map and hp>0)
 	screen_damage.advance(dt)
 	msg_time=maxf(0,msg_time-dt)
 	if state=="title":

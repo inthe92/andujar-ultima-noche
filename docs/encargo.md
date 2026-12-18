@@ -14,6 +14,9 @@ Este documento pasa a otro Codex las instrucciones que ha dado el usuario y el o
 
 ## Ciudad y romería
 
+- El protagonista utiliza seis grabaciones de voz facilitadas por el usuario. Deben sonar con moderación, sin solaparse y con pausas largas. Cada jugador escucha sus propias frases.
+
+
 - En el centro histórico, conservar el trazado aprobado. El usuario quiere mobiliario, árboles, farolas, fuentes y objetos como sprites de FPS clásico, orientados a cámara y editables por separado dentro de Godot. Las instancias de `noche/centro.tscn` determinan sus posiciones. No volver a agrupar los elementos en una malla ni trasladar sus coordenadas a listas de código.
 
 - El usuario marcó en un plano del casco histórico las calles jugables y sus cortes. Pidió contrastar la distribución de edificios, jardines e iglesias con Street View. La escena `noche/centro.tscn` incorpora este sector sin sustituir la arena ni Travesía. Revisar [referencias, cortes e incertidumbres](centro.md) antes de editar el trazado.

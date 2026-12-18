@@ -59,6 +59,7 @@ var steps=0.
 var notice=""
 var msg_time=0.
 var voices={}
+var lines
 var music
 var brush_motor
 var shaker_motor
@@ -161,6 +162,7 @@ func _ready():
 		var pl=AudioStreamPlayer.new()
 		add_child(pl)
 		fx.append(pl)
+	lines=preload("res://noche/frases.gd").new(self)
 	brush_motor=looping_motor("res://noche/desbrozadora.wav")
 	shaker_motor=looping_motor("res://noche/vareador.wav")
 	music=AudioStreamPlayer.new()
@@ -263,6 +265,7 @@ func start_over():
 	prepare()
 
 func prepare():
+	if lines:lines.reset()
 	carnage.reset()
 	rng.seed=377
 	hp=100
@@ -603,6 +606,7 @@ func fire():
 		marker=.15
 		if e.life<=0:
 			killed+=1
+			if lines and not automatic and not screenshots:lines.combat()
 			e.death=Arms.death_kind(gun,h)
 			e.dead=.66
 			Arms.mark_kill(weapon)
@@ -640,6 +644,7 @@ func combat(dt):
 			checkpoint=gates[stage]+.6
 			checkpoint_kills=killed
 			stage+=1
+			if lines and stage==3 and not automatic and not screenshots:lines.objective()
 			say("SELLO ROTO   ·   "+("EVACUACIÓN ABIERTA" if stage==3 else "PUNTO DE CONTROL"),2.)
 			hp=mini(100,hp+27)
 			shells+=8
@@ -833,6 +838,7 @@ func _process(delta):
 	if screenshots:return
 	var dt=minf(delta,.05)
 	clock+=dt
+	if lines:lines.advance(dt,state=="play" and not muted and not automatic and not map and hp>0)
 	screen_damage.advance(dt)
 	if state=="play":
 		var times=90 if automatic else 1
