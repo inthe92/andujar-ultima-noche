@@ -4,7 +4,13 @@ Juego de acción original en primera persona para Godot 4.7.2. La arena **Las tr
 
 ## Jugar
 
-En el Mac del proyecto abre Jugar.command. Si lo trasladas, importa project.godot en Godot 4.7.2 y pulsa F5. Para usar los lanzadores fuera del Mac original, añade godot al PATH. La web carga unos 47 MB y arranca en solitario. Usa Travesía en la portada o pulsa C para la variante de recorrido. La arena es la opción principal.
+Haz doble clic en el lanzador de tu sistema. La primera vez se importan los recursos del juego y puede tardar unos minutos.
+
+- **Windows** — Abre `Jugar.bat`. Deja el ejecutable descomprimido de Godot 4.7.2 junto al archivo BAT con su nombre original `Godot_v4*.exe` o como `Godot.exe`.
+- **macOS** — Abre `Jugar.command`. Coloca `Godot.app` en Aplicaciones o junto al lanzador. Si ha perdido el permiso de ejecución, abre Terminal en la carpeta del juego y ejecuta `chmod +x Jugar.command`.
+
+Ambos lanzadores también buscan `godot` y `godot4` en el PATH.
+La web carga unos 47 MB y arranca en solitario. Usa Travesía en la portada o pulsa C para la variante de recorrido. La arena es la opción principal.
 
 Recoge las tres campanas en el orden que prefieras. Hay una en Las Vistillas, otra encima de la galería y otra en Fleming. Sube por el noroeste o por el sureste. Mira el plano para distinguir el nivel superior del pasadizo. Al sonar las tres, atraviesa Correos y toca la campana de extracción frente al Palacio Municipal.
 

@@ -1,10 +1,21 @@
-#!/bin/zsh
+#!/bin/sh
 set -eu
-cd "${0:A:h}"
-motor=../Andujar/local/Godot.app/Contents/MacOS/Godot
-for candidato in "$HOME/Documents/Codex/Andujar/local/Godot.app/Contents/MacOS/Godot" "$HOME/Applications/Godot.app/Contents/MacOS/Godot" /Applications/Godot.app/Contents/MacOS/Godot godot;do
-  if [[ -x "$motor" ]];then break;fi
-  motor=$candidato
+cd "$(dirname "$0")"
+motor=""
+for app in ./Godot.app ../Andujar/local/Godot.app \
+    "$HOME/Documents/Codex/Andujar/local/Godot.app" \
+    "$HOME/Applications/Godot.app" /Applications/Godot.app; do
+    if [ -x "$app/Contents/MacOS/Godot" ]; then
+        motor="$app/Contents/MacOS/Godot"
+        break
+    fi
 done
-[[ -d .godot/imported ]] || "$motor" --headless --import
+if [ -z "$motor" ]; then
+    motor=$(command -v godot || command -v godot4 || true)
+fi
+if [ -z "$motor" ]; then
+    echo "Instala Godot 4.7.2 en Aplicaciones o coloca Godot.app junto a Jugar.command." >&2
+    exit 1
+fi
+[ -d .godot/imported ] || "$motor" --headless --import
 exec "$motor" --path . "$@"
