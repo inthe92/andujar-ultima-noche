@@ -167,7 +167,7 @@ func render(city):
   var v=Vector3(3.28*cos((j+1)*PI/18),2.77+3.28*sin((j+1)*PI/18),0)
   var a=Vector3(40,0,18)
   var b=Vector3(40,0,25)
-  c.quad("",a+u,a+v,b+v,b+u,Rect2(),Color("9e694f") if j%2 else Color("844732"))
+  c.quad("sillar",a+u,a+v,b+v,b+u,Rect2(0,0,1,1),Color("9e806e"))
  for ramp in RAMPS:
   var west=ramp.position.x<40
   var x=ramp.position.x
@@ -179,12 +179,12 @@ func render(city):
    var r=Vector3.RIGHT*6
    c.quad("baldosa",a,a+r,b+r,b,Rect2(0,i*.26,1.5,.26),Color("c39776"))
    for offset in [Vector3.ZERO,r]:
-    c.quad("adoquin",a+offset,b+offset,Vector3(b.x,0,b.z)+offset,Vector3(a.x,0,a.z)+offset,Rect2(0,0,.4,b.y*.32),Color("a4543a"))
+    c.quad("ladrillo",a+offset,b+offset,Vector3(b.x,0,b.z)+offset,Vector3(a.x,0,a.z)+offset,Rect2(0,0,.4,b.y*.32),Color("a4543a"))
    c.wall("",a+r*.5,Vector3.RIGHT,6,.035,Rect2(),Color("ffb748"))
  floor_tile(19,38,42,5,3.8,"baldosa","c89262")
  floor_tile(19,38,42,5,3.38,"adoquin","754331")
  for z in [38,43]:
-  c.wall("adoquin",Vector3(40,3.38,z),Vector3.RIGHT,42,.42,Rect2(0,0,12,.16),Color("c18664"))
+  c.wall("sillar",Vector3(40,3.38,z),Vector3.RIGHT,42,.42,Rect2(0,0,12,.16),Color("c18664"))
   for x in [28,35,45,52]:
    for i in range(-4,5):c.wall("",Vector3(x+i*.53,3.8,z),Vector3.RIGHT,.063,.87,Rect2(),Color("61403c"))
    c.wall("",Vector3(x,4.65,z),Vector3.RIGHT,4.42,.09,Rect2(),Color("c79055"))
@@ -226,8 +226,8 @@ func front(a,b,h,j,kind):
  var length=a.distance_to(b)
  var mid=(a+b)*.5
  if kind in ["tapia","piedra","arco"]:
-  c.wall("adoquin",mid,u,length,h,Rect2(0,0,length/3.,h/3.),Color("a36c51") if kind!="piedra" else Color("908aa0"))
-  c.wall("",mid+Vector3.UP*(h-.17)+u.cross(Vector3.UP)*.018,u,length,.15,Rect2(),Color("dcac73"))
+  c.wall("sillar" if kind=="piedra" else "ladrillo",mid,u,length,h,Rect2(0,0,1,1),Color("c89c83") if kind!="piedra" else Color("b0a7a0"))
+  c.wall("caliza",mid+Vector3.UP*(h-.17)+u.cross(Vector3.UP)*.018,u,length,.15,Rect2(0,0,1,1),Color("e0c3a4"))
   return
  if kind=="capilla" and j==1:
   c.wall("capilla",mid,u,length,11,Rect2(0,0,1,1))
@@ -239,7 +239,8 @@ func front(a,b,h,j,kind):
   var floor_id={"inss":11,"memphis":10,"tienda":9,"meson":13,"mercado":8}.get(kind,14)
   if kind=="borde" and a.x==80 and b.x==80:floor_id=[8,9,10,12,11][k%5]
   var levels=maxi(2,roundi(h/3.36))
+  var storey_height=float(h)/levels
   for level in levels:
    var id=floor_id if level==0 else (shop+level*2)%6
-   c.wall("fleming",p+Vector3.UP*level*h/levels,u,length/n,h/levels,c.cell(id))
-  c.wall("",p+Vector3.UP*h,u,length/n,.23,Rect2(),Color("deb281"))
+   c.wall("fleming",p+Vector3.UP*level*storey_height,u,length/n,storey_height,c.cell(id))
+  c.wall("caliza",p+Vector3.UP*h,u,length/n,.23,Rect2(0,0,1,1),Color("deb281"))

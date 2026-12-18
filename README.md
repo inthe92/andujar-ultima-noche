@@ -4,7 +4,7 @@ Juego de acción original en primera persona para Godot 4.7.2. La arena **Las tr
 
 ## Jugar
 
-En el Mac del proyecto abre Jugar.command. Si lo trasladas, importa project.godot en Godot 4.7.2 y pulsa F5. Para usar los lanzadores fuera del Mac original, añade godot al PATH. La web carga unos 43 MB y arranca en solitario. Usa Travesía en la portada o pulsa C para la variante de recorrido. La arena es la opción principal.
+En el Mac del proyecto abre Jugar.command. Si lo trasladas, importa project.godot en Godot 4.7.2 y pulsa F5. Para usar los lanzadores fuera del Mac original, añade godot al PATH. La web carga unos 47 MB y arranca en solitario. Usa Travesía en la portada o pulsa C para la variante de recorrido. La arena es la opción principal.
 
 Recoge las tres campanas en el orden que prefieras. Hay una en Las Vistillas, otra encima de la galería y otra en Fleming. Sube por el noroeste o por el sureste. Mira el plano para distinguir el nivel superior del pasadizo. Al sonar las tres, atraviesa Correos y toca la campana de extracción frente al Palacio Municipal.
 
@@ -32,6 +32,12 @@ La simulación de noche/partida.gd corre a 60 pasos por segundo. El anfitrión v
 - [Andújar Peregrina](https://www.andujarperegrina.es/romeria-de-la-virgen-de-la-cabeza) y [Cofradía Matriz](https://cofradiamatrizandujar.org/la-romeria/elementos-tipicos). Inspiración visual de banderas, medallas y vestuario. Los personajes son ficticios. Los doce tipos de enemigos tienen arte propio. Las variantes comparten animación de pasos, balanceo y cambios de pose según el atlas. Las grabaciones y su licencia figuran más abajo.
 - Cartografía de referencia de Travesía © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. [PNOA del IGN](https://pnoa.ign.es/) y [Catastro](https://www.catastro.hacienda.gob.es/webinspire/). Fuentes y pendientes por tramo en andujar/data. El juego no reproduce mapas, personajes ni sonidos de las referencias de los años noventa.
 
+## Materiales de las fachadas
+
+El shader `noche/fachada.gdshader` combina el color arquitectónico original con mapas de relieve y oclusión, y muestras repetibles de revoco, ladrillo, caliza y hierro pintado. La iluminación del fuego se suaviza al iluminar las superficies y el vidrio. Este material se usa tanto en la arena como en la Travesía y en la escena del mapa editable.
+
+Para calcular de nuevo el relieve a partir de los atlas ejecuta `python3 tools/preparar_fachadas.py` con Pillow, NumPy y SciPy. Las muestras de superficie ya están listas en `andujar/materiales/superficies.png`. Para volver a empaquetarlas añade `--muestras tools/muestras/fachadas.png`. La lámina original generada con ImageGen contiene revoco marfil, ladrillo de barro, sillares envejecidos y hierro pintado con óxido, en vista frontal.
+
 ## Edición y pruebas
 
 Abre `noche/mapa_editable.tscn` desde el panel Sistema de archivos para inspeccionar y editar la geometría en el editor 3D sin ejecutar el juego. La escena de arranque es `noche/arena.tscn` y la arena jugable se construye a partir de `noche/barrio.gd`.
@@ -54,7 +60,7 @@ Las pruebas guardan sus informes y capturas en `revision/`. El último comando n
 
 ## Hierro de abril
 
-- [Partida normal](https://andujar-ultima-noche.inthee123.chatgpt.site/?v=agarre23) · [Empezar en la plaza](https://andujar-ultima-noche.inthee123.chatgpt.site/?plaza&v=agarre23) · [Travesía](https://andujar-ultima-noche.inthee123.chatgpt.site/?travesia&v=agarre23). El acceso es público y la partida web sigue siendo individual. La red ENet requiere el juego nativo y que todos tengan esta versión. Los paquetes anteriores no contienen los tipos de proyectil y de muerte.
+- [Partida normal](https://andujar-ultima-noche.inthee123.chatgpt.site/?v=fachadas24) · [Empezar en la plaza](https://andujar-ultima-noche.inthee123.chatgpt.site/?plaza&v=fachadas24) · [Travesía](https://andujar-ultima-noche.inthee123.chatgpt.site/?travesia&v=fachadas24). El acceso es público y la partida web sigue siendo individual. La red ENet requiere el juego nativo y que todos tengan esta versión. Los paquetes anteriores no contienen los tipos de proyectil y de muerte.
 - Los 31 enemigos iniciales de la arena se distribuyen en doce tipos. Tres romeros, tres romeras, un caballo, un policía, un voluntario de Protección Civil y tres abanderados de hermandades ficticias. Los estandartes y la indumentaria se inspiran en la foto aportada. El [altar de la ofrenda](https://www.andujarperegrina.es/ofrenda-de-flores) es una interpretación en pixel art de la tradición local. El panel se alinea con la fachada del Palacio Municipal en ambos modos.
 - El caballo acelera a menos de diez metros. Las romeras tiran ramos con gravedad y los hombres lanzan medallas. Los proyectiles chocan con las paredes y se pueden esquivar. Los estandartes quedan fuera de la zona de impacto del cuerpo. La escopeta a corta distancia produce la mayor fragmentación. Los impactos en la cabeza tienen una animación distinta. Los cuerpos, los restos y los charcos quedan en el suelo hasta reiniciar el escenario. No bloquean el paso. Al asentarse dejan de simularse y se ocultan a distancia. Las gotas temporales reutilizan 144 sprites. En cooperativo cada cliente conserva los restos de las muertes que ha recibido desde su entrada. Las trayectorias cosméticas de caída se simulan localmente.
 - La banda sonora instrumental original «Hierro de abril» dura 72 segundos en bucle y combina cuatro secciones en 3/4, cuerdas sintetizadas, batería y [palmas de Santiago Sánchez Cifuentes](https://commons.wikimedia.org/wiki/File:Palmas_sevillanas_(flamenco_clapping),_220_BPM.ogg) (CC0) recortadas y ajustadas al tempo.

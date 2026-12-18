@@ -66,6 +66,24 @@ func setup(game):
 func region(n):
  return Rect2(0.5*(int(n)%2)+.002,.5*int(n/2)+.002,.496,.496)
 
+const FACADES=["fleming","casas","tiendas","palacio","capilla","correos","san_miguel"]
+const SURFACES="res://andujar/materiales/"
+const MASONRY=["ladrillo","sillar","caliza"]
+
+func facade_material(tex):
+ var mat=ShaderMaterial.new()
+ mat.shader=preload("res://noche/fachada.gdshader")
+ mat.set_shader_parameter("surfaces",preload("res://andujar/materiales/superficies.png"))
+ mat.set_shader_parameter("heat",heat)
+ if tex in MASONRY:
+  mat.set_shader_parameter("surface_kind",2 if tex=="caliza" else 1)
+  mat.set_shader_parameter("limestone",0.0 if tex=="ladrillo" else 1.0)
+ else:
+  mat.set_shader_parameter("sheet",atlas[tex])
+  mat.set_shader_parameter("relief",load(SURFACES+tex+"_relieve.png"))
+  mat.set_shader_parameter("limestone",0.82 if tex in ["palacio","capilla","correos","san_miguel"] else 0.0)
+ return mat
+
 func quad(tex,a,b,c,d,uv,col=Color.WHITE):
  var centre=(a+c)*0.5
  var key=tex+"_%d_%d"%[floori(centre.x/30),floori(centre.z/30)]
@@ -73,15 +91,18 @@ func quad(tex,a,b,c,d,uv,col=Color.WHITE):
   var st=SurfaceTool.new()
   st.begin(Mesh.PRIMITIVE_TRIANGLES)
   if not material.has(tex):
-   var mat=ShaderMaterial.new()
-   mat.shader=preload("res://noche/piedra.gdshader")
-   mat.set_shader_parameter("plain",tex=="")
-   mat.set_shader_parameter("altar",tex=="ofrenda")
-   mat.set_shader_parameter("blade",tex=="banderola")
-   mat.set_shader_parameter("street",tex in ["asfalto","marmol","baldosa","adoquin"] or tex.contains("suelo"))
-   if tex!="":mat.set_shader_parameter("sheet",atlas["fleming" if tex=="banderola" else tex])
-   mat.set_shader_parameter("heat",heat)
-   material[tex]=mat
+   if tex in FACADES or tex in MASONRY:
+    material[tex]=facade_material(tex)
+   else:
+    var mat=ShaderMaterial.new()
+    mat.shader=preload("res://noche/piedra.gdshader")
+    mat.set_shader_parameter("plain",tex=="")
+    mat.set_shader_parameter("altar",tex=="ofrenda")
+    mat.set_shader_parameter("blade",tex=="banderola")
+    mat.set_shader_parameter("street",tex in ["asfalto","marmol","baldosa","adoquin"] or tex.contains("suelo"))
+    if tex!="":mat.set_shader_parameter("sheet",atlas["fleming" if tex=="banderola" else tex])
+    mat.set_shader_parameter("heat",heat)
+    material[tex]=mat
   st.set_material(material[tex])
   batches[key]=st
  var tile=batches[key]
@@ -543,8 +564,8 @@ func block_front(row):
   for level in range(floors-1):
    var variant=style if style>=6 else (style+level*2+k)%6
    wall("fleming",loc+UP*(base+height*level),face,step,height,cell(variant),tint)
-  wall("",loc+UP*full,face,step,.42,Rect2(),Color("d3a081"))
-  wall("",loc+UP*(full+.42),face,step,.18,Rect2(),Color("fff1cd"))
+  wall("caliza",loc+UP*full,face,step,.42,Rect2(0,0,1,1),Color("d3a081"))
+  wall("caliza",loc+UP*(full+.42),face,step,.18,Rect2(0,0,1,1),Color("fff1cd"))
  for pt in [a,b]:
   var foot=pt+pt.direction_to(center)*.025
   var depth=10.0
