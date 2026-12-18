@@ -1,21 +1,23 @@
 extends RefCounted
 # Rows: cordobés, roja, capataz, caballo, policía, Protección Civil,
 # peregrino del bastón, turquesa, mantón negro.
-const HEIGHT=[1.94,1.78,2.2,2.46,1.95,1.93,1.9,1.8,1.84,1.92,1.98,1.92]
-const SIZE=[.39,.35,.55,.63,.43,.42,.4,.36,.38,.44,.44,.4]
-const HP=[48,35,102,88,74,56,48,38,45,64,72,57]
-const SPEED=[2.04,4.2,1.85,4.3,2.55,3.55,2.24,2.67,3.01,2.36,2.18,2.67]
-const BITE=[10,7,17,19,12,10,9,7,9,12,13,11]
-const VOICE=[1.,1.43,.68,.54,.91,1.06,.81,1.33,1.57,.77,.84,.93]
+const HEIGHT=[1.94,1.78,2.2,2.46,1.95,1.93,1.9,1.8,1.84,1.92,1.98,1.92,.60]
+const SIZE=[.39,.35,.55,.63,.43,.42,.4,.36,.38,.44,.44,.4,.31]
+const HP=[48,35,102,88,74,56,48,38,45,64,72,57,18]
+const SPEED=[2.04,4.2,1.85,4.3,2.55,3.55,2.24,2.67,3.01,2.36,2.18,2.67,6.8]
+const BITE=[10,7,17,19,12,10,9,7,9,12,13,11,5]
+const VOICE=[1.,1.43,.68,.54,.91,1.06,.81,1.33,1.57,.77,.84,.93,1.95]
 const RAMO=0
 const MEDALLA=1
 const BALA=2
 const DESCARGA=3
 const BOLT_CAP=16
+const Fauna=preload("res://noche/fauna.gd")
+const BIRD=Fauna.BIRD
 const HORSE=3
 const POLICE=4
 const RESCUE=5
-const ATTACK=[MEDALLA,RAMO,MEDALLA,-1,BALA,DESCARGA,MEDALLA,RAMO,RAMO,MEDALLA,MEDALLA,MEDALLA]
+const ATTACK=[MEDALLA,RAMO,MEDALLA,-1,BALA,DESCARGA,MEDALLA,RAMO,RAMO,MEDALLA,MEDALLA,MEDALLA,-1]
 const PROJECTILE_DAMAGE=[9,10,12,15]
 const PROJECTILE_SPEED=[7.8,10.5,27.0,13.4]
 const ICONS=preload("res://noche/ofrendas.png")
@@ -108,9 +110,10 @@ static func muzzle_height(kind):
  return PAD_HEIGHT if kind==DESCARGA else (GUN_HEIGHT if kind==BALA else 1.22)
 
 static func display_height(k):
- return HEIGHT[k]*(1.47 if k>=9 else 1.)
+ return HEIGHT[k]*(1.47 if k>=9 and k<BIRD else 1.)
 
 static func region(k,step,pose=Pose.DOWN):
+ if k==BIRD:return Rect2(0,955,305,290)
  if k==POLICE:return Rect2((pose%3)*418,(pose/3)*627,418,627)
  if k==RESCUE:return Rect2(Vector2.ZERO,SANITARIO.get_size())
  if k>=9:
@@ -119,7 +122,15 @@ static func region(k,step,pose=Pose.DOWN):
  if k<3:return Rect2(k*512,512 if step else 0,512,512)
  return Rect2((k%3)*512,512 if k>=6 else 0,512,512)
 
-static func dress(sp,k,step,pose=Pose.DOWN):
+static func dress(sp,k,step,pose=Pose.DOWN,phase=0.):
+ if k==BIRD:
+  var frame=int(phase)%4
+  sp.texture=Fauna.ART
+  sp.region_rect=Rect2([0,310,646,953][frame],955,[306,329,301,309][frame],290)
+  sp.flip_h=false
+  sp.alpha_scissor_threshold=.46
+  sp.pixel_size=.00265
+  return
  if k==POLICE:sp.texture=OFFICER
  elif k==RESCUE:sp.texture=SANITARIO
  elif k>=9:sp.texture=FLAGS

@@ -1,6 +1,6 @@
 # Centro histórico de Andújar
 
-[Jugar](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&v=chapa37) · [Visita libre](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&visita&v=chapa37) · [Plano PNG](https://andujar-ultima-noche.inthee123.chatgpt.site/plano-centro.png)
+[Jugar](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&v=huida38) · [Visita libre](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&visita&v=huida38) · [Plano PNG](https://andujar-ultima-noche.inthee123.chatgpt.site/plano-centro.png)
 
 Se sale de la plaza de la Constitución mirando hacia Correos. Al frente se cruza bajo el arco, a la izquierda se puede rodear el edificio. Ambas rutas desembocan en la plaza de España. San Miguel queda en el lado este y el Ayuntamiento cierra el sur. A espaldas del jugador, la calle peatonal conecta con Ollerías. La manzana de Hoyo, Valenciana y Truco permite volver a la plaza por los jardines. Las tres campanas están junto a la ermita, junto a Caldereros y en Valenciana. Se puede llegar a ellas en cualquier orden. La extracción está frente a la ofrenda.
 
@@ -96,3 +96,11 @@ Create an original transparent-background production SPRITE SHEET for a Spanish 
 Selecciona el único nodo Residuos en `noche/centro.tscn`. En el inspector, Densidad ajusta el porcentaje visible de las 49.808 piezas. El valor inicial es 15. Un valor de 100 recupera todos los detalles en el editor. En partida se dibujan en una única MultiMesh y desaparecen progresivamente entre 11 y 14 metros. El búfer se actualiza al cambiar de celda de 4 metros. Las mesas y objetos que coloques después en el Centro seguirán siendo individuales.
 
 La conversión inicial se hizo con `tools/agrupar_residuos.py` sobre una copia de la escena sin agrupar. No hace falta repetirla. Para verificar la carga ejecuta `./Jugar.command --script res://tools/prueba_residuos.gd`.
+
+## Población del Centro
+
+Al iniciar la partida, `noche/fauna.gd` busca patrullas y ambulancias visibles del grupo `vehiculo_centro` y la ofrenda en `Ayuntamiento/Ofrenda`. Puedes mover esas instancias en Godot. Las posiciones se recalculan sobre la zona navegable conectada a la salida del jugador. Los enemigos conservan sus patrullas y pueden alejarse al combatir.
+
+`CROWD` y `NESTS` contienen los puntos de referencia X/Z de los civiles y las palomas. Los doce civiles son ambientales, sin daño ni bloqueo, simulados en cada cliente dentro de 38 metros. Las cinco palomas son enemigos sincronizados. La visita sin combate sigue vacía. Para jugar en red, todos deben usar la misma versión por la nueva codificación de la fase de animación.
+
+Prueba con `./Jugar.command --headless --script res://tools/prueba_fauna.gd`. Sin `--headless` guarda una captura en `revision/huida38.png`.

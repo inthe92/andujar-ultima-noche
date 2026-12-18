@@ -124,7 +124,7 @@ func _ready():
 			add_child(mesh)
 			burn.append(mesh)
 	add_child(carnage)
-	for i in 40:
+	for i in (45 if has_node("Centro") else 40):
 		var sp=Sprite3D.new()
 		sp.texture=Clan.ORIGINAL
 		sp.region_enabled=true
@@ -792,7 +792,7 @@ func update_view():
 		var sp=pair[0]
 		var h=Clan.display_height(e.k)
 		sp.visible=true
-		Clan.dress(sp,e.k,sin(e.phase)>0.,pose)
+		Clan.dress(sp,e.k,sin(e.phase)>0.,pose,e.phase)
 		var stride=absf(sin(e.phase)) if e.stride>.001 else 0.
 		sp.position=p+Vector3.UP*(h*.5+(.082 if e.k==3 else .032)*stride)
 		if e.k>=9 and stride>0.:sp.position+=side(yaw)*sin(e.phase*.5)*.045
@@ -803,7 +803,7 @@ func update_view():
 		elif pose==Clan.Pose.FIRE:sp.modulate=Color(1.44,1.26,.94)
 		Clan.equipment(pair[2],e,p,yaw,clock)
 		pair[1].position=p+Vector3.UP*.048
-		pair[1].visible=true
+		pair[1].visible=e.k!=Clan.BIRD
 		pair[1].rotation.y=-yaw
 		n+=1
 	for j in range(n,sprites.size()):

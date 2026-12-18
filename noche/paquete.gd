@@ -7,6 +7,10 @@ static func vector(out,v):
 	for k in 3:out.put_16(roundi(v[k]*256))
 static func read_vector(buf):
 	return Vector3(buf.get_16(),buf.get_16(),buf.get_16())/256.
+# Wing frames repeat every four steps. Walking uses sin(phase/2).
+static func cycle(kind):
+	return 4. if kind==Behavior.Clan.BIRD else TAU*2.
+
 static func write(sim):
 	var buf=StreamPeerBuffer.new()
 	buf.put_u32(sim.tick)
@@ -37,7 +41,7 @@ static func write(sim):
 		buf.put_u8(clampi(ceili(e.life),0,255))
 		buf.put_u8(roundi(e.flash*255))
 		buf.put_u8(roundi(e.dead*255))
-		buf.put_float(e.phase)
+		buf.put_u16(floori(fposmod(e.phase,cycle(e.k))*65536./cycle(e.k)))
 	for item in sim.items:buf.put_u8(int(item.wait>0))
 	buf.put_u8(sim.bolts.size())
 	for b in sim.bolts:
@@ -75,7 +79,7 @@ static func apply(sim,bytes):
 		var key=buf.get_u8()
 		var tag=buf.get_u8()
 		var flags=buf.get_u8()
-		sim.enemies.append({"p":point,"id":key,"k":tag&15,"death":tag>>4,"remote_pose":(flags>>4)&7,"awake":bool(flags&1),"charge":float(bool(flags&2)),"release":float(bool(flags&4)),"stride":float(bool(flags&8)),"cut":bool(flags&128),"life":buf.get_u8(),"flash":buf.get_u8()/255.,"dead":buf.get_u8()/255.,"phase":buf.get_float()})
+		sim.enemies.append({"p":point,"id":key,"k":tag&15,"death":tag>>4,"remote_pose":(flags>>4)&7,"awake":bool(flags&1),"charge":float(bool(flags&2)),"release":float(bool(flags&4)),"stride":float(bool(flags&8)),"cut":bool(flags&128),"life":buf.get_u8(),"flash":buf.get_u8()/255.,"dead":buf.get_u8()/255.,"phase":buf.get_u16()*cycle(tag&15)/65536.})
 	for item in sim.items:item.wait=buf.get_u8()
 	sim.bolts.clear()
 	for i in buf.get_u8():sim.bolts.append({"p":read_vector(buf),"kind":buf.get_u8()})

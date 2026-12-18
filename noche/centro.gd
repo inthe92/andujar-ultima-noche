@@ -23,6 +23,8 @@ const HORDE=[[531,546,0],[526,536,7],[492,516,1],[508,495,4],[540,558,2],[556,57
 var STARTS=[]
 var SUPPLIES=[]
 var enemies=[]
+var reachable=[]
+var stations={4:[],5:[],9:[]}
 var GOALS=[]
 var EXIT
 var rings=[]
@@ -132,7 +134,9 @@ func _init(layout,playing=true):
    var bounds=prop.to_world*prop.box
    index_wall(xy(bounds.position),xy(bounds.end),0.,bounds.end.y,prop)
    has_props=true
- if playing:make_nav()
+ if playing:
+  make_nav()
+  if layout.is_inside_tree():preload("res://noche/fauna.gd").populate(self,layout)
 
 # Spatial index for the outlines and trunk cylinders. Geometry and decoration
 # use the same markers, but never collide with a sprite's transparent pixels.

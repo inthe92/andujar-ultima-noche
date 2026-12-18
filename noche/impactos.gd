@@ -102,6 +102,15 @@ func impact(game,e,p):
 	var h=Clan.HEIGHT[e.k]
 	var high=e.death==1
 	var floor_y=p.y+.058
+	if e.k==Clan.BIRD:
+		if hit:spray(p+UP*.25,6,.05)
+		if e.life<=0 and not seen.has(id):
+			seen[id]=true
+			var body=emit(Clan.Fauna.ART,p,Vector3.DOWN,.06,.65,INF,false,true)
+			Clan.dress(body.node,e.k,false,0,2.)
+			body.node.region_enabled=true
+			body.size=body.node.pixel_size
+		return
 	if e.life>0:
 		if hit:spray(p+UP*(h*.68),35 if e.get("cut",false) else 13,floor_y)
 		return

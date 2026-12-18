@@ -4,7 +4,7 @@ Juego de acción original en primera persona para Godot 4.7.2. La arena **Las tr
 
 ## Centro histórico
 
-[Jugar en el centro](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&v=chapa37) · [Visita libre sin enemigos](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&visita&v=chapa37) · [Plano](https://andujar-ultima-noche.inthee123.chatgpt.site/plano-centro.png)
+[Jugar en el centro](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&v=huida38) · [Visita libre sin enemigos](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&visita&v=huida38) · [Plano](https://andujar-ultima-noche.inthee123.chatgpt.site/plano-centro.png)
 
 En portada, pulsa H o toca **Centro** abajo a la derecha. Sales de Constitución mirando hacia el arco de Correos. Las tres campanas están en Ollerías junto a la ermita, junto a Caldereros y en Valenciana. Termina frente al Ayuntamiento. Para editar el mapa abre [centro.tscn](noche/centro.tscn) y consulta [cartografía, edición y pruebas](docs/centro.md).
 
@@ -88,7 +88,7 @@ Las pruebas guardan sus informes y capturas en `revision/`. El último comando n
 
 ## Música y combate
 
-- [Partida normal](https://andujar-ultima-noche.inthee123.chatgpt.site/?v=chapa37) · [Empezar en la plaza](https://andujar-ultima-noche.inthee123.chatgpt.site/?plaza&v=chapa37) · [Travesía](https://andujar-ultima-noche.inthee123.chatgpt.site/?travesia&v=chapa37). El acceso es público y la partida web sigue siendo individual. La red ENet requiere el juego nativo y que todos tengan esta versión. Los paquetes anteriores no contienen los tipos de proyectil y de muerte.
+- [Partida normal](https://andujar-ultima-noche.inthee123.chatgpt.site/?v=huida38) · [Empezar en la plaza](https://andujar-ultima-noche.inthee123.chatgpt.site/?plaza&v=huida38) · [Travesía](https://andujar-ultima-noche.inthee123.chatgpt.site/?travesia&v=huida38). El acceso es público y la partida web sigue siendo individual. La red ENet requiere el juego nativo y que todos tengan esta versión. Los paquetes anteriores no contienen los tipos de proyectil y de muerte.
 - Los 31 enemigos iniciales de la arena se distribuyen en doce tipos. Tres romeros, tres romeras, un caballo, un policía, un voluntario de Protección Civil y tres abanderados de hermandades ficticias. Los estandartes y la indumentaria se inspiran en la foto aportada. El [altar de la ofrenda](https://www.andujarperegrina.es/ofrenda-de-flores) es una interpretación en pixel art de la tradición local. El panel se alinea con la fachada del Palacio Municipal en ambos modos.
 - Los enemigos patrullan recorridos cortos y, al verte, buscan su distancia de ataque. Las romeras lanzan ramos y los romeros y las hermandades lanzan medallas. La policía te encañona desde más lejos y Protección Civil prepara una descarga azul de corto alcance. Los caballos patrullan y golpean cuando te acercas. Las paredes cortan los proyectiles y puedes esquivar si te mueves durante el aviso. Los estandartes quedan fuera de la zona de impacto del cuerpo. La escopeta fragmenta a corta distancia y las muertes por corte de la desbrozadora generan una ráfaga de sangre y más fragmentos. Los impactos en la cabeza tienen una animación distinta. Los cuerpos, los restos y los charcos quedan en el suelo hasta reiniciar el escenario. No bloquean el paso. Al asentarse dejan de simularse y se ocultan a distancia. Las gotas temporales reutilizan 144 sprites. En cooperativo cada cliente conserva los restos de las muertes que ha recibido desde su entrada. Las trayectorias cosméticas de caída se simulan localmente.
 - La pista provisional de los tres modos es `noche/romeria.ogg`, convertida de YuE2_cover_00003.flac a Vorbis estéreo (2 min 46 s). La anterior banda sonora instrumental original «Hierro de abril» dura 72 segundos en bucle y combina cuatro secciones en 3/4, cuerdas sintetizadas, batería y [palmas de Santiago Sánchez Cifuentes](https://commons.wikimedia.org/wiki/File:Palmas_sevillanas_(flamenco_clapping),_220_BPM.ogg) (CC0) recortadas y ajustadas al tempo.
@@ -97,13 +97,13 @@ Las pruebas guardan sus informes y capturas en `revision/`. El último comando n
 
 ## Policía
 
-[Encuentro directo con el policía](https://andujar-ultima-noche.inthee123.chatgpt.site/?policia&v=chapa37) o `./Jugar.command -- --policia`. [Vídeo del encuentro](https://andujar-ultima-noche.inthee123.chatgpt.site/policia.mp4). Este inicio opcional en solitario acerca a un policía con una bala en el cargador y retrasa tres segundos los ataques de los demás. Deja que dispare para ver la recarga.
+[Encuentro directo con el policía](https://andujar-ultima-noche.inthee123.chatgpt.site/?policia&v=huida38) o `./Jugar.command -- --policia`. [Vídeo del encuentro](https://andujar-ultima-noche.inthee123.chatgpt.site/policia.mp4). Este inicio opcional en solitario acerca a un policía con una bala en el cargador y retrasa tres segundos los ataques de los demás. Deja que dispare para ver la recarga.
 
 En las partidas normales los policías llevan tres balas por cargador. Levantan la pistola con la mano derecha, apuntan y disparan una vez por ataque. Al agotar la munición se quedan quietos 1,65 segundos para cambiar el cargador. La pose viaja en el mismo paquete de red que el resto del enemigo. Las seis poses se pueden consultar en [el atlas del policía](noche/policia.png). Hay detalles de la animación y de las pruebas en [docs/policia.md](docs/policia.md).
 
 ## Protección Civil
 
-[Encuentro directo con el desfibrilador](https://andujar-ultima-noche.inthee123.chatgpt.site/?descarga&v=chapa37) o `./Jugar.command -- --descarga`. Al comenzar en solitario se intercambian dos posiciones para que el primer enemigo sea un voluntario. El arranque normal y el cooperativo conservan las posiciones originales.
+[Encuentro directo con el desfibrilador](https://andujar-ultima-noche.inthee123.chatgpt.site/?descarga&v=huida38) o `./Jugar.command -- --descarga`. Al comenzar en solitario se intercambian dos posiciones para que el primer enemigo sea un voluntario. El arranque normal y el cooperativo conservan las posiciones originales.
 
 El voluntario sujeta una pala en cada mano. Durante 0,73 segundos se forman arcos entre ellas. El proyectil eléctrico sale a la altura de las placas, con 15 puntos de daño antes de descontar la armadura. Apunta a la posición que ocupabas al empezar la carga. Puedes esquivarlo, buscar cobertura o interrumpir la carga con un disparo. Un destello y un indicador azules identifican el impacto.
 

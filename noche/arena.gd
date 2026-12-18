@@ -2,6 +2,7 @@ extends "res://noche/noche.gd"
 const Match=preload("res://noche/partida.gd")
 var sim
 var district
+var crowd=preload("res://noche/fauna.gd").new()
 var facing=0.
 var crystals=[]
 var crates=[]
@@ -114,6 +115,7 @@ func prepare():
 	enemy_sounds.clear()
 	sim=Match.new(district)
 	sim.spawn(1)
+	if district and not tour:crowd.reset(self,district)
 	if tour:
 		sim.tour=true
 		sim.enemies.clear()
@@ -433,6 +435,7 @@ func _process(dt):
 			root.get_child(3).rotation.z=sin(clock*2)*.14
 	for j in mini(orbs.size(),sim.bolts.size()):Clan.animate(orbs[j],sim.bolts[j],camera,clock)
 	if state=="play":
+		if district and not tour:crowd.advance(sim,camera,minf(dt,.075))
 		time_since_cry+=dt
 		if time_since_cry>4.:
 			for e in foes:

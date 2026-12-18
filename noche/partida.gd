@@ -31,6 +31,7 @@ func _init(district=null):
 		summon(Vector3(e[0],level.surface(e[0],e[1],4.),e[1]),e[2])
 
 func summon(p,k):
+	if k==Clan.BIRD:p.y=1.55
 	var enemy={
 		"id":next_id,"p":p,"home":p,"patrol":next_id%4,"pause":0.,"k":k,
 		"life":Clan.HP[k],"death":0,"flash":0.,"cut":false,"phase":rng.randf()*6.,"dead":0.,
@@ -106,7 +107,14 @@ func step(inputs,dt):
 				p.hp=mini(100,p.hp+15)
 				for j in 3:
 					var loc=level.STARTS[(i*3+j)%level.STARTS.size()]
-					if loc.distance_to(p.p)>8:summon(loc,(i*3+j+4)%12)
+					var kind=(i*3+j+4)%12
+					var group=Clan.Fauna.station(kind)
+					if group>=0 and "stations" in level:
+						var used=[p.p]
+						for enemy in enemies:
+							if enemy.life>0:used.append(enemy.p)
+						loc=Clan.Fauna.nearby(level,level.stations[group],loc,used)
+					if loc.distance_to(p.p)>8:summon(loc,kind)
 		if bells==7 and p.p.distance_to(level.EXIT)<2.4:finished=true
 		for item in items:
 			if item.wait>0 or item.p.distance_to(p.p)>1.35:continue
@@ -172,6 +180,9 @@ func monsters(dt):
 		if e.life<=0:
 			e.dead-=dt
 			if e.dead<=0:enemies.erase(e)
+			continue
+		if e.k==Clan.BIRD:
+			fly(e,dt)
 			continue
 		var target=null
 		var best=27.
@@ -295,3 +306,31 @@ func step_bolts(dt):
 			bolts.erase(b)
 		else:
 			b.p=q
+
+# Circle above the street, dive toward the eyes, then break away.
+func fly(e,dt):
+	e.phase+=dt*13.
+	var goal=e.home+Vector3(cos(e.phase*.067),0,sin(e.phase*.067))*2.3
+	goal.y=1.9+.35*sin(e.phase*.12)
+	var best=16.
+	var victim=null
+	for player in players.values():
+		var eye=player.p+UP*1.32
+		var distance=e.p.distance_to(eye)
+		if player.hp>0 and distance<best and level.visible(e.p,eye):
+			best=distance
+			victim=player
+	e.awake=victim!=null
+	if victim!=null:
+		if e.delay<=0.:
+			goal=victim.p+UP*1.24
+			if best<1.12:
+				wound(victim,Clan.BITE[e.k],e.p-victim.p)
+				e.delay=2.65
+		else:
+			goal=victim.p+Vector3(cos(e.phase*.07),2.65,sin(e.phase*.07))*4.7
+	var next=e.p.move_toward(goal,dt*(Clan.speed(e) if e.awake else 2.2))
+	if level.visible(e.p,next) and not level.blocked(next,.19):e.p=next
+	else:
+		e.p.y=move_toward(e.p.y,2.95,dt*2.)
+		e.delay=maxf(e.delay,.36)
