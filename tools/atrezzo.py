@@ -2,6 +2,10 @@
 from pathlib import Path
 from zipfile import ZipFile, ZIP_STORED
 import json
+if __package__:
+    from .vehiculos import MODELS
+else:
+    from vehiculos import MODELS
 import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,13 +59,12 @@ ATLASES = ['calle', 'siniestro', 'verbena']
 
 
 def footprint(name):
-    # Short depth along local Z, matching the flat sprite instead of a full 3D car.
+    if name in MODELS:
+        return MODELS[name][1]
     if name.startswith('Valla'):
         return .14
     if name.startswith('Barraca'):
         return .48
-    if name.startswith(('Coche', 'Ambulancia', 'Furgoneta')):
-        return .42
     return 0
 
 
@@ -81,7 +84,7 @@ def scenes_data(write=False):
         atlas = ATLASES[min(i//12, 2)]
         base = OUT / folder
         items.append(dict(name=name, family=folder, atlas=atlas, rect=[x,y,w,h],
-                          mode=mode, solid=bool(footprint(name)), mask=mask(name), width=width, height=round(width*h/w,3)))
+                          mode="3" if name in MODELS else mode, solid=bool(footprint(name)), mask=mask(name), width=width, height=round(width*h/w,3)))
         if not write:
             continue
         base.mkdir(exist_ok=True)
@@ -101,7 +104,7 @@ axis = 1'''
         resources = collider = ''
         depth = footprint(name)
         if depth:
-            height = round(h*px, 5)
+            height = MODELS[name][2] if name in MODELS else round(h*px, 5)
             resources = f"""[sub_resource type="BoxShape3D" id="Box"]
 size = Vector3({width}, {height}, {depth})
 
@@ -113,6 +116,16 @@ size = Vector3({width}, {height}, {depth})
 position = Vector3(0, {height/2:.6f}, 0)
 shape = SubResource("Box")
 """
+        if name in MODELS:
+            (base / (name+'.tscn')).write_text(f"""[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://noche/atrezzo/modelos/{name}.glb" id="1"]
+
+{resources}[node name="{name}" type="Node3D" groups=["vehiculo_centro"]]
+
+[node name="Modelo" parent="." instance=ExtResource("1")]
+{collider}""")
+            continue
         if mask(name):
             resources = f"""[ext_resource type="Shader" path="res://noche/atrezzo/atlas/recorte.gdshader" id="2"]
 
@@ -182,13 +195,15 @@ horizontal_alignment = 1''')
 
 def web(items):
     WEB.mkdir(exist_ok=True, parents=True)
+    for vehicle in MODELS:
+        shutil.copy(ROOT/'tools/vistas'/(vehicle+'.png'), WEB)
     for atlas in ATLASES:
         shutil.copy(OUT/'atlas'/(atlas+'.png'), WEB)
     template = (ROOT/'tools/atrezzo.html').read_text()
     (WEB/'index.html').write_text(template.replace('/*LISTA*/', json.dumps(items, ensure_ascii=False)))
     with ZipFile(WEB/'objetos-godot.zip', 'w', ZIP_STORED) as z:
         for path in sorted(OUT.rglob('*')):
-            if path.suffix in ('.tscn', '.png', '.import', '.md', '.gdshader', '.gdshaderinc', '.uid'):
+            if path.suffix in ('.tscn', '.png', '.import', '.md', '.gdshader', '.gdshaderinc', '.uid', '.glb', '.gd'):
                 z.write(path, path.relative_to(ROOT))
 
 

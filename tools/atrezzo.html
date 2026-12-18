@@ -19,13 +19,13 @@ strong{font-size:clamp(12px,2.4vw,16px);overflow-wrap:anywhere}small{display:blo
 footer{margin-top:24px;border-top:1px solid #484152;padding-top:16px}footer a{color:inherit;background:none;border:0}
 @media(max-width:600px){body{padding:17px 12px}main{gap:7px}article{padding:6px}button{font-size:14px;padding:6px 10px}p{font-size:14px}}
 </style>
-<header><div><b>ANDÚJAR / ÚLTIMA NOCHE</b><h1>Objetos de la ciudad</h1></div><a href="objetos-godot.zip?v=34" download>↓ Descargar ZIP para Godot</a></header>
+<header><div><b>ANDÚJAR / ÚLTIMA NOCHE</b><h1>Objetos de la ciudad</h1></div><a href="objetos-godot.zip?v=36" download>↓ Descargar ZIP para Godot</a></header>
 <p>40 escenas independientes. Arrastra cada archivo .tscn desde <code>res://noche/atrezzo/</code> al mapa. Las medidas indican el ancho en el juego.</p>
 <nav aria-label="Categorías"></nav><main></main>
-<footer><span>11 obstáculos con colisión · 29 objetos decorativos</span><a href="/?centro&v=objetos34">Jugar en el Centro ↗</a></footer>
+<footer><span>11 obstáculos con colisión · 29 objetos decorativos</span><a href="/?centro&v=centro36">Jugar en el Centro ↗</a></footer>
 <script>
 const items=/*LISTA*/;
-const modes={B:'Gira',F:'Fijo',M:'Mural',S:'Suelo'}
+const modes={'3':'3D',B:'Gira',F:'Fijo',M:'Mural',S:'Suelo'}
 const pictures={}
 function atlas(key){
  if(!pictures[key]){
@@ -48,6 +48,14 @@ for(const group of ['Todos','Vehiculos','Calle','Feria','Terraza','Residuos','Re
    el.innerHTML='<figure><canvas></canvas></figure><strong>'+item.name+'</strong><small>'+modes[item.mode]+' · '+item.width.toLocaleString('es-ES')+' m'+(item.solid?' · Colisión':'')+'</small>'
    main.append(el)
    const canvas=el.querySelector('canvas')
+   if(item.mode==='3'){
+    const model=document.createElement('img')
+    model.src=item.name+'.png'
+    model.alt=item.name
+    model.style='width:100%;height:100%;object-fit:contain'
+    canvas.replaceWith(model)
+    continue
+   }
    canvas.width=w;canvas.height=h
    atlas(item.atlas).then(img=>{
     const ctx=canvas.getContext('2d')

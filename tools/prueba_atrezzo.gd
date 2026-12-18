@@ -9,6 +9,7 @@ func run():
  var stage=Node3D.new()
  layout.add_child(stage)
  var items=[]
+ var vehicles=0
  var base="res://noche/atrezzo/"
  var catalog=load(base+"Catalogo.tscn").instantiate()
  for family in DirAccess.get_directories_at(base):
@@ -17,6 +18,10 @@ func run():
    var prop=load(base+family+"/"+filename).instantiate()
    assert(catalog.has_node(NodePath(prop.name)))
    stage.add_child(prop)
+   if prop.is_in_group("vehiculo_centro"):
+    assert(prop.find_children("*","MeshInstance3D",true,false).size()==1)
+    vehicles+=1
+    continue
    var sprite=prop if prop is Sprite3D else prop.get_node("Huella")
    var region=sprite.region_rect
    assert(Rect2(Vector2.ZERO,sprite.texture.get_size()).encloses(region))
@@ -25,7 +30,7 @@ func run():
     assert(sprite.axis==Vector3.AXIS_Y and sprite.position.y>.04)
    items.append(sprite)
  catalog.free()
- assert(items.size()==40)
+ assert(items.size()==35 and vehicles==5)
  root.add_child(game)
  game.set_process(false)
  game.set_physics_process(false)

@@ -1,25 +1,16 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://noche/atrezzo/atlas/calle.png" id="1"]
+[ext_resource type="PackedScene" path="res://noche/atrezzo/modelos/CocheRojo.glb" id="1"]
 
 [sub_resource type="BoxShape3D" id="Box"]
-size = Vector3(3.75, 1.55229, 0.42)
+size = Vector3(3.75, 1.44, 1.63)
 
-[node name="CocheRojo" type="Sprite3D" groups=["atrezzo"]]
-offset = Vector2(0, 95.0)
-cast_shadow = 0
-visibility_range_end = 95.0
-pixel_size = 0.0081699346
-billboard = 0
-alpha_cut = 1
-alpha_scissor_threshold = 0.47
-texture_filter = 2
-texture = ExtResource("1")
-region_enabled = true
-region_rect = Rect2(18, 33, 459, 190)
+[node name="CocheRojo" type="Node3D" groups=["vehiculo_centro"]]
+
+[node name="Modelo" parent="." instance=ExtResource("1")]
 
 [node name="Barrera" type="StaticBody3D" parent="."]
 
 [node name="Limite" type="CollisionShape3D" parent="Barrera" groups=["obstaculo_centro"]]
-position = Vector3(0, 0.776145, 0)
+position = Vector3(0, 0.720000, 0)
 shape = SubResource("Box")

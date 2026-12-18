@@ -45,17 +45,18 @@ func run():
    var center=prop.global_position
    var side=prop.global_basis.x.normalized()
    var front=prop.global_basis.z.normalized()
-   var width=prop.region_rect.size.x*prop.pixel_size*prop.global_basis.x.length()
-   var top=prop.region_rect.size.y*prop.pixel_size*prop.global_basis.y.length()
+   var width=prop.get_node("Barrera/Limite").shape.size.x*prop.global_basis.x.length()
+   var top=prop.get_node("Barrera/Limite").shape.size.y*prop.global_basis.y.length()
    check(level.blocked(center),filename+" centro")
    check(level.blocked(center+side*(width*.5-.05),.01),filename+" borde")
    check(not level.blocked(center+side*(width*.5+.5)),filename+" rodear")
    check(level.surface(center.x,center.z,top+.1)>top-.001,filename+" aterrizaje")
+   var half_depth=prop.get_node("Barrera/Limite").shape.size.z*prop.global_basis.z.length()*.5
    for sign_ in [-1,1]:
-    var a=center+front*sign_*2.
-    var b=center-front*sign_*2.
+    var a=center+front*sign_*(2.+half_depth)
+    var b=center-front*sign_*(2.+half_depth)
     var p=level.slide(a,b-a)
-    check((p-center).dot(front)*sign_>.33 and p.distance_to(a)>.8,filename+" carrera")
+    check((p-center).dot(front)*sign_>half_depth+.33 and p.distance_to(a)>.8,filename+" carrera")
     check(not level.visible(a+Vector3.UP*.5,b+Vector3.UP*.5),filename+" impacto")
     check(level.visible(a+Vector3.UP*(top+.05),b+Vector3.UP*(top+.05)),filename+" sobre el objeto")
     var q=level.slide(p,-front*sign_*.3+side*.3)
