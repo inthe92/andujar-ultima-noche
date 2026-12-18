@@ -3,7 +3,7 @@ let loaded=0
 async function loadBlock(file){
  if(!Object.hasOwn(blocks,file))return fetch(file)
  const parts=await Promise.all(Array.from({length:blocks[file]},async(_,i)=>{
-   const response=await fetch(file+'.'+i+'.bin'+(file.endsWith('.pck')?'?v=coop40':''))
+   const response=await fetch(file+'.'+i+'.bin'+(file.endsWith('.pck')?'?v=cuadrilla41':''))
    if(!response.ok)throw Error('Conexión interrumpida')
    const blob=await response.blob()
    loaded+=blob.size
@@ -26,7 +26,7 @@ async function boot(){
  if(window.equipo)equipo.ready()
  else{
   const a=document.createElement('a')
-  a.id='multi';a.href='?centro&coop&v=coop40';a.textContent='Cooperativo · 2–4 jugadores'
+  a.id='multi';a.href='?centro&coop&v=cuadrilla41';a.textContent='Cooperativo · 2–4 jugadores'
   document.body.append(a)
   for(const event of ['pointerdown','keydown'])window.addEventListener(event,e=>{if(e.target!==a)a.remove()},{once:true,capture:true})
  }

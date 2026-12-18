@@ -397,21 +397,17 @@ func reflect():
 			if not avatars.has(id):
 				var actor=Node3D.new()
 				add_child(actor)
-				part(actor,Vector3(0,1.,0),Vector3(.58,.8,.39),"345057")
-				part(actor,Vector3(0,1.55,0),Vector3(.41,.36,.38),"aca392")
-				part(actor,Vector3(0,1.67,0),Vector3(.47,.18,.45),"253d42")
-				part(actor,Vector3(0,1.53,-.201),Vector3(.37,.1,.036),"76d9cb")
-				part(actor,Vector3(.24,1.23,-.49),Vector3(.19,.18,.88),"312f40").name="ArmaFuego"
+				var slot=id-1 if room or id==1 else sim.players.keys().find(id)
+				actor.add_child(preload("res://noche/equipo.gd").new(slot))
 				avatar_brush(actor)
 				avatar_shaker(actor)
-				for x in [-.16,.16]:part(actor,Vector3(x,.37,0),Vector3(.23,.71,.32),"2b2b38")
 				avatars[id]=actor
 			avatars[id].visible=sim.players[id].hp>0 and pos.distance_squared_to(sim.players[id].p)>1.21
 			avatars[id].position=sim.players[id].p
 			avatars[id].rotation.y=-sim.players[id].dir.x
 			var other=sim.players[id]
 			var cutting_tool=other.gun==Arms.BRUSH
-			avatars[id].get_node("ArmaFuego").visible=Arms.firearm(other.gun)
+			avatars[id].get_node("Superviviente").pose(other,pos,yaw,not Arms.firearm(other.gun))
 			var brush=avatars[id].get_node("Desbrozadora")
 			brush.visible=cutting_tool
 			if cutting_tool:
