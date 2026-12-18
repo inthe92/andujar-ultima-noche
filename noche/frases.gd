@@ -12,30 +12,40 @@ const INTRO=["inicio_1","inicio_2"]
 const COMBAT=["burla_1","burla_2","burla_3"]
 var player:AudioStreamPlayer
 var random=RandomNumberGenerator.new()
-var wait=12.
+const INTRO_DELAY=.45
+var wait=INTRO_DELAY
+var background:AudioStreamPlayer
+var normal_db:float
 var last=""
 var started=false
 
-func _init(parent):
+func _init(parent,music=null):
+ background=music
+ if background:normal_db=background.volume_db
  player=AudioStreamPlayer.new()
  player.name="VozProtagonista"
- player.volume_db=-5.
+ player.playback_type=AudioServer.PLAYBACK_TYPE_SAMPLE if OS.has_feature("web") else AudioServer.PLAYBACK_TYPE_STREAM
+ player.volume_db=1.
  parent.add_child(player)
  random.randomize()
 
 func reset():
  player.stop()
- wait=12.
+ if background:background.volume_db=normal_db
+ wait=INTRO_DELAY
  started=false
  last=""
 
 func advance(dt,active):
- player.stream_paused=not active
+ if player.stream_paused==active:player.stream_paused=not active
  if not active:return
  wait=maxf(0.,wait-dt)
  if not started and wait<=0.:
   started=true
   play_one(INTRO)
+ if background:
+  var target=normal_db-10. if player.playing else normal_db
+  background.volume_db=move_toward(background.volume_db,target,dt*(90. if player.playing else 15.))
 
 func play_one(options):
  if wait>0. or player.playing:return false

@@ -10,8 +10,8 @@ func run():
  var v=preload("res://noche/frases.gd").new(node)
  for key in v.AUDIO:check(v.AUDIO[key].get_length()>.3,"Audio "+key)
  v.advance(20.,false)
- check(v.wait==12. and not v.player.playing,"No habla en pausa")
- v.advance(12.,true)
+ check(v.wait==v.INTRO_DELAY and not v.player.playing,"No habla en pausa")
+ v.advance(.5,true)
  check(v.player.playing and v.last in v.INTRO and v.wait>=48.,"Inicio espaciado")
  var first=v.last
  v.combat()
@@ -29,7 +29,7 @@ func run():
  v.play_one(["ofrenda"])
  check(v.last=="ofrenda","Frase de ofrenda")
  v.reset()
- check(not v.player.playing and v.wait==12.,"Reinicio limpio")
+ check(not v.player.playing and v.wait==v.INTRO_DELAY,"Reinicio limpio")
  v.player.stream=null
  v=null
  node.queue_free()
