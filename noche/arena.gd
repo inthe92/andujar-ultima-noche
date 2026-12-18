@@ -72,7 +72,7 @@ func _ready():
 	if "--host" in opts:network("")
 	for arg in opts:
 		if arg.begins_with("--join="):network(arg.trim_prefix("--join="))
-	if net and not client:begin()
+	if (net and not client) or (district and "--solo" in opts and not net):begin()
 
 func build_arena_items():
 	for i in 4:
