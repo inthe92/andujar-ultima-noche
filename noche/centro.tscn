@@ -17,7 +17,6 @@
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Calle/Bolardo.tscn" id="29_huw3u"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Vehiculos/CochePolicia.tscn" id="32_j8p30"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Vehiculos/AmbulanciaSiniestrada.tscn" id="33_qpqfd"]
-[ext_resource type="PackedScene" uid="uid://buhuxj2685qov" path="res://noche/atrezzo/modelos/Ambulancia112.glb" id="34_lmxra"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Calle/Hidrante.tscn" id="37_2tnud"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Calle/Cono.tscn" id="38_6khus"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Terraza/CajaTercios.tscn" id="39_qy6bq"]
@@ -29,10 +28,7 @@
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Restos/CaballoTordo.tscn" id="45_dgvgx"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Restos/CaballoCastano.tscn" id="46_gh5nw"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Suelo/RastroSangre.tscn" id="47_1wvln"]
-[ext_resource type="PackedScene" uid="uid://rrwncuo5xklu" path="res://noche/atrezzo/modelos/CochePolicia.glb" id="48_fgyc6"]
-[ext_resource type="PackedScene" uid="uid://517fyalvmh08" path="res://noche/atrezzo/modelos/Furgoneta.glb" id="49_s4li1"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Residuos/BolsaBasura.tscn" id="50_8syys"]
-[ext_resource type="PackedScene" uid="uid://o26manj18vbf" path="res://noche/atrezzo/modelos/CocheRojo.glb" id="51_s76xg"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Suelo/CharcoSangre.tscn" id="52_qy6bq"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Restos/CadaverPolicia.tscn" id="53_wtt3y"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Restos/CadaverRomera.tscn" id="54_ba1mr"]
@@ -1537,9 +1533,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.905207, 2.3841858e-07, -2.
 [node name="Residuos" parent="." unique_id=438255153 instance=ExtResource("LotesCalle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.053623915, 0)
 
-[node name="Residuos2" parent="." unique_id=44216927 instance=ExtResource("LotesCalle")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.053623915, 0)
-
 [node name="CochePolicia" parent="." unique_id=15465624 instance=ExtResource("32_j8p30")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.67664, 0, 4.2038155)
 
@@ -1564,7 +1557,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.556139, 1.2038867, 14.0158
 [node name="Hoguera3" parent="." unique_id=666840743 instance=ExtResource("Hoguera")]
 transform = Transform3D(0.8083847, 0, 0.5886545, 0, 1, 0, -0.5886545, 0, 0.8083847, 7.3263345, 0, 20.463268)
 
-[node name="Ambulancia1122" parent="." unique_id=1798009497 instance=ExtResource("34_lmxra")]
+[node name="Ambulancia1122" parent="." unique_id=1798009497 instance=ExtResource("16_wa3oy")]
 transform = Transform3D(0.9512337, 0, -0.30847114, 0, 1, 0, 0.30847114, 0, 0.9512337, -24.61321, 0, 12.5948515)
 
 [node name="CocheRojo" parent="." unique_id=36526381 instance=ExtResource("15_vu37j")]
@@ -1919,13 +1912,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.520569, 0.4190185, 51.573
 [node name="Hoguera13" parent="." unique_id=1177727413 instance=ExtResource("Hoguera")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.973354, 1.8249471, 49.302094)
 
-[node name="CochePolicia6" parent="." unique_id=141206670 instance=ExtResource("48_fgyc6")]
+[node name="CochePolicia6" parent="." unique_id=141206670 instance=ExtResource("32_j8p30")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.409676, 0, 36.778397)
 
-[node name="CochePolicia7" parent="." unique_id=594462023 instance=ExtResource("48_fgyc6")]
+[node name="CochePolicia7" parent="." unique_id=594462023 instance=ExtResource("32_j8p30")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.86446, 0, 39.66522)
 
-[node name="Furgoneta4" parent="." unique_id=1402266528 instance=ExtResource("49_s4li1")]
+[node name="Furgoneta4" parent="." unique_id=1402266528 instance=ExtResource("14_gwxlk")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.784323, 0, 49.20307)
 
 [node name="BolsaBasura" parent="." unique_id=256593033 instance=ExtResource("50_8syys")]
@@ -1937,7 +1930,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.081701, 0, 29.409653)
 [node name="MontonBasura3" parent="." unique_id=1989220041 instance=ExtResource("40_wtt3y")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6457987, 0, 42.307636)
 
-[node name="CocheRojo3" parent="." unique_id=491483127 instance=ExtResource("51_s76xg")]
+[node name="CocheRojo3" parent="." unique_id=491483127 instance=ExtResource("15_vu37j")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.53603, 0, 41.507828)
 
 [node name="CocheRojo4" parent="." unique_id=1232403317 instance=ExtResource("15_vu37j")]
