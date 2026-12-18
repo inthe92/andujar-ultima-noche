@@ -72,8 +72,8 @@ func check_brush_atlas():
 
 func check_brush():
 	check_brush_atlas()
-	test(Arms.next_weapon(0,16)==1 and Arms.next_weapon(1,16)==2 and Arms.next_weapon(2,16)==0,"Ciclo de las tres armas")
-	test(Arms.next_weapon(0,0)==2 and Arms.next_weapon(2,0,-1)==0,"Saltar escopeta vacía sin perder la desbrozadora")
+	test(Arms.next_weapon(0,16)==1 and Arms.next_weapon(1,16)==2 and Arms.next_weapon(2,16)==3 and Arms.next_weapon(3,16)==0,"Ciclo de las cuatro armas")
+	test(Arms.next_weapon(0,0)==2 and Arms.next_weapon(2,0,-1)==0 and Arms.next_weapon(2,0)==3,"Saltar escopeta vacía conservando las dos herramientas")
 	var game=Sim.new()
 	game.spawn(1)
 	var p=game.players[1]
@@ -189,6 +189,72 @@ func check_head_life():
 	game.spawn(1)
 	test(game.players[1].brush_left==10 and game.players[1].brush_spares==0,"Reaparición con cabezal nuevo y sin recambios acumulados")
 
+func check_shaker_atlas():
+	var sheet=Image.new()
+	if sheet.load_png_from_buffer(FileAccess.get_file_as_bytes("res://noche/vareador.png"))!=OK or sheet.get_size()!=Vector2i(1920,176):
+		test(false,"Atlas de seis poses del vareador")
+		return
+	var poses=[]
+	var red_counts=[]
+	var transparent=true
+	for i in 6:
+		var pose=sheet.get_region(Rect2i(i*320,0,320,176))
+		poses.append(pose)
+		transparent=transparent and pose.get_pixel(0,0).a==0. and pose.get_used_rect().end.y==176
+		var red_pixels=0
+		for x in range(108,235):
+			for y in range(0,65):
+				var c=pose.get_pixel(x,y)
+				if c.a>.5 and c.r>.35 and c.r>c.g*1.6 and c.r>c.b*1.4:red_pixels+=1
+		red_counts.append(red_pixels)
+	test(transparent and poses[1].get_data()!=poses[2].get_data(),"Seis poses transparentes con barridos opuestos de los peines")
+	test(red_counts[3]>red_counts[0]+12 and red_counts[4]>red_counts[1]+12 and red_counts[5]>red_counts[2]+12,"Varillas manchadas en reposo y las dos fases de oscilación")
+
+func check_shaker():
+	check_shaker_atlas()
+	var game=Sim.new()
+	game.spawn(1)
+	var p=game.players[1]
+	p.p=Vector3(40,0,66)
+	game.enemies.clear()
+	game.summon(Vector3(39.45,0,63.),0)
+	game.summon(Vector3(40.55,0,63.),0)
+	game.summon(Vector3(39.45,0,62.9),0)
+	game.summon(Vector3(40,0,61.75),0)
+	var left=game.enemies[0]
+	var right=game.enemies[1]
+	var behind=game.enemies[2]
+	var far=game.enemies[3]
+	var health=left.life
+	Arms.change(p,Arms.SHAKER)
+	test(Arms.COUNT==4 and p.gun==Arms.SHAKER and Arms.displayed(p,p.gun)==Arms.SHOTGUN,"Seleccionar el vareador como cuarta arma")
+	for i in 16:Arms.step(p,1./60.,Arms.SHAKER,false,false)
+	game.shoot(p,Vector3.FORWARD,Vector3.RIGHT)
+	test(left.life==health-Arms.SHAKER_DAMAGE and right.life==health-Arms.SHAKER_DAMAGE and behind.life==health and far.life==health,"Dos blancos laterales, alcance mayor y oclusión entre cuerpos")
+	test(left.flash==.24 and right.flash==.24 and p.shaker_battery==96. and p.brush_left==10,"Golpe con aturdimiento breve y consumo de batería independiente del cabezal")
+	test(Arms.shaking(p) and Arms.frame(p,Arms.SHAKER,0.)==1 and Arms.frame(p,Arms.SHAKER,.05)==2,"Dos fases de oscilación real")
+	for i in 10:Arms.step(p,1./60.,Arms.SHAKER,false,false)
+	left.life=Arms.SHAKER_DAMAGE
+	right.life=Arms.SHAKER_DAMAGE
+	game.shoot(p,Vector3.FORWARD,Vector3.RIGHT)
+	test(left.life<=0. and right.life<=0. and p.kills==2 and p.shaker_blood==1 and p.brush_blood==0,"Las bajas manchan las dos peinetas sin gastar la desbrozadora")
+	test(Arms.frame(p,Arms.SHAKER,0.)==4 and Arms.frame(p,Arms.SHAKER,.05)==5,"Peines ensangrentados durante el movimiento")
+	game.enemies.clear()
+	for i in 320:
+		if Arms.step(p,1./60.,Arms.SHAKER,true,false):game.shoot(p,Vector3.FORWARD,Vector3.RIGHT)
+	test(p.shaker_battery<Arms.SHAKER_COST and not Arms.shaking(p) and p.shots==25,"Batería agotada tras veinticinco pulsos y sin recarga mientras se mantiene el gatillo")
+	game.tick=42
+	var peer=Sim.new()
+	test(Packet.apply(peer,Packet.write(game)) and peer.players[1].gun==Arms.SHAKER and peer.players[1].shaker_battery==0. and peer.players[1].shaker_blood==1,"Red conserva la cuarta arma, la batería y las manchas")
+	var drained=p.shaker_battery
+	for i in 15:Arms.step(p,1./60.,Arms.SHAKER,false,false)
+	test(p.shaker_battery>drained and Arms.frame(p,Arms.SHAKER)==3,"Recuperar energía tras descansar; las manchas permanecen")
+	Arms.change(p,Arms.SIDEARM)
+	for i in 420:Arms.step(p,1./60.,Arms.SIDEARM,false,false)
+	test(p.shaker_battery==100. and p.mag==Arms.PISTOL and p.brush_left==10,"Batería recuperada al usar otra arma sin consumir cartuchos")
+	Arms.change(p,Arms.SHAKER)
+	test(Arms.displayed(p,p.gun)==Arms.SIDEARM and p.shaker_blood==1,"Cambio de arma sin perder batería ni manchas")
+
 func _initialize():
 	check_grip()
 	var game=Sim.new()
@@ -236,4 +302,5 @@ func _initialize():
 	test(used.size()==84 and not used.has(-1),"Fotogramas distintos a 60 Hz · "+str(used.size()))
 	check_brush()
 	check_head_life()
+	check_shaker()
 	quit(int(failures>0))

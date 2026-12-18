@@ -18,7 +18,7 @@ var last_reload={}
 var local_stats=[0,0,0,0]
 var bell_mask=0
 var sync_test=false
-var brush_test=false
+var sync_weapon=-1
 var ticks_test=0
 const Packet=preload("res://noche/paquete.gd")
 var waiting=false
@@ -32,7 +32,9 @@ func draw_arena(town):
 func _ready():
 	var opts=OS.get_cmdline_user_args()
 	sync_test="--net-test" in opts
-	brush_test=sync_test and "--brush-test" in opts
+	if sync_test:
+		if "--shaker-test" in opts:sync_weapon=Arms.SHAKER
+		elif "--brush-test" in opts:sync_weapon=Arms.BRUSH
 	var open_centre="--centro" in opts and not get_tree().has_meta("map_selected") and not has_node("Centro")
 	if "--travesia" in opts or open_centre:
 		set_process(false)
@@ -98,6 +100,7 @@ func prepare():
 	previous_head_left=Arms.BRUSH_LIFE
 	previous_head_spares=0
 	head_break_fx=0.
+	previous_shaker_battery=Arms.SHAKER_BATTERY
 	last_reload.clear()
 	enemy_sounds.clear()
 	sim=Match.new(district)
@@ -135,7 +138,7 @@ func prepare():
 	inputs.clear()
 	if net and not client:
 		for id in multiplayer.get_peers():sim.spawn(id)
-	next_gun=Arms.BRUSH if brush_test else Arms.SHOTGUN
+	next_gun=sync_weapon if sync_weapon>=0 else Arms.SHOTGUN
 	yaw=facing
 	pitch=0
 	local_stats=[0,0,0,0]
@@ -258,7 +261,7 @@ func _physics_process(dt):
 		reflect()
 	if sync_test and sim.players.size()>= (4 if "--four" in OS.get_cmdline_user_args() else 2):
 		var id=sim.players.keys().filter(func(k):return k!=1)[0]
-		if sim.players.values().all(func(p):return p.shots>0 and (not brush_test or p.gun==Arms.BRUSH)) and (snapshots>=25 or server_receives>=87*(sim.players.size()-1)):
+		if sim.players.values().all(func(p):return p.shots>0 and (sync_weapon<0 or p.gun==sync_weapon)) and (snapshots>=25 or server_receives>=87*(sim.players.size()-1)):
 			print("RED OK · jugadores ",sim.players.size()," · disparos ",sim.players[id].shots," · estados ",snapshots," · órdenes ",server_receives)
 			sync_test=false
 			get_tree().create_timer(1.2 if client else .4).timeout.connect(clean_end)
@@ -269,6 +272,7 @@ func clean_end():
 	for sound in fx:sound.stop()
 	music.stop()
 	brush_motor.stop()
+	shaker_motor.stop()
 	if net:multiplayer.multiplayer_peer.close()
 	await get_tree().create_timer(.26).timeout
 	get_tree().quit()
@@ -300,7 +304,7 @@ func reflect():
 	elapsed=sim.timer
 	if int(steps/PI)!=int(p.step/PI) and pos.y<.3:audio("paso",-17.)
 	steps=p.step
-	if local_stats[0]<p.shots and gun!=Arms.BRUSH:audio("bomba" if gun==Arms.SHOTGUN else "pistola",-3.)
+	if local_stats[0]<p.shots and Arms.firearm(gun):audio("bomba" if gun==Arms.SHOTGUN else "pistola",-3.)
 	if local_stats[1]<p.collect:
 		audio("recoge",-5.,.85)
 		say("CABEZAL DE REPUESTO +1" if spare_gained else p.msg)
@@ -331,20 +335,25 @@ func reflect():
 				part(actor,Vector3(0,1.53,-.201),Vector3(.37,.1,.036),"76d9cb")
 				part(actor,Vector3(.24,1.23,-.49),Vector3(.19,.18,.88),"312f40").name="ArmaFuego"
 				avatar_brush(actor)
+				avatar_shaker(actor)
 				for x in [-.16,.16]:part(actor,Vector3(x,.37,0),Vector3(.23,.71,.32),"2b2b38")
 				avatars[id]=actor
 			avatars[id].visible=sim.players[id].hp>0
 			avatars[id].position=sim.players[id].p
 			avatars[id].rotation.y=-sim.players[id].dir.x
-			var cutting_tool=sim.players[id].gun==Arms.BRUSH
-			avatars[id].get_node("ArmaFuego").visible=not cutting_tool
+			var other=sim.players[id]
+			var cutting_tool=other.gun==Arms.BRUSH
+			avatars[id].get_node("ArmaFuego").visible=Arms.firearm(other.gun)
 			var brush=avatars[id].get_node("Desbrozadora")
 			brush.visible=cutting_tool
 			if cutting_tool:
 				var hilo=brush.get_node("Hilo")
-				hilo.visible=sim.players[id].brush_left>0
+				hilo.visible=other.brush_left>0
 				brush.get_node("Cabezal").visible=hilo.visible
-				hilo.mesh.material.albedo_color=Color("c61e2a") if sim.players[id].brush_blood else Color("ccc0aa")
+				hilo.mesh.material.albedo_color=Color("c61e2a") if other.brush_blood else Color("ccc0aa")
+			var shaker=avatars[id].get_node("Vareador")
+			shaker.visible=other.gun==Arms.SHAKER
+			if shaker.visible:animate_avatar_shaker(shaker,other)
 	if state=="won" and client and not sim.finished:begin()
 	if state=="play":
 		if hp<=0 and not net:stop("dead")
@@ -363,6 +372,37 @@ func avatar_brush(actor):
 	part(tool,Vector3(.08,.90,-1.46),Vector3(.24,.10,.23),"302e34").name="Cabezal"
 	part(tool,Vector3(.08,.91,-1.46),Vector3(.56,.035,.040),"ccc0aa").name="Hilo"
 	tool.visible=false
+
+func avatar_shaker(actor):
+	var tool=Node3D.new()
+	tool.name="Vareador"
+	actor.add_child(tool)
+	tool.position=Vector3(.16,1.12,-.20)
+	part(tool,Vector3(0,0,-.77),Vector3(.060,.060,1.82),"36353e")
+	part(tool,Vector3(0,-.04,.04),Vector3(.14,.16,.28),"26252e")
+	part(tool,Vector3(0,.038,-.32),Vector3(.064,.021,.22),"4fa8d1")
+	part(tool,Vector3(0,0,-1.68),Vector3(.24,.17,.26),"282833")
+	for i in 2:
+		var side_=-1. if i==0 else 1.
+		var comb=Node3D.new()
+		comb.name="Peine"+str(i)
+		comb.position=Vector3(.10*side_,0,-1.8)
+		tool.add_child(comb)
+		part(comb,Vector3(.13*side_,0,0),Vector3(.30,.065,.08),"303039")
+		for rod_index in 4:
+			var rod=part(comb,Vector3((.045+rod_index*.075)*side_,.01,-.32),Vector3(.027,.027,.69),"77747b")
+			rod.name="Varilla"+str(rod_index)
+			rod.rotation.y=side_*(.025+.035*rod_index)
+	tool.visible=false
+
+func animate_avatar_shaker(tool,p):
+	var swing=.22*sin(clock*48.) if Arms.shaking(p) else 0.
+	var tint=Color("9b2634") if p.shaker_blood else Color("77747b")
+	for i in 2:
+		var comb=tool.get_node("Peine"+str(i))
+		comb.rotation.y=swing*(-1. if i==0 else 1.)
+		for rod in 4:
+			comb.get_node("Varilla"+str(rod)).mesh.material.albedo_color=tint
 
 func _process(dt):
 	fit_window()
@@ -386,7 +426,7 @@ func _process(dt):
 					audio("grito",-12.,Clan.VOICE[e.k])
 					time_since_cry=0
 					break
-	update_brush_motor(dt)
+	update_tool_motors(dt)
 	update_view()
 
 func objective():

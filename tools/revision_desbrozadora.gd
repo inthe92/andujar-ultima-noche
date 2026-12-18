@@ -24,7 +24,7 @@ func advance(frames,down):
 			game.sim.shoot(player,Vector3.FORWARD,Vector3.RIGHT)
 		game.clock+=DT
 		game.carnage.advance(DT,game)
-		game.update_brush_motor(DT)
+		game.update_tool_motors(DT)
 
 func review_heads():
 	var player=game.sim.players[1]

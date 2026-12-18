@@ -157,6 +157,30 @@ func run():
   replace.pressed=true
   game._input(replace)
   check(game.reload_pressed,"R solicita montar el repuesto")
+  game.reload_pressed=false
+  finger(13,pad.buttons.weapon.get_center())
+  finger(13,pad.buttons.weapon.get_center(),false)
+  check(game.selected_weapon()==Arms.SHAKER,"Cuarta arma en el ciclo táctil")
+  finger(14,pad.buttons.reload.get_center())
+  finger(14,pad.buttons.reload.get_center(),false)
+  check(not game.reload_pressed,"Batería del vareador sin recarga manual")
+  game.select_weapon(Arms.SIDEARM)
+  var four=InputEventKey.new()
+  four.keycode=KEY_4
+  four.pressed=true
+  game._input(four)
+  check(game.selected_weapon()==Arms.SHAKER,"Tecla 4 selecciona directamente")
+  if scene=="noche":
+   game.foes.clear()
+   game.spawn(game.s+2.8,0.,0)
+   var enemy=game.foes[0]
+   enemy.life=Arms.SHAKER_DAMAGE
+   var delta=game.at(enemy.s,enemy.x)-game.pos
+   game.yaw=atan2(delta.x,-delta.z)
+   game.pitch=0.
+   for i in 16:Arms.step(game.weapon,1./60.,Arms.SHAKER,false,false)
+   game.fire()
+   check(enemy.life<=0. and game.weapon.shaker_blood==1 and game.weapon.shaker_battery==96.,"Travesía aplica el mayor alcance, batería y sangre del vareador")
   game.free()
  print("Fallos: ",failures)
  quit(1 if failures else 0)

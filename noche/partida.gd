@@ -145,7 +145,7 @@ func shoot(p,front,right):
 	for h in Arms.trace(rows,p):
 		var e=h[0]
 		e.life-=h[1]
-		e.flash=.12
+		e.flash=.24 if p.gun==Arms.SHAKER else .12
 		e.cut=p.gun==Arms.BRUSH
 		e.awake=true
 		p.hit=.16
