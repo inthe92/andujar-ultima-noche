@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Armas · Última noche</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 system-ui;background:#130f19;color:#ffefcf;margin:0 auto;width:min(960px,100%);padding:16px}nav,section{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}a,output{color:#ffca73}video{display:block;width:100%;margin:1em 0;image-rendering:pixelated;background:black}button{background:#342433;color:inherit;border:1px solid #aa7760;padding:11px;cursor:pointer;font:inherit;border-radius:4px}input{width:100%;accent-color:#ffa345;margin:15px 0}output{font-variant-numeric:tabular-nums}strong{letter-spacing:.13em;font-size:14px}
+</style>
+<nav><strong>ÚLTIMA NOCHE</strong><a href="./?v=coop40">Jugar en Andújar →</a></nav>
+<video id="clip"  preload="auto" playsinline loop></video>
+<section><button id="play">Reproducir</button><button id="prev" aria-label="Fotograma anterior">−1</button><output id="count">1 / 345</output><button id="next" aria-label="Fotograma siguiente">+1</button></section>
+<input type="range" aria-label="Fotograma" min="0" max="344" value="0" id="frame">
+<section><button data-frame="0">Agarre</button><button data-frame="12">Disparo</button><button data-frame="55">Cargador</button><button data-frame="151">Escopeta</button><button data-frame="267">Cartucho</button><button data-frame="344">Suelo</button></section>
+<p>Prueba de tiro grabada en Godot a 60 fotogramas por segundo con blancos inmóviles. Usa las flechas para avanzar y retroceder.</p>
+<a href="creditos.html">Arte y sonido</a>
+<script>
+const player=document.querySelector('video'), slider=document.querySelector('input'), counter=document.querySelector('output')
+const play=document.querySelector('#play')
+async function loadClip(){
+ const r=await fetch("armas.mp4?v=agarre23")
+ if(!r.ok)throw Error(r.status)
+ player.src=URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:"video/mp4"}))
+}
+loadClip().catch(()=>player.src="armas.mp4?v=agarre23")
+play.onclick=player.onclick=()=>player.paused?player.play():player.pause()
+player.onplay=()=>play.textContent="Pausar"
+player.onpause=()=>play.textContent="Reproducir"
+function show(n){counter.value=(n+1)+' / 345';slider.value=n}
+function go(n){player.pause();n=Math.max(0,Math.min(n,344));player.currentTime=(n+.25)/60;show(n)}
+function step(k){go(Number(slider.value)+k)}
+document.querySelector('#prev').onclick=()=>step(-1)
+document.querySelector('#next').onclick=()=>step(1)
+slider.oninput=()=>go(Number(slider.value))
+for(const b of document.querySelectorAll('[data-frame]'))b.onclick=()=>go(+b.dataset.frame)
+document.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}}
+function track(){if(!player.paused)show(Math.min(344,Math.floor(player.currentTime*60)));requestAnimationFrame(track)}
+track()
+</script></html>
