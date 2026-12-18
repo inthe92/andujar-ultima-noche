@@ -2,6 +2,7 @@ extends "res://noche/noche.gd"
 const Match=preload("res://noche/partida.gd")
 var sim
 var district
+var siege
 var crowd=preload("res://noche/fauna.gd").new()
 var facing=0.
 var crystals=[]
@@ -49,6 +50,9 @@ func _ready():
 		return
 	if has_node("Centro"):
 		district=preload("res://noche/centro.gd").new($Centro)
+		siege=preload("res://noche/ambiente/asedio.gd").new()
+		add_child(siege)
+		siege.setup(district)
 		facing=district.origin_yaw
 		tour="--visita" in opts and "--host" not in opts and not opts.any(func(arg):return arg.begins_with("--join="))
 	sim=Match.new(district)
@@ -101,6 +105,7 @@ func build_arena_items():
 	for item in sim.items:crates.append(cache_box(item.kind))
 
 func prepare():
+	if siege:siege.reset()
 	if lines:lines.reset()
 	carnage.reset()
 	screen_damage.clear()
@@ -284,6 +289,7 @@ func clean_end():
 	music.stop()
 	brush_motor.stop()
 	shaker_motor.stop()
+	if siege:siege.reset()
 	if net:multiplayer.multiplayer_peer.close()
 	await get_tree().create_timer(.26).timeout
 	get_tree().quit()
@@ -422,6 +428,7 @@ func _process(dt):
 	fit_window()
 	if screenshots:return
 	clock+=dt
+	if siege:siege.advance(minf(dt,.1),camera.global_position,yaw,state=="play" and not map)
 	if lines:lines.advance(dt,state=="play" and not tour and not muted and not map and hp>0)
 	screen_damage.advance(dt)
 	msg_time=maxf(0,msg_time-dt)

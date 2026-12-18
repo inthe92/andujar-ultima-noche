@@ -1,6 +1,6 @@
 # Centro histórico de Andújar
 
-[Jugar](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&v=huida38) · [Visita libre](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&visita&v=huida38) · [Plano PNG](https://andujar-ultima-noche.inthee123.chatgpt.site/plano-centro.png)
+[Jugar](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&v=aire39) · [Visita libre](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&visita&v=aire39) · [Plano PNG](https://andujar-ultima-noche.inthee123.chatgpt.site/plano-centro.png)
 
 Se sale de la plaza de la Constitución mirando hacia Correos. Al frente se cruza bajo el arco, a la izquierda se puede rodear el edificio. Ambas rutas desembocan en la plaza de España. San Miguel queda en el lado este y el Ayuntamiento cierra el sur. A espaldas del jugador, la calle peatonal conecta con Ollerías. La manzana de Hoyo, Valenciana y Truco permite volver a la plaza por los jardines. Las tres campanas están junto a la ermita, junto a Caldereros y en Valenciana. Se puede llegar a ellas en cualquier orden. La extracción está frente a la ofrenda.
 
@@ -104,3 +104,13 @@ Al iniciar la partida, `noche/fauna.gd` busca patrullas y ambulancias visibles d
 `CROWD` y `NESTS` contienen los puntos de referencia X/Z de los civiles y las palomas. Los doce civiles son ambientales, sin daño ni bloqueo, simulados en cada cliente dentro de 38 metros. Las cinco palomas son enemigos sincronizados. La visita sin combate sigue vacía. Para jugar en red, todos deben usar la misma versión por la nueva codificación de la fase de animación.
 
 Prueba con `./Jugar.command --headless --script res://tools/prueba_fauna.gd`. Sin `--headless` guarda una captura en `revision/huida38.png`.
+
+## Helicópteros y sonido ambiental
+
+En el Centro, dos helicópteros cruzan la plaza al comenzar y vuelven cada 31–49 segundos desde otras direcciones. Son elementos ambientales locales, sin daño ni colisión. En cooperativo cada cliente calcula sus pasadas y sonidos. El rotor cambia de tono según su movimiento respecto a la cámara.
+
+En `noche/ambiente/asedio.gd` se reutilizan seis emisores espaciales. La hoguera y la patrulla más cercanas determinan el origen del fuego y la sirena. El tumulto y las detonaciones se oyen desde distintas direcciones, con intervalos variables. La pausa y el plano detienen el ambiente.
+
+Las seis grabaciones de Freesound se obtuvieron bajo CC0. Los enlaces de origen y autores figuran en `tools/creditos.html`. Las versiones del juego son mono Ogg Vorbis a 24 kHz, con niveles ajustados, fundidos y bucles de fuego y rotor.
+
+Prueba con `./Jugar.command --script res://tools/prueba_asedio.gd`. Guarda la vista inicial en `revision/aire39.png`.
