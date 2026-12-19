@@ -1,12 +1,15 @@
 extends Node3D
 const Mission=preload("res://noche/evacuacion.gd")
 const Flight=preload("res://noche/ambiente/helicoptero.gd")
+const RESCUE=preload("res://noche/rescate.png")
+const RUN=preload("res://noche/huida.png")
+# Bounds in the atlas end at the soles so all three silhouettes meet the pavement.
+const POSES=[Rect2(48,72,499,538),Rect2(650,74,579,540),Rect2(70,697,491,540)]
+const FLARE=Rect2(736,636,495,591)
 var people=[]
 var routes=[]
 var escape_time=[0.,0.,0.,0.,0.]
 var local_id=1
-var battery=Node3D.new()
-var terminal=Node3D.new()
 var caches=[]
 var flares=[]
 var pads=[]
@@ -18,6 +21,19 @@ var zone=Node3D.new()
 var chopper=Flight.new()
 var rotor=AudioStreamPlayer3D.new()
 
+func sprite(region,height):
+	var sp=Sprite3D.new()
+	sp.texture=RESCUE
+	sp.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
+	sp.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sp.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.region_enabled=true
+	sp.region_rect=region
+	sp.pixel_size=height/region.size.y
+	sp.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sp)
+	return sp
+
 func setup(level):
 	var m=Mission.new()
 	m.setup(level)
@@ -27,8 +43,8 @@ func setup(level):
 		add_child(box)
 		caches.append(box)
 		sign_at(box,preload("res://noche/armas.gd").NAMES[Mission.GUNS[i]],1.05)
-		var stick=signal_light(.09,.65)
-		stick.position=m.hidden[i]+Vector3.UP*.38
+		var stick=sprite(FLARE,.82)
+		stick.position=m.hidden[i]+Vector3.UP*.47
 		sign_at(stick,"BENGALA",.65)
 		flares.append(stick)
 		var pad=signal_light(.82,.09)
@@ -36,40 +52,17 @@ func setup(level):
 		sign_at(pad,"LANZAR",.95)
 		pads.append(pad)
 	add_child(encounter)
-	add_child(battery)
-	battery.position=m.civilians[1]
-	var cell=MeshInstance3D.new()
-	cell.mesh=BoxMesh.new()
-	cell.mesh.size=Vector3(.68,.42,.36)
-	cell.position.y=.24
-	var shell=StandardMaterial3D.new()
-	shell.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	shell.albedo_color=Color("ab7432")
-	cell.material_override=shell
-	battery.add_child(cell)
-	sign_at(battery,"BATERÍA",1.)
-	add_child(terminal)
-	terminal.position=Mission.RADIO
-	sign_at(terminal,"RADIO",1.82)
 	sign_at(encounter.gallery.gun,"MÁUSER 1893",.42)
 	encounter.gallery.gun.get_child(-1).pixel_size=.0022
 	for i in 5:
-		var sp=Sprite3D.new()
-		sp.texture=preload("res://noche/huida.png")
-		sp.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
-		sp.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		sp.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
-		sp.region_enabled=true
-		sp.region_rect=Rect2(0,[0,319,637][i%3],315,314)
-		sp.pixel_size=.0057
-		sp.position=m.civilians[i]+Vector3.UP*.89
-		add_child(sp)
+		var sp=sprite(POSES[i%3],1.09)
+		sp.position=m.civilians[i]+Vector3.UP*.545
 		people.append(sp)
 		# Use the centre navigation graph to avoid crossing walls during escape.
 		var path=level.nodes.get_point_path(level.nodes.get_closest_point(m.civilians[i]),level.nodes.get_closest_point(Mission.ZONE))
 		if path.size()>0 and level.visible(m.civilians[i],path[0]):path.insert(0,m.civilians[i])
 		routes.append(path)
-		sign_at(sp,Mission.REWARDS[i],1.45)
+		sign_at(sp,Mission.REWARDS[i],1.02)
 	add_child(zone)
 	zone.position=Mission.ZONE
 	sign_at(zone,"EVACUACIÓN",3.)
@@ -134,8 +127,18 @@ func update(sim,clock,running,dt=0.):
 				sp.flip_h=(path[j]-path[j-1]).dot(cam.global_basis.x)<0.
 				if travel<=length_:break
 				travel-=length_
-		sp.position=goal+Vector3.UP*.89
-		sp.region_rect.position.x=frame*315
+		if saved:
+			sp.texture=RUN
+			sp.region_rect=Rect2(frame*315,[0,319,637][i%3],315,314)
+			sp.pixel_size=.0057
+			sp.position=goal+Vector3.UP*.89
+		else:
+			if sp.texture!=RESCUE:
+				sp.texture=RESCUE
+				sp.region_rect=POSES[i%3]
+				sp.pixel_size=1.09/sp.region_rect.size.y
+			sp.flip_h=i>=3
+			sp.position=goal+Vector3.UP*.545
 		sp.visible=not saved or escape_time[i]>0.
 		sp.modulate.a=clampf(escape_time[i]*2.,0.,1.) if saved else 1.
 		sp.get_child(0).visible=not saved and cam.global_position.distance_to(sp.position)>4.
@@ -147,6 +150,9 @@ func update(sim,clock,running,dt=0.):
 	for i in 4:
 		caches[i].visible=not (owned&(1<<Mission.GUNS[i]))
 		flares[i].visible=sim.bells==31 and not (mission.found&(1<<i)) and cam.global_position.distance_to(flares[i].position)<12.
+		if flares[i].visible:
+			flares[i].position.y=.47+.045*sin(clock*3.+i)
+			flares[i].get_child(0).visible=cam.global_position.distance_to(flares[i].position)>3.
 		var fired=bool(mission.launched&(1<<i))
 		shot_time[i]=minf(1.5,shot_time[i]+dt) if fired else 0.
 		var pad=pads[i]
@@ -156,8 +162,6 @@ func update(sim,clock,running,dt=0.):
 		pad.scale=Vector3(.17,39.,.17) if fired else Vector3.ONE
 	encounter.animate(mission,clock,running)
 	encounter.gallery.gun.visible=not (owned&Mission.RIFLE_BIT)
-	battery.visible=mission.chapter==2
-	terminal.visible=mission.chapter in [1,3]
 	poison.visible=mission.boss.life>0. and mission.warning>0.
 	poison.position=mission.venom+Vector3.UP*.06
 	var t=sim.rescue.held/Mission.HOLD

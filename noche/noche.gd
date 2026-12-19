@@ -980,7 +980,7 @@ func draw_pad():
 		hud.draw_rect(rect,Color(.06,.03,.08,.68))
 		hud.draw_rect(rect,Color(.84,.59,.36,.65),false,1.)
 		var mid=rect.get_center()
-		if key=="map":txt("MAPA",mid.x,mid.y+6,16,GOLD)
+		if key=="map":txt("TABLA" if get("pvp") else "MAPA",mid.x,mid.y+6,16,GOLD)
 		else:
 			for x in [-8,3]:bar(mid.x+x,mid.y-10,5,20,IVORY)
 	hud.draw_arc(d.buttons.level.get_center(),20,0,TAU,32,GOLD,1.5)

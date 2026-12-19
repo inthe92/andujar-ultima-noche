@@ -101,35 +101,24 @@ func _ready():
 	for i in 10:box(Vector3(-.72+i*.16,-2.46,END-.09),Vector3(.06,2.22,.04),STONE)
 	for z in [EDGE-.075,END-.16]:
 		var label=Label3D.new()
-		label.text="REFUGIO" if z<4 else "GALERÍA CERRADA"
+		label.text="REFUGIO" if z<4 else "SALIDA"
 		label.font_size=42
 		label.pixel_size=.006
 		label.modulate=Color("ffcc80")
 		label.rotation.y=PI
 		label.position=Vector3(0,-.34 if z<4 else -2.,z)
 		add_child(label)
-	# Field radio, wooden table and armory.
-	box(Vector3(0,-2.76,17.74),Vector3(2.,.13,.77),STONE)
-	for sign_ in [-1,1]:box(Vector3(sign_*.78,-3.18,17.74),Vector3(.1,.84,.59),IRON)
-	box(Vector3(0,-2.4,17.7),Vector3(1.12,.62,.52),IRON)
-	box(Vector3(.23,-2.31,17.426),Vector3(.45,.16,.03),BULB)
-	for i in 6:box(Vector3(-.44+i*.061,-2.39,17.42),Vector3(.024,.43,.037),STONE)
-	for i in 3:box(Vector3(.09+i*.16,-2.54,17.41),Vector3(.1,.09,.07),STONE)
-	box(Vector3(-.42,-1.69,17.72),Vector3(.02,.93,.02),IRON)
 	box(Vector3(-1.39,-2.85,9.),Vector3(.52,.14,2.),STONE)
 	for z in [8.2,9.8]:box(Vector3(-1.39,-3.21,z),Vector3(.28,.76,.14),IRON)
 	add_child(gun)
-	gun.position=Vector3(-1.33,-2.58,9.)
-	for row in [[0.,0.,1.12,.069,.076,"703e24"],[.4,-.052,.41,.13,.076,"8b512d"],[-.27,.05,.79,.035,.041,"4a5260"],[.04,.061,.28,.057,.058,"828596"],[.105,-.069,.12,.028,.034,"363536"],[-.61,.086,.038,.045,.02,"95867d"]]:
-		var part=MeshInstance3D.new()
-		part.mesh=BoxMesh.new()
-		part.mesh.size=Vector3(row[4],row[3],row[2])
-		part.position=Vector3(0,row[1],row[0])
-		var iron=StandardMaterial3D.new()
-		iron.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-		iron.albedo_color=Color(row[5])
-		part.material_override=iron
-		gun.add_child(part)
+	gun.position=Vector3(-1.22,-2.68,9.)
+	var pickup=Sprite3D.new()
+	pickup.texture=preload("res://noche/mauser_recogida.png")
+	pickup.pixel_size=1.38/pickup.texture.get_width()
+	pickup.rotation.y=PI*.64
+	pickup.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	pickup.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
+	gun.add_child(pickup)
 	age_gallery()
 	var geo=MeshInstance3D.new()
 	geo.mesh=surface.commit()

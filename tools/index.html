@@ -25,13 +25,13 @@ a{color:#ffdc95;text-underline-offset:4px}progress{accent-color:#e56624;backgrou
 </style>
 <canvas id="canvas" tabindex="1" aria-label="Última noche"></canvas>
 <main id="status"><section><h1>ANDÚJAR</h1><img src="titulo.png" alt="Última noche">
-<div id="choice"><label for="mission">Misión</label> <select id="mission"><option value="vuelo">Último vuelo</option><option value="campanas">Las tres campanas</option></select></div>
+<div id="choice"><label for="mission">Misión</label> <select id="mission"><option value="vuelo">Último vuelo</option><option value="dm">Las tres campanas · Deathmatch</option></select></div>
 <nav id="modes" aria-label="Modo de juego">
 <button id="solo">Jugar solo<small>1 jugador</small></button>
 <button id="coop">Cooperativo<small>2–4 jugadores</small></button>
 </nav>
 <div id="loading" hidden><p id="label" aria-live="polite">Cargando las calles de Andújar…</p><progress id="progress" value="0" max="1"></progress><p><button id="retry" hidden onclick="location.reload()">Reintentar</button></p></div>
-<a href="creditos.html" target="_blank" rel="noopener">Música y créditos</a>
+<a href="creditos.html" target="_blank" rel="noopener">Música, créditos y uso de IA</a>
 </section></main>
 <script>
 const params=new URLSearchParams(location.search)
@@ -39,13 +39,21 @@ const direct=['centro','travesia','plaza','descarga','policia','coop'].some(k=>p
 const invited=location.hash.startsWith('#sala=')
 const mission=document.getElementById('mission')
 try{if(localStorage.getItem('andujar.refugio')==='1')mission.add(new Option('Continuar · Refugio','refugio'))}catch{}
+function mode(){
+ const dm=mission.value==='dm'
+ document.getElementById('solo').hidden=dm
+ document.getElementById('coop').firstChild.textContent=dm?'Deathmatch':'Cooperativo'
+}
+mission.onchange=mode
+mode()
 async function launch(coop,solo=false){
+ window.duel=invited?location.hash.endsWith(':dm'):params.has('dm')||(!direct&&mission.value==='dm')
  const modes=document.getElementById('modes')
  if(modes.hidden)return
  modes.hidden=true
  document.getElementById('choice').hidden=true
  window.shelterMode=!invited&&!direct&&mission.value==='refugio'
- window.rescueMode=window.shelterMode|| (invited?location.hash.endsWith(':vuelo'):direct?params.has('vuelo'):document.getElementById('mission').value==='vuelo')
+ window.rescueMode=!window.duel&&(coop||solo||params.has('vuelo')||params.has('centro'))
  document.getElementById('loading').hidden=false
  try{
   const res=await fetch('version.json?t='+Date.now(),{cache:'no-store'})
@@ -68,6 +76,6 @@ async function launch(coop,solo=false){
 }
 document.getElementById('solo').onclick=()=>launch(false,true)
 document.getElementById('coop').onclick=()=>launch(true)
-if(invited||direct)launch(invited||params.has('coop'))
+if(invited||direct||params.has('dm'))launch(invited||params.has('coop')||params.has('dm'))
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 </script></html>

@@ -7,6 +7,7 @@ var enemies=[]
 var items=[]
 var bells=0
 var rescue
+var duel
 var finished=false
 var timer=0.
 var tick=0
@@ -30,6 +31,11 @@ func _init(district=null):
 	var positions=level.enemies if district!=null else [[38,59,0],[42,57,1],[40,53,3],[8,60,8],[74,63,4],[9,39,5],[6,33,7],[11,44,2],[72,39,4],[76,43,6],[71,35,8],[40,40,2],[25,10,6],[36,9,7],[49,8,2],[57,33,5],[22,52,1],[34,27,0],[28,41,0],[50,41,1],[32,56,9],[50,55,5],[65,14,3],[34,13.8,8],[37.9,6,9],[40,6,10],[42.1,6,11],[20,5,4],[6,16,6],[39,31,2],[73,26,3]]
 	for e in positions:
 		summon(Vector3(e[0],level.surface(e[0],e[1],4.),e[1]),e[2])
+
+func deathmatch():
+	duel=preload("res://noche/duelo.gd").new()
+	enemies.clear()
+	online=true
 
 func summon(p,k):
 	if k==Clan.BIRD:p.y=1.55
@@ -64,6 +70,7 @@ func spawn(id):
 	players[id]={"p":at,"v":Vector3.ZERO,"vy":0.,"dir":Vector2.ZERO,"hp":100,"armour":25,"gun":0 if rescue else 1,"owned":players[id].owned if players.has(id) else (1 if rescue else 15),"ammo":16,"kills":kills,"cool":0.,"shot":0.,"hurt":0.,"shocked":false,"hit":0.,"angle":0.,"step":0.,"safe":2.,"respawn":3.,"collect":0,"shots":0,"leaps":0,"msg":"","note":0.}
 
 	Arms.init(players[id])
+	if duel:duel.spawn(players[id],id)
 	if rescue and rescue.chapter:
 		players[id].p=rescue.RACK-Vector3.BACK*2.
 		if players[id].owned&rescue.RIFLE_BIT:rescue.equip(players[id])
@@ -117,7 +124,8 @@ func step(inputs,dt):
 		if want<0 or want>=Arms.COUNT or not p.owned&(1<<want):want=p.gun
 		if Arms.step(p,dt,want,input.fire and p.p.y>=0.,input.get("reload",false)) and p.p.y>=0.:shoot(p,front,right)
 		if p.p.y<0.:continue
-		if not rescue:
+		if duel and finished:return
+		if not rescue and not duel:
 			for i in 3:
 				if not (bells&(1<<i)) and level.GOALS[i].distance_to(p.p)<1.86:
 					bells|=1<<i
@@ -153,7 +161,8 @@ func step(inputs,dt):
 			p.note=.95
 			item.wait=[22.,12.,31.,Arms.HEAD_RESPAWN][item.kind]
 	for item in items:item.wait=maxf(0.,item.wait-dt)
-	monsters(dt)
+	if duel:duel.advance(self,dt)
+	else:monsters(dt)
 	if rescue and not tour:rescue.advance(self,dt)
 
 func shoot(p,front,right):
@@ -161,6 +170,9 @@ func shoot(p,front,right):
 	if not Arms.consume(p):return
 	var rows=[]
 	var eye=p.p+UP*1.48
+	if duel:
+		duel.fire(self,p,eye,front,right)
+		return
 	var targets=enemies+[rescue.boss] if rescue and rescue.boss.life>0 else enemies
 	for e in targets:
 		if e.life<=0:continue
@@ -185,11 +197,13 @@ func shoot(p,front,right):
 			e.death=Arms.death_kind(p.gun,h)
 			e.dead=.66
 			p.kills+=1
+			if rescue:rescue.kills+=1
 			Arms.mark_kill(p)
 
 func wound(p,dmg,dir,shocked=false):
 	if rescue and rescue.chapter and p.p.y<0.:return
-	if p.safe>0 or p.hurt>.14 or p.hp<=0:return
+	if p.safe>0 or (not duel and p.hurt>.14) or p.hp<=0:return
+	if rescue:dmg=rescue.incoming(dmg,players.size())
 	var soak=mini(ceili(dmg*.55),p.armour)
 	p.armour-=soak
 	p.hp=maxi(0,p.hp-dmg+soak)

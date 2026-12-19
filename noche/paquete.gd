@@ -47,7 +47,8 @@ static func write(sim):
 	for b in sim.bolts:
 		vector(buf,b.p)
 		buf.put_u8(b.kind)
-	if sim.rescue:sim.rescue.write(buf)
+	if sim.duel:sim.duel.write(buf,sim.players)
+	elif sim.rescue:sim.rescue.write(buf)
 	return buf.data_array
 static func apply(sim,bytes):
 	var buf=StreamPeerBuffer.new()
@@ -84,7 +85,8 @@ static func apply(sim,bytes):
 	for item in sim.items:item.wait=buf.get_u8()
 	sim.bolts.clear()
 	for i in buf.get_u8():sim.bolts.append({"p":read_vector(buf),"kind":buf.get_u8()})
-	if buf.get_available_bytes()==28:
+	if sim.duel:sim.duel.read(buf,sim.players)
+	elif buf.get_available_bytes()==preload("res://noche/evacuacion.gd").SYNC_BYTES:
 		if not sim.rescue:
 			sim.rescue=preload("res://noche/evacuacion.gd").new()
 			sim.rescue.setup(sim.level)

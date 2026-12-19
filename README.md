@@ -2,11 +2,17 @@
 
 Juego de acción original en primera persona para Godot 4.7.2. La arena **Las tres campanas** recompone los escenarios de Fórmula Mulo como un barrio imaginario de 80 × 76 metros. Se conservan las texturas y fachadas. Las alturas, la galería y las conexiones son específicas de esta ficción de terror. La variante **Travesía** conserva el recorrido urbano anterior, de 1.277 metros. El proyecto es independiente de la carpeta de la carrera.
 
+## Créditos
+
+Sebastián Peinado y Alberto Peinado · [GitHub de Sebastián](https://github.com/inthe92)
+
+En Andújar · Última noche usamos IA generativa como apoyo en la programación y la creación de arte. Con Codex escribimos y revisamos código de Godot y preparamos pruebas del juego. También generamos recursos gráficos, entre ellos los sprites de los civiles agachados y las bengalas.
+
 ## Centro histórico
 
 [Jugar solo o en cooperativo](https://andujar-ultima-noche.inthee123.chatgpt.site/) · [Visita libre sin enemigos](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&visita) · [Plano](https://andujar-ultima-noche.inthee123.chatgpt.site/plano-centro.png)
 
-La portada ofrece **Último vuelo** y **Las tres campanas**. Elige misión antes de pulsar **Jugar solo** o **Cooperativo**. Las invitaciones web llevan la misión elegida por el anfitrión.
+La portada inicia **Último vuelo** tanto en solitario como en cooperativo. Se mantienen los objetivos, los secretos y los tres minutos de defensa. Cada compañero adicional aumenta el daño enemigo un 10 % y añade dos plazas de refuerzo por oleada, hasta el límite de 45 enemigos simultáneos. El jefe gana 700 puntos de vida por compañero presente al aparecer. Las tres campanas se selecciona como Deathmatch en el menú original.
 
 En **Último vuelo** empiezas con pistola. Las cajas de armas desbloquean la escopeta, la desbrozadora y el vareador para cada jugador. Mantente junto a cada uno de los cinco civiles durante 1,6 segundos. Tras el quinto rescate aparecen cuatro bengalas escondidas. Usa la brújula para buscarlas y pisa los cuatro lanzadores rojos en la plaza de España. Defiende el círculo durante tres minutos. El reloj se pausa si todos salís. Derrota a **La serpiente del aljibe** esquivando sus círculos de veneno.
 
@@ -155,10 +161,10 @@ Al terminar la defensa, el anfitrión suspende el combate durante los 4,2 segund
 
 La historia de Rebeca, Leví y Juan Robledo procede de las [leyendas de Andújar](https://www.andujar.es/andujar/leyendas-de-andujar). La cicatriz, las cadenas y el aljibe en la plaza son adaptaciones para el juego.
 
-### Refugio y capítulo II · La última señal
+### Refugio y fin de nivel
 
 La brecha de la plaza conserva los escombros durante la partida. Al abatir a la serpiente, baja por el borde de la escalera que mira al círculo de defensa. El refugio restaura la salud y el blindaje, protege de los ataques y enciende automáticamente el Zippo. La galería bajo la plaza es ficticia, inspirada en los [refugios de Andújar](https://www.juntadeandalucia.es/organismos/culturapatrimoniohistoricoydeporte/areas/cultura/memoria-democratica/lugares-memoria-democratica/paginas/fosas-comunes-andujar.html). La indumentaria del miliciano es una interpretación artística.
 
-Acércate al banco del Máuser para recoger el fusil o reponer munición. Afuera puedes seleccionarlo con **5**, la rueda o el cambio de arma táctil. La pistola se conserva en **1**. La radio del fondo inicia el capítulo II. Sube, busca la batería en Caldereros y vuelve a llevarla a la radio. La misión es compartida y cada jugador recoge su propio fusil.
+Acércate al banco del Máuser para recoger el fusil o reponer munición. Afuera puedes seleccionarlo con **5**, la rueda o el cambio de arma táctil. La pistola se conserva en **1**. Cada jugador recoge su propio fusil. Al alcanzar la salida al fondo de la galería, cualquier superviviente termina la partida del equipo. Tras el fundido aparecen las bajas sobre los enemigos generados (incluido el jefe), los civiles, los secretos y el tiempo de simulación. El anfitrión puede repetir desde el inicio.
 
-Al llegar abajo se desbloquea **Continuar · Refugio** en el selector web de ese navegador. Al reanudar vuelves a la galería antes de activar la radio. El guardado registra el acceso, sin conservar inventario ni posiciones individuales. En Godot usa `./Jugar.command -- --centro --solo --vuelo --continuar` para recuperar el acceso guardado o `--refugio` en lugar de `--continuar` para ensayar directamente el capítulo.
+Los tres secretos opcionales son los dos alijos de armas especiales y acercarse al miliciano. Se cuentan una sola vez por equipo. El acceso **Continuar · Refugio** guarda solo el desbloqueo en ese navegador. Al entrar desde ahí se resumen únicamente el secreto del refugio, el fusil personal y el tiempo en la galería. En Godot usa `./Jugar.command -- --centro --solo --vuelo --refugio` para ensayar el final.

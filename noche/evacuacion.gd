@@ -9,8 +9,14 @@ const Shelter=preload("res://noche/refugio.gd")
 const RIFLE_BIT=16
 const STAIRS=PIT+Vector3(0,0,-3.3)
 const RACK=PIT+Vector3(0,-3.6,9)
-const RADIO=PIT+Vector3(0,-3.6,17)
-# 0 siege, 1 shelter open, 2 retrieve the battery, 3 return to the radio.
+const PICKUP=RACK+Vector3.LEFT*1.22
+const EXIT=PIT+Vector3(0,-3.6,17.4)
+const SYNC_BYTES=35
+var elapsed=0.
+var kills=0
+var total=0
+var secrets=0
+var resumed=false
 var chapter=0
 var entrance=0.
 var flight=0.
@@ -34,6 +40,15 @@ var peak=0
 var phase=0.
 var venom=Vector3.ZERO
 var warning=0.
+
+static func partners(size):
+	return clampi(size-1,0,3)
+
+static func boss_health(size):
+	return 1400+700*partners(size)
+
+static func incoming(damage,size):
+	return roundi(damage*(1.+.1*partners(size)))
 
 func setup(level):
 	civilians=level.GOALS.duplicate()
@@ -59,6 +74,7 @@ func occupied(sim,point,r):
 
 func refuge(sim):
 	chapter=1
+	total=sim.next_id+1
 	sim.bells=31
 	found=15
 	launched=15
@@ -76,6 +92,7 @@ func equip(p):
 	p.collect+=1
 
 func resume_at_shelter(sim):
+	resumed=true
 	refuge(sim)
 	var i=0
 	for p in sim.players.values():
@@ -92,21 +109,14 @@ func after_boss(sim):
 			p.armour=100
 			p.hurt=0.
 			p.safe=1.
-			if p.owned&RIFLE_BIT and p.p.distance_to(RACK)<1.9:p.reserve=25
-			if p.p.distance_to(RACK)<1.9 and not p.owned&RIFLE_BIT:equip(p)
-			if p.p.distance_to(RADIO)<1.55:
-				if chapter==1:
-					chapter=2
-					for i in 15:
-						var point=sim.level.reachable[(i*137+34)%sim.level.reachable.size()]
-						if point.distance_to(PIT)>15.:sim.summon(point,[0,1,6,7,8][i%5])
-					for i in 4:
-						var point=nearby(sim.level,civilians[1]+Vector3(-5+i*3,0,4))
-						if not sim.enemies.any(func(e):return point.distance_to(e.p)<1.5):sim.summon(point,i)
-				elif chapter==3:sim.finished=true
-		elif chapter==2 and p.p.distance_to(civilians[1])<2.1:chapter=3
+			if p.owned&RIFLE_BIT and p.p.distance_to(PICKUP)<1.67:p.reserve=25
+			if p.p.distance_to(PICKUP)<1.67 and not p.owned&RIFLE_BIT:equip(p)
+			if p.p.distance_to(PIT+Vector3(1.21,-3.6,8.15))<.86:secrets|=4
+			if p.p.z>=EXIT.z:sim.finished=true
 
 func advance(sim,dt):
+	if sim.finished:return
+	elapsed+=dt
 	if chapter:
 		after_boss(sim)
 		return
@@ -117,6 +127,7 @@ func advance(sim,dt):
 			if p.owned&bit:continue
 			if p.p.distance_to(caches[i])<1.8 and sim.level.visible(p.p+Vector3.UP,caches[i]+Vector3.UP):
 				p.owned|=bit
+				if i in [1,2]:secrets|=1<<(i-1)
 				p.collect+=1
 	for i in 5:
 		if sim.bells&(1<<i):continue
@@ -155,7 +166,7 @@ func advance(sim,dt):
 	held=minf(HOLD,held+dt)
 	if held>=HOLD-.00001:
 		held=HOLD
-		peak=900+500*sim.players.size()
+		peak=boss_health(sim.players.size())
 		boss.life=float(peak)
 		entrance=INTRO
 		defending=false
@@ -201,12 +212,13 @@ func reinforce(sim):
 		return d>12. and d<20. and sim.level.visible(p+Vector3.UP,ZONE+Vector3.UP))
 	pool.shuffle()
 	var types=[1,7,0,8,6,2] if wave%2==1 else [3,12,1,7,12,6]
-	var remaining=mini(3+sim.players.size(),45-sim.enemies.size())
+	var budget=4+2*partners(sim.players.size())
+	var remaining=mini(budget,45-sim.enemies.size())
 	for p in pool:
 		if remaining<=0:break
 		if sim.players.values().any(func(a):return a.p.distance_to(p)<8.):continue
 		if sim.enemies.any(func(e):return e.p.distance_to(p)<2.5):continue
-		sim.summon(p,types[(3+sim.players.size()-remaining)%types.size()])
+		sim.summon(p,types[(budget-remaining)%types.size()])
 		var e=sim.enemies.back()
 		e.memory=8.
 		e.last_seen=ZONE
@@ -227,7 +239,11 @@ func write(buf):
 	buf.put_u16(ceili(entrance*1000))
 	buf.put_u8(roundi(flight*100))
 	buf.put_16(roundi(muzzle.x*100))
-	buf.put_u8(int(impact)|(chapter<<1))
+	buf.put_u8(int(impact)|(chapter<<1)|(int(resumed)<<2))
+	buf.put_u32(roundi(elapsed*100))
+	buf.put_u8(kills)
+	buf.put_u8(total)
+	buf.put_u8(secrets)
 
 func read(buf):
 	for i in 5:aid[i]=buf.get_u8()*AID/255.
@@ -249,4 +265,9 @@ func read(buf):
 	muzzle=Vector3(buf.get_16()/100.,4.12,PIT.z)
 	var state=buf.get_u8()
 	impact=bool(state&1)
-	chapter=state>>1
+	chapter=(state>>1)&1
+	resumed=bool(state&4)
+	elapsed=buf.get_u32()/100.
+	kills=buf.get_u8()
+	total=buf.get_u8()
+	secrets=buf.get_u8()

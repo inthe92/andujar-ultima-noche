@@ -2791,3 +2791,107 @@ scale = Vector3(1,1,1)
 
 [node name="AlmezJardin" parent="Centro/Arbolado" instance=ExtResource("Almez")]
 position = Vector3(10.4,0,85.6)
+
+[node name="VerjaSanMiguel" type="Node3D" parent="Centro"]
+
+[node name="Forja01" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(1.071429, 0, -0.1191452, 0, 1, 0, 0.1285714, 0, 0.9928768, -18.55, 0.036, 78.174)
+
+[node name="Forja02" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.9693878, 0, -0.1191452, 0, 1, 0, 0.1163265, 0, 0.9928768, -13.45, 0.036, 78.786)
+
+[node name="Forja03" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.9693878, 0, -0.1191452, 0, 1, 0, 0.1163265, 0, 0.9928768, -11.55, 0.036, 79.014)
+
+[node name="Forja04" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.994898, 0, -0.1191452, 0, 1, 0, 0.1193878, 0, 0.9928768, -6.425, 0.036, 79.629)
+
+[node name="Forja05" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.994898, 0, -0.1191452, 0, 1, 0, 0.1193878, 0, 0.9928768, -4.475, 0.036, 79.863)
+
+[node name="Forja06" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.994898, 0, -0.1191452, 0, 1, 0, 0.1193878, 0, 0.9928768, -2.525, 0.036, 80.097)
+
+[node name="Forja07" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.994898, 0, -0.1191452, 0, 1, 0, 0.1193878, 0, 0.9928768, -0.575, 0.036, 80.331)
+
+[node name="Forja08" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.994898, 0, -0.1191452, 0, 1, 0, 0.1193878, 0, 0.9928768, 4.575, 0.036, 80.949)
+
+[node name="Forja09" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.994898, 0, -0.1191452, 0, 1, 0, 0.1193878, 0, 0.9928768, 6.525, 0.036, 81.183)
+
+[node name="Forja10" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.994898, 0, -0.1191452, 0, 1, 0, 0.1193878, 0, 0.9928768, 8.475, 0.036, 81.417)
+
+[node name="Forja11" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.994898, 0, -0.1191452, 0, 1, 0, 0.1193878, 0, 0.9928768, 10.425, 0.036, 81.651)
+
+[node name="Forja12" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.8163265, 0, -0.1191452, 0, 1, 0, 0.09795918, 0, 0.9928768, 15.4, 0.036, 82.248)
+
+[node name="Forja13" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.8163265, 0, -0.1191452, 0, 1, 0, 0.09795918, 0, 0.9928768, 17, 0.036, 82.44)
+
+[node name="Forja14" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(-0.1020408, 0, -0.9933534, 0, 1, 0, 0.8806122, 0, -0.1151047, 17.7, 0.036, 83.399)
+
+[node name="Forja15" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(-0.1020408, 0, -0.9933534, 0, 1, 0, 0.8806122, 0, -0.1151047, 17.5, 0.036, 85.125)
+
+[node name="Forja16" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(-0.1020408, 0, -0.9933534, 0, 1, 0, 0.8806122, 0, -0.1151047, 17.3, 0.036, 86.851)
+
+[node name="Forja17" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(-0.1020408, 0, -0.9933534, 0, 1, 0, 0.8806122, 0, -0.1151047, 17.1, 0.036, 88.577)
+
+[node name="Forja18" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.9183673, 0, -0, 0, 1, 0, 0, 0, 1, -18.7, 0.036, 87.6)
+
+[node name="Forja19" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.9183673, 0, -0, 0, 1, 0, 0, 0, 1, -16.9, 0.036, 87.6)
+
+[node name="Forja20" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.9183673, 0, -0, 0, 1, 0, 0, 0, 1, -15.1, 0.036, 87.6)
+
+[node name="Forja21" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.9183673, 0, -0, 0, 1, 0, 0, 0, 1, -13.3, 0.036, 87.6)
+
+[node name="Forja22" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.9183673, 0, -0, 0, 1, 0, 0, 0, 1, -11.5, 0.036, 87.6)
+
+[node name="Forja23" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.994898, 0, -0.1191452, 0, 1, 0, 0.1193878, 0, 0.9928768, -6.425, 0.036, 86.629)
+
+[node name="Forja24" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.994898, 0, -0.1191452, 0, 1, 0, 0.1193878, 0, 0.9928768, -4.475, 0.036, 86.863)
+
+[node name="Forja25" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.994898, 0, -0.1191452, 0, 1, 0, 0.1193878, 0, 0.9928768, -2.525, 0.036, 87.097)
+
+[node name="Forja26" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.994898, 0, -0.1191452, 0, 1, 0, 0.1193878, 0, 0.9928768, -0.575, 0.036, 87.331)
+
+[node name="Forja27" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.994898, 0, -0.1191452, 0, 1, 0, 0.1193878, 0, 0.9928768, 4.575, 0.036, 87.949)
+
+[node name="Forja28" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.994898, 0, -0.1191452, 0, 1, 0, 0.1193878, 0, 0.9928768, 6.525, 0.036, 88.183)
+
+[node name="Forja29" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.994898, 0, -0.1191452, 0, 1, 0, 0.1193878, 0, 0.9928768, 8.475, 0.036, 88.417)
+
+[node name="Forja30" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0.994898, 0, -0.1191452, 0, 1, 0, 0.1193878, 0, 0.9928768, 10.425, 0.036, 88.651)
+
+[node name="Forja31" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(1.22449, 0, -0.1191452, 0, 1, 0, 0.1469388, 0, 0.9928768, 15.8, 0.036, 89.296)
+
+[node name="Forja32" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 0.9826531, 0, 0, -19.6, 0.036, 79.011)
+
+[node name="Forja33" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 0.9826531, 0, 0, -19.6, 0.036, 80.937)
+
+[node name="Forja34" parent="Centro/VerjaSanMiguel" instance=ExtResource("42_5u4gi")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1.27551, 0, 0, -19.6, 0.036, 86.35)

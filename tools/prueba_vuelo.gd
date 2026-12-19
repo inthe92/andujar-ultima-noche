@@ -17,8 +17,11 @@ func run():
  if not sim.rescue:
   quit(1)
   return
+ g.automatic=true
  g.state="play"
  var m=sim.rescue
+ for size_ in range(1,5):
+  check(m.boss_health(size_)==1400+700*(size_-1) and m.incoming(30,size_)==30+3*(size_-1),"Escalado "+str(size_))
  print("Objetivos ",m.civilians,m.hidden,m.caches)
  for target in m.civilians+m.hidden+m.caches:
   check(not l.blocked(target),"Punto bloqueado "+str(target))
@@ -30,7 +33,7 @@ func run():
  for point in m.caches:
   a.p=point
   m.advance(sim,.02)
- check(a.owned==15,"Armas")
+ check(a.owned==15 and m.secrets==3,"Armas y secretos")
  sim.spawn(1)
  a=sim.players[1]
  check(a.owned==15,"Reaparición")
@@ -120,8 +123,8 @@ func run():
  check(a.hp==health,"Protección del refugio")
  cmd.gun=4
  cmd.fire=true
- for i in 73:sim.step({1:cmd},1./60)
- check(a.gun==4 and a.rifle==5 and m.chapter==2,"Radio y seguro")
+ for i in 30:sim.step({1:cmd},1./60)
+ check(a.gun==4 and a.rifle==5 and not sim.finished,"Seguro en la galería")
  cmd.fire=false
  cmd.dir=Vector2.ZERO
  for i in 182:sim.step({1:cmd},1./60)
@@ -135,15 +138,28 @@ func run():
  cmd.reload=true
  for i in 130:sim.step({1:cmd},1./60)
  check(a.rifle==5 and a.reserve==24,"Recarga de Máuser")
- check(g.Packet.apply(copy,g.Packet.write(sim)) and copy.players[1].reserve==24 and copy.rescue.chapter==2,"Réplica de capítulo II")
- a.p=m.civilians[1]
- a.hp=100
- m.advance(sim,.02)
- check(m.chapter==3,"Batería")
- a.p=m.RADIO
- m.advance(sim,.02)
- check(sim.finished,"Emisión de radio")
- g.start_over()
+ check(g.Packet.apply(copy,g.Packet.write(sim)) and copy.players[1].reserve==24 and copy.rescue.chapter==1,"Réplica del refugio")
+ a.p=m.PIT+Vector3(1,-3.6,8.15)
+ sim.step({},.02)
+ check(m.secrets==7 and m.kills==1,"Miliciano y baja del jefe")
+ a.p=m.EXIT-Vector3(0,0,.1)
+ sim.step({},.02)
+ check(not sim.finished,"Final anticipado")
+ a.p=m.EXIT
+ sim.step({},.02)
+ check(sim.finished,"Salida del pasadizo")
+ check(g.Packet.apply(copy,g.Packet.write(sim)) and copy.finished and copy.rescue.secrets==m.secrets and copy.rescue.kills==m.kills and copy.rescue.total==m.total and abs(copy.rescue.elapsed-m.elapsed)<.01,"Resumen compartido")
+ g.shelter_saved=true
+ g.reflect()
+ check(g.state=="won","Fundido")
+ var event=InputEventKey.new()
+ event.keycode=KEY_ENTER
+ event.pressed=true
+ g._input(event)
+ check(g.state=="won","Bloqueo de reinicio accidental")
+ g.clock+=5.
+ g._input(event)
+ check(g.state=="play" and g.sim.rescue.secrets==0 and g.sim.rescue.kills==0,"Repetir nivel")
  check(g.sim.bells==0 and g.sim.rescue.held==0 and g.sim.players[1].owned==1,"Reinicio")
  print("Vuelo · ",failures," fallos")
  quit(int(failures>0))
