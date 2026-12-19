@@ -19,7 +19,7 @@ async function loadBlock(file){
 async function boot(){
  if(!window.DecompressionStream||Engine.getMissingFeatures({threads:false}).length)throw Error('Abre el juego en un navegador reciente con WebGL 2.')
  const params=new URLSearchParams(location.search)
- const mode=(window.equipo||window.playSolo)?'centro':['centro','travesia','plaza','descarga','policia'].find(name=>params.has(name))
+ const mode=window.duel?'dm':(window.equipo||window.playSolo)?'centro':['centro','travesia','plaza','descarga','policia'].find(name=>params.has(name))
  const args=mode?['--','--'+mode]:[]
  if(window.rescueMode)args.push("--vuelo")
  if(window.shelterMode)args.push("--refugio")

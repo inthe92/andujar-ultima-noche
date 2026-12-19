@@ -2,11 +2,11 @@
  const code=location.hash.replace(/^#(sala=)?/ ,"").split(":")[0],host=!code
  const panel=document.createElement('main')
  panel.id='sala'
- panel.innerHTML=`<section><h1>ANDÚJAR</h1><h2>Cooperativo · ${window.rescueMode?'Último vuelo':'Las tres campanas'}</h2><p id="aviso" role="status">Conectando…</p>
+ panel.innerHTML=`<section><h1>ANDÚJAR</h1><h2>${window.duel?'Las tres campanas · Deathmatch':'Último vuelo · Coop'}</h2><p id="aviso" role="status">Conectando…</p>
  <label>Tu nombre <input id="nickname" maxlength="16" placeholder="Jugador" autocomplete="nickname"></label>
  <div id="invite" hidden><canvas id="qr" aria-label="Escanea para entrar en la sala"></canvas><input readonly aria-label="Enlace de invitación"><button id="copy">Copiar enlace</button> <a id="whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a></div>
- <p id="equipo"></p><p id="roster"></p><button id="start" hidden>Iniciar misión</button>
- <p><a href="./">Volver al menú</a> · <a href="?coop${window.rescueMode?'&vuelo':''}">Crear otra sala</a></p></section>`
+ <p id="equipo"></p><p id="roster"></p><button id="start" hidden>${window.duel?'Iniciar combate':'Iniciar misión'}</button>
+ <p><a href="./">Volver al menú</a> · <a href="?${window.duel?'dm':'coop'}">Crear otra sala</a></p></section>`
  panel.hidden=true
  document.body.append(panel)
  const el=id=>panel.querySelector('#'+id),say=t=>el('aviso').textContent=t
@@ -122,7 +122,7 @@
    peer.on('connection',c=>host?accept(c):c.close())
    peer.on('open',key=>{
     if(!host)return connect()
-    input.value=location.origin+location.pathname+'#sala='+key+(window.rescueMode?':vuelo':'')
+    input.value=location.origin+location.pathname+'#sala='+key+(window.duel?':dm':':vuelo')
     invitation(input.value)
     el('invite').hidden=el('start').hidden=false
     count(1);say('Comparte el enlace con hasta tres compañeros.')
