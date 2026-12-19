@@ -108,7 +108,41 @@ func run():
   sim.shoot(a,Vector3.BACK,Vector3.LEFT)
   if m.boss.life<=0:break
  m.advance(sim,.02)
- check(sim.finished,"Derrota del jefe")
+ check(m.chapter==1 and not sim.finished,"Acceso al refugio")
+ var cmd={"dir":Vector2(PI,0),"axes":Vector2.UP,"jump":false,"fast":false,"gun":0,"fire":false}
+ a.p=m.ZONE
+ for i in 145:sim.step({1:cmd},1./60)
+ print("Descenso ",a.p)
+ check(a.p.y< -3. and a.owned&16 and a.rifle==5 and a.reserve==25,"Bajada y Máuser")
+ var health=a.hp
+ a.safe=0.
+ sim.wound(a,70,Vector3.RIGHT)
+ check(a.hp==health,"Protección del refugio")
+ cmd.gun=4
+ cmd.fire=true
+ for i in 73:sim.step({1:cmd},1./60)
+ check(a.gun==4 and a.rifle==5 and m.chapter==2,"Radio y seguro")
+ cmd.fire=false
+ cmd.dir=Vector2.ZERO
+ for i in 182:sim.step({1:cmd},1./60)
+ print("Regreso ",a.p)
+ check(a.p.y>=0. and a.p.z<105.,"Regreso a la plaza")
+ cmd.fire=true
+ sim.step({1:cmd},1./60)
+ check(a.rifle==4,"Disparo de Máuser")
+ cmd.fire=false
+ cmd.axes=Vector2.ZERO
+ cmd.reload=true
+ for i in 130:sim.step({1:cmd},1./60)
+ check(a.rifle==5 and a.reserve==24,"Recarga de Máuser")
+ check(g.Packet.apply(copy,g.Packet.write(sim)) and copy.players[1].reserve==24 and copy.rescue.chapter==2,"Réplica de capítulo II")
+ a.p=m.civilians[1]
+ a.hp=100
+ m.advance(sim,.02)
+ check(m.chapter==3,"Batería")
+ a.p=m.RADIO
+ m.advance(sim,.02)
+ check(sim.finished,"Emisión de radio")
  g.start_over()
  check(g.sim.bells==0 and g.sim.rescue.held==0 and g.sim.players[1].owned==1,"Reinicio")
  print("Vuelo · ",failures," fallos")

@@ -6,9 +6,11 @@ const SIDEARM=0
 const SHOTGUN=1
 const BRUSH=2
 const SHAKER=3
-const COUNT=4
-const NAMES=["PISTOLA","ESCOPETA","DESBROZADORA","VAREADOR"]
-const RATE=[.18333,.70,.16,.14]
+const RIFLE=4
+const COUNT=5
+const CLIP=5
+const NAMES=["PISTOLA","ESCOPETA","DESBROZADORA","VAREADOR","MÁUSER 1893"]
+const RATE=[.18333,.70,.16,.14,.95]
 const BRUSH_REACH=2.2
 const BRUSH_DAMAGE=20.
 const BRUSH_LIFE=10
@@ -37,6 +39,8 @@ const ACTION=["",CHANGE,"BCDEFST","UUUVWXYZ[]","TSFEDCBA"]
 const Frames=preload("res://noche/fotogramas.gd")
 
 static func init(p):
+	p.rifle=0
+	p.reserve=0
 	p.mag=PISTOL
 	p.tube=mini(TUBE,p.ammo)
 	p.stage_r=0
@@ -57,6 +61,7 @@ static func init(p):
 
 static func loaded(p):
 	match p.gun:
+		RIFLE:return p.rifle
 		SHOTGUN:return p.tube
 		BRUSH:return p.brush_left
 		SHAKER:return floori(p.shaker_battery/SHAKER_COST)
@@ -64,13 +69,14 @@ static func loaded(p):
 
 static func can_load(p):
 	match p.gun:
+		RIFLE:return p.rifle<CLIP and p.reserve>0
 		SHOTGUN:return p.tube<mini(TUBE,p.ammo)
 		BRUSH:return p.brush_left==0 and p.brush_spares>0
 		SHAKER:return false
 		_:return p.mag<PISTOL
 
 static func firearm(gun):
-	return gun==SIDEARM or gun==SHOTGUN
+	return gun in [SIDEARM,SHOTGUN,RIFLE]
 
 static func collect_head(p):
 	if p.brush_spares>=MAX_HEADS:return false
@@ -81,9 +87,9 @@ static func available(gun,ammo):
 	return gun>=0 and gun<COUNT and (gun!=SHOTGUN or ammo>0)
 
 static func next_weapon(gun,ammo,direction=1):
-	var desired=posmod(gun+direction,COUNT)
+	var desired=posmod(gun+direction,RIFLE)
 	if not available(desired,ammo):
-		desired=posmod(desired+direction,COUNT)
+		desired=posmod(desired+direction,RIFLE)
 	return desired
 
 static func change(p,desired):
@@ -120,7 +126,12 @@ static func step(p,dt,want,down,request):
 		if pressed and p.gun==SHOTGUN:p.buffer=.82
 		var old=p.progress
 		p.progress+=dt
-		if stage==MAG and old<.64 and p.progress>=.64:p.mag=PISTOL
+		if stage==MAG and old<.64 and p.progress>=.64:
+			if p.gun==RIFLE:
+				var take=mini(CLIP-p.rifle,p.reserve)
+				p.rifle+=take
+				p.reserve-=take
+			else:p.mag=PISTOL
 		if stage==INSERT and old<.195 and p.progress>=.195:p.tube+=1
 		if stage==HEAD_SWAP and old<HEAD_MOUNT_AT and p.progress>=HEAD_MOUNT_AT:
 			# Consume the reserve only when the replacement clicks into place.
@@ -159,6 +170,7 @@ static func consume(p):
 	if p.gun==SHOTGUN:
 		p.ammo-=1
 		p.tube-=1
+	elif p.gun==RIFLE:p.rifle-=1
 	elif p.gun==SIDEARM:p.mag-=1
 	elif p.gun==SHAKER:
 		p.shaker_battery=maxf(0.,p.shaker_battery-SHAKER_COST)
@@ -189,6 +201,7 @@ static func displayed(p,gun):
 	return p.swap_from if p.swap_time>.105 else gun
 
 static func frame(p,gun,clock=-1.):
+	if gun==RIFLE:return 0
 	if gun==BRUSH:
 		if p.brush_left==0:return 4
 		return p.brush_blood*2+int(cutting(p))
@@ -258,7 +271,7 @@ static func trace(rows,p):
 			var head=aim>row[4]*.79 and offset<row[3]*.76
 			if not result.has(e.id):result[e.id]=[e,0.,0,0,d]
 			var hit=result[e.id]
-			hit[1]+=(10. if p.gun==SHOTGUN else 25.)*(1.85 if head else 1.)
+			hit[1]+=(10. if p.gun==SHOTGUN else (105. if p.gun==RIFLE else 25.))*(1.85 if head else 1.)
 			hit[2]+=int(head)
 			hit[3]+=1
 			break

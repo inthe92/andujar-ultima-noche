@@ -1,7 +1,7 @@
 extends RefCounted
 # Compact snapshots. Geometry and pickup positions are identical on all peers.
 const Behavior=preload("res://noche/conducta.gd")
-const INTEGER=["owned","hp","armour","gun","ammo","kills","collect","shots","leaps","mag","tube","stage_r"]
+const INTEGER=["rifle","reserve","owned","hp","armour","gun","ammo","kills","collect","shots","leaps","mag","tube","stage_r"]
 const REAL=["cool","shot","hurt","hit","angle","step","safe","respawn","progress","swap_time"]
 static func vector(out,v):
 	for k in 3:out.put_16(roundi(v[k]*256))
@@ -25,7 +25,7 @@ static func write(sim):
 		buf.put_float(p.dir.x)
 		buf.put_float(p.dir.y)
 		# Dry reload, electric hit, previous weapon, blood on the two tools.
-		buf.put_u8(int(p.dry) | (int(p.shocked)<<1) | (p.swap_from<<2) | (p.brush_blood<<4) | (p.shaker_blood<<5))
+		buf.put_u8(int(p.dry) | (int(p.shocked)<<1) | ((p.swap_from&3)<<2) | ((p.swap_from&4)<<4) | (p.brush_blood<<4) | (p.shaker_blood<<5))
 		# Four bits of head durability, four of spare inventory.
 		buf.put_u8(p.brush_left | (p.brush_spares<<4))
 		buf.put_u8(floori(p.shaker_battery))
@@ -64,7 +64,7 @@ static func apply(sim,bytes):
 		var flags=buf.get_u8()
 		p.dry=bool(flags&1)
 		p.shocked=bool(flags&2)
-		p.swap_from=(flags>>2)&3
+		p.swap_from=((flags>>2)&3)|((flags>>4)&4)
 		p.brush_blood=int(bool(flags&16))
 		p.shaker_blood=int(bool(flags&32))
 		var brush=buf.get_u8()

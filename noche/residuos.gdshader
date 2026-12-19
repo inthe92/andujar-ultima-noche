@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 uniform sampler2D atlas : source_color, filter_nearest_mipmap, repeat_disable;
+uniform bool breach;
 varying vec2 tile;
 varying float distance_to_eye;
 void vertex(){
@@ -16,6 +17,7 @@ void vertex(){
  }
  distance_to_eye=distance(p,CAMERA_POSITION_WORLD);
  vec3 pivot=MODEL_MATRIX[3].xyz;
+ if(breach && abs(pivot.x+36.)<1.88 && abs(pivot.z-108.)<3.)p=pivot;
  p=mix(p,pivot, smoothstep(11.,14.,distance(pivot,CAMERA_POSITION_WORLD)));
  POSITION=PROJECTION_MATRIX*VIEW_MATRIX*vec4(p,1.);
 }

@@ -5,6 +5,13 @@ const RADIUS=6.
 const HOLD=180.
 const INTRO=4.2
 const PIT=Vector3(-36,0,108)
+const Shelter=preload("res://noche/refugio.gd")
+const RIFLE_BIT=16
+const STAIRS=PIT+Vector3(0,0,-3.3)
+const RACK=PIT+Vector3(0,-3.6,9)
+const RADIO=PIT+Vector3(0,-3.6,17)
+# 0 siege, 1 shelter open, 2 retrieve the battery, 3 return to the radio.
+var chapter=0
 var entrance=0.
 var flight=0.
 var muzzle=PIT
@@ -50,7 +57,59 @@ func occupied(sim,point,r):
 		if p.hp>0 and p.p.distance_to(point)<r and sim.level.visible(p.p+Vector3.UP,point+Vector3.UP):return true
 	return false
 
+func refuge(sim):
+	chapter=1
+	sim.bells=31
+	found=15
+	launched=15
+	peak=maxi(1,peak)
+	boss.life=0.
+	entrance=0.
+	warning=0.
+	sim.enemies.clear()
+	sim.bolts.clear()
+
+func equip(p):
+	p.owned|=RIFLE_BIT
+	p.rifle=5
+	p.reserve=25
+	p.collect+=1
+
+func resume_at_shelter(sim):
+	refuge(sim)
+	var i=0
+	for p in sim.players.values():
+		p.p=RACK+Vector3(0,0,-2.-i)
+		p.v=Vector3.ZERO
+		p.vy=0.
+		i+=1
+
+func after_boss(sim):
+	for p in sim.players.values():
+		if p.hp<=0:continue
+		if p.p.y< -2.:
+			p.hp=100
+			p.armour=100
+			p.hurt=0.
+			p.safe=1.
+			if p.owned&RIFLE_BIT and p.p.distance_to(RACK)<1.9:p.reserve=25
+			if p.p.distance_to(RACK)<1.9 and not p.owned&RIFLE_BIT:equip(p)
+			if p.p.distance_to(RADIO)<1.55:
+				if chapter==1:
+					chapter=2
+					for i in 15:
+						var point=sim.level.reachable[(i*137+34)%sim.level.reachable.size()]
+						if point.distance_to(PIT)>15.:sim.summon(point,[0,1,6,7,8][i%5])
+					for i in 4:
+						var point=nearby(sim.level,civilians[1]+Vector3(-5+i*3,0,4))
+						if not sim.enemies.any(func(e):return point.distance_to(e.p)<1.5):sim.summon(point,i)
+				elif chapter==3:sim.finished=true
+		elif chapter==2 and p.p.distance_to(civilians[1])<2.1:chapter=3
+
 func advance(sim,dt):
+	if chapter:
+		after_boss(sim)
+		return
 	for p in sim.players.values():
 		if p.hp<=0:continue
 		for i in caches.size():
@@ -103,7 +162,7 @@ func advance(sim,dt):
 
 func serpent(sim,dt):
 	if boss.life<=0:
-		sim.finished=true
+		refuge(sim)
 		return
 	if entrance>0.:
 		entrance=maxf(0.,entrance-dt)
@@ -168,7 +227,7 @@ func write(buf):
 	buf.put_u16(ceili(entrance*1000))
 	buf.put_u8(roundi(flight*100))
 	buf.put_16(roundi(muzzle.x*100))
-	buf.put_u8(int(impact))
+	buf.put_u8(int(impact)|(chapter<<1))
 
 func read(buf):
 	for i in 5:aid[i]=buf.get_u8()*AID/255.
@@ -188,4 +247,6 @@ func read(buf):
 	entrance=buf.get_u16()/1000.
 	flight=buf.get_u8()/100.
 	muzzle=Vector3(buf.get_16()/100.,4.12,PIT.z)
-	impact=bool(buf.get_u8())
+	var state=buf.get_u8()
+	impact=bool(state&1)
+	chapter=state>>1

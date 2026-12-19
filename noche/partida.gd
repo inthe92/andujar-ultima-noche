@@ -64,6 +64,9 @@ func spawn(id):
 	players[id]={"p":at,"v":Vector3.ZERO,"vy":0.,"dir":Vector2.ZERO,"hp":100,"armour":25,"gun":0 if rescue else 1,"owned":players[id].owned if players.has(id) else (1 if rescue else 15),"ammo":16,"kills":kills,"cool":0.,"shot":0.,"hurt":0.,"shocked":false,"hit":0.,"angle":0.,"step":0.,"safe":2.,"respawn":3.,"collect":0,"shots":0,"leaps":0,"msg":"","note":0.}
 
 	Arms.init(players[id])
+	if rescue and rescue.chapter:
+		players[id].p=rescue.RACK-Vector3.BACK*2.
+		if players[id].owned&rescue.RIFLE_BIT:rescue.equip(players[id])
 
 func step(inputs,dt):
 	if finished:return
@@ -85,10 +88,11 @@ func step(inputs,dt):
 		var right=Vector3(cos(p.dir.x),0,sin(p.dir.x))
 		var front=Vector3(right.z,0,-right.x)
 		var wish=right*input.axes.x-front*input.axes.y
-		var ground=level.surface(p.p.x,p.p.z,p.p.y)
+		var underground=rescue and rescue.chapter and p.p.y<0.
+		var ground=p.p.y if underground else level.surface(p.p.x,p.p.z,p.p.y)
 		var landed=p.p.y<=ground+.025
 		if landed and not input.jump:p.v=p.v.move_toward(Vector3.ZERO,dt*maxf(23.,p.v.length()*9.))
-		if landed and input.jump:
+		if landed and input.jump and not underground:
 			p.vy=7.65
 			p.leaps+=1
 		if wish.length()>.02:
@@ -96,11 +100,13 @@ func step(inputs,dt):
 			var accel=minf(wish.length(),1.)*(10.3 if input.fast else 8.45)-p.v.dot(u)
 			if accel>0:p.v+=u*minf(accel,dt*(108. if landed else 23.))
 		p.v=p.v.limit_length(12.7)
-		p.p=level.slide(p.p,p.v*dt)
+		if rescue and rescue.chapter and (underground or p.p.distance_to(rescue.PIT)<5.):
+			p.p=rescue.Shelter.move(p.p,p.v*dt,rescue.PIT,level)
+		else:p.p=level.slide(p.p,p.v*dt)
 		p.step+=p.v.length()*dt*2.15
 		p.vy-=21.5*dt
 		var y=p.p.y+p.vy*dt
-		var floor_y=level.surface(p.p.x,p.p.z,p.p.y)
+		var floor_y=p.p.y if p.p.y<0. else level.surface(p.p.x,p.p.z,p.p.y)
 		if level.BRIDGE.has_point(Vector2(p.p.x,p.p.z)) and p.p.y<2.6 and y>1.55:
 			y=1.55
 			p.vy=0
@@ -109,7 +115,8 @@ func step(inputs,dt):
 		if tour:continue
 		var want=int(input.gun)
 		if want<0 or want>=Arms.COUNT or not p.owned&(1<<want):want=p.gun
-		if Arms.step(p,dt,want,input.fire,input.get("reload",false)):shoot(p,front,right)
+		if Arms.step(p,dt,want,input.fire and p.p.y>=0.,input.get("reload",false)) and p.p.y>=0.:shoot(p,front,right)
+		if p.p.y<0.:continue
 		if not rescue:
 			for i in 3:
 				if not (bells&(1<<i)) and level.GOALS[i].distance_to(p.p)<1.86:
@@ -181,6 +188,7 @@ func shoot(p,front,right):
 			Arms.mark_kill(p)
 
 func wound(p,dmg,dir,shocked=false):
+	if rescue and rescue.chapter and p.p.y<0.:return
 	if p.safe>0 or p.hurt>.14 or p.hp<=0:return
 	var soak=mini(ceili(dmg*.55),p.armour)
 	p.armour-=soak
@@ -204,7 +212,7 @@ func monsters(dt):
 		var target=null
 		var best=27.
 		for player in players.values():
-			if player.hp<=0:continue
+			if player.hp<=0 or player.p.y<0.:continue
 			var distance=e.p.distance_to(player.p)
 			if distance<best and level.visible(e.p+UP*1.12,player.p+UP*1.08):
 				target=player
@@ -308,7 +316,7 @@ func step_bolts(dt):
 		var hit_distance=INF
 		if b.life>0.:
 			for player in players.values():
-				if player.hp<=0:continue
+				if player.hp<=0 or player.p.y<0.:continue
 				var chest=player.p+UP*1.08
 				var contact=Geometry3D.get_closest_point_to_segment(chest,b.p,q)
 				if chest.distance_to(contact)>Clan.hit_radius(b.kind) or not level.visible(b.p,contact):continue

@@ -472,6 +472,8 @@ func _input(e):
 			KEY_2:select_weapon(Arms.SHOTGUN)
 			KEY_3:select_weapon(Arms.BRUSH)
 			KEY_4:select_weapon(Arms.SHAKER)
+			KEY_5:
+				if weapon.get("owned",0)&16:select_weapon(Arms.RIFLE)
 			KEY_TAB:map=not map
 	if e is InputEventMouseMotion and not touch:
 		if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED or e.button_mask&MOUSE_BUTTON_MASK_LEFT or OS.has_feature("web"):
@@ -1052,18 +1054,71 @@ func mechanism():
 	elif r==Arms.HEAD_SWAP:
 		if previous_sound[0]!=r:audio("cerrojo",-8.,.60)
 		if old<Arms.HEAD_MOUNT_AT and progress>=Arms.HEAD_MOUNT_AT:audio("cargador",-5.,.66)
-	var at=.375 if gun==Arms.SHOTGUN else .142
+	var at=.45 if gun in [Arms.SHOTGUN,Arms.RIFLE] else .142
 	if Arms.firearm(gun) and previous_sound[2]>at and cooldown<=at and weapon.swap_time==0.:
 		cases.append([clock,gun])
-		if gun==Arms.SHOTGUN:audio("cerrojo",-8.,.81)
+		if gun in [Arms.SHOTGUN,Arms.RIFLE]:audio("cerrojo",-8.,.81)
 	previous_sound=[r,progress,cooldown]
 	while not cases.is_empty() and clock-cases[0][0]>.37:
 		var spent=cases.pop_front()
 		audio("laton",-20. if spent[1] else -16.,.78 if spent[1] else 1.18)
 	return spare_gained
 
+const LIGHTER=preload("res://noche/zippo.png")
+const MAUSER=preload("res://noche/mauser.png")
+
+func draw_lighter(w,h,y):
+	var u=minf(w,h)
+	var size_=u*.375
+	var at=Vector2(w*.655-size_*.27+sin(steps*.5)*3.,y-size_*.85+absf(sin(steps))*4.)
+	hud.draw_texture_rect(LIGHTER,Rect2(at,Vector2.ONE*size_),false)
+	var wick=at+Vector2(.27,.078)*size_
+	var f=floorf(clock*18.)
+	var unit=size_/100.
+	for i in 6:
+		hud.draw_circle(wick-Vector2(0,8*unit),(30-i*4)*unit,Color(1.,.4,.045,.045))
+	for i in 19:
+		var t=i/19.
+		var x=wick.x+sin(t*3.+f*.62)*t*t*3.*unit
+		var r=unit*(1.-t)*(.52+sin(t*PI)*.87)*5.
+		var py=wick.y-i*unit*(1.+.09*cos(f))
+		bar(x-r,py,r*2.,unit+1.,Color("ff791b"))
+		if i<14:bar(x-r*.65,py,r*1.3,unit+1.,Color("ffef95") if i>2 else Color("8baeff"))
+
+func draw_mauser(w,h,y):
+	var u=minf(w,h)
+	var span=minf(u*.71,w*.89)
+	var size_=Vector2(span,span*MAUSER.get_height()/MAUSER.get_width())
+	var elapsed=Arms.RATE[Arms.RIFLE]-cooldown
+	var cycle=sin(PI*clampf((elapsed-.19)/.58,0.,1.)) if weapon.shots>0 and weapon.swap_time<=0. else 0.
+	var load_=sin(PI*weapon.progress/Arms.TIMES[Arms.MAG]) if weapon.stage_r==Arms.MAG else 0.
+	var shift=sin(PI*weapon.swap_time/.21) if weapon.swap_time>0 else 0.
+	var at=Vector2(w*.5-span*.285+cos(steps)*3.,y-size_.y+absf(sin(steps))*4.)
+	at+=Vector2(flash*.24,flash*.47+cycle*.046+load_*.195+shift*.3)*u
+	if flash>.04:
+		var tip=at+size_*Vector2(.32,.05)
+		for j in 9:
+			var dir=Vector2.UP.rotated(j*TAU/9.)
+			hud.draw_colored_polygon(PackedVector2Array([tip-dir.orthogonal()*u*.021,tip+dir*u*(.064+.046*sin(j*4.)),tip+dir.orthogonal()*u*.021]),Color("ffb237"))
+		hud.draw_circle(tip,u*.042,IVORY)
+	# Isolate the handle so it can lift and travel back with the bolt.
+	var pixels=Vector2(MAUSER.get_size())
+	for rect in [Rect2(0,0,.701,1),Rect2(.701,.55,.299,.45)]:
+		hud.draw_texture_rect_region(MAUSER,Rect2(at+rect.position*size_,rect.size*size_),Rect2(rect.position*pixels,rect.size*pixels))
+	var lift=maxf(cycle,load_)
+	var pivot=Vector2(.701,.49)
+	hud.draw_set_transform(at+size_*(pivot+Vector2(.048,.074)*lift*lift),-.78*lift)
+	hud.draw_texture_rect_region(MAUSER,Rect2(Vector2(0,-.49)*size_,Vector2(.299,.55)*size_),Rect2(Vector2(.701,0)*pixels,Vector2(.299,.55)*pixels))
+	hud.draw_set_transform(Vector2.ZERO)
+
 func draw_gun(w,h,y):
+	if pos.y<-.01 and has_node("Centro"):
+		draw_lighter(w,h,y)
+		return
 	var showing=Arms.displayed(weapon,gun)
+	if showing==Arms.RIFLE:
+		draw_mauser(w,h,y)
+		return
 	var k=Arms.frame(weapon,showing,clock)
 	if k<0:return
 	var u=minf(w,h)
@@ -1276,9 +1331,10 @@ func paint():
 			elif k==2 and gun==Arms.SHAKER:draw_shaker_gauge(x,gw,y)
 			else:
 				var rounds="%d / ∞"%weapon.mag if gun==Arms.SIDEARM else "%d / %d"%[weapon.tube,maxi(0,shells-weapon.tube)]
+				if gun==Arms.RIFLE:rounds="%d / %d"%[weapon.rifle,weapon.reserve]
 				txt([str(hp),str(armour),rounds,str(killed)][k],mid,y+51,22 if k==2 else 27,IVORY)
 				if k==2:
-					var cap=Arms.TUBE if gun==Arms.SHOTGUN else Arms.PISTOL
+					var cap=Arms.TUBE if gun==Arms.SHOTGUN else (Arms.CLIP if gun==Arms.RIFLE else Arms.PISTOL)
 					for slot in cap:
 						var step_=(gw-22.)/cap
 						bar(x+11+slot*step_,y+55,step_-1,4,GOLD if slot<Arms.loaded(weapon) else Color("53383a"))

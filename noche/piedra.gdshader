@@ -6,8 +6,10 @@ uniform bool altar;
 uniform bool plain;
 uniform bool blade;
 uniform bool street;
+uniform bool breach;
 void vertex(){world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 void fragment(){
+ if(breach && street && abs(world.x+36.)<1.65 && abs(world.z-108.)<2.8)discard;
  vec2 uv=UV;
  if(blade && !FRONT_FACING)uv.x=(floor(uv.x*4.)+.5)*.5-uv.x;
  vec4 c=COLOR;

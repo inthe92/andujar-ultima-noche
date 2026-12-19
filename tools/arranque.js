@@ -22,6 +22,7 @@ async function boot(){
  const mode=(window.equipo||window.playSolo)?'centro':['centro','travesia','plaza','descarga','policia'].find(name=>params.has(name))
  const args=mode?['--','--'+mode]:[]
  if(window.rescueMode)args.push("--vuelo")
+ if(window.shelterMode)args.push("--refugio")
  if(window.playSolo)args.push("--solo")
  if(window.equipo)args.push("--coop")
  if(!window.equipo && mode==="centro" && params.has("visita"))args.push("--visita")

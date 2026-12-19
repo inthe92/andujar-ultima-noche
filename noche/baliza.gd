@@ -5,6 +5,8 @@ var people=[]
 var routes=[]
 var escape_time=[0.,0.,0.,0.,0.]
 var local_id=1
+var battery=Node3D.new()
+var terminal=Node3D.new()
 var caches=[]
 var flares=[]
 var pads=[]
@@ -34,6 +36,23 @@ func setup(level):
 		sign_at(pad,"LANZAR",.95)
 		pads.append(pad)
 	add_child(encounter)
+	add_child(battery)
+	battery.position=m.civilians[1]
+	var cell=MeshInstance3D.new()
+	cell.mesh=BoxMesh.new()
+	cell.mesh.size=Vector3(.68,.42,.36)
+	cell.position.y=.24
+	var shell=StandardMaterial3D.new()
+	shell.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	shell.albedo_color=Color("ab7432")
+	cell.material_override=shell
+	battery.add_child(cell)
+	sign_at(battery,"BATERÍA",1.)
+	add_child(terminal)
+	terminal.position=Mission.RADIO
+	sign_at(terminal,"RADIO",1.82)
+	sign_at(encounter.gallery.gun,"MÁUSER 1893",.42)
+	encounter.gallery.gun.get_child(-1).pixel_size=.0022
 	for i in 5:
 		var sp=Sprite3D.new()
 		sp.texture=preload("res://noche/huida.png")
@@ -136,6 +155,9 @@ func update(sim,clock,running,dt=0.):
 		pad.position.y=.1+shot_time[i]*22.
 		pad.scale=Vector3(.17,39.,.17) if fired else Vector3.ONE
 	encounter.animate(mission,clock,running)
+	encounter.gallery.gun.visible=not (owned&Mission.RIFLE_BIT)
+	battery.visible=mission.chapter==2
+	terminal.visible=mission.chapter in [1,3]
 	poison.visible=mission.boss.life>0. and mission.warning>0.
 	poison.position=mission.venom+Vector3.UP*.06
 	var t=sim.rescue.held/Mission.HOLD

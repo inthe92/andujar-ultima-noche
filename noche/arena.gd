@@ -5,6 +5,8 @@ var district
 const Mission=preload("res://noche/evacuacion.gd")
 var beacon
 var in_reveal=false
+var shelter_saved=false
+var last_chapter=0
 var siege
 var crowd=preload("res://noche/fauna.gd").new()
 var facing=0.
@@ -136,7 +138,11 @@ func prepare():
 		arsenal=1
 		in_reveal=false
 	bell_mask=0
+	last_chapter=0
 	sim.spawn(1)
+	if beacon and ("--refugio" in OS.get_cmdline_user_args() or shelter_saved or ("--continuar" in OS.get_cmdline_user_args() and FileAccess.file_exists("user://refugio.save"))):
+		sim.rescue.resume_at_shelter(sim)
+		bell_mask=31
 	if district and not tour:crowd.reset(self,district)
 	if tour:
 		sim.tour=true
@@ -175,7 +181,7 @@ func prepare():
 	if net and not client:
 		for id in (room_ids if room else multiplayer.get_peers()):sim.spawn(id)
 	next_gun=sync_weapon if sync_weapon>=0 else (0 if beacon else Arms.SHOTGUN)
-	yaw=facing
+	yaw=PI if beacon and sim.rescue.chapter else facing
 	pitch=0
 	local_stats=[0,0,0,0]
 	msg_time=0
@@ -190,9 +196,10 @@ func start_over():
 	sim.tick=start_tick
 
 func begin():
-	if state=="title":yaw=facing
+	if state=="title":yaw=PI if beacon and sim.rescue.chapter else facing
 	super.begin()
-	if beacon:say("ÚLTIMO VUELO  ·  RESCATA A CINCO CIVILES",3.4)
+	if beacon and sim.rescue.chapter:say("REFUGIO  ·  ZONA SEGURA",2.)
+	elif beacon:say("ÚLTIMO VUELO  ·  RESCATA A CINCO CIVILES",3.4)
 	elif not tour:say("ACTIVA TRES CAMPANAS  ·  ESCAPA POR EL PALACIO",3.4)
 	if net:music.stream_paused=false
 
@@ -398,7 +405,7 @@ func reflect():
 	elapsed=sim.timer
 	if int(steps/PI)!=int(p.step/PI) and pos.y<.3:audio("paso",-17.)
 	steps=p.step
-	if local_stats[0]<p.shots and Arms.firearm(gun):audio("bomba" if gun==Arms.SHOTGUN else "pistola",-3.)
+	if local_stats[0]<p.shots and Arms.firearm(gun):audio("bomba" if gun in [Arms.SHOTGUN,Arms.RIFLE] else "pistola",-3.,1.22 if gun==Arms.RIFLE else 1.)
 	if local_stats[1]<p.collect:
 		audio("recoge",-5.,.85)
 		say("CABEZAL DE REPUESTO +1" if spare_gained else p.msg)
@@ -421,6 +428,18 @@ func reflect():
 				say("RESCATE  ·  +"+Mission.REWARDS[i]+" PARA EL EQUIPO",2.)
 				audio("recoge",-6.,1.2)
 	elif not beacon and lines and sim.bells==7 and bell_mask!=7 and state=="play" and not tour and not muted and not map:lines.objective()
+	if beacon and sim.rescue.chapter:
+		if last_chapter!=sim.rescue.chapter:
+			last_chapter=sim.rescue.chapter
+			say(["","SERPIENTE ABATIDA · BAJA AL REFUGIO","CAPÍTULO II · LA ÚLTIMA SEÑAL","BATERÍA RECUPERADA · VUELVE"][last_chapter],3.)
+		if pos.y< -3. and not shelter_saved:
+			shelter_saved=true
+			if OS.has_feature("web"):
+				JavaScriptBridge.eval("try{localStorage.setItem('andujar.refugio','1');true}catch(e){false}")
+			else:
+				var save=FileAccess.open("user://refugio.save",FileAccess.WRITE)
+				if save:save.store_line("1")
+			say("REFUGIO · ZONA SEGURA",2.)
 	bell_mask=sim.bells
 	stage=Mission.count(bell_mask)
 	foes=sim.enemies
@@ -528,7 +547,7 @@ func _process(dt):
 	clock+=dt
 	if beacon:beacon.local_id=me
 	if beacon:beacon.update(sim,clock,state=="play" and not map,minf(dt,.1))
-	if siege:siege.advance(minf(dt,.1),camera.global_position,yaw,state=="play" and not map)
+	if siege:siege.advance(minf(dt,.1),camera.global_position,yaw,pos.y>=0. and state=="play" and not map)
 	if lines:lines.advance(dt,state=="play" and not tour and not muted and not map and hp>0)
 	screen_damage.advance(dt)
 	msg_time=maxf(0,msg_time-dt)
@@ -556,6 +575,8 @@ func _process(dt):
 func objective():
 	if beacon:
 		var m=sim.rescue
+		if m.chapter==2:return Mission.STAIRS if pos.y<0. else m.civilians[1]
+		if m.chapter:return Mission.RADIO if pos.y<0. or pos.distance_to(Mission.STAIRS)<1. else Mission.STAIRS
 		if m.peak:return m.boss.p
 		if m.launched==15:return Mission.ZONE
 		var goal=Mission.ZONE
@@ -639,14 +660,14 @@ func boss_meter(cx,vertical):
 	elif m.warning>0. and pos.distance_to(m.venom)<2.7:txt("¡VENENO!  ·  ESQUIVA",cx,top+59,15,Color("caff45"))
 
 func compass(cx,vertical):
-	if beacon and sim.rescue.peak:
+	if beacon and sim.rescue.peak and not sim.rescue.chapter:
 		boss_meter(cx,vertical)
 		return
 	var delta=objective()-pos
 	var angle=angle_difference(yaw,atan2(delta.x,-delta.z))
 	var bearing=Vector2.UP.rotated(angle)
 	var guide=Vector2(cx,47)
-	txt(sim.level.district(pos),cx,24,16)
+	txt("REFUGIO · ZONA SEGURA" if pos.y<0. else sim.level.district(pos),cx,24,16)
 	if tour:
 		txt("VISITA LIBRE",cx,48,13,GOLD)
 		return
@@ -670,7 +691,12 @@ func compass(cx,vertical):
 				progress=mission.held/Mission.HOLD
 				var left=ceili(Mission.HOLD-mission.held)
 				text=("DEFIENDE LA PLAZA" if mission.defending else "VUELVE AL CÍRCULO")+"  ·  %d:%02d"%[left/60,left%60]
-		if msg_time>0 and mission.wave==0:text=notice
+		if mission.chapter:
+			progress=0.
+			text="BAJA AL REFUGIO"
+			if pos.y<0.:text="ACTIVA LA RADIO" if mission.chapter==1 else "VUELVE A LA RADIO"
+			if mission.chapter==2:text="RECUPERA LA BATERÍA · CALDEREROS" if pos.y>=0. else "SUBE A LA PLAZA"
+		if msg_time>0 and (mission.wave==0 or mission.chapter):text=notice
 		for i in 5:
 			if not (bell_mask&(1<<i)) and pos.distance_to(mission.civilians[i])<2.7:
 				text="CUBRE AL CIVIL  ·  "+Mission.REWARDS[i]
@@ -724,9 +750,9 @@ func arena_map(w,y):
 			var point=base+district.xy(sim.rescue.civilians[i])*sc
 			diamond(point,9,Color(COLORS[i%3]))
 			txt(Mission.REWARDS[i],point.x,point.y+22,13)
-		var exit_pos=base+district.xy(Mission.ZONE)*sc
+		var exit_pos=base+district.xy(objective() if sim.rescue.chapter else Mission.ZONE)*sc
 		hud.draw_arc(exit_pos,Mission.RADIUS*sc,0,TAU,32,CYAN,2.)
-		txt("EVACUACIÓN",exit_pos.x,exit_pos.y-15,13,CYAN)
+		txt(("BATERÍA" if sim.rescue.chapter==2 and pos.y>=0 else "REFUGIO") if sim.rescue.chapter else "EVACUACIÓN",exit_pos.x,exit_pos.y-15,13,CYAN)
 	for id in sim.players:
 		var p=sim.players[id].p
 		var pt=base+Vector2(p.x,p.z)*sc
@@ -734,7 +760,8 @@ func arena_map(w,y):
 		hud.draw_line(pt,pt+Vector2.UP.rotated(sim.players[id].dir.x)*17,IVORY,3)
 	if beacon:txt("ÚLTIMO VUELO  ·  %d RESCATADOS"%stage,w*.5,23,16)
 	else:txt("CENTRO DE ANDÚJAR" if tour else "LAS TRES CAMPANAS    ·    %d / 3"%stage,w*.5,23,16)
-	if beacon:txt("5 CIVILES · 4 BENGALAS · RESISTE 3 MIN",w*.5,y-25,13,CYAN)
+	if beacon and sim.rescue.chapter:txt("LA ÚLTIMA SEÑAL",w*.5,y-25,13,CYAN)
+	elif beacon:txt("5 CIVILES · 4 BENGALAS · RESISTE 3 MIN",w*.5,y-25,13,CYAN)
 	elif not tour:txt("◆ RECAMBIO",w*.5,y-25,13,HEAD_GREEN)
 	txt("CORTES EN ROJO   ·   NORTE ARRIBA" if district else "RAMPAS EN COBRE   ·   CAMPANAS EN ROMBOS",w*.5,y-9,13,GOLD)
 

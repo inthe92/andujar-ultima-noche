@@ -227,7 +227,7 @@ func check_shaker():
 	var far=game.enemies[3]
 	var health=left.life
 	Arms.change(p,Arms.SHAKER)
-	test(Arms.COUNT==4 and p.gun==Arms.SHAKER and Arms.displayed(p,p.gun)==Arms.SHOTGUN,"Seleccionar el vareador como cuarta arma")
+	test(Arms.COUNT==5 and Arms.SHAKER==3 and p.gun==Arms.SHAKER and Arms.displayed(p,p.gun)==Arms.SHOTGUN,"Seleccionar el vareador como cuarta arma")
 	for i in 16:Arms.step(p,1./60.,Arms.SHAKER,false,false)
 	game.shoot(p,Vector3.FORWARD,Vector3.RIGHT)
 	test(left.life==health-Arms.SHAKER_DAMAGE and right.life==health-Arms.SHAKER_DAMAGE and behind.life==health and far.life==health,"Dos blancos laterales, alcance mayor y oclusión entre cuerpos")

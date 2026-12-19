@@ -3,7 +3,11 @@ const M=preload("res://noche/evacuacion.gd")
 const SKIN=preload("res://noche/serpiente.png")
 const UP=Vector3.UP
 var snake=Sprite3D.new()
+var gallery=preload("res://noche/refugio.gd").new()
+var cut=false
+var settled=false
 var debris
+var water
 var spray
 var pit=MeshInstance3D.new()
 var sound=AudioStreamPlayer.new()
@@ -24,7 +28,10 @@ func _ready():
 	pit.material_override=mat
 	pit.position=M.PIT+UP*.058
 	add_child(pit)
-	debris=batch(94,BoxMesh.new())
+	gallery.position=M.PIT
+	add_child(gallery)
+	debris=batch(60,shard())
+	water=batch(68,BoxMesh.new())
 	var drop=SphereMesh.new()
 	drop.radial_segments=7
 	drop.rings=3
@@ -42,7 +49,12 @@ func batch(count,mesh):
 	var mat=StandardMaterial3D.new()
 	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.vertex_color_use_as_albedo=true
-	mesh.material=mat
+	if mesh is ArrayMesh:
+		mat.albedo_texture=preload("res://andujar/atlas/adoquin.png")
+		mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+		mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+		mesh.surface_set_material(0,mat)
+	else:mesh.material=mat
 	node.multimesh=mm
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
@@ -57,22 +69,39 @@ func cue(key,clip,rate,db):
 	sound.play()
 
 func animate(m,clock,running):
-	visible=m.boss.life>0.
+	visible=m.peak>0
+	var drained=visible and m.boss.life<=0.
+	if cut!=drained:
+		cut=drained
+		for path in ["Centro/PlazaEspana/RestosPlaza","Residuos"]:
+			var litter=get_parent().get_parent().get_node_or_null(path)
+			if litter and litter.material_override:litter.material_override.set_shader_parameter("breach",cut)
+		for key in ["marmol","baldosa","adoquin","asfalto"]:
+			var ground=get_parent().get_parent().city.material.get(key)
+			if ground:ground.set_shader_parameter("breach",cut)
+		pit.material_override.set_shader_parameter("drained",cut)
+	gallery.visible=drained
 	sound.stream_paused=not running
 	if not visible:
+		settled=false
 		sound.stop()
 		last=""
 		return
 	var t=M.INTRO-m.entrance
 	var lift=smoothstep(.72,2.38,t)
 	var height=5.4*lift
-	snake.visible=height>.01
+	snake.visible=height>.01 and not drained
 	snake.region_rect=Rect2(0,0,SKIN.get_width(),maxf(1.,SKIN.get_height()*lift))
 	snake.position=m.boss.p+UP*(height*.5+.04)
 	snake.modulate=Color(2.,.5,.4) if m.boss.flash>0. else Color.WHITE
 	pit.material_override.set_shader_parameter("opening",smoothstep(.0,1.3,t))
-	if t<3.6:eruption(t)
-	else:debris.visible_instance_count=0
+	if not settled or t<3.:
+		eruption(t)
+		settled=t>=3.
+	if drained:
+		spray.visible_instance_count=0
+		sound.stop()
+		return
 	if running:
 		if t<.76:cue("rumble",preload("res://noche/ambiente/lejano.ogg"),.67,-7.)
 		elif t<2.1:cue("break",preload("res://noche/ambiente/estallido.ogg"),.75,-7.)
@@ -81,22 +110,60 @@ func animate(m,clock,running):
 		elif m.impact:cue("splash",preload("res://noche/siseo.wav"),1.85,-10.)
 	venom(m)
 
+# Broken paving slab with a chipped edge and darker fresh fracture faces.
+func shard():
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rim=[Vector3(-.54,0,-.31),Vector3(-.26,0,-.49),Vector3(.51,0,-.36),Vector3(.44,0,.24),Vector3(.09,0,.5),Vector3(-.48,0,.36)]
+	for i in rim.size():
+		var a=rim[i]
+		var b=rim[(i+1)%rim.size()]
+		var c=a*.86+UP*(.78+.22*sin(i*3.8))
+		var d=b*.86+UP*(.78+.22*sin(((i+1)%rim.size())*3.8))
+		var face=0
+		for tri in [[a,b,Vector3.ZERO],[a,c,b],[b,c,d],[c,d,UP]]:
+			st.set_color([Color("715042"),Color("be8b6a"),Color("ad795e"),Color("ffead5")][face])
+			for v in tri:
+				st.set_uv(Vector2(v.x+v.y*.39,v.z+v.y*.45)+Vector2(.5,.5))
+				st.add_vertex(v)
+			face+=1
+	return st.commit()
+
 func eruption(t):
-	var count=0
-	for i in 94:
-		var rock=i<26
+	var stones=0
+	var drops=0
+	for i in 128:
+		var rock=i<60
 		var age=t-.64-fmod(i*.347,.58)
 		if age<0.:continue
 		var axis=Vector3.RIGHT.rotated(UP,i*2.4)
-		var y=age*(3.8+fmod(i*1.36,5.)-6.*age)
-		if y<0. and not rock:continue
-		var p=M.PIT+axis*(1.12+minf(age,.91)*(1.2+fmod(i*.31,2.)))+UP*(maxf(0.,y)+.14)
-		var size=Vector3(.38,.17,.35)*(.5+fmod(i*.32,.8)) if rock else Vector3(.075,.24,.075)
-		var basis=Basis(axis,minf(age,1.)*i).scaled_local(size*clampf(3.55-t,0.,1.))
-		debris.set_instance_transform(count,Transform3D(basis,p))
-		debris.set_instance_color(count,Color("946555").lerp(Color("442b29"),fmod(i*.39,1.)) if rock else Color("83ded5"))
-		count+=1
-	debris.visible_instance_count=count
+		var lift=3.8+fmod(i*1.36,5.)
+		var y=age*(lift-6.*age)
+		if not rock:
+			if y<0.:continue
+			var point=M.PIT+axis*(1.12+age*1.5)+UP*y
+			water.set_instance_transform(drops,Transform3D(Basis.IDENTITY.scaled(Vector3(.075,.24,.075)),point))
+			water.set_instance_color(drops,Color("83ded5"))
+			drops+=1
+			continue
+		# Keep the northern lip clear for the stairway.
+		if axis.z<0. and absf(axis.x)<.54:axis.x=signf(axis.x+.001)*.78
+		axis=axis.normalized()
+		var radius=1./maxf(absf(axis.x)/1.97,absf(axis.z)/3.12)
+		var stop=lift/6.
+		var u=minf(age/stop,1.)
+		var dist=lerpf(1.,radius+fmod(i*.618,1.42),u)
+		var bounce=age-stop
+		if bounce>0.:y=maxf(0.,bounce*(1.39-6.*bounce))
+		var p=M.PIT+axis*dist+UP*(maxf(0.,y)+.035)
+		var k=.32+fmod(i*.347,1.04)
+		var size=Vector3(.58*k,.19*k,.38*k)
+		var basis=(Basis(UP,i*1.8)*Basis(Vector3.RIGHT,TAU*u)).scaled_local(size)
+		debris.set_instance_transform(stones,Transform3D(basis,p))
+		debris.set_instance_color(stones,Color("ffdbb3").lerp(Color("ac7663"),fmod(i*.39,1.)))
+		stones+=1
+	debris.visible_instance_count=stones
+	water.visible_instance_count=drops
 
 func arc(m,u):
 	var lateral=(m.venom-m.muzzle).cross(UP).normalized()

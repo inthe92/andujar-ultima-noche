@@ -154,3 +154,11 @@ El cooperativo web incluye qrcode-generator 1.4.4 de Kazuhiko Arase bajo licenci
 Al terminar la defensa, el anfitrión suspende el combate durante los 4,2 segundos de la presentación. El suelo se abre ante la ofrenda. El jefe escupe veneno hacia la última posición marcada y el daño se calcula al aterrizar. Sal del círculo rojo antes del impacto. Cuando al jefe le queda menos de la mitad de la vida, el vuelo del veneno dura 1,05 segundos en lugar de 1,4.
 
 La historia de Rebeca, Leví y Juan Robledo procede de las [leyendas de Andújar](https://www.andujar.es/andujar/leyendas-de-andujar). La cicatriz, las cadenas y el aljibe en la plaza son adaptaciones para el juego.
+
+### Refugio y capítulo II · La última señal
+
+La brecha de la plaza conserva los escombros durante la partida. Al abatir a la serpiente, baja por el borde de la escalera que mira al círculo de defensa. El refugio restaura la salud y el blindaje, protege de los ataques y enciende automáticamente el Zippo. La galería bajo la plaza es ficticia, inspirada en los [refugios de Andújar](https://www.juntadeandalucia.es/organismos/culturapatrimoniohistoricoydeporte/areas/cultura/memoria-democratica/lugares-memoria-democratica/paginas/fosas-comunes-andujar.html). La indumentaria del miliciano es una interpretación artística.
+
+Acércate al banco del Máuser para recoger el fusil o reponer munición. Afuera puedes seleccionarlo con **5**, la rueda o el cambio de arma táctil. La pistola se conserva en **1**. La radio del fondo inicia el capítulo II. Sube, busca la batería en Caldereros y vuelve a llevarla a la radio. La misión es compartida y cada jugador recoge su propio fusil.
+
+Al llegar abajo se desbloquea **Continuar · Refugio** en el selector web de ese navegador. Al reanudar vuelves a la galería antes de activar la radio. El guardado registra el acceso, sin conservar inventario ni posiciones individuales. En Godot usa `./Jugar.command -- --centro --solo --vuelo --continuar` para recuperar el acceso guardado o `--refugio` en lugar de `--continuar` para ensayar directamente el capítulo.
