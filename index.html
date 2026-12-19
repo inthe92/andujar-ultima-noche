@@ -37,12 +37,15 @@ a{color:#ffdc95;text-underline-offset:4px}progress{accent-color:#e56624;backgrou
 const params=new URLSearchParams(location.search)
 const direct=['centro','travesia','plaza','descarga','policia','coop'].some(k=>params.has(k))
 const invited=location.hash.startsWith('#sala=')
+const mission=document.getElementById('mission')
+try{if(localStorage.getItem('andujar.refugio')==='1')mission.add(new Option('Continuar · Refugio','refugio'))}catch{}
 async function launch(coop,solo=false){
  const modes=document.getElementById('modes')
  if(modes.hidden)return
  modes.hidden=true
  document.getElementById('choice').hidden=true
- window.rescueMode=invited?location.hash.endsWith(':vuelo'):direct?params.has('vuelo'):document.getElementById('mission').value==='vuelo'
+ window.shelterMode=!invited&&!direct&&mission.value==='refugio'
+ window.rescueMode=window.shelterMode|| (invited?location.hash.endsWith(':vuelo'):direct?params.has('vuelo'):document.getElementById('mission').value==='vuelo')
  document.getElementById('loading').hidden=false
  try{
   const res=await fetch('version.json?t='+Date.now(),{cache:'no-store'})
