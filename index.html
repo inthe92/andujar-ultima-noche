@@ -15,9 +15,13 @@ a{color:#ffdc95;text-underline-offset:4px}progress{accent-color:#e56624;backgrou
 [hidden]{display:none!important}#sala section{background:#160f19ee;border:1px solid #bb743e;padding:16px}#sala input{width:50%;padding:12px;font-size:16px;user-select:text;-webkit-user-select:text}#sala button{padding:10px}
 @media(max-width:510px) and (min-height:401px){nav{flex-direction:column;align-items:center}nav button{width:86%}}
 @media(max-height:400px){main{padding:6px}img{width:auto;height:26vh;max-width:96%;object-fit:contain;margin:auto}nav{margin:8px auto 14px;gap:8px}nav button{width:47%;padding:6px;font-size:14px}p,h2{margin:6px}#sala section{padding:6px}}
+#mission{background:#21151cef;color:#ffe4ae;border:1px solid #aa7348;font:inherit;padding:5px 10px;margin:6px;max-width:95%}
+#choice{font-weight:bold;text-shadow:0 2px 3px #000}nav{margin-top:12px}
+@media(max-height:400px){img{height:20vh}nav{margin-top:3px}#mission{font-size:14px;padding:3px}}
 </style>
 <canvas id="canvas" tabindex="1" aria-label="Última noche"></canvas>
 <main id="status"><section><h1>ANDÚJAR</h1><img src="titulo.png" alt="Última noche">
+<div id="choice"><label for="mission">Misión</label> <select id="mission"><option value="vuelo">Último vuelo</option><option value="campanas">Las tres campanas</option></select></div>
 <nav id="modes" aria-label="Modo de juego">
 <button id="solo">Jugar solo<small>1 jugador</small></button>
 <button id="coop">Cooperativo<small>2–4 jugadores</small></button>
@@ -33,6 +37,8 @@ async function launch(coop,solo=false){
  const modes=document.getElementById('modes')
  if(modes.hidden)return
  modes.hidden=true
+ document.getElementById('choice').hidden=true
+ window.rescueMode=invited?location.hash.endsWith(':vuelo'):direct?params.has('vuelo'):document.getElementById('mission').value==='vuelo'
  document.getElementById('loading').hidden=false
  try{
   const res=await fetch('version.json?t='+Date.now(),{cache:'no-store'})
