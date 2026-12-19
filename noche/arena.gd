@@ -4,6 +4,7 @@ var sim
 var district
 const Mission=preload("res://noche/evacuacion.gd")
 var beacon
+var in_reveal=false
 var siege
 var crowd=preload("res://noche/fauna.gd").new()
 var facing=0.
@@ -133,6 +134,7 @@ func prepare():
 		sim.rescue=Mission.new()
 		sim.rescue.setup(district)
 		arsenal=1
+		in_reveal=false
 	bell_mask=0
 	sim.spawn(1)
 	if district and not tour:crowd.reset(self,district)
@@ -575,7 +577,71 @@ func objective():
 			q=bell
 	return q
 
+func update_view():
+	super.update_view()
+	if not beacon or not sim.rescue or state!="play":return
+	if sim.rescue.entrance<=0.:
+		in_reveal=false
+		return
+	if not in_reveal:
+		in_reveal=true
+		var aim=Mission.PIT-pos
+		yaw=atan2(aim.x,-aim.z)
+		pitch=.09
+	for pair in sprites:
+		for node in pair:node.visible=false
+	for id in avatars:avatars[id].visible=false
+	var t=Mission.INTRO-sim.rescue.entrance
+	var lift=smoothstep(.55,2.4,t)
+	var shake=sin(t*76.)*.052*maxf(0.,1.-absf(t-1.)*.84)
+	camera.position=Mission.PIT+Vector3(.32*sin(t),1.85+shake,-10.6+lift*2.35)
+	camera.fov=83. if hud.size.y>hud.size.x else 56.
+	camera.look_at(Mission.PIT+Vector3(0,.35+lift*2.31,0),Vector3.UP)
+
+func paint():
+	if beacon and sim.rescue and sim.rescue.entrance>0. and state=="play":
+		var t=Mission.INTRO-sim.rescue.entrance
+		var w=hud.size.x
+		var h=hud.size.y
+		var band=clampf(h*.105,28.,68.)
+		bar(0,0,w,band,INK)
+		bar(0,h-band,w,band,INK)
+		txt("PLAZA DE ESPAÑA",w*.5,band*.5+5,14,GOLD)
+		if t<1.6:
+			txt("ALGO SE MUEVE BAJO LA PLAZA",w*.5,h-band*.5+6,15,IVORY)
+		else:
+			var size_=clampi(int(w/15.),14,34)
+			txt("◆   B O S S   ◆",w*.5,h-band-9,16,GOLD)
+			txt("LA SERPIENTE DEL ALJIBE",w*.5,h-band*.5+size_*.34,size_,Color("ffad70"))
+			bar(w*.5-minf(w*.38,250.),h-band,minf(w*.76,500.)*smoothstep(1.6,2.55,t),3,RED)
+		return
+	super.paint()
+
+func boss_meter(cx,vertical):
+	var m=sim.rescue
+	var fraction=clampf(m.boss.life/m.peak,0.,1.)
+	var width=minf(440.,maxf(168.,hud.size.x-232.))
+	var left=cx-width*.5
+	var top=41. if vertical else 9.
+	bar(left-6,top-5,width+12,45,Color("160e19e6"))
+	txt("BOSS  ·  LA SERPIENTE DEL ALJIBE",cx,top+14,clampi(int(width/20),10,16),Color("ffdb9b"))
+	bar(left,top+21,width,13,Color("cd8852"))
+	bar(left+1,top+22,width-2,11,Color("3a1421"))
+	bar(left+1,top+22,(width-2)*fraction,11,Color("cf2638"))
+	bar(left+1,top+22,(width-2)*fraction,3,Color("ff7743"))
+	for i in range(1,10):bar(left+width*i*.1,top+22,1,11,Color("390c1a"))
+	txt("%d / %d"%[ceili(m.boss.life),m.peak],cx,top+32,12)
+	var direction=m.boss.p-pos
+	var angle=angle_difference(yaw,atan2(direction.x,-direction.z))
+	var hint="◀" if angle<0 else "▶"
+	if absf(angle)>.64:txt(hint,cx+signf(angle)*(width*.5+14.),top+30,17,GOLD)
+	if hp<=0:txt("REAPARECIENDO",cx,top+59,15,IVORY)
+	elif m.warning>0. and pos.distance_to(m.venom)<2.7:txt("¡VENENO!  ·  ESQUIVA",cx,top+59,15,Color("caff45"))
+
 func compass(cx,vertical):
+	if beacon and sim.rescue.peak:
+		boss_meter(cx,vertical)
+		return
 	var delta=objective()-pos
 	var angle=angle_difference(yaw,atan2(delta.x,-delta.z))
 	var bearing=Vector2.UP.rotated(angle)
@@ -604,10 +670,6 @@ func compass(cx,vertical):
 				progress=mission.held/Mission.HOLD
 				var left=ceili(Mission.HOLD-mission.held)
 				text=("DEFIENDE LA PLAZA" if mission.defending else "VUELVE AL CÍRCULO")+"  ·  %d:%02d"%[left/60,left%60]
-			if mission.peak:
-				progress=maxf(0.,mission.boss.life/mission.peak)
-				text="LA SERPIENTE DEL ALJIBE"
-				if mission.warning>0. and pos.distance_to(mission.venom)<2.7:text="¡VENENO!  ·  SAL DEL CÍRCULO ROJO"
 		if msg_time>0 and mission.wave==0:text=notice
 		for i in 5:
 			if not (bell_mask&(1<<i)) and pos.distance_to(mission.civilians[i])<2.7:

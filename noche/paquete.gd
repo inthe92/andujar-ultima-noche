@@ -84,7 +84,7 @@ static func apply(sim,bytes):
 	for item in sim.items:item.wait=buf.get_u8()
 	sim.bolts.clear()
 	for i in buf.get_u8():sim.bolts.append({"p":read_vector(buf),"kind":buf.get_u8()})
-	if buf.get_available_bytes()==21:
+	if buf.get_available_bytes()==28:
 		if not sim.rescue:
 			sim.rescue=preload("res://noche/evacuacion.gd").new()
 			sim.rescue.setup(sim.level)

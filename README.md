@@ -148,3 +148,9 @@ El vareador usa seis poses originales de 320 × 176 píxeles en `noche/vareador.
 Edita los objetos en `noche/centro.tscn`. Los bancos de forja, la fuente y el arcángel son escenas individuales con colisión. Para regenerar sus mallas ejecuta `./Jugar.command --headless --script res://tools/jardin.gd`. Las dimensiones son aproximadas y la identificación de la estatua queda pendiente de una foto. La torre se genera desde los marcadores del perímetro. Las columnas de humo siguen las hogueras y los destellos azules siguen las ubicaciones guardadas de las patrullas.
 
 El cooperativo web incluye qrcode-generator 1.4.4 de Kazuhiko Arase bajo licencia MIT.
+
+### La Serpiente del Aljibe
+
+Al terminar la defensa, el anfitrión suspende el combate durante los 4,2 segundos de la presentación. El suelo se abre ante la ofrenda. El jefe escupe veneno hacia la última posición marcada y el daño se calcula al aterrizar. Sal del círculo rojo antes del impacto. Cuando al jefe le queda menos de la mitad de la vida, el vuelo del veneno dura 1,05 segundos en lugar de 1,4.
+
+La historia de Rebeca, Leví y Juan Robledo procede de las [leyendas de Andújar](https://www.andujar.es/andujar/leyendas-de-andujar). La cicatriz, las cadenas y el aljibe en la plaza son adaptaciones para el juego.

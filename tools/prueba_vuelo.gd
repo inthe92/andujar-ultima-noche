@@ -71,15 +71,37 @@ func run():
  check(g.Packet.apply(copy,data) and copy.rescue.peak==m.peak and copy.rescue.launched==15 and copy.players[1].owned==15 and copy.bells==31,"Réplica de entrada tardía")
  print("Paquete ",data.size()," jefe ",m.boss," aviso ",m.warning)
  sim.enemies.clear()
- if DisplayServer.get_name()!="headless":
-  g.reflect()
-  g.yaw=PI
-  g.pitch=.1
-  g.msg_time=0.
-  g.beacon.update(sim,14.,false)
-  g.update_view()
-  for j in 3:await RenderingServer.frame_post_draw
-  root.get_texture().get_image().save_png("res://revision/vuelo46.png")
+ check(m.entrance>0. and copy.rescue.entrance>0.,"Presentación sincronizada")
+ sim.shoot(a,Vector3.BACK,Vector3.LEFT)
+ check(m.boss.life==m.peak,"Protección durante presentación")
+ g.yaw=PI
+ g.pitch=.1
+ for shot in [0.4,1.4,2.9,4.7]:
+  while m.entrance>maxf(0.,m.INTRO-shot):sim.step({},1./60)
+  if shot>m.INTRO:
+   m.advance(sim,.01)
+   m.advance(sim,.54)
+  if DisplayServer.get_name()!="headless":
+   g.reflect()
+   g.beacon.update(sim,shot,false)
+   g.update_view()
+   for j in 3:await RenderingServer.frame_post_draw
+   root.get_texture().get_image().save_png("res://revision/aljibe-"+str(shot)+".png")
+ check(m.warning>0. and m.flight>m.warning,"Proyectil en vuelo")
+ sim.tick+=1
+ check(g.Packet.apply(copy,g.Packet.write(sim)) and absf(copy.rescue.warning-m.warning)<.002 and copy.rescue.muzzle.distance_to(m.muzzle)<.02,"Réplica de veneno")
+ a.safe=0.
+ a.armour=0
+ var before=a.hp
+ a.p=m.ZONE+Vector3.RIGHT*4.
+ m.advance(sim,m.warning)
+ check(a.hp==before and m.impact,"Esquiva")
+ a.p=m.ZONE
+ m.advance(sim,1.31)
+ m.advance(sim,m.warning-.01)
+ check(a.hp==before,"Daño anticipado")
+ m.advance(sim,.02)
+ check(a.hp==before-30,"Daño al impactar")
  for i in 150:
   a.mag=15
   a.cool=0.

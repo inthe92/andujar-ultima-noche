@@ -3,6 +3,12 @@ extends RefCounted
 const ZONE=Vector3(-36,0,96)
 const RADIUS=6.
 const HOLD=180.
+const INTRO=4.2
+const PIT=Vector3(-36,0,108)
+var entrance=0.
+var flight=0.
+var muzzle=PIT
+var impact=false
 const AID=1.6
 const REWARDS=["SALUD","BLINDAJE","CARTUCHOS","SALUD","BLINDAJE"]
 const PADS=[Vector3(-4,0,0),Vector3(0,0,-4),Vector3(4,0,0),Vector3(0,0,4)]
@@ -16,7 +22,7 @@ var launched=0
 var held=0.
 var defending=false
 var wave=0
-var boss={"id":255,"p":Vector3(-36,0,108),"life":0.,"flash":0.}
+var boss={"id":255,"p":PIT,"life":0.,"flash":0.}
 var peak=0
 var phase=0.
 var venom=Vector3.ZERO
@@ -92,30 +98,42 @@ func advance(sim,dt):
 		held=HOLD
 		peak=900+500*sim.players.size()
 		boss.life=float(peak)
+		entrance=INTRO
 		defending=false
 
 func serpent(sim,dt):
 	if boss.life<=0:
 		sim.finished=true
 		return
+	if entrance>0.:
+		entrance=maxf(0.,entrance-dt)
+		return
 	var rage=boss.life<peak*.5
 	phase+=dt*(1.6 if rage else 1.)
-	boss.p.x=ZONE.x+sin(phase)*3.2
 	boss.flash=maxf(0.,boss.flash-dt)
-	var old=warning
+	if warning>0.:
+		# Keep the jaw at the point of emission while the stream leaves it.
+		warning=maxf(0.,warning-dt)
+		if warning>0.:return
+		impact=true
+		for p in sim.players.values():
+			if p.p.distance_to(venom)<2.7 and sim.level.visible(venom+Vector3.UP,p.p+Vector3.UP):
+				sim.wound(p,30,boss.p-p.p)
+		return
+	boss.p.x=ZONE.x+sin(phase)*3.2
 	warning-=dt
-	if old>0. and warning<=0.:
-		for p in sim.players.values():
-			if p.p.distance_to(venom)<2.7:sim.wound(p,30,boss.p-p.p)
-	if warning<=0. and (old>=0. or warning< -1.):
-		warning=-.01
-		var distance=INF
-		for p in sim.players.values():
-			var d=p.p.distance_to(boss.p)
-			if p.hp>0 and d<distance and sim.level.visible(boss.p+Vector3.UP*2,p.p+Vector3.UP):
-				distance=d
-				venom=Vector3(p.p.x,0,p.p.z)
-		if distance<INF:warning=.81 if rage else 1.28
+	if impact and warning> -1.25:return
+	var distance=INF
+	for p in sim.players.values():
+		var d=p.p.distance_to(boss.p)
+		if p.hp>0 and d<distance and sim.level.visible(boss.p+Vector3.UP*4.,p.p+Vector3.UP):
+			distance=d
+			venom=Vector3(p.p.x,0,p.p.z)
+	if distance<INF:
+		muzzle=boss.p+Vector3.UP*4.12
+		flight=1.05 if rage else 1.4
+		warning=flight
+		impact=false
 
 func reinforce(sim):
 	# Vary the approach each match. Keep the centre clear and respect the sprite budget.
@@ -146,7 +164,11 @@ func write(buf):
 	buf.put_u8(roundi(boss.flash*255))
 	buf.put_16(roundi(venom.x*100))
 	buf.put_16(roundi(venom.z*100))
-	buf.put_u8(roundi(maxf(0.,warning)*100))
+	buf.put_16(roundi(maxf(-2.,warning)*1000))
+	buf.put_u16(ceili(entrance*1000))
+	buf.put_u8(roundi(flight*100))
+	buf.put_16(roundi(muzzle.x*100))
+	buf.put_u8(int(impact))
 
 func read(buf):
 	for i in 5:aid[i]=buf.get_u8()*AID/255.
@@ -162,4 +184,8 @@ func read(buf):
 	boss.p.x=buf.get_16()/100.
 	boss.flash=buf.get_u8()/255.
 	venom=Vector3(buf.get_16()/100.,0,buf.get_16()/100.)
-	warning=buf.get_u8()/100.
+	warning=buf.get_16()/1000.
+	entrance=buf.get_u16()/1000.
+	flight=buf.get_u8()/100.
+	muzzle=Vector3(buf.get_16()/100.,4.12,PIT.z)
+	impact=bool(buf.get_u8())

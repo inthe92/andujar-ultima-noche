@@ -9,7 +9,7 @@ var caches=[]
 var flares=[]
 var pads=[]
 var shot_time=[0.,0.,0.,0.]
-var snake=Sprite3D.new()
+var encounter=preload("res://noche/aljibe.gd").new()
 var poison=MeshInstance3D.new()
 var previous=-1
 var zone=Node3D.new()
@@ -33,12 +33,7 @@ func setup(level):
 		pad.position=Mission.ZONE+Mission.PADS[i]+Vector3.UP*.1
 		sign_at(pad,"LANZAR",.95)
 		pads.append(pad)
-	snake.texture=preload("res://noche/serpiente.png")
-	snake.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
-	snake.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
-	snake.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	snake.pixel_size=5.4/snake.texture.get_height()
-	add_child(snake)
+	add_child(encounter)
 	for i in 5:
 		var sp=Sprite3D.new()
 		sp.texture=preload("res://noche/huida.png")
@@ -128,7 +123,7 @@ func update(sim,clock,running,dt=0.):
 	previous=sim.bells
 	zone.get_child(0).visible=cam.global_position.distance_to(Mission.ZONE)>7.
 	var mission=sim.rescue
-	zone.visible=mission.found==15
+	zone.visible=mission.found==15 and not mission.peak
 	var owned=sim.players[local_id].owned if sim.players.has(local_id) else 1
 	for i in 4:
 		caches[i].visible=not (owned&(1<<Mission.GUNS[i]))
@@ -140,10 +135,8 @@ func update(sim,clock,running,dt=0.):
 		pad.get_child(0).visible=not fired
 		pad.position.y=.1+shot_time[i]*22.
 		pad.scale=Vector3(.17,39.,.17) if fired else Vector3.ONE
-	snake.visible=mission.boss.life>0.
-	snake.position=mission.boss.p+Vector3.UP*(2.7+sin(clock*4.)*.075)
-	snake.modulate=Color(2.,.5,.4) if mission.boss.flash>0. else Color.WHITE
-	poison.visible=snake.visible and mission.warning>0.
+	encounter.animate(mission,clock,running)
+	poison.visible=mission.boss.life>0. and mission.warning>0.
 	poison.position=mission.venom+Vector3.UP*.06
 	var t=sim.rescue.held/Mission.HOLD
 	chopper.position=Vector3(24.-14.*t,11.+17.*(1.-t)+sin(clock*2)*.24,11.)

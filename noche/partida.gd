@@ -68,6 +68,9 @@ func spawn(id):
 func step(inputs,dt):
 	if finished:return
 	tick+=1
+	if rescue and rescue.entrance>0.:
+		rescue.advance(self,dt)
+		return
 	timer+=dt
 	for id in players.keys():
 		var p=players[id]
@@ -147,6 +150,7 @@ func step(inputs,dt):
 	if rescue and not tour:rescue.advance(self,dt)
 
 func shoot(p,front,right):
+	if rescue and rescue.entrance>0.:return
 	if not Arms.consume(p):return
 	var rows=[]
 	var eye=p.p+UP*1.48
