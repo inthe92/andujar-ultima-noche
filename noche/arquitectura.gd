@@ -15,7 +15,9 @@ func build(level,town):
  c=town
  c.atlas["centro"]=preload("res://andujar/atlas/centro.png")
  c.cam.far=156.
- c.cam.environment.fog_depth_end=93.
+ c.cam.environment.fog_depth_end=88.
+ c.cam.environment.fog_depth_begin=11.
+ c.cam.environment.fog_light_color=Color("392637")
  lighting()
  ground()
  for edge in l.edges:
@@ -28,6 +30,7 @@ func lighting():
  for pos in l.lamps:heat(im,pos,5.,.53)
  for row in [[476,434],[509,640],[540,610],[488,498],[502,521],[490,451],[497,462],[567,582],[553,495]]:
   heat(im,l.place(row),10.,.79)
+ heat(im,Vector3(2,0,84),4.,.54)
  c.heat=ImageTexture.create_from_image(im)
 
 func heat(im,p,r,power):
@@ -69,7 +72,7 @@ func ground():
  for j in range(-3,4):
   paving("marmol",centre+n*j*4.4,u,51.,.22,.014,"9b6551")
  paving("marmol",centre,n,4.,35.,.019,"f5ddbd")
- for row in [[500,536,7,9],[511,545,9,7],[492,525,6,6],[516,517,7,10],[522,529,7,8],[511,505,6,7],[508,469,9,7],[520,468,9,6]]:
+ for row in [[500,536,7,9],[511,545,9,7],[492,525,6,6],[516,517,7,10],[522,529,7,8],[511,505,6,7]]:
   var x=l.place(row)
   var dir=u if row[1]>490 else Vector3(.94,0,.342)
   paving("baldosa",x,dir,row[2],row[3],.026,"385d23",2.5)
@@ -77,6 +80,13 @@ func ground():
    for j in row[3]:
     var slab=x+dir*(i-(row[2]-1)*.5)+dir.cross(UP)*(j-(row[3]-1)*.5)
     paving("marmol",slab,dir,.64,.65,.031,"afa886")
+ # North garden. Leave a walk between the beds and the tower.
+ var axis=Vector3(1,0,.12).normalized()
+ for x in [-9.,2.,13.]:
+  var bed=Vector3(x,0,84.+x*.12)
+  paving("marmol",bed,axis,8.,6.,.026,"bcae85")
+  paving("baldosa",bed,axis,7.56,5.56,.032,"42602e",1.3)
+  paving("marmol",bed,axis,2.4,6.,.036,"baab92")
  # Pedestrian paving continues through the bends along Ollerías.
  var i=0
  for line in l.road:
@@ -107,11 +117,12 @@ func facade(a,b,h,skin,title):
     c.wall("sillar",mid+u*j*w*.493+n*.09,u,.53,h*.83,FULL)
    return
   "san_miguel":
-   c.wall("san_miguel",mid,u,w,h,FULL)
-   # Side return of the belfry, not a second church on the next street.
-   c.wall("san_miguel",a-n*4.45,-n,9.,h,Rect2(0,0,.31,1))
-   c.wall("san_miguel",a+u*8.6-n*4.45,n,9.,h,Rect2(0,0,.31,1))
-   c.wall("san_miguel",a+u*4.3-n*8.9,-u,8.6,h,Rect2(0,0,.31,1))
+   var foot=a+u*(w*.305)
+   c.wall("san_miguel",(foot+b)*.5,u,w*.695,h,Rect2(.305,0,.695,1))
+   var back=a-n*9.3
+   for edge in l.edges:
+    if edge[3]=="torre" and edge[1].is_equal_approx(a):back=edge[0]
+   campanario([a,foot,foot+back-a,back],h)
    return
   "torre":return
   "capilla":
@@ -205,3 +216,35 @@ func arch():
   var start=x*width*.5+UP*h*.24
   var stop=y*width*.5+UP*h*.24
   c.quad("sillar",centre+start,centre+stop,rear+stop,rear+start,FULL,Color("ceb392"))
+
+# Closed stepped courses share vertices even when the perimeter is edited.
+func campanario(base,h):
+ c.material["san_miguel"].set_shader_parameter("arenisca",true)
+ c.atlas["bronce"]=preload("res://andujar/atlas/objetos_centro.png")
+ var center=(base[0]+base[2])*.5
+ var prev=base
+ var low=0.
+ for row in [[.535,1.,.026,.466,.254,.53],[.557,1.04,.034,.446,.238,.016],[.711,.88,.043,.295,.222,.145],[.73,.93,.045,.276,.218,.014],[.838,.76,.061,.167,.2,.102],[.855,.82,.057,.147,.206,.014]]:
+  var top=[]
+  for p in base:top.append(center+(p-center)*row[1]+UP*h*row[0])
+  for i in 4:
+   var j=(i+1)%4
+   var rise=UP*(row[0]-low)*h
+   var x=top[i]-rise
+   var y=top[j]-rise
+   if low>0.:c.quad("sillar",prev[i],prev[j],y,x,FULL,Color("be8666"))
+   c.quad("san_miguel",top[i],top[j],y,x,Rect2(row[2],row[3],row[4],row[5]),Color("ffdfce"))
+   if row[0] in [.711,.838]:
+    var dir=x.direction_to(y)
+    var normal=dir.cross(UP)
+    var size=1.96 if row[0]==.711 else 1.55
+    for t in [.29,.71]:
+     c.wall("bronce",x.lerp(y,t)+normal*.08+rise*.23,dir,size*.79,size,Rect2(51./1774,448./887,341./1774,432./887))
+  prev=top
+  low=row[0]
+ var apex=center+UP*h*.978
+ for i in 4:
+  c.quad("san_miguel",apex,apex,prev[(i+1)%4],prev[i],Rect2(.135,.076,.05,.058),Color("bc7658"))
+ for dir in [Vector3.RIGHT,Vector3.BACK]:
+  c.wall("",apex,dir,.13,1.38,FULL,Color("c68a53"))
+  c.wall("",apex+UP*.84,dir,.94,.13,FULL,Color("c68a53"))

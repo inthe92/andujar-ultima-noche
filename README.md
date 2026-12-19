@@ -8,7 +8,9 @@ Juego de acción original en primera persona para Godot 4.7.2. La arena **Las tr
 
 La portada ofrece **Último vuelo** y **Las tres campanas**. Elige misión antes de pulsar **Jugar solo** o **Cooperativo**. Las invitaciones web llevan la misión elegida por el anfitrión.
 
-En **Último vuelo** hay tres civiles. Mantente junto a cada uno durante 1,6 segundos para salvarlo. En Ollerías ganas 45 de salud, en Caldereros 45 de blindaje y en Valenciana 16 cartuchos. La recompensa alcanza a todos los jugadores vivos hasta su límite de inventario. Podéis separaros para cubrir varios puntos. Tras dos rescates, la brújula indica el círculo turquesa de la plaza de España. El tercer rescate es opcional. Al menos un jugador debe mantenerse dentro durante 16 segundos acumulados. Si todos salen, el reloj se detiene. Resistid dos oleadas para evacuar.
+En **Último vuelo** empiezas con pistola. Las cajas de armas desbloquean la escopeta, la desbrozadora y el vareador para cada jugador. Mantente junto a cada uno de los cinco civiles durante 1,6 segundos. Tras el quinto rescate aparecen cuatro bengalas escondidas. Usa la brújula para buscarlas y pisa los cuatro lanzadores rojos en la plaza de España. Defiende el círculo durante tres minutos. El reloj se pausa si todos salís. Derrota a **La serpiente del aljibe** esquivando sus círculos de veneno.
+
+La sala web permite elegir un nombre de hasta 16 caracteres por dispositivo y compartir la invitación con WhatsApp o un QR generado localmente. El anfitrión debe mantener la partida abierta. La invitación caduca cuando cierra la sala. El progreso de la misión es compartido. Las armas se conservan al reaparecer y se reinician al comenzar otra partida.
 
 En Godot inicia con `./Jugar.command -- --centro --vuelo --solo`. Para jugar por ENet todos deben usar `--centro --vuelo` y añadir `--host` o `--join=IP` según corresponda. La prueba `./Jugar.command --headless --script res://tools/prueba_vuelo.gd -- --vuelo` comprueba los rescates simultáneos, la pausa de la defensa, la entrada tardía y el reinicio.
 
@@ -140,3 +142,9 @@ La desbrozadora cuenta con un atlas original independiente, `noche/desbrozadora.
 - Para verificar el corte, las manchas, los restos y la vista táctil, ejecuta `./Jugar.command --fixed-fps 60 --script res://tools/revision_desbrozadora.gd`.
 
 El vareador usa seis poses originales de 320 × 176 píxeles en `noche/vareador.png`, con las dos posiciones de los peines en funcionamiento y sus variantes ensangrentadas. Las fuentes están en `tools/muestras/vareador/`. Para preparar el atlas ejecuta `./Jugar.command --headless --script res://tools/preparar_vareador.gd` y para sintetizar el motor eléctrico `python3 tools/sintetizar_vareador.py`. La prueba visual se ejecuta con `./Jugar.command --fixed-fps 60 --script res://tools/revision_vareador.gd`.
+
+### Jardines de San Miguel
+
+Edita los objetos en `noche/centro.tscn`. Los bancos de forja, la fuente y el arcángel son escenas individuales con colisión. Para regenerar sus mallas ejecuta `./Jugar.command --headless --script res://tools/jardin.gd`. Las dimensiones son aproximadas y la identificación de la estatua queda pendiente de una foto. La torre se genera desde los marcadores del perímetro. Las columnas de humo siguen las hogueras y los destellos azules siguen las ubicaciones guardadas de las patrullas.
+
+El cooperativo web incluye qrcode-generator 1.4.4 de Kazuhiko Arase bajo licencia MIT.

@@ -1,7 +1,7 @@
 extends RefCounted
 # Compact snapshots. Geometry and pickup positions are identical on all peers.
 const Behavior=preload("res://noche/conducta.gd")
-const INTEGER=["hp","armour","gun","ammo","kills","collect","shots","leaps","mag","tube","stage_r"]
+const INTEGER=["owned","hp","armour","gun","ammo","kills","collect","shots","leaps","mag","tube","stage_r"]
 const REAL=["cool","shot","hurt","hit","angle","step","safe","respawn","progress","swap_time"]
 static func vector(out,v):
 	for k in 3:out.put_16(roundi(v[k]*256))
@@ -84,7 +84,9 @@ static func apply(sim,bytes):
 	for item in sim.items:item.wait=buf.get_u8()
 	sim.bolts.clear()
 	for i in buf.get_u8():sim.bolts.append({"p":read_vector(buf),"kind":buf.get_u8()})
-	if buf.get_available_bytes()==6:
-		if not sim.rescue:sim.rescue=preload("res://noche/evacuacion.gd").new()
+	if buf.get_available_bytes()==21:
+		if not sim.rescue:
+			sim.rescue=preload("res://noche/evacuacion.gd").new()
+			sim.rescue.setup(sim.level)
 		sim.rescue.read(buf)
 	return true

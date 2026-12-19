@@ -61,7 +61,7 @@ func spawn(id):
 				best=score
 				at=a
 	var kills=players[id].kills if id in players else 0
-	players[id]={"p":at,"v":Vector3.ZERO,"vy":0.,"dir":Vector2.ZERO,"hp":100,"armour":25,"gun":1,"ammo":16,"kills":kills,"cool":0.,"shot":0.,"hurt":0.,"shocked":false,"hit":0.,"angle":0.,"step":0.,"safe":2.,"respawn":3.,"collect":0,"shots":0,"leaps":0,"msg":"","note":0.}
+	players[id]={"p":at,"v":Vector3.ZERO,"vy":0.,"dir":Vector2.ZERO,"hp":100,"armour":25,"gun":0 if rescue else 1,"owned":players[id].owned if players.has(id) else (1 if rescue else 15),"ammo":16,"kills":kills,"cool":0.,"shot":0.,"hurt":0.,"shocked":false,"hit":0.,"angle":0.,"step":0.,"safe":2.,"respawn":3.,"collect":0,"shots":0,"leaps":0,"msg":"","note":0.}
 
 	Arms.init(players[id])
 
@@ -104,7 +104,9 @@ func step(inputs,dt):
 		if y<=floor_y:p.vy=0.
 		p.p.y=maxf(floor_y,y)
 		if tour:continue
-		if Arms.step(p,dt,input.gun,input.fire,input.get("reload",false)):shoot(p,front,right)
+		var want=int(input.gun)
+		if want<0 or want>=Arms.COUNT or not p.owned&(1<<want):want=p.gun
+		if Arms.step(p,dt,want,input.fire,input.get("reload",false)):shoot(p,front,right)
 		if not rescue:
 			for i in 3:
 				if not (bells&(1<<i)) and level.GOALS[i].distance_to(p.p)<1.86:
@@ -148,17 +150,19 @@ func shoot(p,front,right):
 	if not Arms.consume(p):return
 	var rows=[]
 	var eye=p.p+UP*1.48
-	for e in enemies:
+	var targets=enemies+[rescue.boss] if rescue and rescue.boss.life>0 else enemies
+	for e in targets:
 		if e.life<=0:continue
 		var delta=e.p-eye
 		var d=delta.dot(front)
 		if d<.04 or d>55:continue
 		var aim=tan(p.dir.y)*d-delta.y
 		var x=delta.dot(right)
-		var radius=SIZE[e.k]+minf(.42,.017*d)
-		if not Arms.target_in_range(p.gun,d,x,aim,radius,HEIGHT[e.k]):continue
-		if not level.visible(eye,e.p+UP*clampf(aim,.22,HEIGHT[e.k]-.05)):continue
-		rows.append([d,x,aim,radius,HEIGHT[e.k],e])
+		var height=HEIGHT[e.k] if e.has("k") else 5.4
+		var radius=SIZE[e.k]+minf(.42,.017*d) if e.has("k") else 2.15
+		if not Arms.target_in_range(p.gun,d,x,aim,radius,height):continue
+		if not level.visible(eye,e.p+UP*clampf(aim,.22,height-.05)):continue
+		rows.append([d,x,aim,radius,height,e])
 	for h in Arms.trace(rows,p):
 		var e=h[0]
 		e.life-=h[1]

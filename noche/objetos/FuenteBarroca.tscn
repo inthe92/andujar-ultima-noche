@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://noche/objetos/FuenteBarroca.res" id="1"]
+
+[sub_resource type="BoxShape3D" id="shape"]
+size = Vector3(2.86, 1.18, 2.86)
+
+[node name="FuenteBarroca" type="MeshInstance3D"]
+mesh = ExtResource("1")
+visibility_range_end = 80.0
+cast_shadow = 0
+
+[node name="Base" type="StaticBody3D" parent="."]
+
+[node name="Limite" type="CollisionShape3D" parent="Base" groups=["obstaculo_centro"]]
+position = Vector3(0, 0.59, 0)
+shape = SubResource("shape")

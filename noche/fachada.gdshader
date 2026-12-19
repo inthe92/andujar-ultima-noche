@@ -8,6 +8,7 @@ uniform sampler2D heat : filter_linear, repeat_disable;
 
 // 0 uses the architectural atlas, 1 uses brickwork, 2 uses cut stone.
 uniform int surface_kind;
+uniform bool arenisca = false;
 uniform float limestone : hint_range(0.0, 1.0) = 0.0;
 varying vec3 world;
 
@@ -46,6 +47,15 @@ void fragment() {
 	float weathering = (0.72 + mineral * 0.51) * (0.74 + 0.53 * weather.r);
 	weathering *= 1.0 - ground_damp * 0.48 - streak * 0.18;
 	vec3 albedo = ink.rgb * COLOR.rgb * mix(0.87 + grains.a * 0.27, weathering, surface.a);
+	if (arenisca && UV.x < 0.30 && UV.y > 0.16) {
+		// Staggered sandstone courses. Fade joints at distance to avoid shimmer.
+		vec2 course = metres / vec2(1.05, 0.48);
+		course.x += mod(floor(course.y), 2.0) * 0.5;
+		vec2 seam = min(fract(course), 1.0 - fract(course));
+		float mortar = 1.0 - smoothstep(0.008, 0.052, min(seam.x * 2.0, seam.y));
+		float detail = 1.0 - smoothstep(14.0, 40.0, length(eye_ray));
+		albedo *= vec3(1.22, 1.10, 1.06) * (0.86 + 0.36 * grains.b - detail * mortar * 0.38);
+	}
 	if (surface_kind == 1) {
 		// Mortar grooves and chipped edges come from the full-size tile, with
 		// the former atlas contributing only its base palette.

@@ -33,6 +33,7 @@ func source(clip,db,reach,radius):
 func setup(level):
  for row in level.fires:fires.append(row[0]+Vector3.UP)
  patrols=level.stations[4]
+ atmosphere()
  source(FIRE,-11.,9.,36.)
  source(SIREN,-12.,24.,100.)
  source(CROWD,-17.,17.,70.)
@@ -127,3 +128,34 @@ func advance(dt,eye,heading,running):
   blast.pitch_scale=rng.randf_range(.79,1.08)
   blast.play()
   next_boom=timer+rng.randf_range(12.,26.)
+
+func atmosphere():
+ var plume=QuadMesh.new()
+ plume.size=Vector2(12.,20.)
+ var smoke=ShaderMaterial.new()
+ smoke.shader=preload("res://noche/ambiente/bruma.gdshader")
+ plume.material=smoke
+ for p in fires:
+  var column=MeshInstance3D.new()
+  column.mesh=plume
+  column.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  column.position=p+Vector3.UP*9.
+  column.visibility_range_begin=8.
+  column.visibility_range_end=100.
+  column.extra_cull_margin=6.
+  add_child(column)
+ for ground in [false,true]:
+  var quad=QuadMesh.new()
+  quad.size=Vector2(6.6,6.6) if ground else Vector2(2.6,1.6)
+  var flash=ShaderMaterial.new()
+  flash.shader=preload("res://noche/ambiente/destello.gdshader")
+  flash.set_shader_parameter("ground",ground)
+  quad.material=flash
+  for p in patrols:
+   var light=MeshInstance3D.new()
+   light.mesh=quad
+   light.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+   light.position=p+Vector3.UP*(.058 if ground else 1.65)
+   if ground:light.rotation.x=-PI*.5
+   light.visibility_range_end=48. if ground else 76.
+   add_child(light)

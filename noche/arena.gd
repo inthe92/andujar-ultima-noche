@@ -19,6 +19,7 @@ var client=false
 var linked=false
 var me=1
 var next_gun=1
+var arsenal=15
 var reload_seq=0
 var last_reload={}
 var local_stats=[0,0,0,0]
@@ -128,7 +129,10 @@ func prepare():
 	last_reload.clear()
 	enemy_sounds.clear()
 	sim=Match.new(district)
-	if beacon:sim.rescue=Mission.new()
+	if beacon:
+		sim.rescue=Mission.new()
+		sim.rescue.setup(district)
+		arsenal=1
 	bell_mask=0
 	sim.spawn(1)
 	if district and not tour:crowd.reset(self,district)
@@ -168,7 +172,7 @@ func prepare():
 	inputs.clear()
 	if net and not client:
 		for id in (room_ids if room else multiplayer.get_peers()):sim.spawn(id)
-	next_gun=sync_weapon if sync_weapon>=0 else Arms.SHOTGUN
+	next_gun=sync_weapon if sync_weapon>=0 else (0 if beacon else Arms.SHOTGUN)
 	yaw=facing
 	pitch=0
 	local_stats=[0,0,0,0]
@@ -186,7 +190,7 @@ func start_over():
 func begin():
 	if state=="title":yaw=facing
 	super.begin()
-	if beacon:say("ÚLTIMO VUELO  ·  RESCATA A DOS CIVILES",3.4)
+	if beacon:say("ÚLTIMO VUELO  ·  RESCATA A CINCO CIVILES",3.4)
 	elif not tour:say("ACTIVA TRES CAMPANAS  ·  ESCAPA POR EL PALACIO",3.4)
 	if net:music.stream_paused=false
 
@@ -259,7 +263,18 @@ func snapshot(bytes:PackedByteArray):
 func selected_weapon():
 	return next_gun
 
+func swap(direction=1):
+	var choice=selected_weapon()
+	for i in Arms.COUNT:
+		choice=posmod(choice+direction,Arms.COUNT)
+		if arsenal&(1<<choice) and Arms.available(choice,shells):
+			select_weapon(choice)
+			return
+
 func request_weapon(desired):
+	if not arsenal&(1<<desired):
+		say("BUSCA EL ARMA EN LA CIUDAD")
+		return
 	next_gun=desired
 
 func _input(event):
@@ -385,6 +400,13 @@ func reflect():
 	if local_stats[1]<p.collect:
 		audio("recoge",-5.,.85)
 		say("CABEZAL DE REPUESTO +1" if spare_gained else p.msg)
+	if beacon and arsenal!=p.owned:
+		var gained=p.owned & ~arsenal
+		arsenal=p.owned
+		for i in Arms.COUNT:
+			if gained&(1<<i):
+				next_gun=i
+				say(Arms.NAMES[i]+" CONSEGUIDA")
 	if local_stats[2]<p.leaps:audio("salto")
 	if local_stats[3]<p.kills:
 		audio("grito",-15.,.72)
@@ -392,13 +414,13 @@ func reflect():
 	local_stats=[p.shots,p.collect,p.leaps,p.kills]
 	if beacon and bell_mask!=sim.bells:
 		var gained=sim.bells & ~bell_mask
-		for i in 3:
+		for i in 5:
 			if gained&(1<<i):
 				say("RESCATE  ·  +"+Mission.REWARDS[i]+" PARA EL EQUIPO",2.)
 				audio("recoge",-6.,1.2)
 	elif not beacon and lines and sim.bells==7 and bell_mask!=7 and state=="play" and not tour and not muted and not map:lines.objective()
 	bell_mask=sim.bells
-	stage=int(bool(bell_mask&1))+int(bool(bell_mask&2))+int(bool(bell_mask&4))
+	stage=Mission.count(bell_mask)
 	foes=sim.enemies
 	for i in crystals.size():
 		crystals[i].visible=not beacon and not tour and ((not bool(bell_mask&(1<<i))) if i<3 else stage==3)
@@ -419,7 +441,19 @@ func reflect():
 				actor.add_child(preload("res://noche/equipo.gd").new(slot))
 				avatar_brush(actor)
 				avatar_shaker(actor)
+				if room:
+					var tag=Label3D.new()
+					tag.name="Alias"
+					tag.position.y=2.15
+					tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+					tag.font_size=40
+					tag.pixel_size=.005
+					tag.outline_size=10
+					tag.modulate=CYAN
+					tag.visibility_range_end=28.
+					actor.add_child(tag)
 				avatars[id]=actor
+			if room:avatars[id].get_node("Alias").text=room.nameFor(id)
 			avatars[id].visible=sim.players[id].hp>0 and pos.distance_squared_to(sim.players[id].p)>1.21
 			avatars[id].position=sim.players[id].p
 			avatars[id].rotation.y=-sim.players[id].dir.x
@@ -490,6 +524,7 @@ func _process(dt):
 	fit_window()
 	if screenshots:return
 	clock+=dt
+	if beacon:beacon.local_id=me
 	if beacon:beacon.update(sim,clock,state=="play" and not map,minf(dt,.1))
 	if siege:siege.advance(minf(dt,.1),camera.global_position,yaw,state=="play" and not map)
 	if lines:lines.advance(dt,state=="play" and not tour and not muted and not map and hp>0)
@@ -517,7 +552,20 @@ func _process(dt):
 	update_view()
 
 func objective():
-	if beacon and stage>=2:return Mission.ZONE
+	if beacon:
+		var m=sim.rescue
+		if m.peak:return m.boss.p
+		if m.launched==15:return Mission.ZONE
+		var goal=Mission.ZONE
+		var distance=INF
+		for i in (5 if stage<5 else 4):
+			var mask=bell_mask if stage<5 else (m.found if m.found<15 else m.launched)
+			if mask&(1<<i):continue
+			var target=m.civilians[i] if stage<5 else (m.hidden[i] if m.found<15 else Mission.ZONE+Mission.PADS[i])
+			if target.distance_to(pos)<distance:
+				goal=target
+				distance=target.distance_to(pos)
+		return goal
 	var best=INF
 	var q=sim.level.EXIT
 	for i in 3:
@@ -539,7 +587,7 @@ func compass(cx,vertical):
 	hud.draw_circle(guide,15,Color(.03,.02,.06,.75))
 	hud.draw_colored_polygon(PackedVector2Array([guide+bearing*12,guide-bearing*7+bearing.orthogonal()*6,guide-bearing*7-bearing.orthogonal()*6]),GOLD)
 	txt("%d m"%ceili(delta.length()),cx+53,53,14,GOLD)
-	for k in 3:
+	for k in (0 if beacon else 3):
 		var anchor=Vector2(cx-82+k*23,47)
 		diamond(anchor,10,INK)
 		diamond(anchor,8,Color(COLORS[k]))
@@ -547,16 +595,22 @@ func compass(cx,vertical):
 	if hp<=0 and net:txt("REAPARECIENDO",cx,88,18,RED)
 	elif beacon:
 		var mission=sim.rescue
-		var text="RESCATA A DOS  ·  %d/2"%stage
+		var text="RESCATA CIVILES  ·  %d/5"%stage
 		var progress=0.
-		if stage>=2:
-			text="VE AL CÍRCULO  ·  PLAZA DE ESPAÑA"
-			progress=mission.held/Mission.HOLD
-			if mission.wave>0:
-				text=("OLEADA %d/2"%mission.wave if mission.defending else "VUELVE AL CÍRCULO")+"  ·  %d s"%ceili(Mission.HOLD-mission.held)
+		if stage==5:
+			text="BUSCA BENGALAS  ·  %d/4"%Mission.count(mission.found)
+			if mission.found==15:text="PISA LOS LANZADORES  ·  %d/4"%Mission.count(mission.launched)
+			if mission.launched==15:
+				progress=mission.held/Mission.HOLD
+				var left=ceili(Mission.HOLD-mission.held)
+				text=("DEFIENDE LA PLAZA" if mission.defending else "VUELVE AL CÍRCULO")+"  ·  %d:%02d"%[left/60,left%60]
+			if mission.peak:
+				progress=maxf(0.,mission.boss.life/mission.peak)
+				text="LA SERPIENTE DEL ALJIBE"
+				if mission.warning>0. and pos.distance_to(mission.venom)<2.7:text="¡VENENO!  ·  SAL DEL CÍRCULO ROJO"
 		if msg_time>0 and mission.wave==0:text=notice
-		for i in 3:
-			if not (bell_mask&(1<<i)) and pos.distance_to(sim.level.GOALS[i])<2.7:
+		for i in 5:
+			if not (bell_mask&(1<<i)) and pos.distance_to(mission.civilians[i])<2.7:
 				text="CUBRE AL CIVIL  ·  "+Mission.REWARDS[i]
 				progress=mission.aid[i]/Mission.AID
 		txt(text,cx,79,13 if vertical else 15,CYAN)
@@ -603,10 +657,10 @@ func arena_map(w,y):
 			var p=crystals[i].global_position
 			diamond(base+Vector2(p.x,p.z)*sc,8,Color(COLORS[i]) if i<3 else CYAN)
 	if beacon:
-		for i in 3:
+		for i in 5:
 			if bell_mask&(1<<i):continue
-			var point=base+district.xy(district.GOALS[i])*sc
-			diamond(point,9,Color(COLORS[i]))
+			var point=base+district.xy(sim.rescue.civilians[i])*sc
+			diamond(point,9,Color(COLORS[i%3]))
 			txt(Mission.REWARDS[i],point.x,point.y+22,13)
 		var exit_pos=base+district.xy(Mission.ZONE)*sc
 		hud.draw_arc(exit_pos,Mission.RADIUS*sc,0,TAU,32,CYAN,2.)
@@ -618,7 +672,7 @@ func arena_map(w,y):
 		hud.draw_line(pt,pt+Vector2.UP.rotated(sim.players[id].dir.x)*17,IVORY,3)
 	if beacon:txt("ÚLTIMO VUELO  ·  %d RESCATADOS"%stage,w*.5,23,16)
 	else:txt("CENTRO DE ANDÚJAR" if tour else "LAS TRES CAMPANAS    ·    %d / 3"%stage,w*.5,23,16)
-	if beacon:txt("SALVA A DOS Y DEFIENDE EL CÍRCULO",w*.5,y-25,13,CYAN)
+	if beacon:txt("5 CIVILES · 4 BENGALAS · RESISTE 3 MIN",w*.5,y-25,13,CYAN)
 	elif not tour:txt("◆ RECAMBIO",w*.5,y-25,13,HEAD_GREEN)
 	txt("CORTES EN ROJO   ·   NORTE ARRIBA" if district else "RAMPAS EN COBRE   ·   CAMPANAS EN ROMBOS",w*.5,y-9,13,GOLD)
 

@@ -6,7 +6,7 @@ root=Path(__file__).resolve().parents[1]
 src=root/'web'
 dest=root/'sitio/dist'
 dest.mkdir(exist_ok=True,parents=True)
-for name in ["index.html","equipo.js","peerjs.min.js","peerjs-LICENSE.txt","arranque.js","creditos.html"]:shutil.copyfile(root/"tools"/name,dest/name)
+for name in ["index.html","qrcode.js","equipo.js","peerjs.min.js","peerjs-LICENSE.txt","arranque.js","creditos.html"]:shutil.copyfile(root/"tools"/name,dest/name)
 shutil.copyfile(root/"noche/titulo.png",dest/"titulo.png")
 shutil.copyfile(root/"tools/plaza-espana.jpg",dest/"plaza-espana.jpg")
 subprocess.run([str(root/'Jugar.command'),'--headless','--export-release','Web'],cwd=root,check=True)
@@ -33,7 +33,7 @@ s=(src/'index.js').read_text()
 assert 'return fetch(file).then(function (response)' in s
 (dest/'index.js').write_text(s.replace('return fetch(file).then(function (response)','return loadBlock(file).then(function (response)'))
 (dest/'partes.js').write_text('const blocks='+json.dumps(parts)+', total='+str(amount)+';')
-files=['index.js','equipo.js','peerjs.min.js','arranque.js']
+files=['index.js','qrcode.js','equipo.js','peerjs.min.js','arranque.js']
 files.extend(f'{name}.{i}.bin' for name,count in parts.items() for i in range(count))
 assets={name:hashlib.sha256((dest/name).read_bytes()).hexdigest()[:16] for name in files}
 (dest/'version.json').write_text(json.dumps(dict(blocks=parts,total=amount,assets=assets)))

@@ -2,16 +2,42 @@ extends RefCounted
 
 const ZONE=Vector3(-36,0,96)
 const RADIUS=6.
-const HOLD=16.
+const HOLD=180.
 const AID=1.6
-const REWARDS=["SALUD","BLINDAJE","CARTUCHOS"]
-var aid=[0.,0.,0.]
+const REWARDS=["SALUD","BLINDAJE","CARTUCHOS","SALUD","BLINDAJE"]
+const PADS=[Vector3(-4,0,0),Vector3(0,0,-4),Vector3(4,0,0),Vector3(0,0,4)]
+const GUNS=[1,2,3,1]
+var civilians=[]
+var caches=[]
+var hidden=[]
+var aid=[0.,0.,0.,0.,0.]
+var found=0
+var launched=0
 var held=0.
 var defending=false
 var wave=0
+var boss={"id":255,"p":Vector3(-36,0,108),"life":0.,"flash":0.}
+var peak=0
+var phase=0.
+var venom=Vector3.ZERO
+var warning=0.
+
+func setup(level):
+	civilians=level.GOALS.duplicate()
+	for p in [Vector3(-19,0,38),Vector3(10,0,-55)]:civilians.append(nearby(level,p))
+	for p in [Vector3(-8,0,30),Vector3(44,0,-19),Vector3(16,0,68),Vector3(-30,0,68)]:caches.append(nearby(level,p))
+	for p in [Vector3(1,0,-74),Vector3(78,0,29),Vector3(8,0,84),Vector3(-48,0,101)]:hidden.append(nearby(level,p))
+
+static func nearby(level,target):
+	var best=level.reachable[0]
+	for p in level.reachable:
+		if p.distance_squared_to(target)<best.distance_squared_to(target):best=p
+	return best
 
 static func count(mask):
-	return int(bool(mask&1))+int(bool(mask&2))+int(bool(mask&4))
+	var total=0
+	for i in 5:total+=int(bool(mask&(1<<i)))
+	return total
 
 func occupied(sim,point,r):
 	for p in sim.players.values():
@@ -19,9 +45,17 @@ func occupied(sim,point,r):
 	return false
 
 func advance(sim,dt):
-	for i in 3:
+	for p in sim.players.values():
+		if p.hp<=0:continue
+		for i in caches.size():
+			var bit=1<<GUNS[i]
+			if p.owned&bit:continue
+			if p.p.distance_to(caches[i])<1.8 and sim.level.visible(p.p+Vector3.UP,caches[i]+Vector3.UP):
+				p.owned|=bit
+				p.collect+=1
+	for i in 5:
 		if sim.bells&(1<<i):continue
-		if not occupied(sim,sim.level.GOALS[i],2.65):
+		if not occupied(sim,civilians[i],2.65):
 			aid[i]=maxf(0.,aid[i]-dt*.5)
 			continue
 		aid[i]=minf(AID,aid[i]+dt)
@@ -30,16 +64,58 @@ func advance(sim,dt):
 		for p in sim.players.values():
 			if p.hp<=0:continue
 			match i:
-				0:p.hp=mini(p.hp+45,100)
-				1:p.armour=mini(p.armour+45,100)
+				0,3:p.hp=mini(p.hp+45,100)
+				1,4:p.armour=mini(p.armour+45,100)
 				2:p.ammo=mini(p.ammo+16,48)
-	defending=count(sim.bells)>=2 and occupied(sim,ZONE,RADIUS)
+	if sim.bells!=31:return
+	for i in 4:
+		if not found&(1<<i) and occupied(sim,hidden[i],1.65):found|=1<<i
+	if found!=15:return
+	for i in 4:
+		if occupied(sim,ZONE+PADS[i],1.45):launched|=1<<i
+	if launched!=15:return
+	if peak>0:
+		serpent(sim,dt)
+		return
+	defending=occupied(sim,ZONE,RADIUS)
 	if not defending:return
-	if wave==0 or (wave==1 and held>=HOLD*.5):
+	if held>=wave*15.:
 		wave+=1
 		reinforce(sim)
+		if wave%3==0:
+			for p in sim.players.values():
+				if p.hp>0 and p.p.distance_to(ZONE)<RADIUS:
+					p.hp=mini(100,p.hp+25)
+					p.ammo=mini(48,p.ammo+8)
 	held=minf(HOLD,held+dt)
-	if held>=HOLD:sim.finished=true
+	if held>=HOLD-.00001:
+		held=HOLD
+		peak=900+500*sim.players.size()
+		boss.life=float(peak)
+		defending=false
+
+func serpent(sim,dt):
+	if boss.life<=0:
+		sim.finished=true
+		return
+	var rage=boss.life<peak*.5
+	phase+=dt*(1.6 if rage else 1.)
+	boss.p.x=ZONE.x+sin(phase)*3.2
+	boss.flash=maxf(0.,boss.flash-dt)
+	var old=warning
+	warning-=dt
+	if old>0. and warning<=0.:
+		for p in sim.players.values():
+			if p.p.distance_to(venom)<2.7:sim.wound(p,30,boss.p-p.p)
+	if warning<=0. and (old>=0. or warning< -1.):
+		warning=-.01
+		var distance=INF
+		for p in sim.players.values():
+			var d=p.p.distance_to(boss.p)
+			if p.hp>0 and d<distance and sim.level.visible(boss.p+Vector3.UP*2,p.p+Vector3.UP):
+				distance=d
+				venom=Vector3(p.p.x,0,p.p.z)
+		if distance<INF:warning=.81 if rage else 1.28
 
 func reinforce(sim):
 	# Vary the approach each match. Keep the centre clear and respect the sprite budget.
@@ -47,7 +123,7 @@ func reinforce(sim):
 		var d=ZONE.distance_to(p)
 		return d>12. and d<20. and sim.level.visible(p+Vector3.UP,ZONE+Vector3.UP))
 	pool.shuffle()
-	var types=[1,7,0,8,6,2] if wave==1 else [3,12,1,7,12,6]
+	var types=[1,7,0,8,6,2] if wave%2==1 else [3,12,1,7,12,6]
 	var remaining=mini(3+sim.players.size(),45-sim.enemies.size())
 	for p in pool:
 		if remaining<=0:break
@@ -63,10 +139,27 @@ func write(buf):
 	for t in aid:buf.put_u8(roundi(t/AID*255))
 	buf.put_u16(roundi(held*100))
 	buf.put_u8(wave*2+int(defending))
+	buf.put_u8(found|(launched<<4))
+	buf.put_u16(peak)
+	buf.put_u16(maxi(0,ceili(boss.life)))
+	buf.put_16(roundi(boss.p.x*100))
+	buf.put_u8(roundi(boss.flash*255))
+	buf.put_16(roundi(venom.x*100))
+	buf.put_16(roundi(venom.z*100))
+	buf.put_u8(roundi(maxf(0.,warning)*100))
 
 func read(buf):
-	for i in 3:aid[i]=buf.get_u8()*AID/255.
+	for i in 5:aid[i]=buf.get_u8()*AID/255.
 	held=buf.get_u16()/100.
 	var flags=buf.get_u8()
 	defending=bool(flags&1)
 	wave=flags>>1
+	var mask=buf.get_u8()
+	found=mask&15
+	launched=mask>>4
+	peak=buf.get_u16()
+	boss.life=float(buf.get_u16())
+	boss.p.x=buf.get_16()/100.
+	boss.flash=buf.get_u8()/255.
+	venom=Vector3(buf.get_16()/100.,0,buf.get_16()/100.)
+	warning=buf.get_u8()/100.
