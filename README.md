@@ -4,9 +4,9 @@ Juego de acción original en primera persona para Godot 4.7.2. La arena **Las tr
 
 ## Créditos
 
-Sebastián Peinado y Alberto Peinado · [GitHub de Sebastián](https://github.com/inthe92)
+La idea original de Andújar · Última noche es de Sebastián Peinado y Alberto Peinado. Ambos diseñan las mecánicas, deciden los cambios de jugabilidad y editan a mano los mapas en Godot. [GitHub de Sebastián](https://github.com/inthe92)
 
-En Andújar · Última noche usamos IA generativa como apoyo en la programación y la creación de arte. Con Codex escribimos y revisamos código de Godot y preparamos pruebas del juego. También generamos recursos gráficos, entre ellos los sprites de los civiles agachados y las bengalas.
+Usamos IA generativa como herramienta de apoyo en la programación, las pruebas y la creación de arte. Con Codex escribimos y revisamos código de Godot. También usamos IA para generar algunos recursos gráficos, como los sprites de los civiles agachados y las bengalas.
 
 ## Centro histórico
 
