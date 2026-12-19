@@ -2,6 +2,8 @@ extends "res://noche/noche.gd"
 const Match=preload("res://noche/partida.gd")
 var sim
 var district
+const Mission=preload("res://noche/evacuacion.gd")
+var beacon
 var siege
 var crowd=preload("res://noche/fauna.gd").new()
 var facing=0.
@@ -57,6 +59,10 @@ func _ready():
 		siege.setup(district)
 		facing=district.origin_yaw
 		tour="--visita" in opts and "--host" not in opts and not opts.any(func(arg):return arg.begins_with("--join="))
+		if "--vuelo" in opts and not tour:
+			beacon=preload("res://noche/baliza.gd").new()
+			add_child(beacon)
+			beacon.setup(district)
 	sim=Match.new(district)
 	if district:
 		crystals=district.bells
@@ -122,6 +128,8 @@ func prepare():
 	last_reload.clear()
 	enemy_sounds.clear()
 	sim=Match.new(district)
+	if beacon:sim.rescue=Mission.new()
+	bell_mask=0
 	sim.spawn(1)
 	if district and not tour:crowd.reset(self,district)
 	if tour:
@@ -178,7 +186,8 @@ func start_over():
 func begin():
 	if state=="title":yaw=facing
 	super.begin()
-	if not tour:say("ACTIVA TRES CAMPANAS  ·  ESCAPA POR EL PALACIO",3.4)
+	if beacon:say("ÚLTIMO VUELO  ·  RESCATA A DOS CIVILES",3.4)
+	elif not tour:say("ACTIVA TRES CAMPANAS  ·  ESCAPA POR EL PALACIO",3.4)
 	if net:music.stream_paused=false
 
 func network(host):
@@ -381,12 +390,18 @@ func reflect():
 		audio("grito",-15.,.72)
 		if lines and state=="play" and not tour and not muted and not map:lines.combat()
 	local_stats=[p.shots,p.collect,p.leaps,p.kills]
-	if lines and sim.bells==7 and bell_mask!=7 and state=="play" and not tour and not muted and not map:lines.objective()
+	if beacon and bell_mask!=sim.bells:
+		var gained=sim.bells & ~bell_mask
+		for i in 3:
+			if gained&(1<<i):
+				say("RESCATE  ·  +"+Mission.REWARDS[i]+" PARA EL EQUIPO",2.)
+				audio("recoge",-6.,1.2)
+	elif not beacon and lines and sim.bells==7 and bell_mask!=7 and state=="play" and not tour and not muted and not map:lines.objective()
 	bell_mask=sim.bells
 	stage=int(bool(bell_mask&1))+int(bool(bell_mask&2))+int(bool(bell_mask&4))
 	foes=sim.enemies
 	for i in crystals.size():
-		crystals[i].visible=not tour and ((not bool(bell_mask&(1<<i))) if i<3 else stage==3)
+		crystals[i].visible=not beacon and not tour and ((not bool(bell_mask&(1<<i))) if i<3 else stage==3)
 	for i in crates.size():
 		crates[i].visible=not tour and sim.items[i].wait<=0
 		if not district:crates[i].position=sim.items[i].p+Vector3.UP*.38
@@ -475,6 +490,7 @@ func _process(dt):
 	fit_window()
 	if screenshots:return
 	clock+=dt
+	if beacon:beacon.update(sim,clock,state=="play" and not map,minf(dt,.1))
 	if siege:siege.advance(minf(dt,.1),camera.global_position,yaw,state=="play" and not map)
 	if lines:lines.advance(dt,state=="play" and not tour and not muted and not map and hp>0)
 	screen_damage.advance(dt)
@@ -501,6 +517,7 @@ func _process(dt):
 	update_view()
 
 func objective():
+	if beacon and stage>=2:return Mission.ZONE
 	var best=INF
 	var q=sim.level.EXIT
 	for i in 3:
@@ -528,6 +545,24 @@ func compass(cx,vertical):
 		diamond(anchor,8,Color(COLORS[k]))
 		if not bell_mask&(1<<k):diamond(anchor,5,INK)
 	if hp<=0 and net:txt("REAPARECIENDO",cx,88,18,RED)
+	elif beacon:
+		var mission=sim.rescue
+		var text="RESCATA A DOS  ·  %d/2"%stage
+		var progress=0.
+		if stage>=2:
+			text="VE AL CÍRCULO  ·  PLAZA DE ESPAÑA"
+			progress=mission.held/Mission.HOLD
+			if mission.wave>0:
+				text=("OLEADA %d/2"%mission.wave if mission.defending else "VUELVE AL CÍRCULO")+"  ·  %d s"%ceili(Mission.HOLD-mission.held)
+		if msg_time>0 and mission.wave==0:text=notice
+		for i in 3:
+			if not (bell_mask&(1<<i)) and pos.distance_to(sim.level.GOALS[i])<2.7:
+				text="CUBRE AL CIVIL  ·  "+Mission.REWARDS[i]
+				progress=mission.aid[i]/Mission.AID
+		txt(text,cx,79,13 if vertical else 15,CYAN)
+		if progress>0.:
+			bar(cx-84,85,168,6,INK)
+			bar(cx-83,86,166*progress,4,CYAN)
 	elif msg_time>0:txt(notice,cx,88,14 if vertical else 16,GOLD)
 	elif stage==3:txt("ENTRA EN EL PALACIO",cx,88,16,CYAN)
 	elif objective().y>pos.y+2:txt("CAMPANA ALTA   ·   SUBE POR LAS RAMPAS",cx,86,14,GOLD)
@@ -567,13 +602,24 @@ func arena_map(w,y):
 		if crystals[i].visible:
 			var p=crystals[i].global_position
 			diamond(base+Vector2(p.x,p.z)*sc,8,Color(COLORS[i]) if i<3 else CYAN)
+	if beacon:
+		for i in 3:
+			if bell_mask&(1<<i):continue
+			var point=base+district.xy(district.GOALS[i])*sc
+			diamond(point,9,Color(COLORS[i]))
+			txt(Mission.REWARDS[i],point.x,point.y+22,13)
+		var exit_pos=base+district.xy(Mission.ZONE)*sc
+		hud.draw_arc(exit_pos,Mission.RADIUS*sc,0,TAU,32,CYAN,2.)
+		txt("EVACUACIÓN",exit_pos.x,exit_pos.y-15,13,CYAN)
 	for id in sim.players:
 		var p=sim.players[id].p
 		var pt=base+Vector2(p.x,p.z)*sc
 		hud.draw_circle(pt,5,IVORY if id==me else CYAN)
 		hud.draw_line(pt,pt+Vector2.UP.rotated(sim.players[id].dir.x)*17,IVORY,3)
-	txt("CENTRO DE ANDÚJAR" if tour else "LAS TRES CAMPANAS    ·    %d / 3"%stage,w*.5,23,16)
-	if not tour:txt("◆ RECAMBIO",w*.5,y-25,13,HEAD_GREEN)
+	if beacon:txt("ÚLTIMO VUELO  ·  %d RESCATADOS"%stage,w*.5,23,16)
+	else:txt("CENTRO DE ANDÚJAR" if tour else "LAS TRES CAMPANAS    ·    %d / 3"%stage,w*.5,23,16)
+	if beacon:txt("SALVA A DOS Y DEFIENDE EL CÍRCULO",w*.5,y-25,13,CYAN)
+	elif not tour:txt("◆ RECAMBIO",w*.5,y-25,13,HEAD_GREEN)
 	txt("CORTES EN ROJO   ·   NORTE ARRIBA" if district else "RAMPAS EN COBRE   ·   CAMPANAS EN ROMBOS",w*.5,y-9,13,GOLD)
 
 func review():

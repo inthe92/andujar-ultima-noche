@@ -6,6 +6,7 @@ var players={}
 var enemies=[]
 var items=[]
 var bells=0
+var rescue
 var finished=false
 var timer=0.
 var tick=0
@@ -104,24 +105,25 @@ func step(inputs,dt):
 		p.p.y=maxf(floor_y,y)
 		if tour:continue
 		if Arms.step(p,dt,input.gun,input.fire,input.get("reload",false)):shoot(p,front,right)
-		for i in 3:
-			if not (bells&(1<<i)) and level.GOALS[i].distance_to(p.p)<1.86:
-				bells|=1<<i
-				p.collect+=1
-				p.msg="CAMPANA ACTIVADA"
-				p.note=1.25
-				p.hp=mini(100,p.hp+15)
-				for j in 3:
-					var loc=level.STARTS[(i*3+j)%level.STARTS.size()]
-					var kind=(i*3+j+4)%12
-					var group=Clan.Fauna.station(kind)
-					if group>=0 and "stations" in level:
-						var used=[p.p]
-						for enemy in enemies:
-							if enemy.life>0:used.append(enemy.p)
-						loc=Clan.Fauna.nearby(level,level.stations[group],loc,used)
-					if loc.distance_to(p.p)>8:summon(loc,kind)
-		if bells==7 and p.p.distance_to(level.EXIT)<2.4:finished=true
+		if not rescue:
+			for i in 3:
+				if not (bells&(1<<i)) and level.GOALS[i].distance_to(p.p)<1.86:
+					bells|=1<<i
+					p.collect+=1
+					p.msg="CAMPANA ACTIVADA"
+					p.note=1.25
+					p.hp=mini(100,p.hp+15)
+					for j in 3:
+						var loc=level.STARTS[(i*3+j)%level.STARTS.size()]
+						var kind=(i*3+j+4)%12
+						var group=Clan.Fauna.station(kind)
+						if group>=0 and "stations" in level:
+							var used=[p.p]
+							for enemy in enemies:
+								if enemy.life>0:used.append(enemy.p)
+							loc=Clan.Fauna.nearby(level,level.stations[group],loc,used)
+						if loc.distance_to(p.p)>8:summon(loc,kind)
+			if bells==7 and p.p.distance_to(level.EXIT)<2.4:finished=true
 		for item in items:
 			if item.wait>0 or item.p.distance_to(p.p)>1.35:continue
 			if item.kind==0:
@@ -140,6 +142,7 @@ func step(inputs,dt):
 			item.wait=[22.,12.,31.,Arms.HEAD_RESPAWN][item.kind]
 	for item in items:item.wait=maxf(0.,item.wait-dt)
 	monsters(dt)
+	if rescue and not tour:rescue.advance(self,dt)
 
 func shoot(p,front,right):
 	if not Arms.consume(p):return

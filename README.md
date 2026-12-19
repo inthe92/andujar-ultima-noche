@@ -6,7 +6,13 @@ Juego de acción original en primera persona para Godot 4.7.2. La arena **Las tr
 
 [Jugar solo o en cooperativo](https://andujar-ultima-noche.inthee123.chatgpt.site/) · [Visita libre sin enemigos](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&visita) · [Plano](https://andujar-ultima-noche.inthee123.chatgpt.site/plano-centro.png)
 
-En la web elige **Jugar solo** o **Cooperativo**. En escritorio pulsa H o toca **Centro** abajo a la derecha. Sales de Constitución mirando hacia el arco de Correos. Las tres campanas están en Ollerías junto a la ermita, junto a Caldereros y en Valenciana. Termina frente al Ayuntamiento. Para editar el mapa abre [centro.tscn](noche/centro.tscn) y consulta [cartografía, edición y pruebas](docs/centro.md).
+La portada ofrece **Último vuelo** y **Las tres campanas**. Elige misión antes de pulsar **Jugar solo** o **Cooperativo**. Las invitaciones web llevan la misión elegida por el anfitrión.
+
+En **Último vuelo** hay tres civiles. Mantente junto a cada uno durante 1,6 segundos para salvarlo. En Ollerías ganas 45 de salud, en Caldereros 45 de blindaje y en Valenciana 16 cartuchos. La recompensa alcanza a todos los jugadores vivos hasta su límite de inventario. Podéis separaros para cubrir varios puntos. Tras dos rescates, la brújula indica el círculo turquesa de la plaza de España. El tercer rescate es opcional. Al menos un jugador debe mantenerse dentro durante 16 segundos acumulados. Si todos salen, el reloj se detiene. Resistid dos oleadas para evacuar.
+
+En Godot inicia con `./Jugar.command -- --centro --vuelo --solo`. Para jugar por ENet todos deben usar `--centro --vuelo` y añadir `--host` o `--join=IP` según corresponda. La prueba `./Jugar.command --headless --script res://tools/prueba_vuelo.gd -- --vuelo` comprueba los rescates simultáneos, la pausa de la defensa, la entrada tardía y el reinicio.
+
+En **Las tres campanas** sales de Constitución mirando hacia Correos. Las tres campanas están en Ollerías junto a la ermita, junto a Caldereros y en Valenciana. Termina frente al Ayuntamiento. Para editar el mapa abre [centro.tscn](noche/centro.tscn) y consulta [cartografía, edición y pruebas](docs/centro.md).
 
 En el centro, cada árbol, farola, fuente, surtidor, banco, hoguera, suministro y campana se edita por separado. Abre [el mapa](noche/centro.tscn), despliega **Centro → Farolas**, selecciona una farola y pulsa F para centrarla. [Guía de edición](docs/centro.md#mover-un-objeto-sin-desplazar-el-resto).
 
@@ -43,7 +49,7 @@ En la arena, recoge las tres campanas en el orden que prefieras. Hay una en Las 
 
 1. El anfitrión abre una sala y pulsa **Copiar enlace**. Envía esa invitación a hasta tres personas de confianza.
 2. Los invitados abren el enlace completo en un navegador con WebGL 2. Esperad a que el contador indique el número de participantes previsto.
-3. El anfitrión pulsa **Iniciar misión** y mantiene la pestaña abierta y activa. El equipo comparte campanas y extracción. Se puede volver a entrar si hay plazas.
+3. El anfitrión pulsa **Iniciar misión** y mantiene la pestaña abierta y activa. El equipo comparte los objetivos y la extracción. Se puede volver a entrar si hay plazas.
 
 El juego usa PeerJS 1.5.5 (licencia MIT en tools/peerjs-LICENSE.txt), PeerServer Cloud para encontrar la sala y STUN de Google para negociar la conexión. Los datos de la partida circulan por WebRTC entre el anfitrión y cada invitado. El anfitrión decide los movimientos, disparos y resultados. Sin retransmisor TURN, algunas redes pueden impedir la conexión directa. El identificador de la sala va tras el signo #. Cualquiera que reciba el enlace puede entrar mientras haya plazas. Si el anfitrión sale, termina la sesión. Las salas web y las partidas ENet de escritorio son independientes.
 

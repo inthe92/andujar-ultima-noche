@@ -1307,7 +1307,7 @@ func paint():
 	if state!="play":
 		bar(0,0,w,h,Color(.03,.01,.04,.82))
 		txt({"won":"HAS SOBREVIVIDO","dead":"HAS CAÍDO","pause":"PAUSA"}[state],cx,cy-47,37,GOLD)
-		txt(("%d bajas    ·    %d campanas"%[killed,stage]) if has_method("draw_arena") else ("%d bajas    ·    %d m    ·    %d sellos"%[killed,s,stage]),cx,cy,19)
+		txt((("%d bajas    ·    %d rescatados" if get("beacon") else "%d bajas    ·    %d campanas")%[killed,stage]) if has_method("draw_arena") else ("%d bajas    ·    %d m    ·    %d sellos"%[killed,s,stage]),cx,cy,19)
 		txt("JUGAR DE NUEVO" if state=="won" else ("CONTINUAR" if state=="pause" else ("REINTENTAR" if has_method("draw_arena") else "REINTENTAR DESDE EL CONTROL")),cx,cy+48,18,RED)
 
 func review():
