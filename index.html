@@ -18,6 +18,10 @@ a{color:#ffdc95;text-underline-offset:4px}progress{accent-color:#e56624;backgrou
 #mission{background:#21151cef;color:#ffe4ae;border:1px solid #aa7348;font:inherit;padding:5px 10px;margin:6px;max-width:95%}
 #choice{font-weight:bold;text-shadow:0 2px 3px #000}nav{margin-top:12px}
 @media(max-height:400px){img{height:20vh}nav{margin-top:3px}#mission{font-size:14px;padding:3px}}
+#sala section{min-width:0}#sala #qr{width:156px;height:156px;margin:0 auto 10px;image-rendering:pixelated;background:white}
+#invite{margin-top:12px}#whatsapp{display:inline-block;padding:10px;color:#8effba}
+#roster{overflow-wrap:anywhere;line-height:1.55}#nickname{max-width:230px}
+@media(min-width:540px) and (max-height:600px){#qr{float:left}#sala section{width:min(100%,720px)}#sala h1{display:none}#sala p{margin:8px}}
 </style>
 <canvas id="canvas" tabindex="1" aria-label="Última noche"></canvas>
 <main id="status"><section><h1>ANDÚJAR</h1><img src="titulo.png" alt="Última noche">
@@ -46,7 +50,7 @@ async function launch(coop,solo=false){
   window.release=await res.json()
   window.playSolo=solo
   const files=['index.js']
-  if(coop)files.push('peerjs.min.js','equipo.js')
+  if(coop)files.push('peerjs.min.js','qrcode.js','equipo.js')
   files.push('arranque.js')
   for(const file of files)await new Promise((ok,fail)=>{
    const s=document.createElement('script')

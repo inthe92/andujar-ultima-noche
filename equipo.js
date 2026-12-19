@@ -3,8 +3,9 @@
  const panel=document.createElement('main')
  panel.id='sala'
  panel.innerHTML=`<section><h1>ANDÚJAR</h1><h2>Cooperativo · ${window.rescueMode?'Último vuelo':'Las tres campanas'}</h2><p id="aviso" role="status">Conectando…</p>
- <div id="invite" hidden><input readonly aria-label="Enlace de invitación"><button id="copy">Copiar enlace</button></div>
- <p id="equipo"></p><button id="start" hidden>Iniciar misión</button>
+ <label>Tu nombre <input id="nickname" maxlength="16" placeholder="Jugador" autocomplete="nickname"></label>
+ <div id="invite" hidden><canvas id="qr" aria-label="Escanea para entrar en la sala"></canvas><input readonly aria-label="Enlace de invitación"><button id="copy">Copiar enlace</button> <a id="whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a></div>
+ <p id="equipo"></p><p id="roster"></p><button id="start" hidden>Iniciar misión</button>
  <p><a href="./">Volver al menú</a> · <a href="?coop${window.rescueMode?'&vuelo':''}">Crear otra sala</a></p></section>`
  panel.hidden=true
  document.body.append(panel)
@@ -12,6 +13,28 @@
  const members=new Map(),commands=new Map()
  let peer,server,id=host?1:0,started=false,latest='',closed=false
  const send=(c,data)=>{if(c?.open && c.dataChannel.bufferedAmount<16384)c.send(data)}
+ const nick=el('nickname'),names={}
+ const clean=s=>String(s).replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,16)
+ const nameFor=i=>names[i]||'Jugador '+i
+ try{nick.value=clean(localStorage.getItem('andujar.nick')||'')}catch{}
+ names[1]=host?clean(nick.value):''
+ nick.oninput=()=>{
+  const value=clean(nick.value)
+  try{localStorage.setItem('andujar.nick',value)}catch{}
+  if(host){names[1]=value;count(members.size+1)}
+  else if(id)send(server,{nick:value})
+ }
+ function invitation(url){
+  el('whatsapp').href='https://wa.me/?text='+encodeURIComponent('Entra en mi sala de Andújar · Última noche '+url)
+  const qr=qrcode(0,'M')
+  qr.addData(url);qr.make()
+  const n=qr.getModuleCount(),canvas=el('qr')
+  canvas.width=canvas.height=(n+8)*6
+  const ctx=canvas.getContext('2d')
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.fillStyle='#000'
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.isDark(y,x))ctx.fillRect((x+4)*6,(y+4)*6,6,6)
+ }
  function end(reason){
   if(closed)return
   closed=true
@@ -19,14 +42,15 @@
   document.exitPointerLock?.()
   panel.hidden=false
   el('invite').hidden=el('start').hidden=true
-  el('equipo').textContent=''
+  el('roster').textContent=el('equipo').textContent=''
   say(reason)
  }
  function count(n){
   el('equipo').textContent=n+' / 4 jugadores'
+  el('roster').textContent=Object.keys(names).map(i=>i+' · '+nameFor(i)+(i==id?' (tú)':'')).join('   /   ')
   if(host){
    el('start').disabled=n<2
-   for(const c of members.values())send(c,{count:n})
+   for(const c of members.values())send(c,{count:n,names})
   }
  }
  function play(){
@@ -39,7 +63,7 @@
   play()
   for(const c of members.values())send(c,{start:true})
  }
- const input=panel.querySelector('input')
+ const input=el('invite').querySelector('input')
  input.onclick=()=>input.select()
  el('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(input.value);say('Enlace copiado. Envíalo a tus compañeros.')}
@@ -49,10 +73,12 @@
   c.on('open',()=>{
    const slot=[2,3,4].find(n=>!members.has(n))
    if(!slot){send(c,{full:true});setTimeout(()=>c.close(),500);return}
-   members.set(slot,c)
+   members.set(slot,c);names[slot]=''
    send(c,{slot,start:started})
    count(members.size+1)
    c.on('data',v=>{
+    if(members.get(slot)!==c)return
+    if(typeof v?.nick==='string'&&v.nick.length<=16){names[slot]=clean(v.nick);count(members.size+1);return}
     if(!started||!Array.isArray(v)||v.length!==9||!v.every(Number.isFinite))return
     const prev=commands.get(slot)
     if(prev)v[5]=v[5]||prev[5]
@@ -60,7 +86,7 @@
    })
    const remove=()=>{
     if(members.get(slot)!==c)return
-    members.delete(slot);commands.delete(slot);count(members.size+1)
+    delete names[slot];members.delete(slot);commands.delete(slot);count(members.size+1)
    }
    c.on('close',remove);c.on('error',remove)
   })
@@ -69,8 +95,14 @@
   server=peer.connect(code,{serialization:'json',reliable:false})
   server.on('data',v=>{
    if(v?.full)return end('La sala ya tiene cuatro jugadores.')
-   if([2,3,4].includes(v?.slot)){id=v.slot;say('Dentro de la sala. Esperando al anfitrión…')}
-   if(v?.count)count(v.count)
+   if([2,3,4].includes(v?.slot)){id=v.slot;send(server,{nick:clean(nick.value)});say('Dentro de la sala. Esperando al anfitrión…')}
+   if(v?.count&&v.names){
+    for(const i of [1,2,3,4]){
+     if(typeof v.names[i]==='string')names[i]=clean(v.names[i])
+     else delete names[i]
+    }
+    count(v.count)
+   }
    if(v?.start&&id)play()
    if(typeof v==='string'&&v.length<2048)latest=v
   })
@@ -79,6 +111,7 @@
   setTimeout(()=>{if(!id)end('No se pudo conectar. Comprueba el enlace o prueba otra red.')},20000)
  }
  window.equipo={
+  nameFor,
   ready(){
    panel.hidden=false
    if(!window.Peer)return end('No se ha podido cargar el cooperativo.')
@@ -90,6 +123,7 @@
    peer.on('open',key=>{
     if(!host)return connect()
     input.value=location.origin+location.pathname+'#sala='+key+(window.rescueMode?':vuelo':'')
+    invitation(input.value)
     el('invite').hidden=el('start').hidden=false
     count(1);say('Comparte el enlace con hasta tres compañeros.')
    })
