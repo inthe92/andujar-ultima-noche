@@ -18,7 +18,7 @@ func _ready():
 	snake.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
 	snake.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
 	snake.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	snake.pixel_size=5.4/SKIN.get_height()
+	snake.pixel_size=M.SNAKE_HEIGHT/SKIN.get_height()
 	snake.region_enabled=true
 	add_child(snake)
 	pit.mesh=PlaneMesh.new()
@@ -89,7 +89,7 @@ func animate(m,clock,running):
 		return
 	var t=M.INTRO-m.entrance
 	var lift=smoothstep(.72,2.38,t)
-	var height=5.4*lift
+	var height=M.SNAKE_HEIGHT*lift
 	snake.visible=height>.01 and not drained
 	snake.region_rect=Rect2(0,0,SKIN.get_width(),maxf(1.,SKIN.get_height()*lift))
 	snake.position=m.boss.p+UP*(height*.5+.04)
@@ -105,6 +105,8 @@ func animate(m,clock,running):
 	if running:
 		if t<.76:cue("rumble",preload("res://noche/ambiente/lejano.ogg"),.67,-7.)
 		elif t<2.1:cue("break",preload("res://noche/ambiente/estallido.ogg"),.75,-7.)
+		elif t>=M.CRASH and m.entrance>0.:cue("crash",preload("res://noche/ambiente/estallido.ogg"),.78,-1.)
+		elif t>=2.65 and m.entrance>0.:cue("hit",preload("res://noche/ambiente/estallido.ogg"),1.35,-4.)
 		elif m.entrance>0.:cue("hiss",preload("res://noche/siseo.wav"),.54,-4.)
 		elif m.warning>0.:cue("spit",preload("res://noche/siseo.wav"),1.26,-6.)
 		elif m.impact:cue("splash",preload("res://noche/siseo.wav"),1.85,-10.)
@@ -167,7 +169,8 @@ func eruption(t):
 
 func arc(m,u):
 	var lateral=(m.venom-m.muzzle).cross(UP).normalized()
-	return m.muzzle.lerp(m.venom+UP*.09,u)+(lateral*2.7+UP*.92)*u*(1.-u)
+	var arc_height=7.5 if m.venom.y>=M.Roof.HEIGHT else .92
+	return m.muzzle.lerp(m.venom+UP*.09,u)+(lateral*2.7+UP*arc_height)*u*(1.-u)
 
 func venom(m):
 	var count=0

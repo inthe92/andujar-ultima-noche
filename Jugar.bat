@@ -22,7 +22,11 @@ if defined import_needed (
     "%motor%" --headless --import
     if errorlevel 1 goto error
 )
-"%motor%" --path . %*
+if "%~1"=="" (
+    "%motor%" --path . -- --centro --vuelo --solo
+) else (
+    "%motor%" --path . %*
+)
 if errorlevel 1 goto error
 popd
 exit /b 0

@@ -20,6 +20,12 @@ var previous=-1
 var zone=Node3D.new()
 var chopper=Flight.new()
 var rotor=AudioStreamPlayer3D.new()
+var roof=Mission.Roof.new()
+var scaffold_sign=Node3D.new()
+var pad_sign=Node3D.new()
+var flames=MeshInstance3D.new()
+var smoke=MeshInstance3D.new()
+const WRECK=Vector3(-45,1.3,103)
 
 func sprite(region,height):
 	var sp=Sprite3D.new()
@@ -35,6 +41,14 @@ func sprite(region,height):
 	return sp
 
 func setup(level):
+	level.has_roof=true
+	add_child(roof)
+	add_child(scaffold_sign)
+	scaffold_sign.position=Mission.Roof.BASE
+	sign_at(scaffold_sign,"ESCALERA",2.5)
+	add_child(pad_sign)
+	pad_sign.position=Mission.Roof.PAD
+	sign_at(pad_sign,"HELIPUERTO",2.2)
 	var m=Mission.new()
 	m.setup(level)
 	for i in 4:
@@ -65,7 +79,7 @@ func setup(level):
 		sign_at(sp,Mission.REWARDS[i],1.02)
 	add_child(zone)
 	zone.position=Mission.ZONE
-	sign_at(zone,"EVACUACIÓN",3.)
+	sign_at(zone,"DEFENSA",3.)
 	var mat=StandardMaterial3D.new()
 	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color=Color("50ffd2")
@@ -88,7 +102,16 @@ func setup(level):
 	red.albedo_color=Color("ff3214")
 	poison.material_override=red
 	add_child(poison)
-	zone.add_child(chopper)
+	add_child(chopper)
+	for plume in [flames,smoke]:
+		var fire=plume==flames
+		plume.mesh=QuadMesh.new()
+		plume.mesh.size=Vector2(7,9) if fire else Vector2(10,18)
+		var material=ShaderMaterial.new()
+		material.shader=preload("res://noche/fuego.gdshader") if fire else preload("res://noche/ambiente/bruma.gdshader")
+		plume.material_override=material
+		plume.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(plume)
 	rotor.stream=preload("res://noche/ambiente/rotor.ogg")
 	rotor.volume_db=-12
 	rotor.unit_size=18.
@@ -145,7 +168,11 @@ func update(sim,clock,running,dt=0.):
 	previous=sim.bells
 	zone.get_child(0).visible=cam.global_position.distance_to(Mission.ZONE)>7.
 	var mission=sim.rescue
-	zone.visible=mission.found==15 and not mission.peak
+	zone.visible=mission.found==15 and mission.held<Mission.HOLD and not mission.chapter
+	roof.gate.visible=mission.held<Mission.HOLD
+	scaffold_sign.position=Mission.Roof.PLATFORM if mission.chapter else Mission.Roof.BASE
+	scaffold_sign.visible=mission.held>=Mission.HOLD and (mission.chapter and cam.position.y>Mission.Roof.HEIGHT or not mission.peak and cam.position.y<3.) and cam.position.distance_to(scaffold_sign.position)>4.
+	pad_sign.visible=mission.guards_spawned and not mission.peak and not sim.enemies.any(func(e):return e.life>0)
 	var owned=sim.players[local_id].owned if sim.players.has(local_id) else 1
 	for i in 4:
 		caches[i].visible=not (owned&(1<<Mission.GUNS[i]))
@@ -164,10 +191,30 @@ func update(sim,clock,running,dt=0.):
 	encounter.gallery.gun.visible=not (owned&Mission.RIFLE_BIT)
 	poison.visible=mission.boss.life>0. and mission.warning>0.
 	poison.position=mission.venom+Vector3.UP*.06
-	var t=sim.rescue.held/Mission.HOLD
-	chopper.position=Vector3(24.-14.*t,11.+17.*(1.-t)+sin(clock*2)*.24,11.)
-	chopper.spin(clock)
-	if zone.visible and running:
+	flight(mission,clock,running)
+
+func flight(mission,clock,running):
+	var t=Mission.INTRO-mission.entrance
+	chopper.visible=mission.peak>0 and not mission.resumed
+	var airborne=chopper.visible and t<Mission.CRASH
+	flames.visible=chopper.visible and not airborne
+	smoke.visible=chopper.visible and t>2.65
+	if chopper.visible:
+		var contact=Mission.PIT+Vector3(-1,15.9,-1)
+		var fall=clampf((t-2.65)/(Mission.CRASH-2.65),0.,1.)
+		chopper.position=Vector3(-59,25,100).lerp(contact,minf(t/2.65,1.))
+		if fall>0.:
+			chopper.position=contact.lerp(WRECK,fall)
+			chopper.position.y=lerpf(contact.y,WRECK.y,fall*fall)+sin(fall*PI)*1.5
+		chopper.rotation=Vector3(fall*4.6,-.3+fall*5.2,-.08-fall*.19)
+		chopper.spin(minf(t,Mission.CRASH))
+		chopper.main.visible=airborne
+		chopper.beacon.visible=airborne and chopper.beacon.visible
+		smoke.position=chopper.position+Vector3.UP*7.
+		flames.position=WRECK+Vector3.UP*3.
+		flames.scale=Vector3.ONE*(1.+1.2*(1.-smoothstep(Mission.CRASH,Mission.CRASH+.8,t)))
+	if airborne and running:
+		rotor.pitch_scale=1.-.4*smoothstep(2.65,Mission.CRASH,t)
 		if not rotor.playing:rotor.play()
 	elif rotor.playing:rotor.stop()
 

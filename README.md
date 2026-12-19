@@ -14,7 +14,9 @@ Usamos IA generativa como herramienta de apoyo en la programación, las pruebas 
 
 La portada inicia **Último vuelo** tanto en solitario como en cooperativo. Se mantienen los objetivos, los secretos y los tres minutos de defensa. Cada compañero adicional aumenta el daño enemigo un 10 % y añade dos plazas de refuerzo por oleada, hasta el límite de 45 enemigos simultáneos. El jefe gana 700 puntos de vida por compañero presente al aparecer. Las tres campanas se selecciona como Deathmatch en el menú original.
 
-En **Último vuelo** empiezas con pistola. Las cajas de armas desbloquean la escopeta, la desbrozadora y el vareador para cada jugador. Mantente junto a cada uno de los cinco civiles durante 1,6 segundos. Tras el quinto rescate aparecen cuatro bengalas escondidas. Usa la brújula para buscarlas y pisa los cuatro lanzadores rojos en la plaza de España. Defiende el círculo durante tres minutos. El reloj se pausa si todos salís. Derrota a **La serpiente del aljibe** esquivando sus círculos de veneno.
+En **Último vuelo** empiezas con pistola. Las cajas de armas desbloquean la escopeta, la desbrozadora y el vareador para cada jugador. Mantente junto a cada uno de los cinco civiles durante 1,6 segundos. Tras el quinto rescate aparecen cuatro bengalas escondidas. Usa la brújula para buscarlas y pisa los cuatro lanzadores rojos en la plaza de España. Defiende el círculo durante tres minutos. El reloj se pausa si todos salís. Al completar la defensa se abre la escalera lateral del andamio del Ayuntamiento.
+
+La partida guarda un punto de control al empezar los rescates, las bengalas, la defensa, la subida a la azotea y el combate con la serpiente. Al morir, toca la pantalla o pulsa Intro para repetir la fase con la salud llena y el equipo que tenías al empezarla. En cooperativo, cada jugador reaparece por separado mientras quede alguien vivo. Si cae todo el equipo, se recupera el último control compartido. Estos controles duran hasta que se cierra la partida.
 
 La sala web permite elegir un nombre de hasta 16 caracteres por dispositivo y compartir la invitación con WhatsApp o un QR generado localmente. El anfitrión debe mantener la partida abierta. La invitación caduca cuando cierra la sala. El progreso de la misión es compartido. Las armas se conservan al reaparecer y se reinician al comenzar otra partida.
 
@@ -34,7 +36,7 @@ Haz doble clic en el lanzador de tu sistema. La primera vez se importan los recu
 - **macOS** — Abre `Jugar.command`. Coloca `Godot.app` en Aplicaciones o junto al lanzador. Si ha perdido el permiso de ejecución, abre Terminal en la carpeta del juego y ejecuta `chmod +x Jugar.command`.
 
 Ambos lanzadores también buscan `godot` y `godot4` en el PATH.
-La web carga unos 59 MB y arranca en solitario. Usa Travesía en la portada o pulsa C para la variante de recorrido. La arena es la opción principal.
+Al abrir cualquiera de los lanzadores con doble clic, **Último vuelo** empieza desde los rescates en solitario. Para abrir el menú original de Arena y Travesía usa `.\Jugar.bat -- --arena` o `./Jugar.command -- --arena`. En la web puedes elegir entre solitario y cooperativo.
 
 En la arena, recoge las tres campanas en el orden que prefieras. Hay una en Las Vistillas, otra encima de la galería y otra en Fleming. Sube por el noroeste o por el sureste. Mira el plano para distinguir el nivel superior del pasadizo. Al sonar las tres, atraviesa Correos y toca la campana de extracción frente al Palacio Municipal.
 
@@ -157,7 +159,9 @@ El cooperativo web incluye qrcode-generator 1.4.4 de Kazuhiko Arase bajo licenci
 
 ### La Serpiente del Aljibe
 
-Al terminar la defensa, el anfitrión suspende el combate durante los 4,2 segundos de la presentación. El suelo se abre ante la ofrenda. El jefe escupe veneno hacia la última posición marcada y el daño se calcula al aterrizar. Sal del círculo rojo antes del impacto. Cuando al jefe le queda menos de la mitad de la vida, el vuelo del veneno dura 1,05 segundos en lugar de 1,4.
+Tras la defensa, acércate al lateral del andamio, mira hacia los peldaños y avanza para trepar. Puedes detenerte o retroceder a mitad de la escalera. Desde la plataforma superior entra en la azotea, elimina a los dos policías y espera dos segundos sobre la H del helipuerto. La serpiente de 18 metros emerge del aljibe y derriba el helicóptero. Durante los 6,8 segundos de la presentación se suspende el combate.
+
+El jefe escupe veneno hacia la última posición marcada y el daño se calcula al aterrizar. Sal del círculo rojo antes del impacto. Cuando al jefe le queda menos de la mitad de la vida, el vuelo del veneno dura 1,05 segundos en lugar de 1,4. Tras vencer, vuelve a la plataforma del andamio y avanza hacia la escalera lateral para bajar a la plaza.
 
 La historia de Rebeca, Leví y Juan Robledo procede de las [leyendas de Andújar](https://www.andujar.es/andujar/leyendas-de-andujar). La cicatriz, las cadenas y el aljibe en la plaza son adaptaciones para el juego.
 

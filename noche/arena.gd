@@ -6,6 +6,8 @@ const Mission=preload("res://noche/evacuacion.gd")
 var beacon
 var pvp=false
 var in_reveal=false
+var seen_retry=0
+var seen_stage=0
 var shelter_saved=false
 var last_chapter=0
 var seen_secrets=0
@@ -67,8 +69,9 @@ func _ready():
 		add_child(siege)
 		siege.setup(district)
 		facing=district.origin_yaw
-		tour="--visita" in opts and "--host" not in opts and not opts.any(func(arg):return arg.begins_with("--join="))
-		if ("--vuelo" in opts or "--solo" in opts or "--host" in opts or opts.any(func(arg):return arg.begins_with("--join="))) and not tour:
+		var joining=Array(opts).any(func(arg):return arg.begins_with("--join="))
+		tour="--visita" in opts and "--host" not in opts and not joining
+		if ("--vuelo" in opts or "--solo" in opts or "--host" in opts or joining) and not tour:
 			beacon=preload("res://noche/baliza.gd").new()
 			add_child(beacon)
 			beacon.setup(district)
@@ -157,6 +160,8 @@ func prepare():
 	if beacon:
 		sim.rescue=Mission.new()
 		sim.rescue.setup(district)
+		seen_retry=0
+		seen_stage=0
 		arsenal=1
 		in_reveal=false
 	bell_mask=0
@@ -203,6 +208,7 @@ func prepare():
 	inputs.clear()
 	if net and not client:
 		for id in (room_ids if room else multiplayer.get_peers()):sim.spawn(id)
+	if beacon:sim.rescue.save_checkpoint(sim)
 	next_gun=sync_weapon if sync_weapon>=0 else (0 if beacon or pvp else Arms.SHOTGUN)
 	yaw=PI if beacon and sim.rescue.chapter else facing
 	pitch=0
@@ -218,10 +224,17 @@ func start_over():
 	prepare()
 	sim.tick=start_tick
 
+func retry_mission():
+	sim.rescue.retry(sim)
+	inputs.clear()
+	reflect()
+	update_view()
+
 func begin():
 	if state=="title":yaw=PI if beacon and sim.rescue.chapter else facing
 	super.begin()
 	if beacon and sim.rescue.chapter:say("REFUGIO  ·  ZONA SEGURA",2.)
+	elif beacon and sim.rescue.retries:say("CONTROL  ·  "+Mission.STAGES[sim.rescue.stage()],1.8)
 	elif beacon:say("ÚLTIMO VUELO  ·  RESCATA A CINCO CIVILES",3.4)
 	elif pvp:say("TODOS CONTRA TODOS · 10 BAJAS",2.)
 	elif not tour:say("ACTIVA TRES CAMPANAS  ·  ESCAPA POR EL PALACIO",3.4)
@@ -416,6 +429,29 @@ func clean_end():
 func reflect():
 	if not me in sim.players:return
 	var p=sim.players[me]
+	if beacon:
+		var m=sim.rescue
+		if seen_retry!=m.retries:
+			seen_retry=m.retries
+			carnage.reset()
+			screen_damage.clear()
+			enemy_sounds.clear()
+			beacon.previous=sim.bells
+			beacon.escape_time.fill(0.)
+			beacon.shot_time.fill(1.5 if m.launched==15 else 0.)
+			next_gun=p.gun
+			arsenal=p.owned
+			local_stats=[p.shots,p.collect,p.leaps,p.kills]
+			seen_secrets=m.secrets
+			clear_input()
+			yaw=p.dir.x if m.stage()!=Mission.Stage.RESCUE else facing
+			pitch=p.dir.y
+			in_reveal=false
+			say("CONTROL  ·  "+Mission.STAGES[m.stage()],1.8)
+		var current_stage=m.stage()
+		if seen_stage!=current_stage:
+			seen_stage=current_stage
+			if seen_stage!=Mission.Stage.SHELTER:say("PUNTO DE CONTROL  ·  "+Mission.STAGES[seen_stage],2.)
 	pos=p.p
 	speed=p.v
 	killed=p.kills
@@ -438,7 +474,7 @@ func reflect():
 	var spare_gained=mechanism()
 	hurt=p.hurt
 	elapsed=sim.timer
-	if int(steps/PI)!=int(p.step/PI) and pos.y<.3:audio("paso",-17.)
+	if int(steps/PI)!=int(p.step/PI) and (pos.y<.3 or (beacon and sim.rescue.held>=Mission.HOLD)):audio("paso",-17.)
 	steps=p.step
 	if local_stats[0]<p.shots and Arms.firearm(gun):audio("bomba" if gun in [Arms.SHOTGUN,Arms.RIFLE] else "pistola",-3.,1.22 if gun==Arms.RIFLE else 1.)
 	if local_stats[1]<p.collect:
@@ -622,6 +658,17 @@ func _process(dt):
 func objective():
 	if beacon:
 		var m=sim.rescue
+		if m.held>=Mission.HOLD:
+			if m.chapter and pos.y>.1:
+				if Mission.Roof.on_deck(pos):return Mission.Roof.PLATFORM
+				return Mission.Roof.BASE
+			if not m.chapter and not m.peak:
+				if not Mission.Roof.on_deck(pos):
+					if pos.y>=Mission.Roof.HEIGHT-.01:return Mission.Roof.TOP
+					return Mission.Roof.BASE-Mission.Roof.FRAME.basis.x if pos.y>.1 or pos.distance_to(Mission.Roof.BASE)<1. else Mission.Roof.BASE
+				for e in sim.enemies:
+					if e.life>0:return e.p
+				return Mission.Roof.PAD
 		if m.chapter:return Mission.EXIT if pos.y<0. or pos.distance_to(Mission.STAIRS)<1. else Mission.STAIRS
 		if m.peak:return m.boss.p
 		if m.launched==15:return Mission.ZONE
@@ -645,25 +692,26 @@ func objective():
 	return q
 
 func update_view():
-	super.update_view()
-	if not beacon or not sim.rescue or state!="play":return
-	if sim.rescue.entrance<=0.:
-		in_reveal=false
-		return
-	if not in_reveal:
-		in_reveal=true
+	if in_reveal and sim.rescue.entrance<=0.:
 		var aim=Mission.PIT-pos
 		yaw=atan2(aim.x,-aim.z)
-		pitch=.09
+		pitch=atan2(Mission.SNAKE_HEIGHT*.90-pos.y-1.48,Vector2(aim.x,aim.z).length())
+		in_reveal=false
+	super.update_view()
+	if not beacon or not sim.rescue or state!="play" or sim.rescue.entrance<=0.:return
+	in_reveal=true
 	for pair in sprites:
 		for node in pair:node.visible=false
 	for id in avatars:avatars[id].visible=false
 	var t=Mission.INTRO-sim.rescue.entrance
-	var lift=smoothstep(.55,2.4,t)
-	var shake=sin(t*76.)*.052*maxf(0.,1.-absf(t-1.)*.84)
-	camera.position=Mission.PIT+Vector3(.32*sin(t),1.85+shake,-10.6+lift*2.35)
-	camera.fov=83. if hud.size.y>hud.size.x else 56.
-	camera.look_at(Mission.PIT+Vector3(0,.35+lift*2.31,0),Vector3.UP)
+	var shake=.24*sin(t*76.)*maxf(0.,1.-minf(absf(t-2.65),absf(t-Mission.CRASH))*2.)
+	camera.fov=83. if hud.size.y>hud.size.x else 60.
+	if t<1.6:
+		camera.position=Mission.Roof.PAD+Vector3.UP*2.
+		camera.look_at(beacon.chopper.position.lerp(Mission.PIT+Vector3.UP*14.,.22),Vector3.UP)
+	else:
+		camera.position=Vector3(-33.+t*.64,6.+shake,80.+t*.42)
+		camera.look_at(Vector3(-38.,12.-smoothstep(3.,5.,t)*3.,108.),Vector3.UP)
 
 func debrief():
 	var m=sim.rescue
@@ -736,9 +784,9 @@ func paint():
 		var band=clampf(h*.105,28.,68.)
 		bar(0,0,w,band,INK)
 		bar(0,h-band,w,band,INK)
-		txt("PLAZA DE ESPAÑA",w*.5,band*.5+5,14,GOLD)
+		txt("AZOTEA DEL AYUNTAMIENTO" if t<1.6 else "PLAZA DE ESPAÑA",w*.5,band*.5+5,14,GOLD)
 		if t<1.6:
-			txt("ALGO SE MUEVE BAJO LA PLAZA",w*.5,h-band*.5+6,15,IVORY)
+			txt("HELICÓPTERO EN APROXIMACIÓN",w*.5,h-band*.5+6,15,IVORY)
 		else:
 			var size_=clampi(int(w/15.),14,34)
 			txt("◆   B O S S   ◆",w*.5,h-band-9,16,GOLD)
@@ -805,15 +853,25 @@ func compass(cx,vertical):
 		if stage==5:
 			text="BUSCA BENGALAS  ·  %d/4"%Mission.count(mission.found)
 			if mission.found==15:text="PISA LOS LANZADORES  ·  %d/4"%Mission.count(mission.launched)
-			if mission.launched==15:
+			if mission.held>=Mission.HOLD:
+				text="BUSCA LA ESCALERA LATERAL"
+				if pos.distance_to(Mission.Roof.BASE)<2. or pos.y>.1:text="AVANZA PARA SUBIR"
+				if pos.y>=Mission.Roof.HEIGHT-.01:text="ENTRA EN LA AZOTEA"
+				if Mission.Roof.on_deck(pos):
+					var left=sim.enemies.filter(func(e):return e.life>0).size()
+					text="ELIMINA A LOS POLICÍAS  ·  %d/2"%(2-left) if left else "VE AL HELIPUERTO"
+					if mission.waiting>0.:
+						text="ESPERA AL HELICÓPTERO"
+						progress=mission.waiting/Mission.WAIT
+			elif mission.launched==15:
 				progress=mission.held/Mission.HOLD
 				var left=ceili(Mission.HOLD-mission.held)
 				text=("DEFIENDE LA PLAZA" if mission.defending else "VUELVE AL CÍRCULO")+"  ·  %d:%02d"%[left/60,left%60]
 		if mission.chapter:
 			progress=0.
-			text="BAJA AL REFUGIO"
+			text="BAJA POR LA ESCALERA LATERAL" if pos.y>.1 else "BAJA AL REFUGIO"
 			if pos.y<0.:text="AVANZA HASTA EL FONDO"
-		if msg_time>0 and (mission.wave==0 or mission.chapter):text=notice
+		if msg_time>0 and (mission.wave==0 or mission.chapter or notice.contains("CONTROL")):text=notice
 		for i in 5:
 			if not (bell_mask&(1<<i)) and pos.distance_to(mission.civilians[i])<2.7:
 				text="CUBRE AL CIVIL  ·  "+Mission.REWARDS[i]
@@ -867,9 +925,13 @@ func arena_map(w,y):
 			var point=base+district.xy(sim.rescue.civilians[i])*sc
 			diamond(point,9,Color(COLORS[i%3]))
 			txt(Mission.REWARDS[i],point.x,point.y+22,13)
-		var exit_pos=base+district.xy(objective() if sim.rescue.chapter else Mission.ZONE)*sc
+		var upstairs=sim.rescue.held>=Mission.HOLD
+		var exit_pos=base+district.xy(objective() if sim.rescue.chapter or upstairs else Mission.ZONE)*sc
 		hud.draw_arc(exit_pos,Mission.RADIUS*sc,0,TAU,32,CYAN,2.)
-		txt(("SALIDA" if pos.y<0 else "REFUGIO") if sim.rescue.chapter else "EVACUACIÓN",exit_pos.x,exit_pos.y-15,13,CYAN)
+		var label="AZOTEA" if upstairs else "DEFENSA"
+		if sim.rescue.peak:label="SERPIENTE"
+		if sim.rescue.chapter:label="SALIDA" if pos.y<0 else ("ANDAMIO" if pos.y>.1 else "REFUGIO")
+		txt(label,exit_pos.x,exit_pos.y-15,13,CYAN)
 	for id in sim.players:
 		var p=sim.players[id].p
 		var pt=base+Vector2(p.x,p.z)*sc

@@ -6,6 +6,7 @@ const ORIGIN=Vector2(407515,4210552)
 const BOUNDS=Rect2(-64,-101,168,225)
 const BRIDGE=Rect2()
 const UP=Vector3.UP
+const Roof=preload("res://noche/azotea.gd")
 const RINGS=["Perimetro","Correos","Hoyo_Valenciana_Truco"]
 const ROUTES=[
  ["OLLERÍAS",[[503,649],[535,609],[564,581],[609,538]]],
@@ -38,6 +39,7 @@ var supplies=[]
 var cuts=[]
 var cells={}
 var has_props=false
+var has_roof=false
 
 # The FPS simulates motion without move_and_slide. Reuse each scene's native
 # box in the same spatial index as walls, including rotated parent folders.
@@ -97,7 +99,7 @@ func _init(layout,playing=true):
    ring.append(a)
    edges.append([v(a),v(b),marker.position.y,skin,marker.get_meta("rotulo","")])
    if skin=="corte":cuts.append([a,b])
-   index_wall(a,b)
+   index_wall(a,b,0.,Roof.RAIL_TOP if skin=="palacio" else 100.)
   rings.append(ring)
  # Read the saved transforms, including edits to the parent folders.
  for tree in fixtures(layout,"Arbolado"):
@@ -157,6 +159,7 @@ func inside(p):
  return true
 
 func surface(x,z,y):
+ if y>=Roof.HEIGHT and Roof.on_deck(Vector3(x,y,z)):return Roof.HEIGHT
  var height=0.
  if has_props and y>0.:
   var p=Vector3(x,y,z)
@@ -171,6 +174,7 @@ func closest(p,line):
  return Geometry2D.get_closest_point_to_segment(xy(p),line[0],line[1])
 
 func blocked(p,r=.34):
+ if p.y>=Roof.HEIGHT and Roof.on_deck(p):return false
  var q=xy(p)
  if not BOUNDS.has_point(q):return true
  for line in cells.get(Vector2i((q/8.).floor()),[]):
@@ -198,7 +202,14 @@ func visible(a,b):
      elif line[2]>0:
       var near=Geometry2D.get_closest_point_to_segment(line[0],prev,next)
       if near.distance_squared_to(line[0])<line[2]*line[2] and lerpf(a.y,b.y,start.distance_to(near)/start.distance_to(end))<line[3]:return false
-     elif Geometry2D.segment_intersects_segment(prev,next,line[0],line[1])!=null:return false
+     else:
+      var crossing=Geometry2D.segment_intersects_segment(prev,next,line[0],line[1])
+      if crossing==null:continue
+      var height=line[3]
+      if has_roof and height==Roof.RAIL_TOP:
+       var x=(Roof.FRAME.inverse()*v(crossing)).x
+       if x>Roof.LEFT and x<Roof.LADDER:height=Roof.HEIGHT
+      if lerpf(a.y,b.y,start.distance_to(crossing)/start.distance_to(end))<height:return false
   prev=next
  return true
 
@@ -245,6 +256,7 @@ func waypoint(p,q):
  return path[0] if blocked(p.lerp(path[1],.5)) else path[1]
 
 func district(p):
+ if p.y>=Roof.HEIGHT:return "AZOTEA DEL AYUNTAMIENTO"
  var q=xy(p)
  var best=INF
  var name_=""

@@ -199,8 +199,8 @@ def web(items):
         shutil.copy(ROOT/'tools/vistas'/(vehicle+'.png'), WEB)
     for atlas in ATLASES:
         shutil.copy(OUT/'atlas'/(atlas+'.png'), WEB)
-    template = (ROOT/'tools/atrezzo.html').read_text()
-    (WEB/'index.html').write_text(template.replace('/*LISTA*/', json.dumps(items, ensure_ascii=False)))
+    template = (ROOT/'tools/atrezzo.html').read_text(encoding='utf-8')
+    (WEB/'index.html').write_text(template.replace('/*LISTA*/', json.dumps(items, ensure_ascii=False)), encoding='utf-8')
     with ZipFile(WEB/'objetos-godot.zip', 'w', ZIP_DEFLATED) as z:
         for path in sorted(OUT.rglob('*')):
             if path.suffix in ('.tscn', '.png', '.import', '.md', '.gdshader', '.gdshaderinc', '.uid', '.glb', '.gd'):

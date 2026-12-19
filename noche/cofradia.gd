@@ -90,7 +90,7 @@ static func animate(sp,b,camera,clock):
   sp.basis=camera.basis*Basis(Vector3.BACK,clock*(4. if b.kind==RAMO else -7.))
   sp.modulate=Color(1.38,1.24,1.21)
 
-static func equipment(sp,e,foot,yaw,clock):
+static func equipment(sp,e,foot,yaw,clock,visual_scale):
  var flash=e.release>0.
  sp.visible=e.k==RESCUE and (e.charge>0. or flash)
  if not sp.visible:return
@@ -98,9 +98,9 @@ static func equipment(sp,e,foot,yaw,clock):
  # Same vertical billboard as the body. The coils stay fixed when looking up.
  var frame=(8 if flash else 4)+(int(clock*16.)+e.id)%4
  sp.region_rect=Rect2(frame*128,0,128,64)
- sp.pixel_size=PAD_WIDTH/128.
+ sp.pixel_size=PAD_WIDTH*visual_scale/128.
  sp.basis=Basis(Vector3.UP,-yaw)
- sp.position=foot+Vector3.UP*PAD_HEIGHT+sp.basis.z*.024
+ sp.position=foot+Vector3.UP*PAD_HEIGHT*visual_scale+sp.basis.z*.024
  sp.modulate=Color.WHITE
 
 static func hit_radius(kind):
@@ -122,14 +122,14 @@ static func region(k,step,pose=Pose.DOWN):
  if k<3:return Rect2(k*512,512 if step else 0,512,512)
  return Rect2((k%3)*512,512 if k>=6 else 0,512,512)
 
-static func dress(sp,k,step,pose=Pose.DOWN,phase=0.):
+static func dress(sp,k,step,pose=Pose.DOWN,phase=0.,visual_scale=1.):
  if k==BIRD:
   var frame=int(phase)%4
   sp.texture=Fauna.ART
   sp.region_rect=Rect2([0,310,646,953][frame],955,[306,329,301,309][frame],290)
   sp.flip_h=false
   sp.alpha_scissor_threshold=.46
-  sp.pixel_size=.00265
+  sp.pixel_size=.00265*visual_scale
   return
  if k==POLICE:sp.texture=OFFICER
  elif k==RESCUE:sp.texture=SANITARIO
@@ -138,4 +138,4 @@ static func dress(sp,k,step,pose=Pose.DOWN,phase=0.):
  sp.alpha_scissor_threshold=.91 if k>=3 and k<9 and k!=POLICE else .43
  sp.region_rect=region(k,step,pose)
  sp.flip_h=k>=3 and k<9 and k!=POLICE and step
- sp.pixel_size=display_height(k)/sp.region_rect.size.y
+ sp.pixel_size=display_height(k)*visual_scale/sp.region_rect.size.y

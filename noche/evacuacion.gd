@@ -3,7 +3,12 @@ extends RefCounted
 const ZONE=Vector3(-36,0,96)
 const RADIUS=6.
 const HOLD=180.
-const INTRO=4.2
+const Roof=preload("res://noche/azotea.gd")
+const INTRO=6.8
+const CRASH=5.1
+const WAIT=2.
+const SNAKE_HEIGHT=18.
+const JAW=SNAKE_HEIGHT*.82
 const PIT=Vector3(-36,0,108)
 const Shelter=preload("res://noche/refugio.gd")
 const RIFLE_BIT=16
@@ -11,7 +16,13 @@ const STAIRS=PIT+Vector3(0,0,-3.3)
 const RACK=PIT+Vector3(0,-3.6,9)
 const PICKUP=RACK+Vector3.LEFT*1.22
 const EXIT=PIT+Vector3(0,-3.6,17.4)
-const SYNC_BYTES=35
+const SYNC_BYTES=38
+enum Stage { RESCUE, FLARES, DEFENSE, ROOF, BOSS, SHELTER }
+const STAGES=["RESCATES","BENGALAS","DEFENSA","AZOTEA","SERPIENTE","REFUGIO"]
+var checkpoint={}
+var retries=0
+var guards_spawned=false
+var waiting=0.
 var elapsed=0.
 var kills=0
 var total=0
@@ -71,6 +82,63 @@ func occupied(sim,point,r):
 	for p in sim.players.values():
 		if p.hp>0 and p.p.distance_to(point)<r and sim.level.visible(p.p+Vector3.UP,point+Vector3.UP):return true
 	return false
+
+func stage():
+	if chapter:return Stage.SHELTER
+	if peak:return Stage.BOSS
+	if held>=HOLD:return Stage.ROOF
+	if launched==15:return Stage.DEFENSE
+	if aid.min()>=AID:return Stage.FLARES
+	return Stage.RESCUE
+
+# Only the authority keeps the rewind state. Reuse the network representation
+# for mission flags, but keep the full AI state needed to resume simulation.
+func save_checkpoint(sim):
+	var buf=StreamPeerBuffer.new()
+	write(buf)
+	checkpoint={"mission":buf.data_array,"bells":sim.bells,"players":sim.players.duplicate(true),
+		"enemies":sim.enemies.duplicate(true),"items":sim.items.duplicate(true),"next_id":sim.next_id}
+
+func retry(sim):
+	var serial=(retries+1)%16
+	var buf=StreamPeerBuffer.new()
+	buf.data_array=checkpoint.mission
+	read(buf)
+	retries=serial
+	phase=0.
+	entrance=0.
+	sim.bells=checkpoint.bells
+	sim.enemies=checkpoint.enemies.duplicate(true)
+	sim.items=checkpoint.items.duplicate(true)
+	sim.next_id=checkpoint.next_id
+	sim.bolts.clear()
+	for id in sim.players.keys():
+		sim.spawn(id)
+		var p=sim.players[id]
+		if not checkpoint.players.has(id):
+			p.kills=0
+			p.owned=1
+			continue
+		var old=checkpoint.players[id]
+		for key in ["owned","kills","brush_spares","brush_left","brush_blood","shaker_blood","ammo","tube","gun","mag"]:
+			p[key]=old[key]
+		p.swap_from=p.gun
+		if stage()<=Stage.FLARES:
+			p.p=old.p
+			p.dir=old.dir
+			p.p.y=sim.level.surface(p.p.x,p.p.z,p.p.y)
+
+func place_player(p,index):
+	var offset=Vector3.RIGHT*(index%2*2-1)*.86+Vector3.BACK*(index/2)*1.6
+	if peak:
+		p.p=Roof.PAD+offset
+		p.elevated=true
+		p.dir=Vector2(atan2(boss.p.x-p.p.x,p.p.z-boss.p.z),0.)
+	elif held>=HOLD:
+		p.p=Roof.BASE+Roof.FRAME.basis*Vector3(2.+index/2*1.6,0,offset.x*.7)
+		p.dir=Vector2(-PI*.5+.165,.35)
+	elif launched==15:
+		p.p=ZONE+offset
 
 func refuge(sim):
 	chapter=1
@@ -144,14 +212,20 @@ func advance(sim,dt):
 				1,4:p.armour=mini(p.armour+45,100)
 				2:p.ammo=mini(p.ammo+16,48)
 	if sim.bells!=31:return
+	if checkpoint.is_empty() or checkpoint.bells!=31:save_checkpoint(sim)
 	for i in 4:
 		if not found&(1<<i) and occupied(sim,hidden[i],1.65):found|=1<<i
 	if found!=15:return
-	for i in 4:
-		if occupied(sim,ZONE+PADS[i],1.45):launched|=1<<i
-	if launched!=15:return
+	if launched!=15:
+		for i in 4:
+			if occupied(sim,ZONE+PADS[i],1.45):launched|=1<<i
+		if launched!=15:return
+		save_checkpoint(sim)
 	if peak>0:
 		serpent(sim,dt)
+		return
+	if held>=HOLD:
+		rooftop(sim,dt)
 		return
 	defending=occupied(sim,ZONE,RADIUS)
 	if not defending:return
@@ -166,10 +240,26 @@ func advance(sim,dt):
 	held=minf(HOLD,held+dt)
 	if held>=HOLD-.00001:
 		held=HOLD
-		peak=boss_health(sim.players.size())
-		boss.life=float(peak)
-		entrance=INTRO
 		defending=false
+		sim.enemies.clear()
+		sim.bolts.clear()
+		save_checkpoint(sim)
+
+func rooftop(sim,dt):
+	if not guards_spawned:
+		if not sim.players.values().any(func(p):return p.hp>0 and Roof.on_deck(p.p)):return
+		guards_spawned=true
+		for point in [Vector3(-9,Roof.HEIGHT,6.8),Vector3(1,Roof.HEIGHT,2.1)]:
+			sim.summon(Roof.FRAME*point,sim.Clan.POLICE)
+			sim.enemies.back().sentry=true
+	if sim.enemies.any(func(e):return e.life>0):return
+	waiting=minf(WAIT,waiting+dt) if occupied(sim,Roof.PAD,3.55) else 0.
+	if waiting<WAIT:return
+	peak=boss_health(sim.players.size())
+	boss.life=float(peak)
+	entrance=INTRO
+	sim.bolts.clear()
+	save_checkpoint(sim)
 
 func serpent(sim,dt):
 	if boss.life<=0:
@@ -196,11 +286,12 @@ func serpent(sim,dt):
 	var distance=INF
 	for p in sim.players.values():
 		var d=p.p.distance_to(boss.p)
-		if p.hp>0 and d<distance and sim.level.visible(boss.p+Vector3.UP*4.,p.p+Vector3.UP):
+		if p.hp>0 and d<distance and (p.elevated or sim.level.visible(boss.p+Vector3.UP*JAW,p.p+Vector3.UP)):
 			distance=d
-			venom=Vector3(p.p.x,0,p.p.z)
+			venom=p.p
+			if not p.elevated:venom.y=sim.level.surface(p.p.x,p.p.z,p.p.y)
 	if distance<INF:
-		muzzle=boss.p+Vector3.UP*4.12
+		muzzle=boss.p+Vector3.UP*JAW
 		flight=1.05 if rage else 1.4
 		warning=flight
 		impact=false
@@ -226,7 +317,7 @@ func reinforce(sim):
 
 func write(buf):
 	for t in aid:buf.put_u8(roundi(t/AID*255))
-	buf.put_u16(roundi(held*100))
+	buf.put_u16(floori(held*100))
 	buf.put_u8(wave*2+int(defending))
 	buf.put_u8(found|(launched<<4))
 	buf.put_u16(peak)
@@ -234,12 +325,14 @@ func write(buf):
 	buf.put_16(roundi(boss.p.x*100))
 	buf.put_u8(roundi(boss.flash*255))
 	buf.put_16(roundi(venom.x*100))
+	buf.put_16(roundi(venom.y*100))
 	buf.put_16(roundi(venom.z*100))
 	buf.put_16(roundi(maxf(-2.,warning)*1000))
 	buf.put_u16(ceili(entrance*1000))
 	buf.put_u8(roundi(flight*100))
 	buf.put_16(roundi(muzzle.x*100))
-	buf.put_u8(int(impact)|(chapter<<1)|(int(resumed)<<2))
+	buf.put_u8(int(impact)|(chapter<<1)|(int(resumed)<<2)|(int(guards_spawned)<<3)|(retries<<4))
+	buf.put_u8(roundi(waiting*100))
 	buf.put_u32(roundi(elapsed*100))
 	buf.put_u8(kills)
 	buf.put_u8(total)
@@ -258,15 +351,18 @@ func read(buf):
 	boss.life=float(buf.get_u16())
 	boss.p.x=buf.get_16()/100.
 	boss.flash=buf.get_u8()/255.
-	venom=Vector3(buf.get_16()/100.,0,buf.get_16()/100.)
+	venom=Vector3(buf.get_16()/100.,buf.get_16()/100.,buf.get_16()/100.)
 	warning=buf.get_16()/1000.
 	entrance=buf.get_u16()/1000.
 	flight=buf.get_u8()/100.
-	muzzle=Vector3(buf.get_16()/100.,4.12,PIT.z)
+	muzzle=Vector3(buf.get_16()/100.,JAW,PIT.z)
 	var state=buf.get_u8()
 	impact=bool(state&1)
 	chapter=(state>>1)&1
 	resumed=bool(state&4)
+	guards_spawned=bool(state&8)
+	retries=state>>4
+	waiting=buf.get_u8()/100.
 	elapsed=buf.get_u32()/100.
 	kills=buf.get_u8()
 	total=buf.get_u8()

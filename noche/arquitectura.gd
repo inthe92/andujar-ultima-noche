@@ -112,7 +112,16 @@ func facade(a,b,h,skin,title):
    barrier(mid,u,n,w,title)
    return
   "palacio":
-   c.wall("palacio",mid,u,w,h,FULL)
+   if l.has_roof:
+    # Keep the original atlas aligned, leaving a gap only at the scaffold.
+    var cut=1.-l.Roof.HEIGHT/h
+    c.wall("palacio",mid,u,w,l.Roof.HEIGHT,Rect2(0,cut,1,1.-cut))
+    for span in [[-w*.5,l.Roof.LEFT],[l.Roof.LADDER,w*.5]]:
+     var width=span[1]-span[0]
+     var base=mid-u*(span[0]+span[1])*.5+UP*l.Roof.HEIGHT
+     c.wall("palacio",base,u,width,h-l.Roof.HEIGHT,Rect2(.5-span[1]/w,0,width/w,cut),Color.WHITE,true)
+   else:
+    c.wall("palacio",mid,u,w,h,FULL)
    for j in [-1,1]:
     c.wall("sillar",mid+u*j*w*.493+n*.09,u,.53,h*.83,FULL)
    return

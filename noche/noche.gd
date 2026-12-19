@@ -141,7 +141,6 @@ func _ready():
 		disc.height=.01
 		disc.radial_segments=18
 		shade.mesh=disc
-		shade.scale=Vector3(1.09,1,.65)
 		var gear=Clan.icon()
 		add_child(gear)
 		sprites.append([sp,shade,gear])
@@ -454,7 +453,8 @@ func _input(e):
 		AudioServer.set_bus_mute(0,muted)
 	if state!="play":
 		if click or tap or (pressed and e.keycode in [KEY_ENTER,KEY_SPACE,KEY_ESCAPE,KEY_R]):
-			if state=="won" or (state=="dead" and pressed and e.keycode==KEY_R):start_over()
+			if state=="dead" and get("beacon"):call("retry_mission")
+			elif state=="won" or (state=="dead" and pressed and e.keycode==KEY_R):start_over()
 			elif state=="dead":prepare()
 			if state=="title" and touch:
 				yaw=0. if has_method("compass") else heading(0)
@@ -792,9 +792,12 @@ func update_view():
 		enemy_attack_sound(e,p,pose)
 		var pair=sprites[n]
 		var sp=pair[0]
-		var h=Clan.display_height(e.k)
+		# Reduce close-up occlusion per viewer, keeping the sprite anchored at its feet.
+		var distance=Vector2(p.x-pos.x,p.z-pos.z).length()
+		var visual_scale=lerpf(.9,1.,smoothstep(1.5,4.5,distance))
+		var h=Clan.display_height(e.k)*visual_scale
 		sp.visible=true
-		Clan.dress(sp,e.k,sin(e.phase)>0.,pose,e.phase)
+		Clan.dress(sp,e.k,sin(e.phase)>0.,pose,e.phase,visual_scale)
 		var stride=absf(sin(e.phase)) if e.stride>.001 else 0.
 		sp.position=p+Vector3.UP*(h*.5+(.082 if e.k==3 else .032)*stride)
 		if e.k>=9 and stride>0.:sp.position+=side(yaw)*sin(e.phase*.5)*.045
@@ -803,10 +806,11 @@ func update_view():
 		elif e.release>0. and e.k==Clan.RESCUE:sp.modulate=Color(1.,1.54,1.95)
 		elif e.charge>0. and e.k==Clan.RESCUE:sp.modulate=Color(.91,1.25,1.42)
 		elif pose==Clan.Pose.FIRE:sp.modulate=Color(1.44,1.26,.94)
-		Clan.equipment(pair[2],e,p,yaw,clock)
+		Clan.equipment(pair[2],e,p,yaw,clock,visual_scale)
 		pair[1].position=p+Vector3.UP*.048
 		pair[1].visible=e.k!=Clan.BIRD
 		pair[1].rotation.y=-yaw
+		pair[1].scale=Vector3(1.09*visual_scale,1.,.65*visual_scale)
 		n+=1
 	for j in range(n,sprites.size()):
 		sprites[j][0].visible=false
@@ -1364,7 +1368,11 @@ func paint():
 		bar(0,0,w,h,Color(.03,.01,.04,.82))
 		txt({"won":"HAS SOBREVIVIDO","dead":"HAS CAÍDO","pause":"PAUSA"}[state],cx,cy-47,37,GOLD)
 		txt((("%d bajas    ·    %d rescatados" if get("beacon") else "%d bajas    ·    %d campanas")%[killed,stage]) if has_method("draw_arena") else ("%d bajas    ·    %d m    ·    %d sellos"%[killed,s,stage]),cx,cy,19)
-		txt("JUGAR DE NUEVO" if state=="won" else ("CONTINUAR" if state=="pause" else ("REINTENTAR" if has_method("draw_arena") else "REINTENTAR DESDE EL CONTROL")),cx,cy+48,18,RED)
+		var retry_text="REINTENTAR" if has_method("draw_arena") else "REINTENTAR DESDE EL CONTROL"
+		if get("beacon"):
+			var mission=get("sim").rescue
+			retry_text="REINTENTAR  ·  "+mission.STAGES[mission.stage()]
+		txt("JUGAR DE NUEVO" if state=="won" else ("CONTINUAR" if state=="pause" else retry_text),cx,cy+48,18,RED)
 
 func review():
 	state="title"

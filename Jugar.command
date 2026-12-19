@@ -21,4 +21,7 @@ cache=.godot/editor/filesystem_cache10
 if [ ! -d .godot/imported ] || [ ! -f "$cache" ] || [ -n "$(find andujar noche project.godot -type f -newer "$cache" -print)" ]; then
     "$motor" --headless --import
 fi
+if [ "$#" -eq 0 ]; then
+    set -- -- --centro --vuelo --solo
+fi
 exec "$motor" --path . "$@"

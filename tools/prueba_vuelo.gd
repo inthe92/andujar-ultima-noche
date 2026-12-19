@@ -6,6 +6,30 @@ func check(ok,label):
   push_error(label)
 func _initialize():run.call_deferred()
 
+func capture(g,label):
+ if DisplayServer.get_name()=="headless":return
+ g.reflect()
+ g.beacon.update(g.sim,g.clock,false)
+ g.update_view()
+ for j in 3:await RenderingServer.frame_post_draw
+ root.get_texture().get_image().save_png("res://revision/vuelo-"+label+".png")
+
+func die(g,stage):
+ var sim=g.sim
+ sim.players[1].hp=0
+ g.reflect()
+ check(g.state=="dead","Pantalla de muerte")
+ await process_frame
+ var key=InputEventKey.new()
+ key.keycode=KEY_ENTER
+ key.pressed=true
+ g.automatic=false
+ g._input(key)
+ g.automatic=true
+ await process_frame
+ check(g.state=="play" and sim.players[1].hp==100 and sim.rescue.stage()==stage,"Control "+str(stage))
+ return sim.players[1]
+
 func run():
  var g=preload("res://noche/centro.tscn").instantiate()
  root.add_child(g)
@@ -19,6 +43,7 @@ func run():
   return
  g.automatic=true
  g.state="play"
+ g.muted=true
  var m=sim.rescue
  for size_ in range(1,5):
   check(m.boss_health(size_)==1400+700*(size_-1) and m.incoming(30,size_)==30+3*(size_-1),"Escalado "+str(size_))
@@ -27,6 +52,14 @@ func run():
   check(not l.blocked(target),"Punto bloqueado "+str(target))
  for off in m.PADS:check(not l.blocked(m.ZONE+off),"Lanzador bloqueado "+str(off))
  var a=sim.players[1]
+ a.p=m.Roof.BASE
+ var toward=-m.Roof.FRAME.basis.x*.1
+ m.Roof.move(a,toward,l,false,-1.,.02)
+ check(not a.elevated,"Escalera cerrada antes de la defensa")
+ a.p=m.civilians[0]
+ m.advance(sim,1.7)
+ a=await die(g,m.Stage.RESCUE)
+ check(sim.bells==0 and m.aid[0]==0.,"Reinicio de rescates")
  check(a.gun==0 and a.owned==1,"Pistola inicial")
  sim.step({1:{"dir":Vector2.ZERO,"axes":Vector2.ZERO,"jump":false,"gun":1,"fire":false}},.016)
  check(a.gun==0,"Escopeta bloqueada")
@@ -51,6 +84,10 @@ func run():
   a.p=m.civilians[i]
   m.advance(sim,1.7)
  check(sim.bells==31 and m.held==0,"Cinco rescates")
+ a.p=m.hidden[0]
+ m.advance(sim,.02)
+ a=await die(g,m.Stage.FLARES)
+ check(sim.bells==31 and m.found==0 and a.owned==15,"Control de bengalas")
  for point in m.hidden:
   a.p=point
   m.advance(sim,.02)
@@ -63,12 +100,108 @@ func run():
  a.p=m.hidden[0]
  m.advance(sim,10.)
  check(m.held==held,"Pausa")
+ a=await die(g,m.Stage.DEFENSE)
+ check(m.launched==15 and m.held==0. and m.wave==0,"Control de defensa")
+ sim.online=true
+ sim.spawn(2)
+ m.held=12.
+ sim.players[2].hp=0
+ sim.players[2].respawn=.01
+ sim.step({},.02)
+ check(sim.players[2].hp==100 and m.held>=12.,"Reaparición individual sin perder la fase")
+ for p in sim.players.values():p.hp=0
+ var tries=m.retries
+ for i in 181:sim.step({},1./60)
+ check(m.retries==tries+1 and m.held<.1 and sim.players[2].hp==100,"Reinicio de equipo")
+ var peer=g.Match.new(l)
+ check(g.Packet.apply(peer,g.Packet.write(sim)) and peer.rescue.retries==m.retries and peer.rescue.stage()==m.Stage.DEFENSE,"Control compartido")
+ sim.players.erase(2)
+ sim.online=false
+ a=sim.players[1]
  a.p=m.ZONE
- for i in 10799:m.advance(sim,1./60)
+ for i in 10799:
+  if m.held>=m.HOLD-.025:break
+  m.advance(sim,1./60)
  check(m.peak==0 and not sim.finished,"Defensa prematura")
  m.advance(sim,1./60)
  m.advance(sim,1./60)
- check(m.peak>0 and not sim.finished and m.wave==12,"Falta jefe")
+ check(m.peak==0 and m.held==m.HOLD and m.wave==12,"La defensa abre el andamio")
+ var cmd={"dir":Vector2(-PI*.5+.16474,.35),"axes":Vector2.UP,"jump":false,"fast":false,"gun":0,"fire":false}
+ a.p=Vector3(-39,0,94)
+ g.reflect()
+ g.yaw=-2.83
+ g.pitch=.32
+ g.msg_time=0.
+ await capture(g,"fachada")
+ a=await die(g,m.Stage.ROOF)
+ g.yaw=cmd.dir.x
+ g.pitch=.35
+ g.msg_time=0.
+ await capture(g,"andamio")
+ for i in 260:
+  sim.step({1:cmd},1./60)
+  if i==90:
+   check(a.on_ladder and a.p.y>3.,"Peldaños laterales")
+   var height=a.p.y
+   cmd.axes=Vector2.ZERO
+   sim.step({1:cmd},1./60)
+   check(a.p.y==height,"Pausa en la escalera")
+   cmd.axes=Vector2.DOWN
+   sim.step({1:cmd},1./60)
+   check(a.p.y<height,"Marcha atrás en la escalera")
+   cmd.axes=Vector2.UP
+   await capture(g,"escaleras")
+  if a.p.y>=m.Roof.HEIGHT and not a.on_ladder:break
+ check(a.p.distance_to(m.Roof.PLATFORM)<.05,"Desembarco en plataforma")
+ var waist=Vector3.UP*.8
+ check(l.visible(m.Roof.PLATFORM+waist,m.Roof.TOP+waist),"Paso abierto entre el andamio y la azotea")
+ var edge=m.Roof.PAD-m.Roof.FRAME.basis.z*5.
+ check(not l.visible(m.Roof.PAD+waist,edge+waist),"Barandilla por encima del suelo")
+ check(l.visible(m.Roof.PAD+Vector3.UP*1.48,edge+Vector3.UP*1.48),"Vista libre por encima del pasamanos")
+ cmd.dir=Vector2(-PI+.16474,0.)
+ for i in 26:sim.step({1:cmd},1./60)
+ print("En la azotea ",a.p)
+ check(m.Roof.on_deck(a.p) and sim.enemies.size()==2,"Subida y dos guardias")
+ if sim.enemies.size()!=2:
+  quit(1)
+  return
+ g.yaw=1.72
+ g.pitch=0.
+ await capture(g,"policias")
+ if DisplayServer.get_name()!="headless":
+  g.touch=true
+  for size in [Vector2i(540,960),Vector2i(960,540)]:
+   root.size=size
+   await process_frame
+   g.fit_window()
+   await capture(g,"tactil-"+str(size.x))
+  g.touch=false
+ check(g.Packet.apply(peer,g.Packet.write(sim)) and peer.rescue.guards_spawned and peer.enemies.size()==2 and peer.players[1].p.distance_to(a.p)<.01,"Azotea compartida")
+ a.p=m.Roof.PAD
+ m.advance(sim,3.)
+ check(m.peak==0,"Helipuerto bloqueado")
+ for e in sim.enemies:
+  check(e.k==4 and e.p.y==m.Roof.HEIGHT,"Policía en la azotea")
+  var front=a.p.direction_to(e.p)
+  a.dir.y=0.
+  for j in 4:
+   if e.life<=0:break
+   a.cool=0.
+   sim.shoot(a,front,front.cross(Vector3.UP))
+  check(e.life<=0,"Disparos al policía")
+ cmd.axes=Vector2.ZERO
+ a.v=Vector3.ZERO
+ for i in 60:sim.step({1:cmd},1./60)
+ check(m.waiting>0.,"Comienza la espera")
+ a.p=m.Roof.PAD+Vector3.RIGHT*4.
+ m.advance(sim,.02)
+ check(m.waiting==0.,"Salir de la H interrumpe la espera")
+ a.p=m.Roof.PAD
+ for i in 60:sim.step({1:cmd},1./60)
+ cmd.axes=Vector2.UP
+ check(m.peak==0 and m.waiting>0.,"Espera en la H")
+ for i in 66:sim.step({},1./60)
+ check(m.peak>0 and not sim.finished,"Falta jefe")
  var copy=g.Match.new(l)
  var data=g.Packet.write(sim)
  check(g.Packet.apply(copy,data) and copy.rescue.peak==m.peak and copy.rescue.launched==15 and copy.players[1].owned==15 and copy.bells==31,"Réplica de entrada tardía")
@@ -77,42 +210,53 @@ func run():
  check(m.entrance>0. and copy.rescue.entrance>0.,"Presentación sincronizada")
  sim.shoot(a,Vector3.BACK,Vector3.LEFT)
  check(m.boss.life==m.peak,"Protección durante presentación")
- g.yaw=PI
- g.pitch=.1
- for shot in [0.4,1.4,2.9,4.7]:
+ g.yaw=0.
+ g.pitch=-.15
+ for shot in [0.4,2.6,4.1,5.4,7.3]:
   while m.entrance>maxf(0.,m.INTRO-shot):sim.step({},1./60)
   if shot>m.INTRO:
    m.advance(sim,.01)
    m.advance(sim,.54)
-  if DisplayServer.get_name()!="headless":
-   g.reflect()
-   g.beacon.update(sim,shot,false)
-   g.update_view()
-   for j in 3:await RenderingServer.frame_post_draw
-   root.get_texture().get_image().save_png("res://revision/aljibe-"+str(shot)+".png")
+  await capture(g,str(shot))
  check(m.warning>0. and m.flight>m.warning,"Proyectil en vuelo")
  sim.tick+=1
- check(g.Packet.apply(copy,g.Packet.write(sim)) and absf(copy.rescue.warning-m.warning)<.002 and copy.rescue.muzzle.distance_to(m.muzzle)<.02,"Réplica de veneno")
+ check(g.Packet.apply(copy,g.Packet.write(sim)) and absf(copy.rescue.warning-m.warning)<.002 and copy.rescue.muzzle.distance_to(m.muzzle)<.02 and absf(copy.rescue.venom.y-m.Roof.HEIGHT)<.01,"Réplica de veneno")
  a.safe=0.
  a.armour=0
  var before=a.hp
- a.p=m.ZONE+Vector3.RIGHT*4.
+ a.p=m.Roof.PAD+Vector3.RIGHT*4.
  m.advance(sim,m.warning)
  check(a.hp==before and m.impact,"Esquiva")
- a.p=m.ZONE
+ a.p=m.Roof.PAD
  m.advance(sim,1.31)
  m.advance(sim,m.warning-.01)
  check(a.hp==before,"Daño anticipado")
  m.advance(sim,.02)
  check(a.hp==before-30,"Daño al impactar")
+ m.boss.life=25
+ a=await die(g,m.Stage.BOSS)
+ check(m.boss.life==m.peak and m.entrance==0. and a.elevated and sim.enemies.is_empty(),"Reintento en el helipuerto")
+ var aim=m.boss.p-a.p
+ var forward=Vector3(aim.x,0,aim.z).normalized()
  for i in 150:
   a.mag=15
   a.cool=0.
-  sim.shoot(a,Vector3.BACK,Vector3.LEFT)
+  sim.shoot(a,forward,forward.cross(Vector3.UP))
   if m.boss.life<=0:break
  m.advance(sim,.02)
  check(m.chapter==1 and not sim.finished,"Acceso al refugio")
- var cmd={"dir":Vector2(PI,0),"axes":Vector2.UP,"jump":false,"fast":false,"gun":0,"fire":false}
+ a.p=m.Roof.TOP
+ cmd.dir=Vector2(.16474,0.)
+ for i in 18:sim.step({1:cmd},1./60)
+ cmd.dir=Vector2(PI*.5+.16474,0.)
+ for i in 265:
+  sim.step({1:cmd},1./60)
+  if not a.elevated:break
+ check(not a.elevated and a.p.y<.1,"Regreso por el andamio")
+ for i in 5:sim.step({1:cmd},1./60)
+ check(not a.on_ladder,"Salida de la escalera")
+ cmd.dir=Vector2(PI,0)
+ a.v=Vector3.ZERO
  a.p=m.ZONE
  for i in 145:sim.step({1:cmd},1./60)
  print("Descenso ",a.p)
@@ -141,7 +285,7 @@ func run():
  check(g.Packet.apply(copy,g.Packet.write(sim)) and copy.players[1].reserve==24 and copy.rescue.chapter==1,"Réplica del refugio")
  a.p=m.PIT+Vector3(1,-3.6,8.15)
  sim.step({},.02)
- check(m.secrets==7 and m.kills==1,"Miliciano y baja del jefe")
+ check(m.secrets==7 and m.kills==3,"Miliciano, guardias y baja del jefe")
  a.p=m.EXIT-Vector3(0,0,.1)
  sim.step({},.02)
  check(not sim.finished,"Final anticipado")
@@ -161,5 +305,11 @@ func run():
  g._input(event)
  check(g.state=="play" and g.sim.rescue.secrets==0 and g.sim.rescue.kills==0,"Repetir nivel")
  check(g.sim.bells==0 and g.sim.rescue.held==0 and g.sim.players[1].owned==1,"Reinicio")
+ g.music.stream_paused=false
+ await process_frame
+ g.music.stop()
+ for sound in g.fx:sound.stop()
+ g.queue_free()
+ await create_timer(.25).timeout
  print("Vuelo · ",failures," fallos")
  quit(int(failures>0))

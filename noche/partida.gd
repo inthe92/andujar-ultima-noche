@@ -70,14 +70,22 @@ func spawn(id):
 	players[id]={"p":at,"v":Vector3.ZERO,"vy":0.,"dir":Vector2.ZERO,"hp":100,"armour":25,"gun":0 if rescue else 1,"owned":players[id].owned if players.has(id) else (1 if rescue else 15),"ammo":16,"kills":kills,"cool":0.,"shot":0.,"hurt":0.,"shocked":false,"hit":0.,"angle":0.,"step":0.,"safe":2.,"respawn":3.,"collect":0,"shots":0,"leaps":0,"msg":"","note":0.}
 
 	Arms.init(players[id])
+	players[id].elevated=false
+	players[id].on_ladder=false
 	if duel:duel.spawn(players[id],id)
 	if rescue and rescue.chapter:
 		players[id].p=rescue.RACK-Vector3.BACK*2.
 		if players[id].owned&rescue.RIFLE_BIT:rescue.equip(players[id])
+	elif rescue:rescue.place_player(players[id],players.keys().find(id))
 
 func step(inputs,dt):
 	if finished:return
 	tick+=1
+	if rescue and online and not players.is_empty() and players.values().all(func(p):return p.hp<=0):
+		var first=players.values()[0]
+		first.respawn-=dt
+		if first.respawn<=0.:rescue.retry(self)
+		return
 	if rescue and rescue.entrance>0.:
 		rescue.advance(self,dt)
 		return
@@ -96,10 +104,10 @@ func step(inputs,dt):
 		var front=Vector3(right.z,0,-right.x)
 		var wish=right*input.axes.x-front*input.axes.y
 		var underground=rescue and rescue.chapter and p.p.y<0.
-		var ground=p.p.y if underground else level.surface(p.p.x,p.p.z,p.p.y)
+		var ground=p.p.y if underground or p.elevated else level.surface(p.p.x,p.p.z,p.p.y)
 		var landed=p.p.y<=ground+.025
 		if landed and not input.jump:p.v=p.v.move_toward(Vector3.ZERO,dt*maxf(23.,p.v.length()*9.))
-		if landed and input.jump and not underground:
+		if landed and input.jump and not underground and not p.elevated:
 			p.vy=7.65
 			p.leaps+=1
 		if wish.length()>.02:
@@ -107,13 +115,19 @@ func step(inputs,dt):
 			var accel=minf(wish.length(),1.)*(10.3 if input.fast else 8.45)-p.v.dot(u)
 			if accel>0:p.v+=u*minf(accel,dt*(108. if landed else 23.))
 		p.v=p.v.limit_length(12.7)
+		var previous_y=p.p.y
 		if rescue and rescue.chapter and (underground or p.p.distance_to(rescue.PIT)<5.):
 			p.p=rescue.Shelter.move(p.p,p.v*dt,rescue.PIT,level)
+		elif rescue:
+			p.p=rescue.Roof.move(p,p.v*dt,level,rescue.held>=rescue.HOLD,input.axes.y,dt)
 		else:p.p=level.slide(p.p,p.v*dt)
-		p.step+=p.v.length()*dt*2.15
+		p.step+=(absf(p.p.y-previous_y) if p.on_ladder else p.v.length()*dt)*2.15
 		p.vy-=21.5*dt
 		var y=p.p.y+p.vy*dt
-		var floor_y=p.p.y if p.p.y<0. else level.surface(p.p.x,p.p.z,p.p.y)
+		var floor_y=p.p.y if p.p.y<0. or p.elevated else level.surface(p.p.x,p.p.z,p.p.y)
+		if p.elevated:
+			y=floor_y
+			p.vy=0.
 		if level.BRIDGE.has_point(Vector2(p.p.x,p.p.z)) and p.p.y<2.6 and y>1.55:
 			y=1.55
 			p.vy=0
@@ -163,7 +177,7 @@ func step(inputs,dt):
 	for item in items:item.wait=maxf(0.,item.wait-dt)
 	if duel:duel.advance(self,dt)
 	else:monsters(dt)
-	if rescue and not tour:rescue.advance(self,dt)
+	if rescue and not tour and players.values().any(func(p):return p.hp>0):rescue.advance(self,dt)
 
 func shoot(p,front,right):
 	if rescue and rescue.entrance>0.:return
@@ -181,8 +195,8 @@ func shoot(p,front,right):
 		if d<.04 or d>55:continue
 		var aim=tan(p.dir.y)*d-delta.y
 		var x=delta.dot(right)
-		var height=HEIGHT[e.k] if e.has("k") else 5.4
-		var radius=SIZE[e.k]+minf(.42,.017*d) if e.has("k") else 2.15
+		var height=HEIGHT[e.k] if e.has("k") else rescue.SNAKE_HEIGHT
+		var radius=SIZE[e.k]+minf(.42,.017*d) if e.has("k") else 3.6
 		if not Arms.target_in_range(p.gun,d,x,aim,radius,height):continue
 		if not level.visible(eye,e.p+UP*clampf(aim,.22,height-.05)):continue
 		rows.append([d,x,aim,radius,height,e])
@@ -234,6 +248,7 @@ func monsters(dt):
 		e.awake=target!=null or e.memory>0.
 		var action=Behavior.attack(e,best,target!=null,target.p+UP*1.08 if target!=null else Vector3.ZERO,dt)
 		if action==2:enemy_attack(e,target,best)
+		if e.get("sentry",false):continue
 		var walk=Vector3.ZERO
 		if action==0:
 			if target!=null and (e.k!=Clan.HORSE or best<=6.):
