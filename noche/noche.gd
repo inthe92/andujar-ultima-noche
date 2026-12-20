@@ -1067,7 +1067,7 @@ func draw_lighter(w,h,y):
 	var size_=u*.375
 	var at=Vector2(w*.655-size_*.27+sin(steps*.5)*3.,y-size_*.85+absf(sin(steps))*4.)
 	hud.draw_texture_rect(LIGHTER,Rect2(at,Vector2.ONE*size_),false)
-	var wick=at+Vector2(.281,.096)*size_
+	var wick=at+Vector2(.27,.078)*size_
 	var f=floorf(clock*18.)
 	var unit=size_/100.
 	for i in 6:
