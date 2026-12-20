@@ -1,4 +1,5 @@
 extends RefCounted
+const Walk=preload("res://noche/marcha.gd")
 # Simulation has no camera, OS input or drawing. All positions, pickups, shots,
 # monster decisions and respawns originate here on the authority at 60 Hz.
 var level
@@ -105,26 +106,21 @@ func step(inputs,dt):
 		p.dir=input.dir
 		var right=Vector3(cos(p.dir.x),0,sin(p.dir.x))
 		var front=Vector3(right.z,0,-right.x)
-		var wish=right*input.axes.x-front*input.axes.y
 		var underground=rescue and rescue.chapter and p.p.y<0.
 		var ground=p.p.y if underground or p.elevated else level.surface(p.p.x,p.p.z,p.p.y)
 		var landed=p.p.y<=ground+.025
-		if landed and not input.jump:p.v=p.v.move_toward(Vector3.ZERO,dt*maxf(23.,p.v.length()*9.))
+		p.v=Walk.velocity(p.v,input.axes,p.dir.x,landed,dt)
 		if landed and input.jump and not underground and not p.elevated:
 			p.vy=7.65
 			p.leaps+=1
-		if wish.length()>.02:
-			var u=wish.normalized()
-			var accel=minf(wish.length(),1.)*(10.3 if input.fast else 8.45)-p.v.dot(u)
-			if accel>0:p.v+=u*minf(accel,dt*(108. if landed else 23.))
-		p.v=p.v.limit_length(12.7)
-		var previous_y=p.p.y
+		var previous=p.p
 		if rescue and rescue.chapter and (underground or p.p.distance_to(rescue.PIT)<5.):
 			p.p=rescue.Shelter.move(p.p,p.v*dt,rescue.PIT,level)
 		elif rescue:
 			p.p=rescue.Roof.move(p,p.v*dt,level,rescue.held>=rescue.HOLD,input.axes.y,dt)
 		else:p.p=level.slide(p.p,p.v*dt)
-		p.step+=(absf(p.p.y-previous_y) if p.on_ladder else p.v.length()*dt)*2.15
+		if p.on_ladder:p.step+=absf(p.p.y-previous.y)*2.15
+		elif landed:p.step+=Vector2(p.p.x-previous.x,p.p.z-previous.z).length()*Walk.STRIDE
 		p.vy-=21.5*dt
 		var y=p.p.y+p.vy*dt
 		var floor_y=p.p.y if p.p.y<0. or p.elevated else level.surface(p.p.x,p.p.z,p.p.y)

@@ -1,4 +1,5 @@
 extends Node
+const Walk=preload("res://noche/marcha.gd")
 const Clan=preload("res://noche/cofradia.gd")
 const Behavior=preload("res://noche/conducta.gd")
 var carnage=preload("res://noche/impactos.gd").new()
@@ -520,15 +521,9 @@ func sight(p,a,q,b):
 	return true
 
 func move_player(dt,v):
-	var wish=side(yaw)*v.x-forward(yaw)*v.y
 	var ground=rise<=.001
-	if ground and not jump:
-		speed=speed.move_toward(Vector3.ZERO,dt*maxf(24.,speed.length()*9.))
-	if wish.length()>.03:
-		var dir=wish.normalized()
-		var target=wish.length()*(10.3 if Input.is_key_pressed(KEY_SHIFT) else 8.45)
-		var gain=target-speed.dot(dir)
-		if gain>0:speed+=dir*minf(gain,dt*(108. if ground else 22.))
+	speed=Walk.velocity(speed,v,yaw,ground,dt)
+	var previous=pos
 	if ground and jump:
 		vz=7.65
 		audio("salto")
@@ -539,7 +534,6 @@ func move_player(dt,v):
 		if vz< -4.:audio("paso",-6.)
 		vz=0.
 		rise=0.
-	speed=speed.limit_length(12.7)
 	var next=pos+speed*dt
 	var m=clampf(closest(next,s),0.,end)
 	var limit=gates[stage]-.53 if stage<3 else end
@@ -561,7 +555,7 @@ func move_player(dt,v):
 		var center=at(s,0)
 		pos=center+(pos-center).limit_length(width)
 	var stride=steps
-	steps+=speed.length()*dt*2.15
+	if ground:steps+=previous.distance_to(pos)*Walk.STRIDE
 	if ground and int(stride/PI)!=int(steps/PI):audio("paso",-16.,rng.randf_range(.85,1.1))
 	if s>end-.45 and stage==3:stop("won")
 
@@ -764,9 +758,9 @@ func update_view():
 		camera.position=pos+Vector3.UP*(1.48+rise)
 		camera.rotation=Vector3(pitch,-yaw,0)
 	else:
-		camera.fov=86 if vert else 68+speed.length()*.38
-		camera.position=pos+Vector3.UP*(1.48+rise+.034*sin(steps*2.))
-		camera.rotation=Vector3(pitch+(flash*.33 if Arms.firearm(gun) else 0.),-yaw,-speed.dot(side(yaw))*.0038)
+		camera.fov=86 if vert else 68
+		camera.position=pos+Vector3.UP*(1.48+rise+.019*sin(steps*2.)*minf(1.,speed.length()/Walk.FORWARD))
+		camera.rotation=Vector3(pitch+(flash*.33 if Arms.firearm(gun) else 0.),-yaw,0.)
 	var n=0
 	for item in city.fires:
 		if item[0].distance_squared_to(pos)>60*60:continue
@@ -1124,7 +1118,7 @@ func draw_gun(w,h,y):
 	var size_=minf(u*.00364,w/319.)
 	if showing==Arms.BRUSH:size_*=.88 if w<h else .70
 	elif showing==Arms.SHAKER:size_*=.94 if w<h else .77
-	var bob=clampf(speed.length()/8.,0.,1.)
+	var bob=clampf(speed.length()/Walk.FORWARD,0.,1.)
 	var bottom=y+1.+bob*absf(sin(steps))*5.
 	if weapon.swap_time>0:bottom+=sin(PI*weapon.swap_time/.21)*u*.32
 	if showing==Arms.BRUSH and weapon.stage_r==Arms.HEAD_SWAP:

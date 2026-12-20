@@ -443,7 +443,7 @@ func _physics_process(dt):
 	var axes=pad_input.stick+Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	yaw+=dt*2.7*(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)))
 	if state!="play":axes=Vector2.ZERO
-	var control={"axes":axes.limit_length(1.),"dir":Vector2(yaw,pitch),"fire":not tour and state=="play" and (firing or pad_input.firing_now() or Input.is_key_pressed(KEY_CTRL)),"jump":jump,"fast":Input.is_key_pressed(KEY_SHIFT),"gun":next_gun,"reload":reload_pressed}
+	var control={"axes":axes.limit_length(1.),"dir":Vector2(yaw,pitch),"fire":not tour and state=="play" and (firing or pad_input.firing_now() or Input.is_key_pressed(KEY_CTRL)),"jump":jump,"fast":false,"gun":next_gun,"reload":reload_pressed}
 	if reload_pressed:reload_seq+=1
 	reload_pressed=false
 	if sync_test:

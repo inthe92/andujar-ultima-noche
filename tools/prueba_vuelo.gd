@@ -164,9 +164,9 @@ func run():
  g.pitch=.35
  g.msg_time=0.
  await capture(g,"andamio")
- for i in 260:
+ for i in 360:
   sim.step({1:cmd},1./60)
-  if i==90:
+  if i==120:
    check(a.on_ladder and a.p.y>3.,"Peldaños laterales")
    var height=a.p.y
    cmd.axes=Vector2.ZERO
@@ -185,7 +185,9 @@ func run():
  check(not l.visible(m.Roof.PAD+waist,edge+waist),"Barandilla por encima del suelo")
  check(l.visible(m.Roof.PAD+Vector3.UP*1.48,edge+Vector3.UP*1.48),"Vista libre por encima del pasamanos")
  cmd.dir=Vector2(-PI+.16474,0.)
- for i in 26:sim.step({1:cmd},1./60)
+ for i in 140:
+  sim.step({1:cmd},1./60)
+  if m.Roof.on_deck(a.p) and sim.enemies.size()==2:break
  print("En la azotea ",a.p)
  check(m.Roof.on_deck(a.p) and sim.enemies.size()==2,"Subida y dos guardias")
  if sim.enemies.size()!=2:
@@ -273,9 +275,11 @@ func run():
  check(m.chapter==1 and not sim.finished,"Acceso al refugio")
  a.p=m.Roof.TOP
  cmd.dir=Vector2(.16474,0.)
- for i in 18:sim.step({1:cmd},1./60)
+ for i in 110:
+  sim.step({1:cmd},1./60)
+  if (m.Roof.FRAME.inverse()*a.p).z<=m.Roof.RUNG_Z:break
  cmd.dir=Vector2(PI*.5+.16474,0.)
- for i in 265:
+ for i in 345:
   sim.step({1:cmd},1./60)
   if not a.elevated:break
  check(not a.elevated and a.p.y<.1,"Regreso por el andamio")
@@ -284,7 +288,9 @@ func run():
  cmd.dir=Vector2(PI,0)
  a.v=Vector3.ZERO
  a.p=m.ZONE
- for i in 145:sim.step({1:cmd},1./60)
+ for i in 540:
+  sim.step({1:cmd},1./60)
+  if a.p.z>=m.RACK.z-.65:break
  print("Descenso ",a.p)
  check(a.p.y< -3. and a.owned&16 and a.rifle==5 and a.reserve==25,"Bajada y Máuser")
  var health=a.hp
@@ -297,7 +303,9 @@ func run():
  check(a.gun==4 and a.rifle==5 and not sim.finished,"Seguro en la galería")
  cmd.fire=false
  cmd.dir=Vector2.ZERO
- for i in 182:sim.step({1:cmd},1./60)
+ for i in 610:
+  sim.step({1:cmd},1./60)
+  if a.p.z<103.:break
  print("Regreso ",a.p)
  check(a.p.y>=0. and a.p.z<105.,"Regreso a la plaza")
  cmd.fire=true
