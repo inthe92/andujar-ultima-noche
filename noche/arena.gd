@@ -924,8 +924,11 @@ func paint():
 		if map:
 			bar(0,0,hud.size.x,hud.size.y,Color("05091066") if inventory.phone else Color("07090bed"))
 		else:
-			if not story_view or sim.rescue.act>1:draw_gun(hud.size.x,hud.size.y,hud.size.y)
+			var armed=not story_view or sim.rescue.act>1
+			if armed:draw_gun(hud.size.x,hud.size.y,hud.size.y)
 			screen_damage.veil(hud,hud.size,hp,clock)
+			if armed and not (story_view and (sim.rescue.reading or sim.rescue.puzzle)):
+				draw_reticle()
 			if touch and not (story_view and sim.rescue.reading):inventory.draw_touch()
 			if story_view:story_view.paint(self)
 		return

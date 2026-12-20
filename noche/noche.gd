@@ -1244,6 +1244,17 @@ func draw_shaker_gauge(x,gw,y):
 		var fraction=clampf((charge-i*10.)/10.,0.,1.)
 		if fraction>0.:bar(x+11+i*step_,y+55,(step_-1)*fraction,4,color)
 
+func draw_reticle():
+	if state!="play" or map or tour or hp<=0 or (pos.y<-.01 and has_node("Centro")):return
+	# El disparo sigue el eje de visión, independientemente de la posición del arma.
+	var center=(hud.size*.5).round()
+	var spread=5.+(flash*(62. if gun==Arms.SHOTGUN else 29.) if Arms.firearm(gun) else 0.)
+	for i in 4:
+		var axis=Vector2.RIGHT.rotated(i*PI*.5)
+		hud.draw_line(center+axis*spread,center+axis*(spread+6.),INK,4)
+		hud.draw_line(center+axis*spread,center+axis*(spread+6.),IVORY,2)
+		if marker>0:hud.draw_line(center+axis.rotated(.785)*8,center+axis.rotated(.785)*16,RED,3)
+
 func paint():
 	var size_=hud.size
 	var w=size_.x
@@ -1302,12 +1313,7 @@ func paint():
 		return
 	if not tour:draw_gun(w,h,y)
 	screen_damage.veil(hud,Vector2(w,y),hp,clock)
-	var spread=5.+(flash*(62. if gun==Arms.SHOTGUN else 29.) if Arms.firearm(gun) else 0.)
-	for i in (0 if tour else 4):
-		var axis=Vector2.RIGHT.rotated(i*PI*.5)
-		hud.draw_line(center+axis*spread,center+axis*(spread+6.),INK,4)
-		hud.draw_line(center+axis*spread,center+axis*(spread+6.),IVORY,2)
-		if marker>0:hud.draw_line(center+axis.rotated(.785)*8,center+axis.rotated(.785)*16,RED,3)
+	draw_reticle()
 	screen_damage.indicator(hud,center,u,yaw)
 	if has_method("compass"):call("compass",cx,vertical)
 	else:
