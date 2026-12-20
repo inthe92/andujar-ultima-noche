@@ -37,3 +37,30 @@ alguno de los tres, la acción señala la configuración incompleta.
 La acción solo incluye archivos guardados en Git, así que los cambios que
 siguen en el ordenador no aparecen en la web. Para recuperar una versión,
 revierte el cambio en GitHub o selecciona un despliegue anterior en Pages.
+
+## Prueba de memoria en WebKit
+
+La música de la fiesta se reproduce en flujo. En la plantilla web 4.7.2,
+reanudar una muestra que ya suena crea otra copia del audio. Cambia
+`stream_paused` solo al entrar en pausa o al salir de ella. Los efectos
+cortos pueden seguir usando muestras.
+
+Tras exportar, ejecuta `node --test tools/prueba_carga.mjs` para comprobar los
+reintentos y el tamaño del lienzo. Para probar una partida, instala Playwright
+en un entorno Python con `python -m pip install playwright` y
+`python -m playwright install webkit`. Ejecuta en dos terminales desde la raíz
+del proyecto.
+
+```sh
+python -m http.server 8833 --bind 127.0.0.1 --directory sitio/dist
+```
+
+```sh
+python tools/prueba_webkit.py
+```
+
+También puedes pasar la URL pública como argumento al segundo comando.
+La prueba usa el perfil táctil de iPhone 15 en WebKit durante 80 segundos.
+Comprueba el cambio de orientación, el mapa, el inventario, las recargas,
+la pérdida de WebGL y la creación de búferes largos de audio. Los límites
+de memoria de un iPhone físico pueden ser distintos.

@@ -5,7 +5,7 @@ const Clan=preload("res://noche/cofradia.gd")
 const Behavior=preload("res://noche/conducta.gd")
 var carnage=preload("res://noche/impactos.gd").new()
 const Arms=preload("res://noche/armas.gd")
-const HANDS=preload("res://noche/arsenal.png")
+var hands:Texture2D
 const BRUSH_HANDS=preload("res://noche/desbrozadora.png")
 const SHAKER_HANDS=preload("res://noche/vareador.png")
 const HEAD_ITEM=preload("res://noche/cabezal_repuesto.png")
@@ -129,7 +129,7 @@ func _ready():
 	add_child(carnage)
 	for i in (45 if has_node("Centro") else 40):
 		var sp=Sprite3D.new()
-		sp.texture=Clan.ORIGINAL
+		sp.hide()
 		sp.region_enabled=true
 		sp.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
 		sp.alpha_scissor_threshold=.43
@@ -1084,14 +1084,15 @@ func mechanism():
 		audio("laton",-20. if spent[1] else -16.,.78 if spent[1] else 1.18)
 	return spare_gained
 
-const LIGHTER=preload("res://noche/zippo.png")
-const MAUSER=preload("res://noche/mauser.png")
+var lighter:Texture2D
+var mauser:Texture2D
 
 func draw_lighter(w,h,y):
+	if not lighter:lighter=load("res://noche/zippo.png")
 	var u=minf(w,h)
 	var size_=u*.375
 	var at=Vector2(w*.655-size_*.27+sin(steps*.5)*3.,y-size_*.85+absf(sin(steps))*4.)
-	hud.draw_texture_rect(LIGHTER,Rect2(at,Vector2.ONE*size_),false)
+	hud.draw_texture_rect(lighter,Rect2(at,Vector2.ONE*size_),false)
 	var wick=at+Vector2(.27,.078)*size_
 	var f=floorf(clock*18.)
 	var unit=size_/100.
@@ -1106,9 +1107,10 @@ func draw_lighter(w,h,y):
 		if i<14:bar(x-r*.65,py,r*1.3,unit+1.,Color("ffef95") if i>2 else Color("8baeff"))
 
 func draw_mauser(w,h,y):
+	if not mauser:mauser=load("res://noche/mauser.png")
 	var u=minf(w,h)
 	var span=minf(u*.71,w*.89)
-	var size_=Vector2(span,span*MAUSER.get_height()/MAUSER.get_width())
+	var size_=Vector2(span,span*mauser.get_height()/mauser.get_width())
 	var elapsed=Arms.RATE[Arms.RIFLE]-cooldown
 	var cycle=sin(PI*clampf((elapsed-.19)/.58,0.,1.)) if weapon.shots>0 and weapon.swap_time<=0. else 0.
 	var load_=sin(PI*weapon.progress/Arms.TIMES[Arms.MAG]) if weapon.stage_r==Arms.MAG else 0.
@@ -1122,13 +1124,13 @@ func draw_mauser(w,h,y):
 			hud.draw_colored_polygon(PackedVector2Array([tip-dir.orthogonal()*u*.021,tip+dir*u*(.064+.046*sin(j*4.)),tip+dir.orthogonal()*u*.021]),Color("ffb237"))
 		hud.draw_circle(tip,u*.042,IVORY)
 	# Isolate the handle so it can lift and travel back with the bolt.
-	var pixels=Vector2(MAUSER.get_size())
+	var pixels=Vector2(mauser.get_size())
 	for rect in [Rect2(0,0,.701,1),Rect2(.701,.55,.299,.45)]:
-		hud.draw_texture_rect_region(MAUSER,Rect2(at+rect.position*size_,rect.size*size_),Rect2(rect.position*pixels,rect.size*pixels))
+		hud.draw_texture_rect_region(mauser,Rect2(at+rect.position*size_,rect.size*size_),Rect2(rect.position*pixels,rect.size*pixels))
 	var lift=maxf(cycle,load_)
 	var pivot=Vector2(.701,.49)
 	hud.draw_set_transform(at+size_*(pivot+Vector2(.048,.074)*lift*lift),-.78*lift)
-	hud.draw_texture_rect_region(MAUSER,Rect2(Vector2(0,-.49)*size_,Vector2(.299,.55)*size_),Rect2(Vector2(.701,0)*pixels,Vector2(.299,.55)*pixels))
+	hud.draw_texture_rect_region(mauser,Rect2(Vector2(0,-.49)*size_,Vector2(.299,.55)*size_),Rect2(Vector2(.701,0)*pixels,Vector2(.299,.55)*pixels))
 	hud.draw_set_transform(Vector2.ZERO)
 
 func draw_gun(w,h,y):
@@ -1178,7 +1180,8 @@ func draw_gun(w,h,y):
 		if Arms.shaking(weapon) and marker>0.:
 			draw_tool_spray(at+Vector2(173.,23.)*size_,size_,12)
 	else:
-		hud.draw_texture_rect_region(HANDS,destination,Rect2((k%6)*320,(k/6)*176,320,176))
+		if not hands:hands=load("res://noche/arsenal.png")
+		hud.draw_texture_rect_region(hands,destination,Rect2((k%6)*320,(k/6)*176,320,176))
 	for spent in cases:
 		var t=(clock-spent[0])/.37
 		if t<0 or t>1:continue

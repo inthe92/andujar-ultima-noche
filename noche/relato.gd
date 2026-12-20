@@ -3,7 +3,7 @@ extends Node3D
 const M=preload("res://noche/historia.gd")
 const Assets=preload("res://noche/baliza.gd")
 const UI=preload("res://noche/diario.gd")
-var encounter=preload("res://noche/aljibe.gd").new()
+var encounter=preload("res://noche/aljibe.gd").new(false)
 var chopper=preload("res://noche/ambiente/helicoptero.gd").new()
 var music=AudioStreamPlayer3D.new()
 var rotor=AudioStreamPlayer3D.new()
@@ -190,6 +190,8 @@ func setup(g):
  mat.albedo_color=Color("b1e457")
  hazard.material_override=mat
  add_child(hazard)
+ # El tema dura 72 s. Decodificarlo en flujo evita cargarlo entero en Web Audio.
+ music.playback_type=AudioServer.PLAYBACK_TYPE_STREAM
  sound(self,music,preload("res://noche/metal.ogg"),m.targets[M.FIESTA]+Vector3.UP*2.,24.,-10.)
  sound(self,noise,preload("res://noche/ambiente/lejano.ogg"),Vector3.ZERO,15.,-11.)
  sound(chopper,rotor,preload("res://noche/ambiente/rotor.ogg"),Vector3.ZERO,24.,-11.)
@@ -304,13 +306,14 @@ func advance(g,dt):
  var outage=m.act==2 and m.elapsed_act<2.1
  var flicker=outage and (sin(m.elapsed_act*23.)<-.1 or m.elapsed_act>1.3)
  if failure!=flicker:lighting(m,flicker)
- music.stream_paused=not audible
+ # En web, reanudar una muestra incluso si ya suena vuelve a copiar el audio.
+ if music.stream_paused==audible:music.stream_paused=not audible
  if m.act==1 or outage:
   music.pitch_scale=1. if m.act==1 else maxf(.36,1.-m.elapsed_act*.34)
   music.volume_db=-10. if m.act==1 else -10.-m.elapsed_act*10.
   if audible and not music.playing:music.play()
  elif music.playing:music.stop()
- noise.stream_paused=not audible
+ if noise.stream_paused==audible:noise.stream_paused=not audible
  if running and m.act in [2,3,4,5]:
   pulse-=dt
   var approach=1.-clampf(g.pos.distance_to(m.Roof.BASE)/110.,0.,1.)
@@ -347,11 +350,10 @@ func advance(g,dt):
   for light in beacons.get_children():
    if light is OmniLight3D:light.light_energy=3.+sin(m.elapsed*17.)*.35
  encounter.animate(m,m.elapsed,audible)
- encounter.gallery.hide()
  hazard.visible=m.warning>0.
  hazard.position=m.venom+Vector3.UP*.09
  chopper.visible=m.evacuation<=16.
- rotor.stream_paused=not audible
+ if rotor.stream_paused==audible:rotor.stream_paused=not audible
  if chopper.visible:
   var u=smoothstep(0.,16.,m.evacuation)
   chopper.position=m.Roof.PAD+Vector3(-2.-42.*u,3.8+13.*u+.18*sin(m.elapsed*3.),2.+12.*u)

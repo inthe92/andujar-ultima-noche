@@ -2,7 +2,11 @@ extends Node3D
 const M=preload("res://noche/evacuacion.gd")
 const UP=Vector3.UP
 var snake=preload("res://noche/serpiente.gd").new()
-var gallery=preload("res://noche/refugio.gd").new()
+var gallery
+
+func _init(with_shelter=true):
+	if with_shelter:gallery=preload("res://noche/refugio.gd").new()
+
 var cut=false
 var settled=false
 var debris
@@ -21,8 +25,9 @@ func _ready():
 	pit.material_override=mat
 	pit.position=M.PIT+UP*.058
 	add_child(pit)
-	gallery.position=M.PIT
-	add_child(gallery)
+	if gallery:
+		gallery.position=M.PIT
+		add_child(gallery)
 	debris=batch(60,shard())
 	water=batch(68,BoxMesh.new())
 	var drop=SphereMesh.new()
@@ -73,8 +78,8 @@ func animate(m,clock,running):
 			var ground=get_parent().get_parent().city.material.get(key)
 			if ground:ground.set_shader_parameter("breach",cut)
 		pit.material_override.set_shader_parameter("drained",cut)
-	gallery.visible=drained
-	sound.stream_paused=not running
+	if gallery:gallery.visible=drained
+	if sound.stream_paused==running:sound.stream_paused=not running
 	if not visible:
 		settled=false
 		sound.stop()

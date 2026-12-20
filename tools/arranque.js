@@ -80,6 +80,31 @@ async function startEngine(engine){
  label.textContent='Encendiendo las hogueras…'
  await engine.start()
 }
+// En pantallas táctiles el navegador escala el lienzo. Godot recibe la relación
+// de aspecto real y traduce las coordenadas del rectángulo CSS a este búfer.
+function fitTouchCanvas(canvas){
+ const w=window.innerWidth,h=window.innerHeight
+ if(!(w>0 && h>0))return
+ const ratio=Math.min(window.devicePixelRatio||1,540/Math.min(w,h),1152/Math.max(w,h))
+ const width=Math.max(1,Math.round(w*ratio)),height=Math.max(1,Math.round(h*ratio))
+ if(canvas.width!==width)canvas.width=width
+ if(canvas.height!==height)canvas.height=height
+ canvas.style.width=w+'px'
+ canvas.style.height=h+'px'
+}
+function configureSurface(){
+ if(!window.matchMedia?.('(pointer: coarse)').matches && !('ontouchstart' in window))return 2
+ const canvas=document.getElementById('canvas')
+ let frame=0
+ const resize=()=>{
+  if(frame)return
+  frame=requestAnimationFrame(()=>{frame=0;fitTouchCanvas(canvas)})
+ }
+ fitTouchCanvas(canvas)
+ window.addEventListener('resize',resize)
+ window.addEventListener('pageshow',resize)
+ return 0
+}
 async function boot(){
  if(!window.DecompressionStream||Engine.getMissingFeatures({threads:false}).length)throw Error('Abre el juego en un navegador reciente con WebGL 2.')
  const params=new URLSearchParams(location.search)
@@ -93,7 +118,7 @@ async function boot(){
  if(window.equipo)args.push("--coop")
  if(!window.equipo && mode==="centro" && params.has("visita"))args.push("--visita")
  if(args.includes("--visita") && params.has("espana"))args.push("--espana")
- const engine=new Engine({args:['--main-pack','index.pck',...args],executable:'index',canvasResizePolicy:2,focusCanvas:true,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false})
+ const engine=new Engine({args:['--main-pack','index.pck',...args],executable:'index',canvasResizePolicy:configureSurface(),focusCanvas:true,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false})
  await startEngine(engine)
  statusNode.remove()
  if(window.equipo)equipo.ready()

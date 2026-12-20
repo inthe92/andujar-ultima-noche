@@ -45,9 +45,13 @@ func setup(game):
  cam.far=129
  add_child(cam)
  cam.current=true
- for n in ["fleming","hortelano","jamuga","palacio","san_miguel","capilla","tiendas","asfalto","marmol","adoquin","baldosa","correos","parque","arboles","hitos","casas","coches","publico"]:
+ # El centro tiene su propio arbolado, vehículos y atrezzo en la escena.
+ var sheets=["palacio","san_miguel","capilla","asfalto","marmol","adoquin","baldosa","correos"]
+ if not game.has_node("Centro"):
+  sheets.append_array(["fleming","hortelano","jamuga","tiendas","parque","arboles","hitos","casas","coches","publico"])
+  atlas["ofrenda"]=load("res://noche/ofrenda_real.png")
+ for n in sheets:
   if ResourceLoader.exists(ROOT+"atlas/"+n+".png"):atlas[n]=load(ROOT+"atlas/"+n+".png")
- atlas["ofrenda"]=preload("res://noche/ofrenda_real.png")
  if game.has_method("draw_arena"):game.draw_arena(self)
  else:build_course(game)
  for key in batches:

@@ -1,6 +1,9 @@
 extends RefCounted
 
-const ART=preload("res://noche/huida.png")
+static var ART:Texture2D:
+ get:
+  if ART==null:ART=load("res://noche/huida.png")
+  return ART
 const BIRD=12
 const NESTS=[[-8,31],[10,14],[46,-28],[-32,84],[-39,103]]
 const CROWD=[[-9,28],[2,16],[11,8],[-19,38],[39,-19],[65,-12],[9,-70],[31,55],[-33,71],[-42,92],[-35,106],[2,77]]

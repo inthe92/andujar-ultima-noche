@@ -9,15 +9,19 @@ const read=name=>readFileSync(new URL('../sitio/dist/'+name,import.meta.url))
 const release=JSON.parse(read('version.json'))
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
 
-function run(fault,{expireFirst=false}={}){
+function run(fault,{expireFirst=false,touch=false}={}){
  const requests=new Map(),progress=[]
  let concurrent=0,peak=0,started=false
  const status={},label={},retry={hidden:true}
- const elements={status,label,retry,canvas:{addEventListener(){}},
+ const canvas={style:{},addEventListener(){}},listeners={}
+ const elements={status,label,retry,canvas,
   progress:{set value(x){progress.push(x)}}}
- const window={release,playSolo:true,DecompressionStream,addEventListener(){}}
+ const window={release,playSolo:true,DecompressionStream,innerWidth:393,innerHeight:852,
+  devicePixelRatio:3,matchMedia:()=>({matches:touch}),
+  addEventListener(name,fn){listeners[name]=fn}}
  class Engine {
-  constructor({args}){
+  constructor({args,canvasResizePolicy}){
+   assert.equal(canvasResizePolicy,touch?0:2)
    assert.deepEqual([...args],['--main-pack','index.pck','--','--centro','--solo'])
   }
   static getMissingFeatures(){return []}
@@ -41,7 +45,7 @@ function run(fault,{expireFirst=false}={}){
    return await (fault(name,n,signal)??new Response(read(name)))
   }finally{concurrent--}
  }
- const context={window,Engine,fetch,crypto,URLSearchParams,Response,ReadableStream,
+ const context={window,Engine,fetch,crypto,URLSearchParams,Response,ReadableStream,requestAnimationFrame:setImmediate,
   DecompressionStream,AbortController,document:{getElementById:id=>elements[id]},
   location:{search:''},clearTimeout,setTimeout(fn,ms){
    if(expireFirst&&ms===45000){
@@ -54,7 +58,7 @@ function run(fault,{expireFirst=false}={}){
   const timer=setTimeout(()=>reject(Error('Arranque bloqueado')),25000)
   function finish(){
    clearTimeout(timer)
-   resolve({requests,progress,peak,started,label:label.textContent})
+   resolve({requests,progress,peak,started,label:label.textContent,canvas,window,listeners})
   }
   status.remove=finish
   Object.defineProperty(retry,'hidden',{set(value){if(!value)finish()}})
@@ -95,4 +99,21 @@ test('Muestra el bloque afectado y ofrece reintentar si persiste el fallo',async
  assert.equal(result.started,false)
  assert.equal(result.requests.get('index.wasm.1.bin'),4)
  assert.match(result.label,/Motor · bloque 2\//)
+})
+
+test('El lienzo táctil respeta la pantalla al girar y al volver desde el historial',async()=>{
+ const {window,canvas,listeners,started,label}=await run(()=>null,{touch:true})
+ assert.equal(started,true,label)
+ assert.deepEqual([canvas.width,canvas.height],[531,1152])
+ window.innerWidth=852
+ window.innerHeight=393
+ listeners.resize()
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.deepEqual([canvas.width,canvas.height],[1152,531])
+ assert.deepEqual(canvas.style,{width:'852px',height:'393px'})
+ window.innerWidth=393
+ window.innerHeight=659
+ listeners.pageshow({persisted:true})
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.deepEqual([canvas.width,canvas.height],[540,905])
 })

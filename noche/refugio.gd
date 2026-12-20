@@ -113,7 +113,7 @@ func _ready():
 	add_child(gun)
 	gun.position=Vector3(-1.22,-2.68,9.)
 	var pickup=Sprite3D.new()
-	pickup.texture=preload("res://noche/mauser_recogida.png")
+	pickup.texture=load("res://noche/mauser_recogida.png")
 	pickup.pixel_size=1.38/pickup.texture.get_width()
 	pickup.rotation.y=PI*.64
 	pickup.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -169,7 +169,7 @@ func age_gallery():
 		var off=(b-a).cross(Vector3.UP).normalized()*.018
 		panel(a-off,a+off,b+off,b-off,bone)
 		for point in [a,b]:box(point,Vector3(.059,.046,.048),bone)
-	remains.texture=preload("res://noche/miliciano.png")
+	remains.texture=load("res://noche/miliciano.png")
 	remains.pixel_size=1.08/remains.texture.get_height()
 	remains.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
 	remains.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST

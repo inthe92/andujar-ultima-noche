@@ -37,8 +37,17 @@ for f in src.glob('index.audio*.js'):shutil.copyfile(f,dest/f.name)
 s=(src/'index.js').read_text(encoding='utf-8')
 # The launcher handles individual retries. Avoid Godot retrying the entire WASM.
 hook='loadPromise = preloader.loadPromise(`${loadPath}.wasm`, size, true);'
-assert s.count(hook)==1, 'Revisar el cargador web de Godot'
-(dest/'index.js').write_text(s.replace(hook,'loadPromise = loadWasm();'),encoding='utf-8')
+# El ArrayBuffer del paquete pertenece exclusivamente al cargador. MEMFS
+# puede conservarlo directamente en vez de copiarlo al arrancar callMain.
+write_pack='FS.writeFile(path,new Uint8Array(buffer))'
+hooks={
+ hook:'loadPromise = loadWasm();',
+ write_pack:'FS.writeFile(path,new Uint8Array(buffer),{canOwn:path==="index.pck" && buffer instanceof ArrayBuffer})',
+}
+for original,replacement in hooks.items():
+ assert s.count(original)==1, 'Revisar la plantilla web de Godot antes de publicar: '+original
+ s=s.replace(original,replacement)
+(dest/'index.js').write_text(s,encoding='utf-8')
 (dest/'partes.js').write_text('const blocks='+json.dumps(parts)+', total='+str(amount)+';')
 files=['index.js','qrcode.js','equipo.js','peerjs.min.js','arranque.js']
 files.extend(f'{name}.{i}.bin' for name,count in parts.items() for i in range(count))

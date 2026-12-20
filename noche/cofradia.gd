@@ -26,21 +26,36 @@ static func loot_kind(kind,random):
 const ATTACK=[MEDALLA,RAMO,MEDALLA,-1,BALA,DESCARGA,MEDALLA,RAMO,RAMO,MEDALLA,MEDALLA,MEDALLA,-1]
 const PROJECTILE_DAMAGE=[9,10,12,15]
 const PROJECTILE_SPEED=[7.8,10.5,27.0,13.4]
-const ICONS=preload("res://noche/ofrendas.png")
+static var ICONS:Texture2D:
+ get:
+  if ICONS==null:ICONS=load("res://noche/ofrendas.png")
+  return ICONS
 const ATTACK_ART=preload("res://noche/ataques.png")
 const OFFICER=preload("res://noche/policia.png")
 # Six poses with the pistol in the right hand. One 418 × 627 cell per pose.
 enum Pose { DOWN, RAISE, AIM, FIRE, MAG_OUT, MAG_IN }
 const GUN_HEIGHT=1.95*(1.-108./627.)
 const GUN_SIDE=1.95*(209.-165.)/627.
-const SANITARIO=preload("res://noche/sanitario.png")
+static var SANITARIO:Texture2D:
+ get:
+  if SANITARIO==null:SANITARIO=load("res://noche/sanitario.png")
+  return SANITARIO
 # Normalized anchors on the 1024 × 1536 portrait. The electrodes are at
 # (256, 500) and (768, 500). Both the charge and the shot use this height.
 const PAD_HEIGHT=1.93*(1.-500./1536.)
 const PAD_WIDTH=1.93*1024./1536.
-const FLAGS=preload("res://noche/cofrades.png")
-const NEW=preload("res://noche/horda.png")
-const ORIGINAL=preload("res://noche/romeros.png")
+static var FLAGS:Texture2D:
+ get:
+  if FLAGS==null:FLAGS=load("res://noche/cofrades.png")
+  return FLAGS
+static var NEW:Texture2D:
+ get:
+  if NEW==null:NEW=load("res://noche/horda.png")
+  return NEW
+static var ORIGINAL:Texture2D:
+ get:
+  if ORIGINAL==null:ORIGINAL=load("res://noche/romeros.png")
+  return ORIGINAL
 
 static func speed(e):
  return SPEED[e.k]*(.24 if e.flash>0 else 1.)
@@ -69,7 +84,6 @@ static func aimed_shot(e,foot):
 
 static func icon():
  var sp=Sprite3D.new()
- sp.texture=ICONS
  sp.region_enabled=true
  sp.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
  sp.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST

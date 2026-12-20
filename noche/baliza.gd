@@ -2,7 +2,7 @@ extends Node3D
 const Mission=preload("res://noche/evacuacion.gd")
 const Flight=preload("res://noche/ambiente/helicoptero.gd")
 const RESCUE=preload("res://noche/rescate.png")
-const RUN=preload("res://noche/huida.png")
+
 # Bounds in the atlas end at the soles so all three silhouettes meet the pavement.
 const POSES=[Rect2(48,72,499,538),Rect2(650,74,579,540),Rect2(70,697,491,540)]
 const FLARE=Rect2(736,636,495,591)
@@ -170,7 +170,7 @@ func update(sim,clock,running,dt=0.):
 				if travel<=length_:break
 				travel-=length_
 		if saved:
-			sp.texture=RUN
+			sp.texture=preload("res://noche/fauna.gd").ART
 			sp.region_rect=Rect2(frame*315,[0,319,637][i%3],315,314)
 			sp.pixel_size=.0057
 			sp.position=goal+Vector3.UP*.89

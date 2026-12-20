@@ -97,5 +97,5 @@ document.getElementById('solo').onclick=()=>launch(false,true)
 document.getElementById('coop').onclick=()=>launch(true)
 document.getElementById('developer').onclick=()=>launch(false,true,true)
 if(invited||direct||params.has('dm'))launch(invited||params.has('coop')||params.has('dm'))
-window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+// Al volver desde el historial, conservar la instancia y su partida en memoria.
 </script></html>

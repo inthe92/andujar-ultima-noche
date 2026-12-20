@@ -1,5 +1,4 @@
 extends MeshInstance3D
-const ATLAS=preload("res://noche/equipo.png")
 const COLORS=[Color("39f6e5"),Color("ff513a"),Color("ffcb36"),Color("ae86ff")]
 var ink=ShaderMaterial.new()
 
@@ -9,7 +8,7 @@ func _init(slot):
  mesh.size=Vector2(1.97,1.97)
  cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  ink.shader=preload("res://noche/equipo.gdshader")
- ink.set_shader_parameter("atlas",ATLAS)
+ ink.set_shader_parameter("atlas",load("res://noche/equipo.png"))
  ink.set_shader_parameter("shirt",COLORS[slot%4])
  material_override=ink
 
