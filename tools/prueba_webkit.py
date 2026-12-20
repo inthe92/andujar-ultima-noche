@@ -61,7 +61,7 @@ def probar(pw, url):
         pagina.keyboard.up("w")
         print(f"Controles correctos en {w} × {h}", flush=True)
 
-    # Dejar que la pista de 72 segundos vuelva a empezar y comprobar
+    # Mantener la sesión más allá del antiguo cierre de WebKit y comprobar
     # que la partida sigue recibiendo entradas al terminar la espera.
     while time.monotonic() - inicio < 80:
         pagina.wait_for_timeout(1000)

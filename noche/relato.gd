@@ -5,6 +5,7 @@ const Assets=preload("res://noche/baliza.gd")
 const UI=preload("res://noche/diario.gd")
 var encounter=preload("res://noche/aljibe.gd").new(false)
 var chopper=preload("res://noche/ambiente/helicoptero.gd").new()
+const CORTES=[Vector2(1.7,1.88),Vector2(4.5,4.87),Vector2(6.6,7.23),Vector2(9.1,10.15),Vector2(11.25,13.3)]
 var music=AudioStreamPlayer3D.new()
 var rotor=AudioStreamPlayer3D.new()
 var noise=AudioStreamPlayer3D.new()
@@ -196,9 +197,13 @@ func setup(g):
  mat.albedo_color=Color("b1e457")
  hazard.material_override=mat
  add_child(hazard)
- # El tema dura 72 s. Decodificarlo en flujo evita cargarlo entero en Web Audio.
+ # El tema de YuE se decodifica en flujo, sin duplicar la pista en Web Audio.
  music.playback_type=AudioServer.PLAYBACK_TYPE_STREAM
- sound(self,music,preload("res://noche/metal.ogg"),m.targets[M.FIESTA]+Vector3.UP*2.,24.,-10.)
+ sound(self,music,preload("res://noche/romeria.ogg"),M.ALTAVOCES,42.,-8.)
+ music.max_distance=0.
+ music.attenuation_filter_cutoff_hz=2800.
+ music.attenuation_filter_db=-15.
+ music.panning_strength=.6
  sound(self,noise,preload("res://noche/ambiente/lejano.ogg"),Vector3.ZERO,15.,-11.)
  sound(chopper,rotor,preload("res://noche/ambiente/rotor.ogg"),Vector3.ZERO,24.,-11.)
  advance(g,0.)
@@ -308,9 +313,17 @@ func advance(g,dt):
  if failure!=flicker:lighting(m,flicker)
  # En web, reanudar una muestra incluso si ya suena vuelve a copiar el audio.
  if music.stream_paused==audible:music.stream_paused=not audible
- if m.act==1 or outage:
-  music.pitch_scale=1. if m.act==1 else maxf(.36,1.-m.elapsed_act*.34)
-  music.volume_db=-10. if m.act==1 else -10.-m.elapsed_act*10.
+ if m.fiesta_activa():
+  var t=maxf(0.,m.corte_fiesta)
+  # Microcortes de duración creciente. Nunca reiniciar la canción entre cortes.
+  var drop=0.
+  for interval in CORTES:
+   drop=maxf(drop,smoothstep(interval.x,interval.x+.09,t)*(1.-smoothstep(interval.y,interval.y+.24,t)))
+  var fade=1.-smoothstep(3.,M.CORTE_MUSICA,t)
+  var gain=fade*(1.-drop*.998)
+  # Compensar la ganancia de proximidad para mantener el fundido junto al foco.
+  var near=clampf(g.camera.global_position.distance_to(M.ALTAVOCES)/music.unit_size,.01,1.)
+  music.volume_db=-8.+linear_to_db(maxf(.0001,gain*near))
   if audible and not music.playing:music.play()
  elif music.playing:music.stop()
  if noise.stream_paused==audible:noise.stream_paused=not audible

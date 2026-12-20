@@ -766,7 +766,7 @@ func _process(dt):
 					audio("grito",-12.,Clan.VOICE[e.k])
 					time_since_cry=0
 					break
-	var fiesta=story_view and (sim.rescue.act==1 or (sim.rescue.act==2 and sim.rescue.elapsed_act<2.1))
+	var fiesta=story_view and sim.rescue.fiesta_activa()
 	update_music(dt,fiesta,story_view and sim.rescue.reading)
 	update_tool_motors(dt)
 	update_view()
