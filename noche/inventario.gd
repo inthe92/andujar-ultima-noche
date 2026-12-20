@@ -297,20 +297,19 @@ func _draw():
  typeface(MONO,game.district.district(game.pos),fx,fy,13,GOLD)
  typeface(MONO,"Toca un arma para equiparla" if game.touch else "1–5  Equipar     Tab  Móvil     Esc  Volver",fx,fy+26,14,DIM)
 
-const MOBILE=preload("res://noche/movil.png")
-
 func mobile_rect():
- # Contorno interior del cristal en el sprite de 1024 × 1536.
- var factor=.54 if portrait else .333
- var offset=Vector2(-65 if portrait else 0,size.y-1536*factor)
- offset+=Vector2(-position.x,position.y)/scale
- return Rect2(offset+Vector2(242,22)*factor,Vector2(617,1230)*factor)
+ var frame=Rect2(66,46,333,664) if portrait else Rect2(81,36,205,410)
+ frame.position+=Vector2(-position.x,position.y)/scale
+ return frame
 
 func draw_mobile():
  var frame=mobile_rect()
- var factor=frame.size.x/617.
- var dst=Rect2(frame.position-Vector2(242,22)*factor,MOBILE.get_size()*factor)
- draw_texture_rect(MOBILE,dst,false)
+ # Carcasa independiente de la pantalla interactiva.
+ var rim=9 if portrait else 6
+ box(frame.grow(rim+3),Color("00000055"),23+rim)
+ box(frame.grow(rim),Color("a59889"),20+rim)
+ box(frame.grow(rim-1),Color("45434a"),19+rim)
+ box(frame.grow(rim-2),Color("050609"),18+rim)
  var x=frame.position.x
  var y=frame.position.y
  var right=frame.end.x
