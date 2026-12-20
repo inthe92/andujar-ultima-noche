@@ -4,6 +4,7 @@ render_mode unshaded, cull_disabled;
 uniform sampler2D sheet : source_color, filter_nearest_mipmap, repeat_disable;
 uniform bool lamp;
 uniform bool fixed_plane;
+uniform bool crossed;
 #include "res://noche/atrezzo/atlas/recorte.gdshaderinc"
 uniform int mascara;
 uniform bool water;
@@ -31,7 +32,9 @@ void fragment() {
  paint = mix(paint, ink, .24);
  if (lamp) {
   float glass = smoothstep(.5,.92, ink.r) * smoothstep(.18,.50, ink.g);
-  paint = mix(paint, ink * vec3(1.3,1.15,.88), glass);
+  vec3 emission = ink * vec3(1.3,1.15,.88);
+  if (crossed) emission *= COLOR.rgb * COLOR.a;
+  paint = mix(paint, emission, glass);
  }
  if (water) {
   float glint = sin(floor(TIME*9.) * .84 + seed + floor(world.y*28.) + floor(UV.x*780.));

@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://cf6jjmkp27jjv"]
 
+[ext_resource type="Script" path="res://noche/ambiente/dispersion.gd" id="Dispersion"]
+[ext_resource type="Environment" path="res://noche/ambiente/atmosfera.tres" id="Atmosfera"]
 [ext_resource type="PackedScene" path="res://noche/objetos/BancoForja.tscn" id="BancoForja"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Arcangel.tscn" id="Arcangel"]
 [ext_resource type="PackedScene" path="res://noche/objetos/FuenteBarroca.tscn" id="FuenteBarroca"]
@@ -85,6 +87,10 @@ shader_parameter/suelo = true
 
 [node name="UltimaNoche" type="Node" unique_id=72391889]
 script = ExtResource("1")
+
+[node name="Atmosfera" type="WorldEnvironment" parent="."]
+environment = ExtResource("Atmosfera")
+script = ExtResource("Dispersion")
 
 [node name="Centro" type="Node3D" parent="." unique_id=2019377412]
 script = ExtResource("2")
@@ -1031,10 +1037,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0, 77)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 79)
 
 [node name="Farola_14" parent="Centro/Farolas" unique_id=1120935743 instance=ExtResource("Farola")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58, 0, -18)
+transform = Transform3D(0.65, 0, 0, 0, 1, 0, 0, 0, 0.65, 58, 0, -18)
 
 [node name="Farola_15" parent="Centro/Farolas" unique_id=1157035415 instance=ExtResource("Farola")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0, 4)
+transform = Transform3D(0.65, 0, 0, 0, 1, 0, 0, 0, 0.65, 80, 0, 4)
 
 [node name="Farola_17" parent="Centro/Farolas" unique_id=1999199294 instance=ExtResource("Farola")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, 39)

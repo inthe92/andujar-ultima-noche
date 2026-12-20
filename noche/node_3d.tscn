@@ -5,9 +5,3 @@
 [node name="Node3D" type="Node3D" unique_id=1338925207]
 
 [node name="Farola_03" parent="." unique_id=1437374063 instance=ExtResource("1_atbob")]
-transform = Transform3D(1.4795477, 0, 1.3457111, 0, 2, 0, -1.3457111, 0, 1.4795477, -15.763164, -0.02375102, 22.845474)
-billboard = 0
-
-[node name="Farola_03" parent="Farola_03" unique_id=96426867 instance=ExtResource("1_atbob")]
-transform = Transform3D(1.4795477, 0, 1.3457111, 0, 2, 0, -1.3457111, 0, 1.4795477, -15.82357, 0, 22.908424)
-billboard = 0

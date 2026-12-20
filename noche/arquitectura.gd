@@ -15,9 +15,6 @@ func build(level,town):
  c=town
  c.atlas["centro"]=preload("res://andujar/atlas/centro.png")
  c.cam.far=156.
- c.cam.environment.fog_depth_end=88.
- c.cam.environment.fog_depth_begin=11.
- c.cam.environment.fog_light_color=Color("392637")
  lighting()
  ground()
  for edge in l.edges:

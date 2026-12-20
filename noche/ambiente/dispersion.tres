@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://noche/ambiente/dispersion.gdshader" id="1"]
+
+[sub_resource type="Gradient" id="Caida"]
+offsets = PackedFloat32Array(0, 0.055, 0.135, 0.25, 0.44, 0.67, 0.88, 1)
+colors = PackedColorArray(1,1,1,1, 0.81,0.81,0.81,1, 0.5,0.5,0.5,1, 0.245,0.245,0.245,1, 0.105,0.105,0.105,1, 0.033,0.033,0.033,1, 0.004,0.004,0.004,1, 0,0,0,1)
+
+[sub_resource type="GradientTexture2D" id="Velo"]
+gradient = SubResource("Caida")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[resource]
+shader = ExtResource("1")
+render_priority = 3
+shader_parameter/radial = SubResource("Velo")

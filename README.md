@@ -106,6 +106,16 @@ La simulación de noche/partida.gd corre a 60 pasos por segundo. El anfitrión v
 - [Andújar Peregrina](https://www.andujarperegrina.es/romeria-de-la-virgen-de-la-cabeza) y [Cofradía Matriz](https://cofradiamatrizandujar.org/la-romeria/elementos-tipicos). Inspiración visual de banderas, medallas y vestuario. Los personajes son ficticios. Los doce tipos de enemigos tienen arte propio. Las variantes comparten animación de pasos, balanceo y cambios de pose según el atlas. Las grabaciones y su licencia figuran más abajo.
 - Cartografía de referencia de Travesía © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. [PNOA del IGN](https://pnoa.ign.es/) y [Catastro](https://www.catastro.hacienda.gob.es/webinspire/). Fuentes y pendientes por tramo en andujar/data. El juego no reproduce mapas, personajes ni sonidos de las referencias de los años noventa.
 
+## Niebla y farolas del centro
+
+Abre `noche/centro.tscn` y selecciona **Atmosfera**. En **Environment → Fog** se ajustan el color, la densidad y la curva de profundidad entre 4,5 y 53 m. En **Adjustments** están la saturación y el gradiente de corrección. **Sky → Sky Material** controla los colores del cielo. El brillo difuso de **Glow** se puede desactivar independientemente.
+
+En el mismo nodo, **Dispersión**, **Faroles** y **Hogueras** permiten cambiar el tamaño, el tono, la intensidad y el alcance de los halos. Se desvanecen antes de 43 m y comparten una textura radial de 128 píxeles. El mapa comprueba la línea de visión y la GPU recorta los halos contra el escenario. Para comprobarlos durante una partida, usa el inspector remoto.
+
+Para añadir un poste, arrastra `noche/objetos/Farola.tscn` a **Centro/Farolas**. Mueve o gira la raíz, que contiene los dos planos fijos cruzados del diseño manual. El punto de apoyo está en el suelo. En partida los postes comparten una malla y los halos utilizan un segundo lote. Con el alfa de **Modulate** a cero se apagan los cristales y sus halos. La iluminación del pavimento se calcula al cargar el mapa. Los apliques de pared se conservan aparte.
+
+Para revisar diez vistas y medir el renderizado en Ollerías con la simulación detenida, ejecuta `./Jugar.command --resolution 960x540 --script res://tools/prueba_atmosfera.gd -- --centro --visita --medir`. Las capturas se guardan en `revision/niebla-*.png`. El modo 0 omite los halos y Glow, el 1 activa los halos y el 2 añade Glow. Los tres mantienen la niebla.
+
 ## Materiales de las fachadas
 
 El shader `noche/fachada.gdshader` combina el color arquitectónico original con mapas de relieve y oclusión, y muestras repetibles de revoco, ladrillo, caliza y hierro pintado. La iluminación del fuego se suaviza al iluminar las superficies y el vidrio. Este material se usa tanto en la arena como en la Travesía y en la escena del mapa editable.

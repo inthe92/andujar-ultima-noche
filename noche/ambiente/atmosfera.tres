@@ -1,0 +1,52 @@
+[gd_resource type="Environment" format=3]
+
+[ext_resource type="Shader" path="res://andujar/cielo.gdshader" id="1_sky"]
+
+[sub_resource type="ShaderMaterial" id="Nubes"]
+shader = ExtResource("1_sky")
+shader_parameter/horizonte = Color(0.175, 0.228, 0.263, 1)
+shader_parameter/cenit = Color(0.024, 0.043, 0.065, 1)
+shader_parameter/bruma_baja = Color(0.19, 0.254, 0.28, 1)
+shader_parameter/bruma_alta = Color(0.091, 0.138, 0.16, 1)
+shader_parameter/estrellas = 0.065
+shader_parameter/luna = Color(0.65, 0.74, 0.71, 1)
+shader_parameter/halo_lunar = Color(0.12, 0.19, 0.19, 1)
+shader_parameter/cobertura = 0.93
+
+[sub_resource type="Sky" id="Cielo"]
+sky_material = SubResource("Nubes")
+radiance_size = 0
+
+[sub_resource type="Gradient" id="Curva"]
+offsets = PackedFloat32Array(0, 0.08, 0.25, 0.55, 0.78, 1)
+colors = PackedColorArray(0.018, 0.032, 0.042, 1, 0.045, 0.078, 0.09, 1, 0.135, 0.19, 0.202, 1, 0.368, 0.435, 0.423, 1, 0.947, 0.743, 0.581, 1, 1, 0.948, 0.806, 1)
+
+[sub_resource type="GradientTexture1D" id="Correccion"]
+width = 256
+gradient = SubResource("Curva")
+
+[resource]
+background_mode = 2
+sky = SubResource("Cielo")
+ambient_light_source = 2
+ambient_light_color = Color(0.27, 0.38, 0.41, 1)
+ambient_light_energy = 0.28
+ambient_light_sky_contribution = 0.0
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.214, 0.26, 0.295, 1)
+fog_light_energy = 1.03
+fog_density = 0.98
+fog_depth_begin = 4.5
+fog_depth_end = 53.0
+fog_depth_curve = 0.86
+fog_sky_affect = 0.76
+glow_enabled = true
+glow_hdr_threshold = 0.53
+glow_intensity = 0.68
+glow_strength = 1.04
+glow_blend_mode = 0
+adjustment_enabled = true
+adjustment_brightness = 0.91
+adjustment_saturation = 0.28
+adjustment_color_correction = SubResource("Correccion")

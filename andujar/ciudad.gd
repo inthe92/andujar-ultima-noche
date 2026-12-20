@@ -26,20 +26,21 @@ func setup(game):
  if not game.has_method("draw_arena"):
   margin.build(route)
   build_heat()
- var env=Environment.new()
- env.background_mode=Environment.BG_SKY
- env.sky=Sky.new()
- var sky_material=ShaderMaterial.new()
- sky_material.shader=preload("res://andujar/cielo.gdshader")
- env.sky.sky_material=sky_material
- env.fog_enabled=true
- env.fog_mode=Environment.FOG_MODE_DEPTH
- env.fog_depth_begin=8
- env.fog_depth_end=74
- env.fog_density=0.97
- env.fog_light_color=Color("301f35")
- env.fog_sky_affect=0
- cam.environment=env
+ if not (game.has_node("Atmosfera") or game.has_node("../Atmosfera")):
+  var env=Environment.new()
+  env.background_mode=Environment.BG_SKY
+  env.sky=Sky.new()
+  var sky_material=ShaderMaterial.new()
+  sky_material.shader=preload("res://andujar/cielo.gdshader")
+  env.sky.sky_material=sky_material
+  env.fog_enabled=true
+  env.fog_mode=Environment.FOG_MODE_DEPTH
+  env.fog_depth_begin=8
+  env.fog_depth_end=74
+  env.fog_density=0.97
+  env.fog_light_color=Color("301f35")
+  env.fog_sky_affect=0
+  cam.environment=env
  cam.near=0.1
  cam.far=129
  add_child(cam)

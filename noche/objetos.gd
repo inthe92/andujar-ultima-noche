@@ -43,6 +43,8 @@ static func dress(layout,heat):
     ink.set_shader_parameter("sheet",item.texture)
     ink.set_shader_parameter("heat",heat)
     ink.set_shader_parameter("lamp",group=="Farolas")
+    ink.set_shader_parameter("fixed_plane",group=="Farolas")
+    ink.set_shader_parameter("crossed",group=="Farolas")
     ink.set_shader_parameter("water",group in ["Surtidores","Fuentes"])
     ink.set_shader_parameter("reward",bell or group=="Suministros")
     ink.set_shader_parameter("bell",bell)
@@ -58,6 +60,10 @@ static func dress(layout,heat):
    contact.pixel_size=SHADOW_WIDTH[group]/64.
    contact.visibility_range_end=38.
    item.add_child(contact)
+  if group=="Farolas" and props:
+   var lamps=preload("res://noche/ambiente/faroles.gd").new()
+   layout.get_parent().add_child(lamps)
+   lamps.setup(props)
  # Optional hand-placed props, never tied to a particular map folder.
  for item in layout.get_tree().get_nodes_in_group("atrezzo"):
   if not layout.get_parent().is_ancestor_of(item) or not item is Sprite3D:continue
