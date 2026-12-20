@@ -64,7 +64,7 @@ func run():
  if DisplayServer.get_name()!="headless":
   if "--medir" in OS.get_cmdline_user_args():await benchmark(g,fx)
   DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://revision"))
-  for row in [["ollerias",538,606,2.38,.16],["sur",534,610,-.76,.18],["constitucion",512,531,-2.49,.08],["correos",497,513,-2.56,.19],["espana",482,474,-2.98,.14],["miguel",471,454,1.63,.40],["hoyo",541,535,2.29,.17],["valenciana",562,510,-2.6,.09],["truco",541,469,-1.24,.15],["jardines",513,476,-2.53,-.01]]:
+  for row in [["ollerias",538,606,2.38,.16],["sur",534,610,-.76,.18],["constitucion",512,531,-2.49,.08],["correos",497,513,-2.56,.19],["espana",482,474,-2.84,.22],["miguel",471,454,1.63,.40],["hoyo",541,535,2.29,.17],["valenciana",562,510,-2.6,.09],["truco",541,469,-1.24,.15],["jardines",513,476,-2.53,-.01]]:
    g.pos=g.district.place([row[1],row[2]])
    g.yaw=row[3]
    g.pitch=row[4]

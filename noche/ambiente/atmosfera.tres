@@ -1,17 +1,12 @@
 [gd_resource type="Environment" format=3]
 
-[ext_resource type="Shader" path="res://andujar/cielo.gdshader" id="1_sky"]
+[ext_resource type="Shader" path="res://noche/ambiente/eclipse.gdshader" id="1_sky"]
+
+[ext_resource type="Texture2D" path="res://noche/ambiente/firmamento.png" id="Atlas"]
 
 [sub_resource type="ShaderMaterial" id="Nubes"]
 shader = ExtResource("1_sky")
-shader_parameter/horizonte = Color(0.175, 0.228, 0.263, 1)
-shader_parameter/cenit = Color(0.024, 0.043, 0.065, 1)
-shader_parameter/bruma_baja = Color(0.19, 0.254, 0.28, 1)
-shader_parameter/bruma_alta = Color(0.091, 0.138, 0.16, 1)
-shader_parameter/estrellas = 0.065
-shader_parameter/luna = Color(0.65, 0.74, 0.71, 1)
-shader_parameter/halo_lunar = Color(0.12, 0.19, 0.19, 1)
-shader_parameter/cobertura = 0.93
+shader_parameter/atlas = ExtResource("Atlas")
 
 [sub_resource type="Sky" id="Cielo"]
 sky_material = SubResource("Nubes")
@@ -40,7 +35,7 @@ fog_density = 0.98
 fog_depth_begin = 4.5
 fog_depth_end = 53.0
 fog_depth_curve = 0.86
-fog_sky_affect = 0.76
+fog_sky_affect = 0.035
 glow_enabled = true
 glow_hdr_threshold = 0.53
 glow_intensity = 0.68

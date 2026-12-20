@@ -108,7 +108,7 @@ La simulación de noche/partida.gd corre a 60 pasos por segundo. El anfitrión v
 
 ## Niebla y farolas del centro
 
-Abre `noche/centro.tscn` y selecciona **Atmosfera**. En **Environment → Fog** se ajustan el color, la densidad y la curva de profundidad entre 4,5 y 53 m. En **Adjustments** están la saturación y el gradiente de corrección. **Sky → Sky Material** controla los colores del cielo. El brillo difuso de **Glow** se puede desactivar independientemente.
+Abre `noche/centro.tscn` y selecciona **Atmosfera**. En **Environment → Fog** se ajustan el color, la densidad y la curva de profundidad entre 4,5 y 53 m. En **Adjustments** están la saturación y el gradiente de corrección. En **Sky → Sky Material → Shader Parameters** se ajustan el azimut, la altura, el radio, el eclipse y la corona de la luna, además del color, las estrellas, el viento y la cobertura de nubes. La luna mantiene su posición al girar la cámara. Para regenerar el atlas de nubes, relieve y estrellas usa `./Jugar.command --headless --script res://tools/atlas_cielo.gd`. El brillo difuso de **Glow** se puede desactivar independientemente.
 
 En el mismo nodo, **Dispersión**, **Faroles** y **Hogueras** permiten cambiar el tamaño, el tono, la intensidad y el alcance de los halos. Se desvanecen antes de 43 m y comparten una textura radial de 128 píxeles. El mapa comprueba la línea de visión y la GPU recorta los halos contra el escenario. Para comprobarlos durante una partida, usa el inspector remoto.
 
