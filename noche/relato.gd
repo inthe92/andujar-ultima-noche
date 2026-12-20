@@ -28,6 +28,7 @@ var hazard=MeshInstance3D.new()
 var was=-1
 var failure=false
 var pulse=0.
+var ripple_played=false
 var previous_act=0
 var menu=UI.new()
 
@@ -274,6 +275,7 @@ func apply_step(g,m):
   for i in damage.size():damage[i].visible=m.act>=[2,4,5,5][i]
   for item in floating:item.visible=m.act>=4
   pulse=0.
+  ripple_played=false
   previous_act=m.act
  gate.visible=m.closed()
  box.visible=m.act>=3
@@ -314,10 +316,11 @@ func advance(g,dt):
   if audible and not music.playing:music.play()
  elif music.playing:music.stop()
  if noise.stream_paused==audible:noise.stream_paused=not audible
+ coil.visible=m.act==5 and m.ripple>=0. and m.ripple<5.5
  if running and m.act in [2,3,4,5]:
   pulse-=dt
   var approach=1.-clampf(g.pos.distance_to(m.Roof.BASE)/110.,0.,1.)
-  if pulse<=0.:
+  if pulse<=0. and not coil.visible:
    pulse=lerpf(7.,2.6,approach) if m.act==5 else 28.+sin(m.elapsed)*7.
    noise.position=g.pos+Vector3(sin(m.elapsed)*9.,-2.,cos(m.elapsed)*7.)
    noise.pitch_scale=.56 if m.act>=4 else .77
@@ -331,12 +334,13 @@ func advance(g,dt):
    var pt=g.ghosts.anchors[k]+Vector3.UP
    var d=pt.distance_to(g.camera.global_position)
    if not (g.ghosts.used&(1<<k)) and d>15 and d<33 and g.ghosts.visible_from(g.camera,pt):g.ghosts.start(k)
- coil.visible=m.act==5 and m.ripple>=0. and m.ripple<5.5
  if coil.visible:
   var u=m.ripple/5.5
   coil.position=M.PIT+Vector3(-1.,-3.1+1.35*sin(u*PI),-9.+8.*u)
   coil.rotation.y=u*1.52
-  if audible and noise.pitch_scale!=.39:
+  # Un único retumbo por aparición, incluso al pausar y volver al juego.
+  if audible and not ripple_played:
+   ripple_played=true
    noise.position=coil.position
    noise.pitch_scale=.39
    noise.volume_db=-6.

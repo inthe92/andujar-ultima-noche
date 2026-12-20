@@ -9,8 +9,10 @@ from playwright.sync_api import sync_playwright
 # canción ocupa 26 MiB y antes se creaba otra en cada fotograma.
 PROBE = """
 window.copiasLargas = 0
+window.buferes = 0
 const crear = AudioContext.prototype.createBuffer
 AudioContext.prototype.createBuffer = function(canales, muestras, frecuencia) {
+    window.buferes++
     if (muestras > 30 * frecuencia && ++window.copiasLargas > 3)
         throw Error('Se está copiando una pista larga en cada fotograma')
     return crear.call(this, canales, muestras, frecuencia)
@@ -70,6 +72,20 @@ def probar(pw, url):
     pagina.wait_for_function("() => !window.andujarMenu")
     comprobar()
     print("Historia estable durante 80 s, sin recargas ni copias largas de audio")
+    # El retumbo de la quinta misión comparte reproductor con los temblores.
+    # Antes se volvía a disparar en cada fotograma durante 5,5 segundos.
+    pagina.keyboard.press("F8")
+    pagina.wait_for_function("() => window.andujarMenu")
+    for _ in range(4):
+        pagina.keyboard.press("Tab")
+    antes = pagina.evaluate("window.buferes")
+    pagina.keyboard.press("Enter")
+    pagina.wait_for_function("() => !window.andujarMenu")
+    pagina.wait_for_timeout(6000)
+    comprobar()
+    nuevos = pagina.evaluate("window.buferes") - antes
+    assert 0 < nuevos < 12, f"Se crearon {nuevos} búferes durante el temblor"
+    print(f"Misión 5 sin repetición por fotograma, {nuevos} búferes en 6 s")
     navegador.close()
 
 

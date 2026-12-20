@@ -62,5 +62,6 @@ python tools/prueba_webkit.py
 También puedes pasar la URL pública como argumento al segundo comando.
 La prueba usa el perfil táctil de iPhone 15 en WebKit durante 80 segundos.
 Comprueba el cambio de orientación, el mapa, el inventario, las recargas,
-la pérdida de WebGL y la creación de búferes largos de audio. Los límites
+la pérdida de WebGL y la creación de búferes largos de audio. Después
+comprueba el retumbo de la quinta misión durante seis segundos. Los límites
 de memoria de un iPhone físico pueden ser distintos.
