@@ -1,0 +1,432 @@
+extends Control
+# El menú solo consulta la simulación. La selección usa el mismo canal que Q y 1–5.
+const Arms=preload("res://noche/armas.gd")
+const TEXT=Color("e8e4d7")
+const DIM=Color("acb4b1")
+const GOLD=Color("ddbb80")
+const GREEN=Color("8ddaba")
+const BLUE=Color("80bdff")
+var game
+var phone=false
+var portrait=false
+var hit={}
+var focus_id=0
+var zoom=1.
+var centre=Vector2.ZERO
+var drag=-2
+var screen=Control.new()
+var styles={}
+var scale_map=1.
+var location=Vector2.ZERO
+var clock_text=""
+var last_view=Vector2.ZERO
+var refresh_at=0
+
+func setup(owner_game):
+ game=owner_game
+ mouse_filter=MOUSE_FILTER_IGNORE
+ screen.mouse_filter=MOUSE_FILTER_IGNORE
+ screen.clip_contents=true
+ screen.draw.connect(draw_streets)
+ add_child(screen)
+ game.hud.add_child(self)
+ hide()
+
+func layout():
+ var view=game.hud.size
+ portrait=view.y>view.x
+ size=Vector2(486,864) if portrait else Vector2(960,540)
+ scale=Vector2.ONE*minf(view.x/size.x,view.y/size.y)
+ position=(view-size*scale)*.5
+ var frame=mobile_rect()
+ screen.position=frame.position+Vector2(0,31)
+ screen.size=frame.size-Vector2(0,139)
+ scale_map=minf((screen.size.x-28.)/168.,(screen.size.y-36.)/225.)*zoom
+
+func sync():
+ if not game.map:
+  if visible:
+   hide()
+   if OS.has_feature("web"):JavaScriptBridge.eval("window.andujarMenu=false")
+  return
+ # El plano en solitario permanece estático mientras se consulta.
+ var now=Time.get_ticks_msec()
+ if phone and last_view==game.hud.size and now<refresh_at:return
+ refresh_at=now+(125 if game.net else 1000)
+ last_view=game.hud.size
+ if phone:
+  var t=Time.get_time_dict_from_system()
+  clock_text="%02d:%02d"%[t.hour,t.minute]
+ layout()
+ location=game.district.xy(game.pos)
+ screen.visible=phone
+ queue_redraw()
+ if phone:screen.queue_redraw()
+
+func open(show_phone):
+ if not visible:
+  focus_id=game.selected_weapon()
+  zoom=1.
+  centre=game.district.BOUNDS.get_center()
+  game.clear_input()
+  game.map=true
+  show()
+  if OS.has_feature("web"):JavaScriptBridge.eval("window.andujarMenu=true;if(document.pointerLockElement)document.exitPointerLock()")
+  Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+ refresh_at=0
+ phone=show_phone
+ drag=-2
+ hit.clear()
+ sync()
+
+func close():
+ game.clear_input()
+ sync()
+ if not game.touch and not OS.has_feature("web"):Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+
+func equip(i):
+ if not game.arsenal&(1<<i):return
+ focus_id=i
+ if Arms.available(i,game.shells):
+  game.select_weapon(i)
+  close()
+
+func pan(delta):
+ var bounds=game.district.BOUNDS
+ centre=(centre-delta/scale_map).clamp(bounds.position,bounds.end)
+ screen.queue_redraw()
+
+func magnify(factor):
+ zoom=clampf(zoom*factor,1.,4.)
+ if zoom==1.:centre=game.district.BOUNDS.get_center()
+ layout()
+ screen.queue_redraw()
+
+func action(key):
+ match key:
+  "close":close()
+  "phone":open(true)
+  "inventory":open(false)
+  "+":magnify(1.45)
+  "−":magnify(1./1.45)
+  "locate":
+   centre=location
+   magnify(maxf(1.,2./zoom))
+  _:equip(int(key)%10)
+
+func handle(e):
+ var key=e.keycode if e is InputEventKey and e.pressed and not e.echo else KEY_NONE
+ var tap=e is InputEventScreenTouch and e.pressed and not e.canceled
+ var click=e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT
+ if not game.map:
+  if tap:
+   game.pad_input.layout(game.hud.size)
+   if phone_rect().has_point(e.position):
+    game.touch=true
+    open(true)
+    return true
+   if game.pad_input.buttons.map.has_point(e.position):
+    game.touch=true
+    open(false)
+    return true
+  if key not in [KEY_I,KEY_TAB]:return false
+  open(key==KEY_TAB)
+  return true
+ if key in [KEY_ESCAPE,KEY_P] or (key==KEY_TAB and phone) or (key==KEY_I and not phone):
+  close()
+ elif key in [KEY_I,KEY_TAB]:open(key==KEY_TAB)
+ elif phone:
+  if key in [KEY_EQUAL,KEY_PLUS,KEY_KP_ADD]:magnify(1.45)
+  if key in [KEY_MINUS,KEY_KP_SUBTRACT]:magnify(1./1.45)
+  if key==KEY_HOME:action("locate")
+  if e is InputEventKey and e.pressed and e.keycode in [KEY_LEFT,KEY_UP,KEY_RIGHT,KEY_DOWN]:
+   pan(Vector2.LEFT.rotated((e.keycode-KEY_LEFT)*PI*.5)*48.)
+  if e is InputEventMouseButton and e.pressed:
+   if e.button_index==MOUSE_BUTTON_WHEEL_UP:magnify(1.25)
+   if e.button_index==MOUSE_BUTTON_WHEEL_DOWN:magnify(.8)
+  if e is InputEventScreenDrag and e.index==drag:pan(e.relative/scale)
+  if e is InputEventMouseMotion and drag==-1:pan(e.relative/scale)
+  if (e is InputEventScreenTouch and e.index==drag or e is InputEventMouseButton and drag==-1) and not e.pressed:drag=-2
+ else:
+  if key>=KEY_1 and key<=KEY_5:equip(key-KEY_1)
+  if key==KEY_ENTER:equip(focus_id)
+  if key in [KEY_UP,KEY_DOWN]:
+   for step in Arms.COUNT:
+    focus_id=posmod(focus_id+(1 if key==KEY_DOWN else -1),Arms.COUNT)
+    if game.arsenal&(1<<focus_id):break
+ if e is InputEventMouseMotion and not phone:
+  for id in hit:
+   if id is int and id<10 and hit[id].has_point((e.position-position)/scale):focus_id=id
+ if tap or click:
+  var p=(e.position-position)/scale
+  for id in hit:
+   if hit[id].has_point(p):
+    action(id)
+    return true
+  if phone and screen.get_rect().has_point(p):drag=e.index if tap else -1
+ return true
+
+func box(r,c,radius=0):
+ if radius==0:
+  draw_rect(r,c)
+  return
+ var key=Vector2i(c.to_rgba32(),radius)
+ if not styles.has(key):
+  var style=StyleBoxFlat.new()
+  style.bg_color=c
+  style.set_corner_radius_all(radius)
+  styles[key]=style
+ draw_style_box(styles[key],r)
+
+func label(s,x,y,px,c=TEXT,target=self):
+ target.draw_string(game.hud_font,Vector2(x,y).round(),s,HORIZONTAL_ALIGNMENT_LEFT,-1,px,c)
+
+func button(id,s,r,tint):
+ hit[id]=r
+ box(r,Color("263035") if not phone else Color("263447"),12 if phone else 2)
+ var width=game.hud_font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x
+ label(s,r.get_center().x-width*.5,r.get_center().y+5,14,tint)
+
+const SERIF=preload("res://noche/tipos/cormorantgaramond.ttf")
+const MONO=preload("res://noche/tipos/ibmplexmono.ttf")
+const ALTAR=preload("res://noche/intro/07.webp")
+const ART=preload("res://noche/equipo_inventario.png")
+const TITLES=["Pistola","Escopeta","Desbrozadora","Vareador","Máuser 1893"]
+const INFO=["Cargador   /   Reserva","Recámara   /   Reserva","Estado del cabezal","Carga de batería","Cargador   /   Reserva"]
+const RULE=Color("dfbf8c60")
+const BONE=Color("ffefcf")
+func typeface(font,s,x,y,px,c=TEXT):
+ draw_string(font,Vector2(x,y).round(),s,HORIZONTAL_ALIGNMENT_LEFT,-1,px,c)
+
+func art(i,r):
+ var src=Rect2(53,2,68,54) if i==0 else Rect2(0,i*56,160,56)
+ var dims=src.size*minf(r.size.x/src.size.x,r.size.y/src.size.y)
+ var dst=Rect2(-dims*.5,dims)
+ draw_set_transform(r.get_center(),-.15 if r.size.x>100 else 0.)
+ draw_texture_rect_region(ART,Rect2(dst.position+Vector2(3,4),dims),src,Color("000000aa"))
+ draw_texture_rect_region(ART,dst,src)
+ draw_set_transform(Vector2.ZERO)
+
+func _draw():
+ hit.clear()
+ if phone:
+  draw_mobile()
+  return
+ var x=24 if portrait else 46
+ var end=size.x-x
+ var bg=ALTAR.get_size()
+ var dims=bg*maxf(size.x/bg.x,size.y/bg.y)
+ draw_texture_rect(ALTAR,Rect2(Vector2.ZERO,dims),false,Color("936d57"))
+ box(Rect2(Vector2.ZERO,size),Color("0a0808a5"))
+ var a=game.weapon
+ var ammo=["%02d / ∞"%a.mag,"%02d / %02d"%[a.tube,maxi(0,game.shells-a.tube)],"%02d / 10"%a.brush_left,"%d %%"%int(a.shaker_battery),"%02d / %02d"%[a.rifle,a.reserve]]
+ typeface(SERIF,"Inventario",x,69,55,BONE)
+ var back=Rect2(end-90,23,90,48)
+ hit.close=back
+ draw_rect(back.grow(-5),RULE,false,1.)
+ typeface(MONO,"VOLVER",back.position.x+22,52,13,BONE)
+ var hp=game.hp
+ var tint=GREEN if hp>=65 else (GOLD if hp>=30 else Color("f58072"))
+ var hx=x if portrait else 386
+ var hy=115 if portrait else 44
+ typeface(MONO,"ESTABLE" if hp>=65 else ("HERIDO" if hp>=30 else "CRÍTICO"),hx,hy,14,tint)
+ typeface(MONO,"%d / 100"%hp,hx,hy+20,14,BONE)
+ var wave=PackedVector2Array()
+ var origin=Vector2(hx+88,hy+5)
+ for i in 145:
+  var t=fposmod(i-game.clock*(76. if hp>30 else 126.),96.)
+  var v=sin(i*.18)*.9+5.*maxf(0.,1.-absf(t-19.)/5.)-7.*maxf(0.,1.-absf(t-34.)/3.)+22.*maxf(0.,1.-absf(t-39.)/4.)-13.*maxf(0.,1.-absf(t-45.)/4.)+6.*maxf(0.,1.-absf(t-62.)/9.)
+  wave.append(origin+Vector2(i,-v))
+ draw_polyline(wave,Color(tint,.16),5.)
+ draw_polyline(wave,tint,1.4,true)
+ typeface(MONO,"BAJAS",hx+270,hy,13,DIM)
+ typeface(MONO,"%02d"%game.killed,hx+270,hy+21,18,BONE)
+ draw_line(Vector2(x,89),Vector2(end,89),RULE)
+ var top=354 if portrait else 134
+ typeface(MONO,"A R M A S",x,top-12,13,GOLD)
+ typeface(MONO,"CARGA / RESERVA",x+295,top-12,12,GOLD)
+ var row=0
+ for i in Arms.COUNT:
+  if not game.arsenal&(1<<i):continue
+  var r=Rect2(x,top+row*58,438 if portrait else 418,55)
+  hit[i]=r
+  var mid=r.get_center().y
+  box(r,Color("753624ca") if focus_id==i else Color("0d0e0fc7"))
+  if i==focus_id:
+   draw_rect(r,RULE,false,1)
+   box(Rect2(x,r.position.y,3,55),GOLD)
+  typeface(MONO,"%02d"%(i+1),x+14,mid+5,13,GOLD)
+  art(i,Rect2(x+39,mid-22,68,43))
+  typeface(SERIF,TITLES[i],x+119,mid+8,26,BONE)
+  if game.selected_weapon()==i:
+   draw_circle(Vector2(x+109,mid),3,GREEN)
+  typeface(MONO,ammo[i],x+297,mid+6,17,TEXT)
+  row+=1
+ var hero=Rect2(x,154,438,158) if portrait else Rect2(501,113,413,308)
+ box(hero,Color("100f1099"))
+ var id=focus_id
+ var left=hero.position.x+18
+ var base=hero.end.y
+ var preview=Rect2(hero.end.x-181,hero.position.y+18,166,122) if portrait else Rect2(hero.position.x+42,hero.position.y+8,hero.size.x-84,163)
+ art(id,preview)
+ draw_line(Vector2(left,base-116),Vector2(left+36,base-116),GOLD,2.)
+ typeface(MONO,"EQUIPADA" if game.selected_weapon()==id else ("EQUIPAR" if Arms.available(id,game.shells) else "SIN CARTUCHOS"),left+47,base-111,13,GOLD)
+ typeface(SERIF,TITLES[id],left,base-66,37 if portrait else 44,BONE)
+ typeface(MONO,INFO[id],left,base-42,13,DIM)
+ typeface(MONO,ammo[id],left,base-15,22,TEXT)
+ hit[id+10]=hero
+ var foot=665 if portrait else 446
+ typeface(MONO,"O B J E T O S",x,foot,13,GOLD)
+ var cell=Rect2(x,foot+10,215,56)
+ hit.phone=cell
+ box(cell,Color("14171bdd"))
+ draw_rect(cell,RULE,false,1)
+ var device=Vector2(x+16,foot+20)
+ box(Rect2(device,Vector2(21,36)),Color("abb2b0"),4)
+ box(Rect2(device+Vector2(2,2),Vector2(17,32)),Color("293c4a"),3)
+ box(Rect2(device+Vector2(7,3),Vector2(7,2)),Color.BLACK,1)
+ draw_circle(device+Vector2(11,19),3,BLUE)
+ typeface(SERIF,"Móvil",x+51,foot+46,27,TEXT)
+ typeface(MONO,"MAPAS  ›",x+124,foot+43,14,BLUE)
+ if game.arsenal&4:
+  box(Rect2(x+222,foot+10,205,56),Color("141310b0"))
+  draw_texture_rect(preload("res://noche/cabezal_repuesto.png"),Rect2(x+231,foot+13,49,49),false)
+  typeface(MONO,"Recambio × %d"%a.brush_spares,x+288,foot+44,14,DIM)
+ var fx=x if portrait else 505
+ var fy=792 if portrait else 475
+ typeface(MONO,game.district.district(game.pos),fx,fy,13,GOLD)
+ typeface(MONO,"Toca un arma para equiparla" if game.touch else "1–5  Equipar     Tab  Móvil     Esc  Volver",fx,fy+26,14,DIM)
+
+const MOBILE=preload("res://noche/movil.png")
+
+func mobile_rect():
+ # Contorno interior del cristal en el sprite de 1024 × 1536.
+ var factor=.54 if portrait else .333
+ var offset=Vector2(-65 if portrait else 0,size.y-1536*factor)
+ offset+=Vector2(-position.x,position.y)/scale
+ return Rect2(offset+Vector2(242,22)*factor,Vector2(617,1230)*factor)
+
+func draw_mobile():
+ var frame=mobile_rect()
+ var factor=frame.size.x/617.
+ var dst=Rect2(frame.position-Vector2(242,22)*factor,MOBILE.get_size()*factor)
+ draw_texture_rect(MOBILE,dst,false)
+ var x=frame.position.x
+ var y=frame.position.y
+ var right=frame.end.x
+ var bottom=frame.end.y
+ var mid=frame.get_center().x
+ box(frame,Color("101c28"),20)
+ label(clock_text,x+18,y+23,13)
+ for i in 4:box(Rect2(right-65+i*4,y+19-i*2,3,4+i*2),TEXT,1)
+ box(Rect2(right-41,y+12,21,11),DIM,3)
+ box(Rect2(right-39,y+14,17,7),Color("152433"),1)
+ box(Rect2(right-38,y+15,13,5),TEXT,1)
+ box(Rect2(right-19,y+15,2,5),DIM,1)
+ for n in 2:
+  var btn=screen.position+screen.size+Vector2(-24,38*n-75)
+  hit["+" if n==0 else "−"]=Rect2(btn-Vector2(20,19),Vector2(40,38))
+ var top=screen.position.y+screen.size.y
+ box(Rect2(mid-17,top+5,34,3),Color("647586"),2)
+ label("Andújar",x+12,top+29,19,TEXT)
+ var street=game.district.district(game.pos).capitalize().replace(" De La "," de la ").replace(" De "," de ").replace("Plaza","Pza.").replace("Jardines","Jard.")
+ label(street,x+12,top+47,13,BLUE)
+ var bx=right-48
+ button("locate","",Rect2(bx,top+11,37,37),BLUE)
+ var pin=Vector2(bx+18,top+29)
+ draw_colored_polygon(PackedVector2Array([pin+Vector2(-11,0),pin+Vector2(10,-10),pin+Vector2(0,11),pin+Vector2(-2,2)]),BLUE)
+ var w=(frame.size.x-26)*.5
+ button("inventory","Inventario",Rect2(x+10,top+55,w,38),BLUE)
+ button("close","Cerrar",Rect2(mid+3,top+55,w,38),TEXT)
+ box(Rect2(mid-40,bottom-10,80,3),TEXT,2)
+
+func draw_streets():
+ var l=game.district
+ var mid=screen.size*.5
+ var tr=Transform2D(0.,mid-centre*scale_map).scaled_local(Vector2.ONE*scale_map)
+ screen.draw_rect(Rect2(Vector2.ZERO,screen.size),Color("152433"))
+ for line in l.edges:
+  if line[3]=="corte":continue
+  var start=tr*l.xy(line[0])
+  var end=tr*l.xy(line[1])
+  var normal=(end-start).normalized().orthogonal()*scale_map*11.
+  if l.inside(tr.affine_inverse()*((start+end)*.5+normal*.15)):normal=-normal
+  var quad=PackedVector2Array([start,end,end+normal,start+normal,start])
+  screen.draw_colored_polygon(quad,Color("1a2c3e"))
+  screen.draw_polyline(quad,Color("23394e"),1.)
+ for r in l.rings.size():
+  var ring=tr*l.rings[r]
+  screen.draw_colored_polygon(ring,Color("384d64") if r==0 else Color("152433"))
+  ring.append(ring[0])
+  screen.draw_polyline(ring,Color("60727f"),1.4,true)
+ for tree in l.trees:screen.draw_circle(tr*l.xy(tree[0]),scale_map*2.,Color("316056"))
+ for cut in l.cuts:screen.draw_line(tr*cut[0],tr*cut[1],Color("f38e78"),3.)
+ for info in [[9,-68,"Ollerías",.79],[70,-30,"Caldereros",-1.1],[24,-34,"Juego Pelotas",-1.07],[-6,15,"Constitución",-.79],[40,29,"Hoyo",.76],[37,62,"Valenciana",-1.05],[50,89,"Truco",.4],[-44,51,"Correos",-.95],[-37,82,"Pza. de España",-1.43],[3,105,"San Miguel",0],[-38,132,"Ayuntamiento",0]]:
+  var pt=tr*Vector2(info[0],info[1])
+  if info[2]=="Constitución":pt+=Vector2(-13,-13)
+  if info[2]=="Ayuntamiento":pt.y-=10
+  if info[2] in ["Correos","Juego Pelotas"] and scale_map<1.6:continue
+  var px=clampi(int(scale_map*6.),11,16)
+  var width=game.hud_font.get_string_size(info[2],HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+  screen.draw_set_transform(pt,info[3])
+  screen.draw_string_outline(game.hud_font,Vector2(-width*.5,4),info[2],HORIZONTAL_ALIGNMENT_LEFT,-1,px,3,Color("182534"))
+  label(info[2],-width*.5,4,px,Color("e0e6ea"),screen)
+ screen.draw_set_transform(Vector2.ZERO)
+ for id in game.sim.players:
+  if id!=game.me:screen.draw_circle(tr*l.xy(game.sim.players[id].p),5,BLUE)
+ var here=tr*location
+ var dir=Vector2.UP.rotated(game.yaw)
+ screen.draw_circle(here,21,Color("4599ff38"))
+ screen.draw_colored_polygon(PackedVector2Array([here,here+dir.rotated(-.45)*31,here+dir.rotated(.45)*31]),Color("70b5ff99"))
+ screen.draw_circle(here,9,Color.WHITE)
+ screen.draw_circle(here,6,Color("227ff9"))
+ var adjust=Vector2(screen.size.x-24,screen.size.y-56)
+ for n in 2:
+  var id="+" if n==0 else "−"
+  var centre_btn=adjust+Vector2(0,38*n-19)
+
+  screen.draw_circle(centre_btn,18,Color("0a141ff5"))
+  screen.draw_line(centre_btn-Vector2(7,0),centre_btn+Vector2(7,0),BLUE,2)
+  if n==0:screen.draw_line(centre_btn-Vector2(0,7),centre_btn+Vector2(0,7),BLUE,2)
+ var north=Vector2(screen.size.x-24,26)
+ screen.draw_circle(north,21,Color("112032"))
+ label("N",north.x-5,north.y+12,14,TEXT,screen)
+ screen.draw_colored_polygon(PackedVector2Array([north+Vector2(0,-16),north+Vector2(-6,-4),north+Vector2(6,-4)]),Color("ff7972"))
+ var meters=10 if scale_map>4 else 25
+ screen.draw_line(Vector2(15,35),Vector2(15+meters*scale_map,35),TEXT,2)
+ label("%d m"%meters,15,28,12,TEXT,screen)
+
+func phone_rect():
+ return Rect2(game.pad_input.buttons.map.end.x+2,9,55,54)
+
+func draw_touch():
+ var pad=game.pad_input
+ pad.layout(game.hud.size)
+ var hud=game.hud
+ var white=Color(.97,.96,.89,.64)
+ var mobile=phone_rect().get_center()
+ hud.draw_circle(mobile,24,Color("10131666"))
+ hud.draw_rect(Rect2(mobile-Vector2(8,13),Vector2(16,26)),white,false,2)
+ hud.draw_line(mobile+Vector2(-3,9),mobile+Vector2(3,9),white,2)
+ for id in ["map","pause","reload"]:
+  var at=pad.buttons[id].get_center()
+  hud.draw_circle(at,24,Color("10131666"))
+  if id=="map":
+   hud.draw_rect(Rect2(at-Vector2(12,9),Vector2(24,18)),white,false,2)
+   hud.draw_rect(Rect2(at-Vector2(5,13),Vector2(10,4)),white,false,2)
+   hud.draw_line(at-Vector2(11,2),at+Vector2(11,-2),white,2)
+  elif id=="pause":
+   for i in [-5,5]:hud.draw_line(at+Vector2(i,-8),at+Vector2(i,8),white,3)
+  else:
+   hud.draw_arc(at,11,-PI*.4,PI*1.25,24,white,2)
+   hud.draw_colored_polygon(PackedVector2Array([at+Vector2(0,-14),at+Vector2(10,-11),at+Vector2(3,-5)]),white)
+ for id in ["fire","jump","move"]:
+  var p=pad.origin if id=="move" and pad.move_id!=-1 else pad.centers[id]
+  var r=pad.radii[id]
+  hud.draw_circle(p,r,Color("11182045"))
+  hud.draw_arc(p,r,0,TAU,40,Color("ebe7dc61"),1.5)
+  if id=="move":hud.draw_circle(p+pad.stick*r*.71,r*.38,Color("ebe7dc60"))
+  elif id=="fire":
+   hud.draw_arc(p,12,0,TAU,20,white,2)
+   hud.draw_circle(p,3,white)
+  else:hud.draw_polyline(PackedVector2Array([p+Vector2(-12,5),p+Vector2(0,-7),p+Vector2(12,5)]),white,2)

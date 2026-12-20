@@ -1266,7 +1266,7 @@ func paint():
 			txt("Ajusta la cámara en Pausa",cx,y0+103,16)
 		else:
 			txt("WASD   Mover      ·      Ratón   Mirar      ·      Espacio   Saltar" if tour else "WASD   Mover      ·      Ratón   Apuntar y disparar      ·      Espacio   Saltar",cx,y0+54,16)
-			txt("R   Recargar     ·     1–4 / Q   Arma     ·     Tab   Mapa     ·     M   Sonido     ·     P   Pausa",cx,y0+79,15,GOLD)
+			txt("I   Inventario     ·     Tab   Móvil     ·     R   Recargar     ·     Q   Arma     ·     P   Pausa" if get("inventory") else "R   Recargar     ·     1–4 / Q   Arma     ·     Tab   Mapa     ·     M   Sonido     ·     P   Pausa",cx,y0+79,15,GOLD)
 		if not sin_npc and has_method("draw_arena"):
 			txt(("" if touch else "H   ")+("ARENA" if has_node("Centro") else "CENTRO"),w-55,h-14,13,GOLD)
 			txt("TRAVESÍA" if touch else "C   TRAVESÍA",56,h-14,13,GOLD)

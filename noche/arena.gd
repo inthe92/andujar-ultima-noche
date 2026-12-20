@@ -2,6 +2,7 @@ extends "res://noche/noche.gd"
 const Match=preload("res://noche/partida.gd")
 var sim
 @export var encuentros_aislados=true
+var inventory
 var ghosts
 var district
 const Mission=preload("res://noche/evacuacion.gd")
@@ -103,6 +104,9 @@ func _ready():
 		add_child(bolt)
 		orbs.append(bolt)
 	super._ready()
+	if district and sim.empty_city and not tour:
+		inventory=preload("res://noche/inventario.gd").new()
+		inventory.setup(self)
 	if (district or pvp) and OS.has_feature("web") and "--coop" in opts:room=JavaScriptBridge.get_interface("equipo")
 	if "--host" in opts:network("")
 	for arg in opts:
@@ -406,6 +410,9 @@ func _input(event):
 			begin()
 		return
 	if room and (not net or waiting):return
+	if inventory and state=="play" and not automatic and not screenshots and inventory.handle(event):
+		get_viewport().set_input_as_handled()
+		return
 	super._input(event)
 
 func web_step():
@@ -450,12 +457,13 @@ func _physics_process(dt):
 		if ticks_test>1200:
 			print("TIEMPO AGOTADO")
 			get_tree().quit(6)
-	if state!="play" and not net:return
-	pitch=clampf(pitch+dt*1.77*(float(Input.is_key_pressed(KEY_PAGEUP))-float(Input.is_key_pressed(KEY_PAGEDOWN))),-1.19,1.19)
+	var browsing=inventory!=null and map
+	if (state!="play" or browsing) and not net:return
+	if not browsing:pitch=clampf(pitch+dt*1.77*(float(Input.is_key_pressed(KEY_PAGEUP))-float(Input.is_key_pressed(KEY_PAGEDOWN))),-1.19,1.19)
 	var axes=pad_input.stick+Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
-	yaw+=dt*2.7*(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)))
-	if state!="play":axes=Vector2.ZERO
-	var control={"axes":axes.limit_length(1.),"dir":Vector2(yaw,pitch),"fire":not tour and state=="play" and (firing or pad_input.firing_now() or Input.is_key_pressed(KEY_CTRL)),"jump":jump,"fast":false,"gun":next_gun,"reload":reload_pressed}
+	if not browsing:yaw+=dt*2.7*(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)))
+	if state!="play" or browsing:axes=Vector2.ZERO
+	var control={"axes":axes.limit_length(1.),"dir":Vector2(yaw,pitch),"fire":not tour and not browsing and state=="play" and (firing or pad_input.firing_now() or Input.is_key_pressed(KEY_CTRL)),"jump":jump,"fast":false,"gun":next_gun,"reload":reload_pressed}
 	if reload_pressed:reload_seq+=1
 	reload_pressed=false
 	if sync_test:
@@ -592,7 +600,7 @@ func reflect():
 	for i in crystals.size():
 		crystals[i].visible=sim.duel.cooldown[i]<=0. if pvp else not sim.empty_city and not beacon and not tour and ((not bool(bell_mask&(1<<i))) if i<3 else stage==3)
 	for i in crates.size():
-		crates[i].visible=not tour and sim.items[i].wait<=0
+		crates[i].visible=not tour and not (sim.empty_city and sim.items[i].kind==2) and sim.items[i].wait<=0
 		if not district:crates[i].position=sim.items[i].p+Vector3.UP*.38
 	for j in orbs.size():
 		orbs[j].visible=j<sim.bolts.size()
@@ -697,6 +705,7 @@ func animate_avatar_shaker(tool,p):
 
 func _process(dt):
 	fit_window()
+	if inventory:inventory.sync()
 	if screenshots:return
 	clock+=dt
 	if beacon:beacon.local_id=me
@@ -871,6 +880,14 @@ func paint():
 			txt("◆   B O S S   ◆",w*.5,h-band-9,16,GOLD)
 			txt("LA SERPIENTE DEL ALJIBE",w*.5,h-band*.5+size_*.34,size_,Color("ffad70"))
 			bar(w*.5-minf(w*.38,250.),h-band,minf(w*.76,500.)*smoothstep(1.6,2.55,t),3,RED)
+		return
+	if inventory and state=="play":
+		if map:
+			bar(0,0,hud.size.x,hud.size.y,Color("05091066") if inventory.phone else Color("07090bed"))
+		else:
+			draw_gun(hud.size.x,hud.size.y,hud.size.y)
+			screen_damage.veil(hud,hud.size,hp,clock)
+			if touch:inventory.draw_touch()
 		return
 	super.paint()
 	if developer and state=="pause":developer.draw_shortcut(self)

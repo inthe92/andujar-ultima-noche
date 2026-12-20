@@ -98,7 +98,7 @@ func spawn(id):
 				best=score
 				at=a
 	var kills=players[id].kills if id in players else 0
-	players[id]={"p":at,"v":Vector3.ZERO,"vy":0.,"dir":Vector2.ZERO,"hp":100,"armour":25,"gun":0 if rescue or empty_city else 1,"owned":players[id].owned if players.has(id) else (1 if rescue else 15),"ammo":16,"kills":kills,"cool":0.,"shot":0.,"hurt":0.,"shocked":false,"hit":0.,"angle":0.,"step":0.,"safe":2.,"respawn":3.,"collect":0,"shots":0,"leaps":0,"msg":"","note":0.}
+	players[id]={"p":at,"v":Vector3.ZERO,"vy":0.,"dir":Vector2.ZERO,"hp":100,"armour":0 if empty_city else 25,"gun":0 if rescue or empty_city else 1,"owned":players[id].owned if players.has(id) else (1 if rescue else 15),"ammo":16,"kills":kills,"cool":0.,"shot":0.,"hurt":0.,"shocked":false,"hit":0.,"angle":0.,"step":0.,"safe":2.,"respawn":3.,"collect":0,"shots":0,"leaps":0,"msg":"","note":0.}
 
 	Arms.init(players[id])
 	players[id].elevated=false
@@ -195,7 +195,7 @@ func step(inputs,dt):
 				if p.ammo>=48:continue
 				p.ammo=mini(48,p.ammo+9)
 			if item.kind==2:
-				if p.armour==100:continue
+				if empty_city or p.armour==100:continue
 				p.armour=mini(100,p.armour+40)
 			if item.kind==Arms.HEAD_PICKUP and not Arms.collect_head(p):continue
 			p.collect+=1
@@ -267,7 +267,7 @@ func wound(p,dmg,dir,shocked=false):
 	if rescue and rescue.chapter and p.p.y<0.:return
 	if p.safe>0 or (not duel and p.hurt>.14) or p.hp<=0:return
 	if rescue:dmg=rescue.incoming(dmg,players.size())
-	var soak=mini(ceili(dmg*.55),p.armour)
+	var soak=0 if empty_city else mini(ceili(dmg*.55),p.armour)
 	p.armour-=soak
 	p.hp=maxi(0,p.hp-dmg+soak)
 	p.hurt=.41

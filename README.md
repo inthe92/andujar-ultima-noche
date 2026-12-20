@@ -85,6 +85,12 @@ En la arena, recoge las tres campanas en el orden que prefieras. Hay una en Las 
 - Toca la brújula para nivelar la vista sin cambiar de rumbo. Toca el indicador de arma de la barra inferior para cambiarla. El botón de pausa permite regular el giro horizontal y vertical por separado (60, 80, 100, 125 o 155 %) e invertir el eje vertical. Godot guarda estas preferencias en el dispositivo. Para cerrar el mapa basta tocar la pantalla.
 - La prueba de gestos se ejecuta con ./Jugar.command --headless --script res://tools/tactil.gd.
 
+## Inventario y móvil en exploración
+
+Pulsa **I** para ver el estado y equipar un arma con un clic o con las teclas 1 a 5. Con **Tab** consultas el móvil. Arrastra para recorrer el mapa y usa la rueda o los botones de zoom. La flecha azul centra tu posición. **Esc** vuelve a la calle. En pantalla táctil usa el maletín o el teléfono de la esquina superior izquierda. El juego se pausa en solitario. En la exploración no hay armadura y los golpes descuentan salud directamente.
+
+El inventario usa Cormorant Garamond e IBM Plex Mono. Sus licencias OFL se incluyen en `noche/tipos`.
+
 ## Cooperativo web de 2 a 4 jugadores
 
 [Abrir el menú y elegir Cooperativo](https://andujar-ultima-noche.pages.dev/)
