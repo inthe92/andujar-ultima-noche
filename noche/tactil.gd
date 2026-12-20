@@ -116,6 +116,9 @@ func press(id,p,showing_map):
 		anchor[id]=p
 	return ""
 
+func sprinting():
+	return move_id!=-1 and stick.length_squared()>=.95*.95
+
 func drag(id,p):
 	if id==move_id:
 		var delta=(p-origin)/radii.move

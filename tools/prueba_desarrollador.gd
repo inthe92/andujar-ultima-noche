@@ -20,13 +20,50 @@ func tap(g,box):
 
 func capture(g,label):
 	if DisplayServer.get_name()=="headless":return
-	g.beacon.update(g.sim,g.clock,false)
+	if g.beacon:g.beacon.update(g.sim,g.clock,false)
 	g.update_view()
 	g.hud.queue_redraw()
 	for i in 3:await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("res://revision/dev-"+label+".png")
 
+func test_exploration():
+	var g=preload("res://noche/centro.tscn").instantiate()
+	root.add_child(g)
+	g.set_physics_process(false)
+	g.set_process(false)
+	var d=g.developer
+	check(d and d.opened and not g.beacon,"Acceso al menú de exploración")
+	for size in [Vector2i(486,864),Vector2i(960,540)]:
+		root.size=size
+		await process_frame
+		g.fit_window()
+		await process_frame
+		var ui=d.layout(g.hud.size)
+		check(Rect2(Vector2.ZERO,g.hud.size).encloses(ui.panel),"Panel de exploración")
+		await capture(g,"libre-"+str(size.x))
+		for i in ui.cells.size():
+			tap(g,ui.cells[i])
+			var p=g.sim.players[1]
+			var label=d.labels[i]
+			check(g.district.district(p.p).contains(label.to_upper()),"Zona equivocada "+label)
+			check(not g.sim.rescue and g.state=="play" and not d.opened,label)
+			check(not g.district.blocked(p.p),"Punto bloqueado "+label)
+			check(p.elevated==(label=="Azotea"),"Altura "+label)
+			var key=InputEventKey.new()
+			key.pressed=true
+			key.keycode=KEY_F8
+			g._input(key)
+			check(d.opened and g.state=="pause","Reabrir con F8")
+	d.register_mission("Prueba",{"Llegada":d.street.bind(3,0.)})
+	tap(g,d.layout(g.hud.size).tabs[1])
+	tap(g,d.layout(g.hud.size).cells[0])
+	check(g.pos==g.district.STARTS[3] and g.state=="play","Nueva misión y punto de control")
+	g.queue_free()
+	await process_frame
+	await process_frame
+
 func run():
+	await test_exploration()
 	var g=preload("res://noche/centro.tscn").instantiate()
 	g.sin_npc=false
 	root.add_child(g)

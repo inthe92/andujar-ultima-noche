@@ -32,7 +32,7 @@ a{color:#ffdc95;text-underline-offset:4px}progress{accent-color:#e56624;backgrou
 <button id="solo">Jugar solo<small>1 jugador</small></button>
 <button id="coop">Cooperativo<small>2–4 jugadores</small></button>
 </nav>
-<button hidden id="developer">Desarrollador</button>
+<button id="developer">Desarrollador</button>
 <div id="loading" hidden><p id="label" aria-live="polite">Cargando las calles de Andújar…</p><progress id="progress" value="0" max="1"></progress><p><button id="retry" hidden onclick="location.reload()">Reintentar</button></p></div>
 <a href="creditos.html" target="_blank" rel="noopener">Créditos y uso de IA</a>
 </section></main>
@@ -44,6 +44,7 @@ const mission=document.getElementById('mission')
 function mode(){
  const dm=mission.value==='dm'
  document.getElementById('solo').hidden=dm
+ document.getElementById('developer').hidden=dm
  document.getElementById('coop').firstChild.textContent=dm?'Deathmatch':'Cooperativo'
 }
 mission.onchange=mode

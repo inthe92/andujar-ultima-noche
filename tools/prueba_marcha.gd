@@ -25,12 +25,16 @@ func run():
   sim.spawn(id)
   sim.players[id].p=Vector3(-36,0,96)
   inputs[id]={"dir":Vector2(PI,0),"axes":Vector2.UP,"jump":false,"fast":id==2,"fire":false,"gun":0}
- for i in 120:
+ for i in 60:
   sim.step(inputs,DT)
-  check(sim.players[1].p==sim.players[2].p,"Mayús cambia la marcha")
  var p=sim.players[1]
+ var runner=sim.players[2]
+ check(is_equal_approx(runner.v.z,Walk.RUN) and runner.p.z>p.p.z+1.,"El segundo jugador corre con Mayús")
+ inputs[2].fast=false
+ for i in 60:sim.step(inputs,DT)
+ check(is_equal_approx(runner.v.z,Walk.FORWARD),"Soltar Mayús vuelve a la marcha")
  print("Avance en dos segundos ",p.p.z-96.," m")
- check(is_equal_approx(p.v.z,Walk.FORWARD) and p.p.z>100.8 and p.p.z<101.1,"Avance gradual")
+ check(is_equal_approx(p.v.z,Walk.FORWARD) and p.p.z>102.3 and p.p.z<102.5,"Avance gradual")
  var start=p.p
  inputs[1].axes=Vector2.ZERO
  for i in 11:sim.step(inputs,DT)
@@ -52,6 +56,11 @@ func run():
   v=Walk.velocity(v,Vector2(1,-1),i*.02,i%42==0,DT)
   limit=maxf(limit,v.length())
  check(limit<=Walk.FORWARD+.001,"Aceleración aérea")
+ for i in 90:
+  v=Walk.velocity(v,Vector2(12,-12),0.,true,DT,true)
+  check(v.length()<=Walk.RUN+.001,"Límite al correr en diagonal")
+ for i in 15:v=Walk.velocity(v,Vector2.ZERO,0.,true,DT,true)
+ check(v.is_zero_approx(),"Freno de carrera")
  print("Marcha · ",failures," fallos")
  g.queue_free()
  await process_frame

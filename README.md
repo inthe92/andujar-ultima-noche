@@ -39,7 +39,7 @@ En **Centro → Ayuntamiento → Cubierta** encontrarás las piezas. Activa los 
 - **Andamio** se desplaza por X local, paralelo a la fachada. Cambia la escala X para el ancho y Z para el fondo. Al terminar el movimiento, el editor recalcula la abertura de la fachada. Mantén juntos los pilares, la escalera y el desembarco al trasladar la estructura.
 - **Azotea** es el suelo. Su posición Y fija la altura de subida y ajusta la escala vertical del andamio. La escala Z cambia el fondo. Mantén la cubierta alineada con la fachada. Los pretiles, la señalización y las plataformas intermedias se pueden seleccionar individualmente. El límite de movimiento lo marca el suelo, no cada adorno.
 - **Helipuerto**, **Policia01** y **Policia02** se mueven en X y Z locales sobre la azotea. Mantén su Y local en cero. El objetivo, la cámara y los puntos de aparición se leen del mapa guardado.
-- Conserva los nombres y la jerarquía de las piezas de juego. Guarda con **⌘S** en macOS o **Ctrl+S** en Windows. Para probar la subida sin recorrer la misión, ejecuta `./Jugar.command -- --centro --vuelo --solo --desarrollador` y elige **Subir al andamio**.
+- Conserva los nombres y la jerarquía de las piezas de juego. Guarda con **⌘S** en macOS o **Ctrl+S** en Windows. Para probar el helipuerto, abre **Desarrollador → Azotea**.
 
 La prueba `./Jugar.command --headless --script res://tools/prueba_ayuntamiento.gd -- --vuelo` guarda una copia temporal, la vuelve a cargar y verifica la escalera y los objetivos desplazados. Las mallas de `noche/ayuntamiento/` ya están preparadas. El generador `tools/generar_ayuntamiento.gd` solo se necesita para reconstruir las mallas originales y sobrescribe esos recursos.
 
@@ -51,13 +51,13 @@ El protagonista puede decir una de las seis frases aportadas durante la partida.
 
 ## Jugar
 
-### Probar un capítulo
+### Probar un punto de control
 
-En [la web del juego](https://andujar-ultima-noche.pages.dev/) pulsa **Desarrollador**. En Windows y Mac puedes pulsar **F8** durante la introducción o la partida. También está en **Pausa → Desarrollador** en solitario. Elige un capítulo y pulsa el punto de control para empezar ahí. Con teclado usa Tab para cambiar de capítulo, las flechas para elegir y Entrar para empezar.
+En [la web del juego](https://andujar-ultima-noche.pages.dev/) pulsa **Desarrollador**. En solitario también puedes entrar desde **Pausa → Desarrollador** o con **F8**. Usa las flechas y Entrar o pulsa directamente un destino. Elegir un punto reinicia la partida de prueba sin guardar progreso. El modo de prueba queda fuera del cooperativo y de Deathmatch.
 
-**Último vuelo** permite probar los rescates, el coche de policía, la búsqueda y el lanzamiento de bengalas, la defensa, el andamio, los policías, el helicóptero y la serpiente. **Refugio** permite probar la bajada o empezar dentro de la galería. Desde la defensa, las pruebas incluyen las cuatro armas iniciales y 48 cartuchos.
+Mientras la campaña está archivada, **Exploración libre** tiene seis puntos de entrada. Puedes empezar en Constitución, Ollerías, Valenciana, Plaza de España, Truco o la azotea del Ayuntamiento.
 
-Elegir un punto sustituye la partida en curso. El modo de prueba conserva los reintentos durante la partida y deja intacto el guardado del refugio. Para volver a una partida normal recarga la web o vuelve a abrir el juego.
+Para añadir una misión, llama a `register_mission` desde `exploration()` en [desarrollador.gd](noche/desarrollador.gd). Pasa su nombre y un diccionario que asocie cada punto con una función de preparación. La función recibe la simulación nueva con el jugador ya creado. Tab cambia de misión en el menú.
 
 ### Iniciar el juego
 
@@ -67,12 +67,12 @@ Haz doble clic en el lanzador de tu sistema. La primera vez se importan los recu
 - **macOS** — Abre `Jugar.command`. Coloca `Godot.app` en Aplicaciones o junto al lanzador. Si ha perdido el permiso de ejecución, abre Terminal en la carpeta del juego y ejecuta `chmod +x Jugar.command`.
 
 Ambos lanzadores también buscan `godot` y `godot4` en el PATH.
-Al abrir cualquiera de los lanzadores con doble clic, **Último vuelo** empieza desde los rescates en solitario. Para abrir el menú original de Arena y Travesía usa `.\Jugar.bat -- --arena` o `./Jugar.command -- --arena`. En la web puedes elegir entre solitario y cooperativo.
+Al abrir cualquiera de los lanzadores con doble clic, empieza la exploración en solitario. En la web puedes elegir entre solitario y cooperativo.
 
 En la arena, recoge las tres campanas en el orden que prefieras. Hay una en Las Vistillas, otra encima de la galería y otra en Fleming. Sube por el noroeste o por el sureste. Mira el plano para distinguir el nivel superior del pasadizo. Al sonar las tres, atraviesa Correos y toca la campana de extracción frente al Palacio Municipal.
 
 - WASD y ratón para moverte y apuntar. También puedes girar con las flechas y ajustar la elevación con Re Pág y Av Pág. Control o clic para disparar.
-- Espacio para saltar. Se camina a 2,65 m/s de frente, 2,4 m/s de lado y 1,7 m/s hacia atrás. No hay sprint. El joystick permite avanzar más despacio.
+- Espacio para saltar. Caminas a 3,4 m/s de frente, 3 m/s de lado y 2,1 m/s hacia atrás. Mantén **Mayús** para correr hasta 5,6 m/s. En móvil lleva el joystick al borde para correr. El aro se ilumina en dorado.
 - Pulsa 1 para la pistola, 2 para la escopeta, 3 para la desbrozadora y 4 para el vareador eléctrico. Q o la rueda recorren las armas. La pistola se empuña con una mano y admite 15 balas con reserva ilimitada. La escopeta admite 8 cartuchos y dispara 14 perdigones.
 - Mantén Fuego con la desbrozadora para cortar a corta distancia (2,2 m). Cada cabezal dura diez bajas. El HUD muestra las bajas que quedan y los recambios que llevas (máximo dos). Al romperse, el corte se detiene. Pulsa R o toca Cambiar para instalar un repuesto y recuperar las diez bajas. Sus bajas provocan una ráfaga de sangre, fragmentación y un charco de mayor tamaño. El cabezal queda manchado hasta sustituirlo, reiniciar o reaparecer.
 - En Último vuelo quedan tres botiquines y una caja de cartuchos fijos. En Último vuelo y Travesía cada zombi tiene una probabilidad de 1 entre 3 de dejar un botiquín o cartuchos a partes iguales. Los objetos que sueltan se recogen una sola vez. En cooperativo los comparte todo el equipo.
@@ -80,14 +80,14 @@ En la arena, recoge las tres campanas en el orden que prefieras. Hay una en Las 
 - El vareador eléctrico golpea a uno o dos enemigos contiguos hasta 3,35 m. Las dos peinetas oscilan, ralentizan brevemente a los enemigos e interrumpen sus ataques preparados. Su batería permite 25 pulsos de uso seguido y se recupera después de 1,35 segundos sin usarlo, también al cambiar de arma. Las varillas quedan manchadas tras las bajas.
 - R o el botón Recarga permiten recargar antes de agotar las armas de fuego. Con el cargador o depósito vacío su recarga comienza sola. Pulsa fuego para interrumpir la recarga de la escopeta. El indicador muestra munición cargada y reserva.
 - Al recibir un golpe, el arco marca su dirección. Las gotas pixeladas se deslizan y desaparecen en unos dos segundos. Con 25 puntos de vida o menos, el borde rojo indica que la vida está baja.
-- Tab abre el mapa. P pausa en solitario. M silencia el juego. En red, la simulación sigue mientras consultas los menús.
+- **M** o Tab abre y cierra el mapa. P pausa en solitario. **N** silencia o restaura el sonido. En red, la simulación sigue mientras consultas los menús.
 - En móvil usa la zona izquierda para caminar y desliza a la derecha para mirar. Para jugar con dos pulgares arrastra desde Fuego para apuntar mientras disparas. Si ya estás mirando con otro dedo, Fuego solo dispara. Salto queda encima de Fuego en vertical y a su izquierda en horizontal.
 - Toca la brújula para nivelar la vista sin cambiar de rumbo. Toca el indicador de arma de la barra inferior para cambiarla. El botón de pausa permite regular el giro horizontal y vertical por separado (60, 80, 100, 125 o 155 %) e invertir el eje vertical. Godot guarda estas preferencias en el dispositivo. Para cerrar el mapa basta tocar la pantalla.
 - La prueba de gestos se ejecuta con ./Jugar.command --headless --script res://tools/tactil.gd.
 
 ## Inventario y móvil en exploración
 
-Pulsa **I** para ver el estado y equipar un arma con un clic o con las teclas 1 a 5. Con **Tab** consultas el móvil. Arrastra para recorrer el mapa y usa la rueda o los botones de zoom. La flecha azul centra tu posición. **Esc** vuelve a la calle. En pantalla táctil usa el maletín o el teléfono de la esquina superior izquierda. El juego se pausa en solitario. En la exploración no hay armadura y los golpes descuentan salud directamente.
+Pulsa **I** para ver el estado y equipar un arma con un clic o con las teclas 1 a 5. Con **M** consultas el móvil. Arrastra o usa las flechas para recorrer el mapa y usa la rueda o los botones de zoom. La flecha azul o la tecla Inicio centran tu posición. **Esc** vuelve a la calle. En pantalla táctil usa el maletín o el teléfono de la esquina superior izquierda. El juego se pausa en solitario. En la exploración no hay armadura y los golpes descuentan salud directamente.
 
 El inventario usa Cormorant Garamond e IBM Plex Mono. Sus licencias OFL se incluyen en `noche/tipos`.
 
@@ -167,7 +167,7 @@ Las pruebas guardan sus informes y capturas en `revision/`. El último comando n
 - [Partida normal](https://andujar-ultima-noche.pages.dev/) · [Empezar en la plaza](https://andujar-ultima-noche.pages.dev/?plaza) · [Travesía](https://andujar-ultima-noche.pages.dev/?travesia). El acceso es público y la partida web sigue siendo individual. La red ENet requiere el juego nativo y que todos tengan esta versión. Los paquetes anteriores no contienen los tipos de proyectil y de muerte.
 - Los 31 enemigos iniciales de la arena se distribuyen en doce tipos. Tres romeros, tres romeras, un caballo, un policía, un voluntario de Protección Civil y tres abanderados de hermandades ficticias. Los estandartes y la indumentaria se inspiran en la foto aportada. El [altar de la ofrenda](https://www.andujarperegrina.es/ofrenda-de-flores) es una interpretación en pixel art de la tradición local. El panel se alinea con la fachada del Palacio Municipal en ambos modos.
 - Los enemigos patrullan recorridos cortos y, al verte, buscan su distancia de ataque. Las romeras lanzan ramos y los romeros y las hermandades lanzan medallas. La policía te encañona desde más lejos y Protección Civil prepara una descarga azul de corto alcance. Los caballos patrullan y golpean cuando te acercas. Las paredes cortan los proyectiles y puedes esquivar si te mueves durante el aviso. Los estandartes quedan fuera de la zona de impacto del cuerpo. La escopeta fragmenta a corta distancia y las muertes por corte de la desbrozadora generan una ráfaga de sangre y más fragmentos. Los impactos en la cabeza tienen una animación distinta. Los cuerpos, los restos y los charcos quedan en el suelo hasta reiniciar el escenario. No bloquean el paso. Al asentarse dejan de simularse y se ocultan a distancia. Las gotas temporales reutilizan 144 sprites. En cooperativo cada cliente conserva los restos de las muertes que ha recibido desde su entrada. Las trayectorias cosméticas de caída se simulan localmente.
-- La partida y la introducción conservan efectos y voces sin música. Las pistas originales siguen archivadas fuera de la exportación web. La anterior banda sonora instrumental original «Hierro de abril» dura 72 segundos en bucle y combina cuatro secciones en 3/4, cuerdas sintetizadas, batería y [palmas de Santiago Sánchez Cifuentes](https://commons.wikimedia.org/wiki/File:Palmas_sevillanas_(flamenco_clapping),_220_BPM.ogg) (CC0) recortadas y ajustadas al tempo.
+- Durante la partida suena [Rusty Piano Drones](https://suno.com/song/7b2ae93c-80dc-48b4-879f-b6cb9d3a7559) de funkphenom663 en bucle. El volumen baja durante las frases del protagonista y al consultar el móvil o el inventario. La introducción conserva su narración. Las pistas anteriores siguen archivadas fuera de la exportación web.
 - [Gunshot Sounds, Tabasco](https://opengameart.org/content/gunshot-sounds), © 2009 Vincent Sevedge. Se conservan las condiciones del archivo original en tools/muestras/creativecommons.txt, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Se han recortado y ecualizado las tomas de CZ-52 y de escopeta, con capas sintéticas de ataque, cola y mecanismo. Los créditos también se publican en [la página de audio](https://andujar-ultima-noche.pages.dev/creditos.html).
 - Para reconstruir el audio con Python, instala numpy, scipy y soundfile y ejecuta python tools/sevillanas.py. Si regeneras los sonidos antiguos con tools/sintesis.py, ejecuta sevillanas.py al final. Para comprobar los ataques y la codificación de red ejecuta ./Jugar.command --headless --script res://tools/romeria.gd. El modo --review del juego nativo permite repetir las capturas, incluidas las vistas de los proyectiles y los fragmentos. La vista de proyectiles es una colocación de prueba para comparar las dos texturas.
 

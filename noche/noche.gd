@@ -68,6 +68,7 @@ var shaker_motor
 var fx=[]
 var channel=0
 var muted=false
+var music:AudioStreamPlayer
 var checkpoint=0.
 var checkpoint_kills=0
 var pad_input=preload("res://noche/tactil.gd").new()
@@ -166,6 +167,13 @@ func _ready():
 	brush_motor=looping_motor("res://noche/desbrozadora.wav")
 	shaker_motor=looping_motor("res://noche/vareador.wav")
 	lines=preload("res://noche/frases.gd").new(self)
+	music=AudioStreamPlayer.new()
+	music.name="MusicaFondo"
+	music.stream=preload("res://noche/rusty_piano_drones.mp3")
+	# Decodificar sobre la marcha evita cargar dos minutos de PCM en el móvil.
+	music.playback_type=AudioServer.PLAYBACK_TYPE_STREAM
+	music.volume_db=-36.
+	add_child(music)
 	var opts=OS.get_cmdline_user_args()
 	automatic="--bot" in opts
 	screenshots="--review" in opts
@@ -444,7 +452,7 @@ func _input(e):
 	if not sin_npc and state=="title" and has_method("draw_arena") and ((pressed and e.keycode==KEY_C) or ((tap or click) and e.position.y>hud.size.y*.91 and e.position.x<hud.size.x*.37)):
 		get_tree().change_scene_to_file("res://noche/noche.tscn")
 		return
-	if pressed and e.keycode==KEY_M:
+	if pressed and e.keycode==KEY_N:
 		muted=not muted
 		AudioServer.set_bus_mute(0,muted)
 	if state!="play":
@@ -469,7 +477,7 @@ func _input(e):
 			KEY_4:select_weapon(Arms.SHAKER)
 			KEY_5:
 				if weapon.get("owned",0)&16:select_weapon(Arms.RIFLE)
-			KEY_TAB:map=not map
+			KEY_M,KEY_TAB:map=not map
 	if e is InputEventMouseMotion and not touch:
 		if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED or e.button_mask&MOUSE_BUTTON_MASK_LEFT or OS.has_feature("web"):
 			rotate_aim(e.relative*.00255)
@@ -522,9 +530,12 @@ func sight(p,a,q,b):
 		if p.lerp(q,t).distance_squared_to(at(x,0))>pow(half(x)+.3,2):return false
 	return true
 
+func wants_sprint():
+	return state=="play" and not automatic and not map and (Input.is_key_pressed(KEY_SHIFT) or pad_input.sprinting())
+
 func move_player(dt,v):
 	var ground=rise<=.001
-	speed=Walk.velocity(speed,v,yaw,ground,dt)
+	speed=Walk.velocity(speed,v,yaw,ground,dt,wants_sprint())
 	var previous=pos
 	if ground and jump:
 		vz=7.65
@@ -848,6 +859,7 @@ func _process(delta):
 		pitch=.01
 		update_view()
 	else:hud.queue_redraw()
+	update_music(dt)
 	update_tool_motors(dt)
 	if automatic and (state!="play" or elapsed>360.):
 		print("RESULTADO ",state," · ",s," m · ",stage," sellos · ",hp," vida · ",killed," bajas · ",elapsed," s")
@@ -982,7 +994,7 @@ func draw_pad():
 	var start=d.origin if d.move_id!=-1 else d.centers.move
 	var r=d.radii.move
 	hud.draw_circle(start,r,Color(.05,.04,.09,.38))
-	hud.draw_arc(start,r,0,TAU,48,Color(.85,.85,.85,.48),2.)
+	hud.draw_arc(start,r,0,TAU,48,GOLD if d.sprinting() else Color(.85,.85,.85,.48),2.)
 	hud.draw_circle(start+d.stick*r*.71,r*.43,Color(.96,.87,.71,.49))
 	for key in ["fire","jump"]:
 		if tour and key=="fire":continue
@@ -996,6 +1008,15 @@ func draw_pad():
 		if gun==Arms.BRUSH:fire_label="ROTO" if weapon.brush_left==0 else "CORTAR"
 		elif gun==Arms.SHAKER:fire_label="VAREAR" if weapon.shaker_battery>=Arms.SHAKER_COST or Arms.shaking(weapon) else "VACÍA"
 		txt(fire_label if key=="fire" else "SALTO",p.x,p.y+5,15)
+
+func update_music(dt):
+	if state!="play" or muted or automatic or screenshots:
+		if music.playing and not music.stream_paused:music.stream_paused=true
+		return
+	if music.stream_paused:music.stream_paused=false
+	if not music.playing:music.play()
+	var quiet=map or (lines and lines.player.playing)
+	music.volume_db=move_toward(music.volume_db,-28. if quiet else -20.,dt*(32. if quiet else 9.))
 
 func update_tool_motors(dt):
 	head_break_fx=maxf(0.,head_break_fx-dt)
@@ -1265,8 +1286,8 @@ func paint():
 			txt("Abre el mapa para orientarte" if tour else "Arrastra Fuego para apuntar y disparar",cx,y0+79,16,GOLD)
 			txt("Ajusta la cámara en Pausa",cx,y0+103,16)
 		else:
-			txt("WASD   Mover      ·      Ratón   Mirar      ·      Espacio   Saltar" if tour else "WASD   Mover      ·      Ratón   Apuntar y disparar      ·      Espacio   Saltar",cx,y0+54,16)
-			txt("I   Inventario     ·     Tab   Móvil     ·     R   Recargar     ·     Q   Arma     ·     P   Pausa" if get("inventory") else "R   Recargar     ·     1–4 / Q   Arma     ·     Tab   Mapa     ·     M   Sonido     ·     P   Pausa",cx,y0+79,15,GOLD)
+			txt("WASD   Mover     ·     Mayús   Correr     ·     Ratón   Mirar     ·     Espacio   Saltar" if tour else "WASD   Mover     ·     Mayús   Correr     ·     Ratón   Apuntar y disparar     ·     Espacio   Saltar",cx,y0+54,16)
+			txt("I   Inventario     ·     M   Mapa     ·     R   Recargar     ·     Q   Arma     ·     N   Sonido     ·     P   Pausa" if get("inventory") else "R   Recargar     ·     1–4 / Q   Arma     ·     M   Mapa     ·     N   Sonido     ·     P   Pausa",cx,y0+79,15,GOLD)
 		if not sin_npc and has_method("draw_arena"):
 			txt(("" if touch else "H   ")+("ARENA" if has_node("Centro") else "CENTRO"),w-55,h-14,13,GOLD)
 			txt("TRAVESÍA" if touch else "C   TRAVESÍA",56,h-14,13,GOLD)

@@ -136,7 +136,7 @@ func step(inputs,dt):
 		var underground=rescue and rescue.chapter and p.p.y<0.
 		var ground=p.p.y if underground or p.elevated else level.surface(p.p.x,p.p.z,p.p.y)
 		var landed=p.p.y<=ground+.025
-		p.v=Walk.velocity(p.v,input.axes,p.dir.x,landed,dt)
+		p.v=Walk.velocity(p.v,input.axes,p.dir.x,landed,dt,input.get("fast",false))
 		if landed and input.jump and not underground and not p.elevated:
 			p.vy=7.65
 			p.leaps+=1

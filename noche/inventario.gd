@@ -116,6 +116,8 @@ func action(key):
 
 func handle(e):
  var key=e.keycode if e is InputEventKey and e.pressed and not e.echo else KEY_NONE
+ var map_key=key in [KEY_M,KEY_TAB]
+ if key==KEY_N:return false
  var tap=e is InputEventScreenTouch and e.pressed and not e.canceled
  var click=e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT
  if not game.map:
@@ -129,18 +131,18 @@ func handle(e):
     game.touch=true
     open(false)
     return true
-  if key not in [KEY_I,KEY_TAB]:return false
-  open(key==KEY_TAB)
+  if key!=KEY_I and not map_key:return false
+  open(map_key)
   return true
- if key in [KEY_ESCAPE,KEY_P] or (key==KEY_TAB and phone) or (key==KEY_I and not phone):
+ if key in [KEY_ESCAPE,KEY_P] or (map_key and phone) or (key==KEY_I and not phone):
   close()
- elif key in [KEY_I,KEY_TAB]:open(key==KEY_TAB)
+ elif key==KEY_I or map_key:open(map_key)
  elif phone:
   if key in [KEY_EQUAL,KEY_PLUS,KEY_KP_ADD]:magnify(1.45)
   if key in [KEY_MINUS,KEY_KP_SUBTRACT]:magnify(1./1.45)
   if key==KEY_HOME:action("locate")
   if e is InputEventKey and e.pressed and e.keycode in [KEY_LEFT,KEY_UP,KEY_RIGHT,KEY_DOWN]:
-   pan(Vector2.LEFT.rotated((e.keycode-KEY_LEFT)*PI*.5)*48.)
+   pan(Vector2.RIGHT.rotated((e.keycode-KEY_LEFT)*PI*.5)*48.)
   if e is InputEventMouseButton and e.pressed:
    if e.button_index==MOUSE_BUTTON_WHEEL_UP:magnify(1.25)
    if e.button_index==MOUSE_BUTTON_WHEEL_DOWN:magnify(.8)
@@ -295,9 +297,10 @@ func _draw():
  var fx=x if portrait else 505
  var fy=792 if portrait else 475
  typeface(MONO,game.district.district(game.pos),fx,fy,13,GOLD)
- typeface(MONO,"Toca un arma para equiparla" if game.touch else "1–5  Equipar     Tab  Móvil     Esc  Volver",fx,fy+26,14,DIM)
+ typeface(MONO,"Toca un arma para equiparla" if game.touch else "1–5  Equipar     M  Mapa     Esc  Volver",fx,fy+26,14,DIM)
 
 func mobile_rect():
+ if not game.touch and not portrait:return Rect2(339,18,282,470)
  var frame=Rect2(66,46,333,664) if portrait else Rect2(81,36,205,410)
  frame.position+=Vector2(-position.x,position.y)/scale
  return frame
@@ -338,6 +341,11 @@ func draw_mobile():
  button("inventory","Inventario",Rect2(x+10,top+55,w,38),BLUE)
  button("close","Cerrar",Rect2(mid+3,top+55,w,38),TEXT)
  box(Rect2(mid-40,bottom-10,80,3),TEXT,2)
+ if not game.touch and not portrait:
+  var hint="Arrastrar  Mover     Rueda  Zoom     Inicio  Centrar     M / Esc  Cerrar"
+  var width=MONO.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
+  box(Rect2(mid-width*.5-14,501,width+28,31),Color("08101fe6"),8)
+  typeface(MONO,hint,mid-width*.5,521,13,TEXT)
 
 func draw_streets():
  var l=game.district
@@ -423,7 +431,7 @@ func draw_touch():
   var p=pad.origin if id=="move" and pad.move_id!=-1 else pad.centers[id]
   var r=pad.radii[id]
   hud.draw_circle(p,r,Color("11182045"))
-  hud.draw_arc(p,r,0,TAU,40,Color("ebe7dc61"),1.5)
+  hud.draw_arc(p,r,0,TAU,40,GOLD if id=="move" and pad.sprinting() else Color("ebe7dc61"),1.5)
   if id=="move":hud.draw_circle(p+pad.stick*r*.71,r*.38,Color("ebe7dc60"))
   elif id=="fire":
    hud.draw_arc(p,12,0,TAU,20,white,2)

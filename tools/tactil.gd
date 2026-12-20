@@ -41,10 +41,16 @@ func run():
   check(pad.centers.fire.distance_to(pad.centers.jump)>1.12*(pad.radii.fire+pad.radii.jump),"Botones separados")
   pad.press(7,pad.centers.fire,false)
   pad.press(5,pad.centers.move,false)
+  pad.drag(5,pad.origin+Vector2.UP*pad.radii.move*.75)
+  check(not pad.sprinting(),"Caminar con el joystick parcial")
+  pad.drag(5,pad.origin+Vector2.UP*pad.radii.move)
+  check(pad.sprinting(),"Correr al llevar el joystick al borde")
  check(pad.layout(Vector2(1024,540)) and pad.anchor.is_empty() and not pad.firing_now() and pad.move_id<0,"Rotación limpia los contactos")
  for scene in ["arena","centro","noche"]:
   print(scene)
   game=load("res://noche/"+scene+".tscn").instantiate()
+  # Estos gestos corresponden al HUD clásico. El móvil usa prueba_inventario.
+  game.sin_npc=false
   root.add_child(game)
   game.set_process(false)
   game.set_physics_process(false)
@@ -73,7 +79,7 @@ func run():
   drag(3,f+Vector2(38,-10))
   check(absf(game.yaw-angle)<.02 and game.yaw<angle,"Cambio de dedo sin salto")
   finger(1,m,false)
-  check(pad.stick==Vector2.ZERO and pad.firing_now(),"Soltar movimiento conserva fuego")
+  check(pad.stick==Vector2.ZERO and not pad.sprinting() and pad.firing_now(),"Soltar movimiento conserva fuego")
   finger(3,f,false)
   check(not pad.firing_now(),"Se detiene el fuego")
   finger(4,f)

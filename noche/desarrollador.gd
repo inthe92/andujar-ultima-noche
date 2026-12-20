@@ -14,10 +14,53 @@ var chapter=0
 var cursor=0
 var selected=-1
 var opened=false
+var chapters=CHAPTERS
+var points=POINTS
+var labels=LABELS
+var checkpoints:Array[Callable]=[]
+
+func exploration():
+	chapters=[]
+	points=[]
+	labels=[]
+	register_mission("Exploración libre",{
+		"Constitución":street.bind(0,-2.56),
+		"Ollerías":street.bind(1,2.44),
+		"Valenciana":street.bind(4,-2.65),
+		"Plaza de España":street.bind(3,-2.98),
+		"Truco":street.bind(7,2.1),
+		"Azotea":rooftop_start
+	})
+
+# Cada punto de una misión nueva recibe la simulación recién creada.
+func register_mission(title,starts:Dictionary):
+	var ids=[]
+	for label in starts:
+		ids.append(checkpoints.size())
+		labels.append(label)
+		checkpoints.append(starts[label])
+	chapters.append(title)
+	points.append(ids)
+
+func street(sim,index,angle):
+	var p=sim.players[1]
+	p.p=sim.level.STARTS[index]
+	p.dir=Vector2(angle,0)
+
+func rooftop_start(sim):
+	var roof=sim.level.Roof
+	var p=sim.players[1]
+	p.p=roof.PAD
+	p.elevated=true
+	var aim=roof.TOP-p.p
+	p.dir=Vector2(atan2(aim.x,-aim.z),0.)
 
 # Called only on a fresh solo simulation. Use normal mission transitions for
 # guards, the helicopter sequence, the boss and the underground gallery.
 func setup(sim):
+	if not checkpoints.is_empty():
+		checkpoints[selected].call(sim)
+		return
 	var m=sim.rescue
 	var p=sim.players[1]
 	if selected==Point.RESCUE:return
@@ -64,6 +107,8 @@ func setup(sim):
 		m.place_player(p,0)
 
 func shortcut(g):
+	if g.state=="title":
+		return Rect2((g.hud.size.x-256)*.5 if g.hud.size.y>g.hud.size.x else g.hud.size.x-269,12,256,46)
 	return Rect2(g.hud.size*.5+Vector2(-128,-253 if g.touch else 86),Vector2(256,46))
 
 func draw_shortcut(g):
@@ -77,16 +122,16 @@ func layout(size):
 	var width=444 if portrait else 692
 	var columns=1 if portrait else 3
 	var step=56 if portrait else 68
-	var rows=ceili(float(POINTS[chapter].size())/columns)
+	var rows=ceili(float(points[chapter].size())/columns)
 	var height=246+rows*step
 	var corner=((size-Vector2(width,height))*.5).round()
 	var tabs=[]
 	var cells=[]
-	var tab_width=(width-48)*.5
-	for i in CHAPTERS.size():
+	var tab_width=(width-32.)/chapters.size()-8
+	for i in chapters.size():
 		tabs.append(Rect2(corner+Vector2(20+i*(tab_width+8),87),Vector2(tab_width,48)))
 	var cell_width=(width-40-(columns-1)*8)/columns
-	for i in POINTS[chapter].size():
+	for i in points[chapter].size():
 		cells.append(Rect2(corner+Vector2(20+(i%columns)*(cell_width+8),174+(i/columns)*step),Vector2(cell_width,step-8)))
 	return {"panel":Rect2(corner,Vector2(width,height)),"tabs":tabs,"cells":cells,"columns":columns,
 		"back":Rect2(corner+Vector2(20,height-60),Vector2(134,44))}
@@ -100,19 +145,19 @@ func draw(g):
 	g.hud.draw_rect(ui.panel,Color("1c1520fa"))
 	g.hud.draw_rect(ui.panel,Color("aa7245"),false,2.)
 	g.txt("DESARROLLADOR",cx,top+39,26,g.GOLD)
-	g.txt("CAPÍTULO",cx,top+72,15,g.CYAN)
-	for i in CHAPTERS.size():
+	g.txt("MISIÓN" if not checkpoints.is_empty() else "CAPÍTULO",cx,top+72,15,g.CYAN)
+	for i in chapters.size():
 		var tab=ui.tabs[i]
 		g.hud.draw_rect(tab,Color("812f24" if i==chapter else "302532"))
 		if i==chapter:g.hud.draw_rect(tab,g.GOLD,false,2.)
-		g.txt("%02d   %s"%[i+1,CHAPTERS[i]],tab.get_center().x,tab.get_center().y+6,19,g.IVORY)
+		g.txt(chapters[i] if chapters.size()==1 else "%02d   %s"%[i+1,chapters[i]],tab.get_center().x,tab.get_center().y+6,19,g.IVORY)
 	g.txt("PUNTO DE CONTROL",cx,top+160,15,g.CYAN)
 	for i in ui.cells.size():
 		var cell=ui.cells[i]
-		var point=POINTS[chapter][i]
+		var point=points[chapter][i]
 		g.hud.draw_rect(cell,Color("583136" if cursor==i else "342634"))
 		if cursor==i:g.hud.draw_rect(cell,g.GOLD,false,2.)
-		g.txt(LABELS[point],cell.get_center().x,cell.get_center().y+6,18,g.IVORY)
+		g.txt(labels[point],cell.get_center().x,cell.get_center().y+6,18,g.IVORY)
 	g.hud.draw_rect(ui.back,Color("926443"),false,1.)
 	g.txt("Volver",ui.back.get_center().x,ui.back.get_center().y+6,18,g.GOLD)
 	g.txt("Solo  ·  Sin guardar progreso",ui.panel.end.x-158,ui.back.get_center().y+5,16,g.IVORY)
@@ -134,17 +179,17 @@ func input(g,e):
 		for i in ui.cells.size():
 			if ui.cells[i].has_point(e.position):
 				cursor=i
-				if click or tap:g.start_preview(POINTS[chapter][i])
+				if click or tap:g.start_preview(points[chapter][i])
 				return
 	if e is InputEventKey and e.pressed and not e.echo:
-		var count=POINTS[chapter].size()
+		var count=points[chapter].size()
 		match e.keycode:
 			KEY_ESCAPE,KEY_F8:g.close_developer()
 			KEY_TAB:
-				chapter=1-chapter
+				chapter=(chapter+1)%chapters.size()
 				cursor=0
 			KEY_LEFT:cursor=posmod(cursor-1,count)
 			KEY_RIGHT:cursor=(cursor+1)%count
 			KEY_UP:cursor=posmod(cursor-ui.columns,count)
 			KEY_DOWN:cursor=(cursor+ui.columns)%count
-			KEY_ENTER,KEY_SPACE:g.start_preview(POINTS[chapter][cursor])
+			KEY_ENTER,KEY_SPACE:g.start_preview(points[chapter][cursor])

@@ -24,7 +24,7 @@ func run():
   s.online=size>1
   for i in range(2,size+1):s.spawn(i)
   check(s.players.size()==size,"Jugadores")
-  check(not s.rescue and not g.beacon and not g.developer,"Misión activa")
+  check(not s.rescue and not g.beacon and not g.previewing(),"Misión activa")
   check(s.enemies.is_empty() and g.crowd.people.is_empty(),"Personajes al comenzar")
   var cmd={"dir":Vector2.ZERO,"axes":Vector2.ZERO,"jump":false,"fire":false,"gun":0}
   for point in s.level.GOALS:

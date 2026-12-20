@@ -88,8 +88,9 @@ func _ready():
 			beacon=preload("res://noche/baliza.gd").new()
 			add_child(beacon)
 			beacon.setup(district)
-			if "--solo" in opts and not joining and "--host" not in opts and "--coop" not in opts and not pvp:
-				developer=preload("res://noche/desarrollador.gd").new()
+		if not tour and not joining and "--host" not in opts and "--coop" not in opts and not pvp and (sin_npc or beacon):
+			developer=preload("res://noche/desarrollador.gd").new()
+			if sin_npc:developer.exploration()
 	sim=Match.new(district,sin_npc and not pvp)
 	if pvp:
 		sim.deathmatch()
@@ -121,6 +122,7 @@ func previewing():
 
 func open_developer():
 	if state=="play":stop("pause")
+	if inventory:inventory.sync()
 	developer.opened=true
 	hud.queue_redraw()
 	if OS.has_feature("web"):
@@ -204,9 +206,12 @@ func prepare():
 	var previous=sim
 	sim=Match.new(district,sin_npc and not pvp)
 	if district and sim.empty_city and encuentros_aislados and not tour:
-		sim.isolated_encounters(previous)
+		sim.isolated_encounters(null if previewing() else previous)
 		if not ghosts:ghosts=preload("res://noche/apariciones.gd").new(self)
 		elif ghosts.active>=0:ghosts.finish()
+		if previewing():
+			ghosts.used=0
+			ghosts.delay=ghosts.random.randf_range(24.,42.)
 	if pvp:
 		sim.deathmatch()
 		arsenal=1
@@ -264,10 +269,11 @@ func prepare():
 	if previewing():
 		developer.setup(sim)
 		bell_mask=sim.bells
-		beacon.previous=bell_mask
-		beacon.escape_time.fill(0.)
-		beacon.shot_time.fill(1.5 if sim.rescue.launched==15 else 0.)
-		seen_stage=sim.rescue.stage()
+		if beacon:
+			beacon.previous=bell_mask
+			beacon.escape_time.fill(0.)
+			beacon.shot_time.fill(1.5 if sim.rescue.launched==15 else 0.)
+			seen_stage=sim.rescue.stage()
 		arsenal=sim.players[1].owned
 	if beacon:sim.rescue.save_checkpoint(sim,previewing())
 	next_gun=sync_weapon if sync_weapon>=0 else (0 if beacon or pvp or sin_npc else Arms.SHOTGUN)
@@ -396,7 +402,7 @@ func _input(event):
 			return
 		var shortcut=event is InputEventKey and event.keycode==KEY_F8 and event.pressed and not event.echo
 		var pointer=event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT)
-		if shortcut or (state=="pause" and pointer and event.pressed and developer.shortcut(self).has_point(event.position)):
+		if shortcut or (state in ["pause","title"] and pointer and event.pressed and developer.shortcut(self).has_point(event.position)):
 			open_developer()
 			return
 	if (beacon or pvp) and state=="won":
@@ -463,7 +469,7 @@ func _physics_process(dt):
 	var axes=pad_input.stick+Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	if not browsing:yaw+=dt*2.7*(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)))
 	if state!="play" or browsing:axes=Vector2.ZERO
-	var control={"axes":axes.limit_length(1.),"dir":Vector2(yaw,pitch),"fire":not tour and not browsing and state=="play" and (firing or pad_input.firing_now() or Input.is_key_pressed(KEY_CTRL)),"jump":jump,"fast":false,"gun":next_gun,"reload":reload_pressed}
+	var control={"axes":axes.limit_length(1.),"dir":Vector2(yaw,pitch),"fire":not tour and not browsing and state=="play" and (firing or pad_input.firing_now() or Input.is_key_pressed(KEY_CTRL)),"jump":jump,"fast":wants_sprint(),"gun":next_gun,"reload":reload_pressed}
 	if reload_pressed:reload_seq+=1
 	reload_pressed=false
 	if sync_test:
@@ -732,6 +738,7 @@ func _process(dt):
 					audio("grito",-12.,Clan.VOICE[e.k])
 					time_since_cry=0
 					break
+	update_music(dt)
 	update_tool_motors(dt)
 	update_view()
 	if ghosts and state=="play" and not map and hp>0 and not waiting and (not room or net):
@@ -890,7 +897,7 @@ func paint():
 			if touch:inventory.draw_touch()
 		return
 	super.paint()
-	if developer and state=="pause":developer.draw_shortcut(self)
+	if developer and state in ["pause","title"]:developer.draw_shortcut(self)
 
 func boss_meter(cx,vertical):
 	var m=sim.rescue
