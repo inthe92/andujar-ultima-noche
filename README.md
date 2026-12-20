@@ -12,7 +12,13 @@ Usamos IA generativa como herramienta de apoyo en la programación, las pruebas 
 
 [Jugar solo o en cooperativo](https://andujar-ultima-noche.pages.dev/) · [Visita libre sin enemigos](https://andujar-ultima-noche.pages.dev/?centro&visita) · [Plano](https://andujar-ultima-noche.inthee123.chatgpt.site/plano-centro.png)
 
-La portada inicia **Último vuelo** tanto en solitario como en cooperativo. Se mantienen los objetivos, los secretos y los tres minutos de defensa. Cada compañero adicional aumenta el daño enemigo un 10 % y añade dos plazas de refuerzo por oleada, hasta el límite de 45 enemigos simultáneos. El jefe gana 700 puntos de vida por compañero presente al aparecer. Las tres campanas se selecciona como Deathmatch en el menú original.
+**Versión actual de exploración.** El centro arranca sin NPC, objetivos, oleadas ni cuerpos humanos. Quedan los ocho caballos caídos. Se mantienen los jugadores reales, las armas y el acceso libre a la azotea. El ajuste **Sin NPC** de la raíz de la escena permite conservar la campaña para más adelante. Las pruebas de campaña la activan expresamente.
+
+En `noche/centro.tscn`, abre **Centro → Tendidos**. Cada vano se mueve por separado con el gizmo. El eje X une las fachadas. **Ancho** ajusta la distancia entre anclajes y **Flecha** la caída del cable. **Adorno** añade el sombrero cordobés y las volutas. **Encendido** regula sus bombillas. La colocación se ha adaptado a la geometría del juego a partir de una referencia de la romería.
+
+### Campaña archivada
+
+La campaña inicia **Último vuelo** tanto en solitario como en cooperativo. Se mantienen los objetivos, los secretos y los tres minutos de defensa. Cada compañero adicional aumenta el daño enemigo un 10 % y añade dos plazas de refuerzo por oleada, hasta el límite de 45 enemigos simultáneos. El jefe gana 700 puntos de vida por compañero presente al aparecer. Las tres campanas se selecciona como Deathmatch en el menú original.
 
 En **Último vuelo** empiezas con pistola. Para conseguir la escopeta, permanece 4 segundos junto al coche de policía marcado en la plaza de la Constitución. Si te alejas, se reinicia el progreso. La alarma atrae zombis al recogerla. En cooperativo los demás pueden recoger la suya del mismo coche ya abierto. Las cajas contienen la desbrozadora y el vareador. Mantente junto a cada uno de los cinco civiles durante 1,6 segundos. Tras el quinto rescate aparecen cuatro bengalas escondidas. Usa la brújula para buscarlas y pisa los cuatro lanzadores rojos en la plaza de España. Defiende el círculo durante tres minutos. El reloj se pausa si todos salís. Al completar la defensa se abre la escalera lateral del andamio del Ayuntamiento.
 

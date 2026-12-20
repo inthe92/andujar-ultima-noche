@@ -27,11 +27,15 @@ const Behavior=preload("res://noche/conducta.gd")
 const HEIGHT=Clan.HEIGHT
 const SIZE=Clan.SIZE
 const UP=Vector3.UP
-func _init(district=null):
+var empty_city=false
+
+func _init(district=null,empty=false):
+	empty_city=empty
 	level=district if district!=null else preload("res://noche/barrio.gd").new()
 	rng.seed=442
 	for row in level.SUPPLIES:
 		items.append({"p":Vector3(row[0],level.surface(row[0],row[1],4.),row[1]),"kind":row[2],"wait":0.})
+	if empty_city:return
 	var positions=level.enemies if district!=null else [[38,59,0],[42,57,1],[40,53,3],[8,60,8],[74,63,4],[9,39,5],[6,33,7],[11,44,2],[72,39,4],[76,43,6],[71,35,8],[40,40,2],[25,10,6],[36,9,7],[49,8,2],[57,33,5],[22,52,1],[34,27,0],[28,41,0],[50,41,1],[32,56,9],[50,55,5],[65,14,3],[34,13.8,8],[37.9,6,9],[40,6,10],[42.1,6,11],[20,5,4],[6,16,6],[39,31,2],[73,26,3]]
 	for e in positions:
 		summon(Vector3(e[0],level.surface(e[0],e[1],4.),e[1]),e[2])
@@ -42,6 +46,7 @@ func deathmatch():
 	online=true
 
 func summon(p,k):
+	if empty_city:return
 	if k==Clan.BIRD:p.y=1.55
 	var enemy={
 		"id":next_id,"p":p,"home":p,"patrol":next_id%4,"pause":0.,"k":k,
@@ -71,7 +76,7 @@ func spawn(id):
 				best=score
 				at=a
 	var kills=players[id].kills if id in players else 0
-	players[id]={"p":at,"v":Vector3.ZERO,"vy":0.,"dir":Vector2.ZERO,"hp":100,"armour":25,"gun":0 if rescue else 1,"owned":players[id].owned if players.has(id) else (1 if rescue else 15),"ammo":16,"kills":kills,"cool":0.,"shot":0.,"hurt":0.,"shocked":false,"hit":0.,"angle":0.,"step":0.,"safe":2.,"respawn":3.,"collect":0,"shots":0,"leaps":0,"msg":"","note":0.}
+	players[id]={"p":at,"v":Vector3.ZERO,"vy":0.,"dir":Vector2.ZERO,"hp":100,"armour":25,"gun":0 if rescue or empty_city else 1,"owned":players[id].owned if players.has(id) else (1 if rescue else 15),"ammo":16,"kills":kills,"cool":0.,"shot":0.,"hurt":0.,"shocked":false,"hit":0.,"angle":0.,"step":0.,"safe":2.,"respawn":3.,"collect":0,"shots":0,"leaps":0,"msg":"","note":0.}
 
 	Arms.init(players[id])
 	players[id].elevated=false
@@ -116,6 +121,8 @@ func step(inputs,dt):
 		var previous=p.p
 		if rescue and rescue.chapter and (underground or p.p.distance_to(rescue.PIT)<5.):
 			p.p=rescue.Shelter.move(p.p,p.v*dt,rescue.PIT,level)
+		elif empty_city and level.has_roof:
+			p.p=level.Roof.move(p,p.v*dt,level,true,input.axes.y,dt)
 		elif rescue:
 			p.p=rescue.Roof.move(p,p.v*dt,level,rescue.held>=rescue.HOLD,input.axes.y,dt)
 		else:p.p=level.slide(p.p,p.v*dt)
@@ -138,7 +145,7 @@ func step(inputs,dt):
 		if Arms.step(p,dt,want,input.fire and p.p.y>=0.,input.get("reload",false)) and p.p.y>=0.:shoot(p,front,right)
 		if p.p.y<0.:continue
 		if duel and finished:return
-		if not rescue and not duel:
+		if not empty_city and not rescue and not duel:
 			for i in 3:
 				if not (bells&(1<<i)) and level.GOALS[i].distance_to(p.p)<1.86:
 					bells|=1<<i
@@ -178,7 +185,7 @@ func step(inputs,dt):
 				item.wait=[22.,12.,31.,Arms.HEAD_RESPAWN][item.kind]
 	for item in items:item.wait=maxf(0.,item.wait-dt)
 	if duel:duel.advance(self,dt)
-	else:monsters(dt)
+	elif not empty_city:monsters(dt)
 	if rescue and not tour and players.values().any(func(p):return p.hp>0):rescue.advance(self,dt)
 
 func shoot(p,front,right):

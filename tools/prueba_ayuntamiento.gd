@@ -30,6 +30,7 @@ func run():
 	check(ResourceSaver.save(saved,path)==OK,"Guardado")
 	var game=ResourceLoader.load(path,"PackedScene",ResourceLoader.CACHE_MODE_IGNORE).instantiate()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	game.sin_npc=false
 	root.add_child(game)
 	game.set_process(false)
 	game.set_physics_process(false)

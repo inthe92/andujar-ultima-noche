@@ -11,6 +11,7 @@ func check(ok,label):
 
 func run():
  var game=preload("res://noche/centro.tscn").instantiate()
+ game.sin_npc=false
  root.add_child(game)
  game.set_process(false)
  game.set_physics_process(false)

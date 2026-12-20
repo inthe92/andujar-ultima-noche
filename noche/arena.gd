@@ -54,8 +54,8 @@ func _ready():
 	if sync_test:
 		if "--shaker-test" in opts:sync_weapon=Arms.SHAKER
 		elif "--brush-test" in opts:sync_weapon=Arms.BRUSH
-	var open_centre=not pvp and "--centro" in opts and not get_tree().has_meta("map_selected") and not has_node("Centro")
-	if "--travesia" in opts or open_centre:
+	var open_centre=not pvp and (sin_npc or "--centro" in opts) and not get_tree().has_meta("map_selected") and not has_node("Centro")
+	if (not sin_npc and "--travesia" in opts) or open_centre:
 		set_process(false)
 		set_physics_process(false)
 		carnage.free()
@@ -63,7 +63,7 @@ func _ready():
 		city.free()
 		hud.free()
 		var destination="res://noche/centro.tscn" if open_centre else "res://noche/noche.tscn"
-		if open_centre and "--solo" in opts and "--vuelo" in opts and not Array(opts).any(func(arg):
+		if not sin_npc and open_centre and "--solo" in opts and "--vuelo" in opts and not Array(opts).any(func(arg):
 			return arg in ["--refugio","--visita","--bot","--review","--sin-intro","--desarrollador","--host","--coop"] or arg.begins_with("--join=")):
 			destination="res://noche/intro/intro.tscn"
 		get_tree().change_scene_to_file.call_deferred(destination)
@@ -73,16 +73,21 @@ func _ready():
 		siege=preload("res://noche/ambiente/asedio.gd").new()
 		add_child(siege)
 		siege.setup(district)
+		if sin_npc:
+			district.has_roof=true
+			district.Roof.show()
+			district.Roof.gate.hide()
+			siege.empty_city=true
 		facing=district.origin_yaw
 		var joining=Array(opts).any(func(arg):return arg.begins_with("--join="))
 		tour="--visita" in opts and "--host" not in opts and not joining
-		if ("--vuelo" in opts or "--solo" in opts or "--host" in opts or joining) and not tour:
+		if not sin_npc and ("--vuelo" in opts or "--solo" in opts or "--host" in opts or joining) and not tour:
 			beacon=preload("res://noche/baliza.gd").new()
 			add_child(beacon)
 			beacon.setup(district)
 			if "--solo" in opts and not joining and "--host" not in opts and "--coop" not in opts and not pvp:
 				developer=preload("res://noche/desarrollador.gd").new()
-	sim=Match.new(district)
+	sim=Match.new(district,sin_npc and not pvp)
 	if pvp:
 		sim.deathmatch()
 		arsenal=1
@@ -190,7 +195,7 @@ func prepare():
 	previous_shaker_battery=Arms.SHAKER_BATTERY
 	last_reload.clear()
 	enemy_sounds.clear()
-	sim=Match.new(district)
+	sim=Match.new(district,sin_npc and not pvp)
 	if pvp:
 		sim.deathmatch()
 		arsenal=1
@@ -208,7 +213,7 @@ func prepare():
 	if beacon and not previewing() and not replay and ("--refugio" in OS.get_cmdline_user_args() or shelter_saved or ("--continuar" in OS.get_cmdline_user_args() and FileAccess.file_exists("user://refugio.save"))):
 		sim.rescue.resume_at_shelter(sim)
 		bell_mask=31
-	if district and not tour:crowd.reset(self,district)
+	if district and not tour and not sin_npc:crowd.reset(self,district)
 	if tour:
 		sim.tour=true
 		if "--espana" in OS.get_cmdline_user_args():
@@ -254,7 +259,7 @@ func prepare():
 		seen_stage=sim.rescue.stage()
 		arsenal=sim.players[1].owned
 	if beacon:sim.rescue.save_checkpoint(sim,previewing())
-	next_gun=sync_weapon if sync_weapon>=0 else (0 if beacon or pvp else Arms.SHOTGUN)
+	next_gun=sync_weapon if sync_weapon>=0 else (0 if beacon or pvp or sin_npc else Arms.SHOTGUN)
 	yaw=PI if beacon and sim.rescue.chapter else facing
 	pitch=0
 	if previewing():
@@ -282,7 +287,7 @@ func retry_mission():
 func begin():
 	if state=="title":yaw=PI if beacon and sim.rescue.chapter else facing
 	super.begin()
-	if previewing():msg_time=0.
+	if previewing() or sim.empty_city:msg_time=0.
 	elif beacon and sim.rescue.chapter:say("REFUGIO  ·  ZONA SEGURA",2.)
 	elif beacon and sim.rescue.retries:say("CONTROL  ·  "+Mission.STAGES[sim.rescue.stage()],1.8)
 	elif beacon:say("ÚLTIMO VUELO  ·  RESCATA A CINCO CIVILES",3.4)
@@ -473,6 +478,8 @@ func _physics_process(dt):
 			get_tree().create_timer(1.2 if client else .4).timeout.connect(clean_end)
 
 func clean_end():
+	set_process(false)
+	if lines:lines.reset()
 	set_physics_process(false)
 	linked=false
 	for sound in fx:sound.stop()
@@ -576,7 +583,7 @@ func reflect():
 	stage=Mission.count(bell_mask)
 	foes=sim.enemies
 	for i in crystals.size():
-		crystals[i].visible=sim.duel.cooldown[i]<=0. if pvp else not beacon and not tour and ((not bool(bell_mask&(1<<i))) if i<3 else stage==3)
+		crystals[i].visible=sim.duel.cooldown[i]<=0. if pvp else not sim.empty_city and not beacon and not tour and ((not bool(bell_mask&(1<<i))) if i<3 else stage==3)
 	for i in crates.size():
 		crates[i].visible=not tour and sim.items[i].wait<=0
 		if not district:crates[i].position=sim.items[i].p+Vector3.UP*.38
@@ -626,7 +633,7 @@ func reflect():
 	if state=="won" and client and not sim.finished:
 		seen_secrets=0
 		last_chapter=0
-		next_gun=0 if beacon or pvp else Arms.SHOTGUN
+		next_gun=0 if beacon or pvp or sin_npc else Arms.SHOTGUN
 		yaw=facing
 		pitch=0.
 		begin()
@@ -701,7 +708,7 @@ func _process(dt):
 			root.get_child(3).rotation.z=sin(clock*2)*.14
 	for j in mini(orbs.size(),sim.bolts.size()):Clan.animate(orbs[j],sim.bolts[j],camera,clock)
 	if state=="play":
-		if district and not tour:crowd.advance(sim,camera,minf(dt,.075))
+		if district and not tour and not sin_npc:crowd.advance(sim,camera,minf(dt,.075))
 		time_since_cry+=dt
 		if time_since_cry>4.:
 			for e in foes:
@@ -898,7 +905,7 @@ func compass(cx,vertical):
 	var bearing=Vector2.UP.rotated(angle)
 	var guide=Vector2(cx,47)
 	txt("REFUGIO · ZONA SEGURA" if pos.y<0. else sim.level.district(pos),cx,24,16)
-	if tour:
+	if tour or sim.empty_city:
 		txt("VISITA LIBRE",cx,48,13,GOLD)
 		return
 	hud.draw_circle(guide,15,Color(.03,.02,.06,.75))
@@ -1008,7 +1015,7 @@ func arena_map(w,y):
 		hud.draw_circle(pt,5,IVORY if id==me else CYAN)
 		hud.draw_line(pt,pt+Vector2.UP.rotated(sim.players[id].dir.x)*17,IVORY,3)
 	if beacon:txt("ÚLTIMO VUELO  ·  %d RESCATADOS"%stage,w*.5,23,16)
-	else:txt("CENTRO DE ANDÚJAR" if tour else "LAS TRES CAMPANAS    ·    %d / 3"%stage,w*.5,23,16)
+	else:txt("CENTRO DE ANDÚJAR" if tour or sim.empty_city else "LAS TRES CAMPANAS    ·    %d / 3"%stage,w*.5,23,16)
 	if beacon and sim.rescue.chapter:txt("GALERÍA DEL REFUGIO",w*.5,y-25,13,CYAN)
 	elif beacon:txt("5 CIVILES · 4 BENGALAS · RESISTE 3 MIN",w*.5,y-25,13,CYAN)
 	elif not tour:txt("◆ RECAMBIO",w*.5,y-25,13,HEAD_GREEN)

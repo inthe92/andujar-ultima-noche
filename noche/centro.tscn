@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://cf6jjmkp27jjv"]
 
+[ext_resource type="Script" path="res://noche/ambiente/tendido.gd" id="Tendido"]
 [ext_resource type="Script" path="res://noche/ambiente/dispersion.gd" id="Dispersion"]
 [ext_resource type="Environment" path="res://noche/ambiente/atmosfera.tres" id="Atmosfera"]
 [ext_resource type="PackedScene" path="res://noche/objetos/BancoForja.tscn" id="BancoForja"]
@@ -38,9 +39,6 @@
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Suelo/RastroSangre.tscn" id="47_1wvln"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Residuos/BolsaBasura.tscn" id="50_8syys"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Suelo/CharcoSangre.tscn" id="52_qy6bq"]
-[ext_resource type="PackedScene" path="res://noche/atrezzo/Restos/CadaverPolicia.tscn" id="53_wtt3y"]
-[ext_resource type="PackedScene" path="res://noche/atrezzo/Restos/CadaverRomera.tscn" id="54_ba1mr"]
-[ext_resource type="PackedScene" path="res://noche/atrezzo/Restos/CadaverRomero.tscn" id="55_5u4gi"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Almez.tscn" id="Almez"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Botiquin.tscn" id="Botiquin"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Cabezal.tscn" id="Cabezal"]
@@ -95,6 +93,211 @@ script = ExtResource("Dispersion")
 [node name="Centro" type="Node3D" parent="." unique_id=2019377412]
 script = ExtResource("2")
 
+
+[node name="Tendidos" type="Node3D" parent="Centro"]
+
+[node name="Ollerías_00" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.780868701576295, 0, 0.6246951823878194, 0, 1, 0, -0.6246951823878194, 0, 0.780868701576295, -7.978819608688375, 6.85, -92.53319931030275)
+script = ExtResource("Tendido")
+ancho = 12.196
+flecha = 0.22
+adorno = false
+
+[node name="Ollerías_01" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.7808686450207768, 0, 0.6246952530821858, 0, 1, 0, -0.6246952530821858, 0, 0.7808686450207768, -2.534167528152465, 6.45, -85.36329650878909)
+script = ExtResource("Tendido")
+ancho = 12.569
+flecha = 0.31
+encendido = 0.18
+
+[node name="Ollerías_02" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.7808687324660565, 0, 0.6246951437756294, 0, 1, 0, -0.6246951437756294, 0, 0.7808687324660565, 3.1383006572723353, 7.869999999999999, -78.37564468383785)
+script = ExtResource("Tendido")
+ancho = 12.207
+flecha = 0.41
+adorno = false
+
+[node name="Ollerías_03" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.7808687135104941, 0, 0.6246951674700756, 0, 1, 0, -0.6246951674700756, 0, 0.7808687135104941, 8.77704668045046, 6.45, -71.36101913452151)
+script = ExtResource("Tendido")
+ancho = 11.758
+flecha = 0.50
+encendido = 0.93
+
+[node name="Ollerías_04" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.7808687763159423, 0, 0.6246950889632821, 0, 1, 0, -0.6246950889632821, 0, 0.7808687763159423, 14.387694358825652, 7.359999999999999, -64.32390785217285)
+script = ExtResource("Tendido")
+ancho = 11.354
+flecha = 0.22
+adorno = false
+
+[node name="Ollerías_05" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.6945945637097518, 0, 0.7194014123317102, 0, 1, 0, -0.7194014123317102, 0, 0.6945945637097518, 24.29312229156495, 6.45, -52.80831146240235)
+script = ExtResource("Tendido")
+ancho = 10.330
+flecha = 0.31
+encendido = 0.93
+
+[node name="Ollerías_06" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.6945946700691197, 0, 0.7194013096398775, 0, 1, 0, -0.7194013096398775, 0, 0.6945946700691197, 30.702448844909647, 6.85, -46.48934364318845)
+script = ExtResource("Tendido")
+ancho = 9.916
+flecha = 0.41
+adorno = false
+
+[node name="Ollerías_07" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.6945945969096988, 0, 0.7194013802765833, 0, 1, 0, -0.7194013802765833, 0, 0.6945945969096988, 37.01475143432615, 6.45, -40.06988525390625)
+script = ExtResource("Tendido")
+ancho = 9.938
+flecha = 0.50
+encendido = 0.93
+
+[node name="Ollerías_08" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.6945946577118188, 0, 0.7194013215710696, 0, 1, 0, -0.7194013215710696, 0, 0.6945946577118188, 43.132511138916, 7.869999999999999, -33.448937416076646)
+script = ExtResource("Tendido")
+ancho = 10.520
+flecha = 0.22
+adorno = false
+
+[node name="Ollerías_09" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.6908578640251339, 0, 0.722990602784455, 0, 1, 0, -0.722990602784455, 0, 0.6908578640251339, 60.72077751159665, 6.45, -19.55379104614255)
+script = ExtResource("Tendido")
+ancho = 7.307
+flecha = 0.31
+encendido = 0.93
+
+[node name="Ollerías_10" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.6908577963810029, 0, 0.7229906674221905, 0, 1, 0, -0.7229906674221905, 0, 0.6908577963810029, 67.14228820800786, 7.359999999999999, -13.2466912269592)
+script = ExtResource("Tendido")
+ancho = 7.703
+flecha = 0.41
+adorno = false
+
+[node name="Ollerías_11" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.6908577832598704, 0, 0.7229906799601624, 0, 1, 0, -0.7229906799601624, 0, 0.6908577832598704, 73.51250457763675, 6.45, -6.885921478271484)
+script = ExtResource("Tendido")
+ancho = 7.686
+flecha = 0.50
+encendido = 0.18
+
+[node name="Ollerías_12" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.6908577559614152, 0, 0.7229907060453525, 0, 1, 0, -0.7229907060453525, 0, 0.6908577559614152, 79.89056777954099, 6.85, -0.5333530902862551)
+script = ExtResource("Tendido")
+ancho = 7.583
+flecha = 0.22
+adorno = false
+
+[node name="Ollerías_13" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.6908576617689196, 0, 0.7229907960514996, 0, 1, 0, -0.7229907960514996, 0, 0.6908576617689196, 86.3245048522949, 6.45, 5.760746955871585)
+script = ExtResource("Tendido")
+ancho = 7.386
+flecha = 0.31
+encendido = 0.93
+
+[node name="Hoyo_15" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.6887494253337759, 0, 0.7249994683462834, 0, 1, 0, -0.7249994683462834, 0, 0.6887494253337759, 27.85659885406495, 6.45, 20.403234481811552)
+script = ExtResource("Tendido")
+ancho = 8.342
+flecha = 0.50
+encendido = 0.93
+
+[node name="Hoyo_17" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.6887491986316706, 0, 0.7249996837131939, 0, 1, 0, -0.7249996837131939, 0, 0.6887491986316706, 42.621232986450195, 7.869999999999999, 30.9958333969116)
+script = ExtResource("Tendido")
+ancho = 4.499
+flecha = 0.31
+adorno = false
+
+[node name="Hoyo_19" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.6887493640974381, 0, 0.7249995265207932, 0, 1, 0, -0.7249995265207932, 0, 0.6887493640974381, 55.15232849121095, 6.45, 43.9395275115967)
+script = ExtResource("Tendido")
+ancho = 7.294
+flecha = 0.50
+encendido = 0.93
+
+[node name="Valenciana_21" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.8624156645782833, 0, -0.5062007719176236, 0, 1, 0, 0.5062007719176236, 0, 0.8624156645782833, 42.07107162475585, 6.85, 49.7390689849854)
+script = ExtResource("Tendido")
+ancho = 6.799
+flecha = 0.31
+adorno = false
+
+[node name="Valenciana_22" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.8624156877427179, 0, -0.5062007324523096, 0, 1, 0, 0.5062007324523096, 0, 0.8624156877427179, 37.32240104675295, 6.45, 57.38760375976565)
+script = ExtResource("Tendido")
+ancho = 6.526
+flecha = 0.41
+encendido = 0.93
+
+[node name="Valenciana_23" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.8624159757579718, 0, -0.5062002417595485, 0, 1, 0, 0.5062002417595485, 0, 0.8624159757579718, 32.6932315826416, 7.869999999999999, 65.1062774658203)
+script = ExtResource("Tendido")
+ancho = 6.722
+flecha = 0.50
+adorno = false
+
+[node name="Valenciana_24" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.8624160250339535, 0, -0.5062001578077937, 0, 1, 0, 0.5062001578077937, 0, 0.8624160250339535, 28.233538627624498, 6.45, 72.92444229125975)
+script = ExtResource("Tendido")
+ancho = 7.399
+flecha = 0.22
+encendido = 0.18
+
+[node name="Truco_25" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(-0.4103644091653925, 0, -0.9119216258485914, 0, 1, 0, 0.9119216258485914, 0, -0.4103644091653925, 57.7189292907715, 7.359999999999999, 98.11457443237285)
+script = ExtResource("Tendido")
+ancho = 10.767
+flecha = 0.31
+adorno = false
+
+[node name="Truco_26" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(-0.4103646468485253, 0, -0.9119215188912284, 0, 1, 0, 0.9119215188912284, 0, -0.4103646468485253, 49.19366073608395, 6.45, 95.1279029846191)
+script = ExtResource("Tendido")
+ancho = 10.528
+flecha = 0.41
+encendido = 0.93
+
+[node name="Truco_27" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(-0.4103647403536991, 0, -0.9119214768138982, 0, 1, 0, 0.9119214768138982, 0, -0.4103647403536991, 40.64749145507815, 6.85, 92.18767547607425)
+script = ExtResource("Tendido")
+ancho = 10.187
+flecha = 0.50
+adorno = false
+
+[node name="Truco_28" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(-0.4103646773287964, 0, -0.9119215051751071, 0, 1, 0, 0.9119215051751071, 0, -0.4103646773287964, 32.08717536926265, 6.45, 89.27890014648435)
+script = ExtResource("Tendido")
+ancho = 9.825
+flecha = 0.22
+encendido = 0.18
+
+[node name="Plaza_32" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.6961459535178137, 0, -0.7179002795658838, 0, 1, 0, 0.7179002795658838, 0, 0.6961459535178137, 43.491788864135756, 6.45, -20.99895572662355)
+script = ExtResource("Tendido")
+ancho = 13.816
+flecha = 0.22
+encendido = 0.93
+
+[node name="Plaza_33" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.6961458944249824, 0, -0.717900336868037, 0, 1, 0, 0.717900336868037, 0, 0.6961458944249824, 36.7055606842041, 6.85, -15.06893157958985)
+script = ExtResource("Tendido")
+ancho = 13.393
+flecha = 0.31
+adorno = false
+
+[node name="Plaza_34" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.6961458291318202, 0, -0.7179004001826232, 0, 1, 0, 0.7179004001826232, 0, 0.6961458291318202, 29.92208766937255, 6.45, -9.136060714721685)
+script = ExtResource("Tendido")
+ancho = 12.993
+flecha = 0.41
+encendido = 0.93
+
+[node name="Plaza_35" type="Node3D" parent="Centro/Tendidos"]
+transform = Transform3D(0.6961458141183564, 0, -0.7179004147411329, 0, 1, 0, 0.7179004147411329, 0, 0.6961458141183564, 22.8411121368408, 7.869999999999999, -3.5099918842315696)
+script = ExtResource("Tendido")
+ancho = 13.688
+flecha = 0.50
+adorno = false
 
 [node name="Perimetro" type="Node3D" parent="Centro" unique_id=1231125405]
 
@@ -2227,71 +2430,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.331013, 0, -34.66366)
 [node name="VallaObras4" parent="." unique_id=1058029324 instance=ExtResource("18_1ultd")]
 transform = Transform3D(0.42528963, -0.0053412216, -0.9050416, -0.0029547138, 0.99996907, -0.007289911, 0.90505254, 0.0057744677, 0.42526072, 52.90577, -0.18788075, -30.66404)
 
-[node name="CadaverPolicia" parent="." unique_id=271935332 instance=ExtResource("53_wtt3y")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.270355, 0, -20.313911)
-
-[node name="CadaverRomera" parent="." unique_id=700633779 instance=ExtResource("54_ba1mr")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.45999, 0, -26.860456)
-
-[node name="CadaverRomero" parent="." unique_id=725565232 instance=ExtResource("55_5u4gi")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.083015, 0, -22.024544)
-
-[node name="CadaverRomera2" parent="." unique_id=1024001606 instance=ExtResource("54_ba1mr")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.278667, 0, -20.039526)
-
-[node name="CadaverPolicia2" parent="." unique_id=1235268249 instance=ExtResource("53_wtt3y")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.214066, 0, -29.744896)
-
-[node name="CadaverPolicia3" parent="." unique_id=2121700711 instance=ExtResource("53_wtt3y")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.68424, 0, -37.42267)
-
-[node name="CadaverRomera3" parent="." unique_id=18402161 instance=ExtResource("54_ba1mr")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.297077, 0, -40.11875)
-
-[node name="CadaverRomero2" parent="." unique_id=1275909379 instance=ExtResource("55_5u4gi")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.53483, 0, -42.119225)
-
-[node name="CadaverRomero3" parent="." unique_id=39071977 instance=ExtResource("55_5u4gi")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.42732, 0, -44.732704)
-
-[node name="CadaverRomera4" parent="." unique_id=301374625 instance=ExtResource("54_ba1mr")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.47025, 0, -45.61059)
-
-[node name="CadaverRomera5" parent="." unique_id=38366984 instance=ExtResource("54_ba1mr")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.498354, 0, -52.53343)
-
-[node name="CadaverRomero4" parent="." unique_id=2142806874 instance=ExtResource("55_5u4gi")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.853878, 0, -63.167347)
-
-[node name="CadaverRomero5" parent="." unique_id=394918021 instance=ExtResource("55_5u4gi")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.9796715, 0, -62.044132)
-
-[node name="CadaverRomera6" parent="." unique_id=571432499 instance=ExtResource("54_ba1mr")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.4834, 0, -69.19165)
-
-[node name="CadaverPolicia4" parent="." unique_id=681417922 instance=ExtResource("53_wtt3y")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.859313, 2.3841858e-07, -73.236206)
-
-[node name="CadaverRomero6" parent="." unique_id=607453376 instance=ExtResource("55_5u4gi")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.895387, 0, -79.07702)
-
 [node name="CaballoCastano4" parent="." unique_id=2140895889 instance=ExtResource("46_gh5nw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1107326, 2.3841858e-07, -75.04779)
 
 [node name="CaballoTordo4" parent="." unique_id=104059408 instance=ExtResource("45_dgvgx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.7914886, 0, -81.07384)
-
-[node name="CadaverPolicia5" parent="." unique_id=1857143056 instance=ExtResource("53_wtt3y")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5237446, -0.026419759, -80.871796)
-
-[node name="CadaverRomera7" parent="." unique_id=822115812 instance=ExtResource("54_ba1mr")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05442977, 0, -88.820206)
-
-[node name="CadaverRomero7" parent="." unique_id=1390389085 instance=ExtResource("55_5u4gi")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.0404682, 0, -86.04811)
-
-[node name="CadaverPolicia6" parent="." unique_id=1893701846 instance=ExtResource("53_wtt3y")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8645678, 0, -95.59137)
 
 [node name="CharcoSangre4" parent="." unique_id=2074150926 instance=ExtResource("52_qy6bq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.470715, 0, -54.10709)

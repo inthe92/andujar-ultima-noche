@@ -28,6 +28,7 @@ func capture(g,label):
 
 func run():
 	var g=preload("res://noche/centro.tscn").instantiate()
+	g.sin_npc=false
 	root.add_child(g)
 	g.set_physics_process(false)
 	g.set_process(false)

@@ -1,4 +1,5 @@
 extends Node
+@export var sin_npc := true
 const Walk=preload("res://noche/marcha.gd")
 const Clan=preload("res://noche/cofradia.gd")
 const Behavior=preload("res://noche/conducta.gd")
@@ -324,6 +325,7 @@ func prepare():
 	update_view()
 
 func spawn(m,x,kind,guardian=-1):
+	if sin_npc:return
 	if m<checkpoint:return
 	var enemy={
 		"id":foes.size(),"death":0,"s":m,"x":x,"k":kind,"life":Clan.HP[kind],"guard":guardian,
@@ -435,11 +437,11 @@ func _input(e):
 			state="play"
 		hud.queue_redraw()
 		return
-	if state=="title" and has_method("draw_arena") and ((pressed and e.keycode==KEY_H) or ((tap or click) and e.position.y>hud.size.y*.91 and e.position.x>hud.size.x*.72)):
+	if not sin_npc and state=="title" and has_method("draw_arena") and ((pressed and e.keycode==KEY_H) or ((tap or click) and e.position.y>hud.size.y*.91 and e.position.x>hud.size.x*.72)):
 		get_tree().set_meta("map_selected",true)
 		get_tree().change_scene_to_file("res://noche/arena.tscn" if has_node("Centro") else "res://noche/centro.tscn")
 		return
-	if state=="title" and has_method("draw_arena") and ((pressed and e.keycode==KEY_C) or ((tap or click) and e.position.y>hud.size.y*.91 and e.position.x<hud.size.x*.37)):
+	if not sin_npc and state=="title" and has_method("draw_arena") and ((pressed and e.keycode==KEY_C) or ((tap or click) and e.position.y>hud.size.y*.91 and e.position.x<hud.size.x*.37)):
 		get_tree().change_scene_to_file("res://noche/noche.tscn")
 		return
 	if pressed and e.keycode==KEY_M:
@@ -1265,7 +1267,7 @@ func paint():
 		else:
 			txt("WASD   Mover      ·      Ratón   Mirar      ·      Espacio   Saltar" if tour else "WASD   Mover      ·      Ratón   Apuntar y disparar      ·      Espacio   Saltar",cx,y0+54,16)
 			txt("R   Recargar     ·     1–4 / Q   Arma     ·     Tab   Mapa     ·     M   Sonido     ·     P   Pausa",cx,y0+79,15,GOLD)
-		if has_method("draw_arena"):
+		if not sin_npc and has_method("draw_arena"):
 			txt(("" if touch else "H   ")+("ARENA" if has_node("Centro") else "CENTRO"),w-55,h-14,13,GOLD)
 			txt("TRAVESÍA" if touch else "C   TRAVESÍA",56,h-14,13,GOLD)
 		txt("© OpenStreetMap   ·   PNOA IGN",cx,h-14,12,Color("bfb4ab"))

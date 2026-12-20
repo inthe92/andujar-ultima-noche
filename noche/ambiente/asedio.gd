@@ -16,6 +16,7 @@ var next_siren=0.
 var next_crowd=0.
 var next_boom=0.
 var active=false
+var empty_city=false
 var rng=RandomNumberGenerator.new()
 
 func source(clip,db,reach,radius):
@@ -87,7 +88,7 @@ func advance(dt,eye,heading,running):
   for s in sources:s.stream_paused=not active
  if not running:return
  timer+=dt
- if timer>=pass_at:launch(eye,heading)
+ if not empty_city and timer>=pass_at:launch(eye,heading)
  for i in 2:
   var h=aircraft[i]
   if not h.visible:continue
@@ -107,7 +108,7 @@ func advance(dt,eye,heading,running):
   if fire.position.distance_to(eye)<36.:
    if not fire.playing:fire.play()
   elif fire.playing:fire.stop()
- if timer>=next_crowd:
+ if not empty_city and timer>=next_crowd:
   var crowd=sources[2]
   var angle=rng.randf_range(-PI,PI)
   crowd.position=eye+Vector3(sin(angle),0,cos(angle))*22.
