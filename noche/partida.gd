@@ -30,7 +30,7 @@ const UP=Vector3.UP
 # Punto de partida, tipo y radio de alerta. No hay generador durante la partida.
 const ENCOUNTERS=[
  [Vector3(-8,0,-86),0,8.5], # Ollerías, tras el coche rojo.
- [Vector3(50,0,-32),4,10.], # Patrulla de Juego Pelotas.
+ [Vector3(64,0,-17),4,10.], # Patrulla de Ollerías.
  [Vector3(90,0,10),5,7.], # Ambulancias del extremo este.
  [Vector3(40,0,30),8,8.], # Estrechamiento de Hoyo.
  [Vector3(50,0,96),6,9.], # Fondo de Truco.

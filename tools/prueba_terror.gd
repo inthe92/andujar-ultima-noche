@@ -18,7 +18,7 @@ func run():
  var l=g.district
  var lamp_color=fx.lamp.modulate
  check(s.enemies.size()==6,"Población inicial")
- var views=[Vector2(2,-82),Vector2(44,-22),Vector2(80,2),Vector2(32,22),Vector2(38,92),Vector2(-52,80),Vector2(36,-38),Vector2(76,-2),Vector2(-32,70),Vector2(2,12),Vector2(-10,76),Vector2(-34,94)]
+ var views=[Vector2(2,-82),Vector2(56,-22),Vector2(80,2),Vector2(32,22),Vector2(38,92),Vector2(-52,80),Vector2(36,-38),Vector2(76,-2),Vector2(-32,70),Vector2(2,12),Vector2(-10,76),Vector2(-34,94)]
  for i in 12:
   var k=i-6
   var target=s.enemies[i].p if i<6 else fx.anchors[k]

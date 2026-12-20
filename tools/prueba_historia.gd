@@ -92,18 +92,23 @@ func run():
  var v=g.story_view
  print("Objetivos ",m.targets," coches ",m.cars," restos ",v.traces.size()," farolas ",v.lamps.size())
  check(s.enemies.is_empty() and m.act==1 and not v.traces.is_empty() and not v.traces[0].visible,"Ciudad vacía")
- await snap("01",m.targets[0]+Vector3.UP*1.5)
+ await snap("01")
  g.inventory.open(true)
  await snap("movil")
  g.inventory.close()
  check(v.vehicles.size()>0 and v.vehicles.all(func(pair):return not pair[1].visible),"Sin emergencias a la vista")
- if not route(Vector3(29,0,-13)):
-  quit(2)
-  return
+ # Avanzar desde el fondo de Juego Pelotas sin girar ni usar navegación.
+ var start=p.p
+ check(start.is_equal_approx(g.get_node("InicioJuegoPelotas").global_position),"Inicio en Juego Pelotas")
+ cmd.dir=Vector2(g.yaw,0)
+ cmd.axes=Vector2.UP
+ for i in 600:
+  tick()
+  if m.act!=1:break
+ cmd.axes=Vector2.ZERO
+ print("Juego Pelotas → Ollerías ",start," → ",p.p," · ",start.distance_to(p.p)," m")
+ check(start.distance_to(p.p)>6. and start.distance_to(p.p)<16. and p.p.distance_to(m.targets[0])<2.5,"Salida directa al cruce")
  await snap("fiesta",v.signs[0].position+Vector3.UP)
- if not route(m.targets[0]):
-  quit(2)
-  return
  check(m.act==2 and not v.fires.is_empty() and s.enemies.size()==1 and v.traces[0].visible,"Primera amenaza")
  await snap("02",m.targets[1]+Vector3.UP)
  if not route(Vector3(21,0,-53)):

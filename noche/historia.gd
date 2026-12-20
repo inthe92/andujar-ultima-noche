@@ -45,13 +45,13 @@ func setup(level):
  for side in [-1,1]:
   var centre=Roof.PAD+Roof.FRAME.basis*Vector3(5.5*side,0,-1.7)
   if Roof.on_deck(centre):barriers.append(centre)
- for point in [Vector3(46,0,-30),level.GOALS[0],Vector3(95,0,6),fuse_at+Vector3(-1,0,-1),
+ for point in [Vector3(48,0,-28),level.GOALS[0],Vector3(95,0,6),fuse_at+Vector3(-1,0,-1),
    GATE-NORMAL*1.7,Vector3(54,0,97),Vector3(-14,0,78)]:
   targets.append(nearby(level,point))
  # Los puntos se resuelven desde los coches editados en Godot.
  for vehicle in [level.patrol_car,level.patrol_car.get_parent().get_node("CochePolicia3")]:
   cars.append(nearby(level,vehicle.global_position))
- safe_at=level.STARTS[0]
+ safe_at=layout.get_node("InicioJuegoPelotas").global_position
  Roof.gate.show()
 
 func destinations(p):
@@ -127,7 +127,7 @@ func use(sim):
    talk("RAFAEL  ·  TRUCO","Por aquí no salió nadie. Vi las sombras subir por las paredes, solas. Después oí a un policía en los jardines de San Miguel. Decía que algo se mueve bajo la plaza.")
    change(AGENTE)
   AGENTE:
-   talk("AGENTE RUIZ  ·  SAN MIGUEL","La radio ha vuelto. Para que nos vean desde el aire hacen falta dos bengalas. Toma las llaves de las patrullas de Constitución y Juego Pelotas. Coge una de cada coche y sube a la H del Ayuntamiento.")
+   talk("AGENTE RUIZ  ·  SAN MIGUEL","La radio ha vuelto. Para que nos vean desde el aire hacen falta dos bengalas. Toma las llaves de las patrullas de Constitución y Ollerías. Coge una de cada coche y sube a la H del Ayuntamiento.")
    change(COCHES)
   COCHES:
    var index=cars.find(nearest(p))
@@ -200,7 +200,11 @@ func retry(sim):
  sim.bolts.clear()
  sim.spawn(1)
  var p=sim.players[1]
- if step_id<SUBIR:p.p=safe_at
+ if step_id<SUBIR:
+  p.p=safe_at
+  if step_id==FIESTA:
+   var direction=targets[FIESTA]-safe_at
+   p.dir.x=atan2(direction.x,-direction.z)
  elif step_id>=SENAL:
   p.p=Roof.PAD
   p.elevated=true
@@ -224,7 +228,7 @@ func advance(sim,dt):
  var p=sim.players[1]
  match step_id:
   FIESTA:
-   if occupied(sim,targets[FIESTA],5.):
+   if occupied(sim,targets[FIESTA],2.5):
     safe_at=targets[FIESTA]
     change(VOCES)
     sim.add_enemy(nearby(sim.level,Vector3(10,0,-70)),0)

@@ -68,6 +68,10 @@ func open(show_phone):
   focus_id=game.selected_weapon()
   zoom=1.
   centre=game.district.BOUNDS.get_center()
+  # Separar el inicio y el objetivo, que solo distan unos metros.
+  if game.story_view and game.sim.rescue.act==1:
+   zoom=3.25
+   centre=game.district.xy(game.pos.lerp(game.sim.rescue.targets[0],.5))
   game.clear_input()
   game.map=true
   show()
@@ -369,8 +373,10 @@ func draw_streets():
   screen.draw_polyline(ring,Color("60727f"),1.4,true)
  for tree in l.trees:screen.draw_circle(tr*l.xy(tree[0]),scale_map*2.,Color("316056"))
  for cut in l.cuts:screen.draw_line(tr*cut[0],tr*cut[1],Color("f38e78"),3.)
- for info in [[9,-68,"Ollerías",.79],[70,-30,"Caldereros",-1.1],[24,-34,"Juego Pelotas",-1.07],[-6,15,"Constitución",-.79],[40,29,"Hoyo",.76],[37,62,"Valenciana",-1.05],[50,89,"Truco",.4],[-44,51,"Correos",-.95],[-37,82,"Pza. de España",-1.43],[3,105,"San Miguel",0],[-38,132,"Ayuntamiento",0]]:
+ var ollerias=[37,-41,"Ollerías",.79] if game.story_view and game.sim.rescue.act==1 else [9,-68,"Ollerías",.79]
+ for info in [ollerias,[96,6,"Caldereros",-1.1],[53,-38,"Juego Pelotas",-1.07],[-6,15,"Constitución",-.79],[40,29,"Hoyo",.76],[37,62,"Valenciana",-1.05],[50,89,"Truco",.4],[-44,51,"Correos",-.95],[-37,82,"Pza. de España",-1.43],[3,105,"San Miguel",0],[-38,132,"Ayuntamiento",0]]:
   var pt=tr*Vector2(info[0],info[1])
+  if info[2]=="Juego Pelotas":pt+=Vector2(24,12)
   if info[2]=="Constitución":pt+=Vector2(-13,-13)
   if info[2]=="Ayuntamiento":pt.y-=10
   if info[2] in ["Correos","Juego Pelotas"] and scale_map<1.6:continue

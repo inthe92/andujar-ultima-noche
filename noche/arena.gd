@@ -216,7 +216,6 @@ func prepare():
 			sim.isolated=true
 			sim.rescue=preload("res://noche/historia.gd").new()
 			sim.rescue.setup(district)
-			facing=PI*.25
 		else:sim.isolated_encounters(null if previewing() else previous)
 		if not ghosts:ghosts=preload("res://noche/apariciones.gd").new(self)
 		elif ghosts.active>=0:ghosts.finish()
@@ -240,6 +239,10 @@ func prepare():
 	last_chapter=0
 	seen_secrets=0
 	sim.spawn(1)
+	if district and sim.empty_city and not tour and not net and not pvp:
+		var start=$InicioJuegoPelotas
+		sim.players[1].p=start.global_position
+		facing=atan2(-start.global_basis.z.x,start.global_basis.z.z)
 	if story_view:
 		in_reveal=false
 		arsenal=15

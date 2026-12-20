@@ -1796,17 +1796,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.537201, 0, -95.2751)
 [node name="Ambulancia114" parent="." unique_id=1289675531 instance=ExtResource("16_wa3oy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.741641, 0, -98.5388)
 
+[node name="InicioJuegoPelotas" type="Marker3D" parent="."]
+position = Vector3(55, 0, -41)
+rotation = Vector3(0, 2.64765, 0)
+
 [node name="CochePolicia3" parent="." unique_id=728616549 instance=ExtResource("32_j8p30")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.799694, 0, -33.814728)
-
-[node name="CochePolicia4" parent="." unique_id=1374867806 instance=ExtResource("32_j8p30")]
-transform = Transform3D(0.6183236, 0, 0.7859236, 0, 1, 0, -0.7859236, 0, 0.6183236, 53.963963, 0, -39.805676)
-
-[node name="Hoguera4" parent="." unique_id=1226953335 instance=ExtResource("Hoguera")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.333485, 1.0845687, -33.713436)
-
-[node name="Hoguera5" parent="." unique_id=1521422608 instance=ExtResource("Hoguera")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.74264, 1.0845687, -33.713436)
+transform = Transform3D(0.7282, 0, -0.68536, 0, 1, 0, 0.68536, 0, 0.7282, 62, 0, -20.2)
 
 [node name="Ambulancia115" parent="." unique_id=441164114 instance=ExtResource("16_wa3oy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95.97937, 0, 8.667347)
