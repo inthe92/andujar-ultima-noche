@@ -125,6 +125,7 @@ func impact(game,e,p):
 	else:spray(p+UP*(h*(.84 if high else .56)),43 if heavy else 26,floor_y)
 	var pool_size=rand(3.35,4.35) if cut else rand(2.35,3.12)
 	emit(pool,p+UP*.057,Vector3.ZERO,floor_y,pool_size,INF,true,true)
+	if e.has("mordisco"):return # El propio modelo cae y permanece en el suelo.
 	# Disjoint areas of the current costume, relative to the 512px source cell.
 	var head=Rect2(161,0,190,118)
 	if e.k==3:head=Rect2(201,0,158,203)

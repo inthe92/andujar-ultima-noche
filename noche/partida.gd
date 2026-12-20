@@ -137,7 +137,26 @@ func step(inputs,dt):
 		var ground=p.p.y if underground or p.elevated else level.surface(p.p.x,p.p.z,p.p.y)
 		var landed=p.p.y<=ground+.025
 		p.v=Walk.velocity(p.v,input.axes,p.dir.x,landed,dt,input.get("fast",false))
-		if landed and input.jump and not underground and not p.elevated:
+		var grabbed=false
+		if empty_city and rescue:
+			for e in enemies:
+				if not e.has("mordisco") or e.life<=0:continue
+				var away=p.p-e.p
+				if absf(away.y)>.48 or away.length_squared()>1.:continue
+				if e.mordisco.sujeta():
+					grabbed=true
+					p.v=p.v.limit_length(.24)
+				# Impide que la cámara atraviese el cuerpo sin bloquear la retirada.
+				away.y=0.
+				if away.length_squared()<.68*.68 and p.v.dot(away)<0.:
+					var normal=away.normalized()
+					if not e.mordisco.sujeta():
+						# Un roce de costado hace que el agente ceda el paso.
+						var side=normal.cross(UP)
+						if side.dot(p.v)>0.:side=-side
+						e.p=level.slide(e.p,(side-normal*.45)*dt*2.35)
+					p.v=p.v.slide(normal)
+		if landed and input.jump and not underground and not p.elevated and not grabbed:
 			p.vy=7.65
 			p.leaps+=1
 		var previous=p.p
@@ -238,7 +257,7 @@ func shoot(p,front,right):
 		if d<.04 or d>55:continue
 		var aim=tan(p.dir.y)*d-delta.y
 		var x=delta.dot(right)
-		var height=HEIGHT[e.k]
+		var height=e.mordisco.altura() if e.has("mordisco") else HEIGHT[e.k]
 		var radius=SIZE[e.k]+minf(.42,.017*d)
 		if not Arms.target_in_range(p.gun,d,x,aim,radius,height):continue
 		if not level.visible(eye,e.p+UP*clampf(aim,.22,height-.05)):continue
@@ -304,6 +323,9 @@ func monsters(dt):
 				target=player
 				best=distance
 		e.awake=target!=null or e.memory>0.
+		if e.has("mordisco"):
+			e.mordisco.mover(self,e,target,best,dt)
+			continue
 		var action=Behavior.attack(e,best,target!=null,target.p+UP*1.08 if target!=null else Vector3.ZERO,dt)
 		if action==2:enemy_attack(e,target,best)
 		if e.get("sentry",false):continue

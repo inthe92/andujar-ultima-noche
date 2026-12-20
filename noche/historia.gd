@@ -93,6 +93,9 @@ func patrols(sim):
   if at==anchor or at.distance_to(sim.players[1].p)<16.:continue
   used.append(at)
   sim.add_enemy(at,post[1])
+  if post[1]==sim.Clan.POLICE:
+   var e=sim.enemies.back()
+   e.mordisco=preload("res://noche/infectados/mordisco.gd").new(e.id%2==0)
 
 func destinations(p):
  if step_id==COCHES:

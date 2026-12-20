@@ -24,6 +24,8 @@ var damage=[]
 var pavement=ShaderMaterial.new()
 var floating=[]
 var civilians={}
+var agentes={}
+const Agente3D=preload("res://noche/infectados/agente_3d.gd")
 var sticks=[]
 var box:Sprite3D
 var pilot=Sprite3D.new()
@@ -103,25 +105,26 @@ func setup(g):
    traces.append(item)
 
  for i in [M.VOCES,M.RELOJ,M.TRUCO,M.AGENTE]:
-  var person=sprite(Assets.POSES[[0,1,2,0][civilians.size()]],1.2,m.targets[i])
-  civilians[i]=person
-  person.flip_h=i in [M.RELOJ,M.AGENTE]
   if i==M.AGENTE:
-   # La pose de recarga conserva la gorra sobre los ojos y el arma junto al pecho.
-   person.texture=preload("res://noche/cofradia.gd").OFFICER
-   person.region_rect=Rect2(418,627,418,627)
-   person.pixel_size=1.86/627.
-   person.position.y=.95
-   person.modulate=Color(.81,.82,.92)
+   var person=preload("res://noche/infectados/policia/HombreAgente.glb").instantiate()
+   add_child(person)
+   person.position=m.targets[i]
+   Agente3D.vestir(person)
+   civilians[i]=person
+   person.get_node("AnimationPlayer").play("Guardia")
    var badge=Label3D.new()
    badge.text="POLICÍA"
    badge.font_size=28
    badge.pixel_size=.004
-   badge.position=Vector3.UP*1.09
+   badge.position=Vector3.UP*2.04
    badge.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
    badge.modulate=Color("acc9df")
    badge.visibility_range_end=9.
    person.add_child(badge)
+  else:
+   var person=sprite(Assets.POSES[civilians.size()],1.2,m.targets[i])
+   civilians[i]=person
+   person.flip_h=i==M.RELOJ
  for pt in m.cars:sticks.append(sprite(Assets.FLARE,.84,pt))
  # Mostradores abiertos a ras de las dos fachadas de acceso a la fiesta.
  signs.append(prop(self,preload("res://noche/atrezzo/Feria/BarracaChurros.tscn"),Vector3(42.15,0,-11.65),.702))
@@ -289,7 +292,29 @@ func apply_step(g,m):
  if was>=0 and m.step_id>was and m.step_id in [M.CORTE,M.TRUCO,M.SUBIR,M.RESISTIR]:g.audio("recoge",-9.,.8)
  was=m.step_id
 
+func limpiar_agentes():
+ for item in agentes.values():
+  item.actor.hide()
+  item.actor.queue_free()
+ agentes.clear()
+
+func patrullas(g):
+ for e in g.sim.enemies:
+  if not e.has("mordisco"):continue
+  if not agentes.has(e.id):
+   var actor=Agente3D.new()
+   add_child(actor)
+   actor.preparar(e,g)
+   agentes[e.id]={"actor":actor,"enemy":e}
+  agentes[e.id].actor.actualizar(g,e)
+ for item in agentes.values():
+  if item.enemy.life<=0 and item.enemy.dead<=0. and not item.actor.caido:
+   item.actor.caer(item.enemy,g,true)
+  elif item.enemy.life>0 and g.sim.rescue.step_id>=M.SENAL:
+   item.actor.hide()
+
 func advance(g,dt):
+ patrullas(g)
  var m=g.sim.rescue
  var running=g.state=="play" and not g.map and not m.reading
  var audible=running and not g.muted and DisplayServer.get_name()!="headless"
@@ -304,7 +329,11 @@ func advance(g,dt):
   pending.remove_at(i)
  for i in civilians:
   var dist=g.pos.distance_to(civilians[i].position)
-  civilians[i].modulate.a=smoothstep(.42,.95,dist)
+  if i==M.AGENTE:
+   var dir=g.pos-civilians[i].position
+   civilians[i].rotation.y=atan2(dir.x,dir.z)
+   civilians[i].get_node("AnimationPlayer").speed_scale=1. if running and dist<22. and m.step_id>=i and m.act<=4 else 0.
+  else:civilians[i].modulate.a=smoothstep(.42,.95,dist)
   civilians[i].visible=m.step_id>=i and m.act<=4 and dist>.45
  if ladder_state!=m.ladder:
   ladder_state=m.ladder

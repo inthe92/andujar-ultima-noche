@@ -1,6 +1,6 @@
 # Cuerpos de los infectados
 
-Abre [el visor web](https://andujar-ultima-noche.pages.dev/?modelos) o ejecuta `Estudio.tscn` con F6 en Godot. Arrastra para girar los cuerpos. Las pestañas superiores permiten comparar las variantes sana y zombi de cada agente o ver los dos cuerpos originales. El primer botón inferior cambia entre la pareja y los modelos individuales. El segundo cambia entre reposo, paso y postura base. Usa **Gris** para juzgar la silueta y **Textura** para recuperar los colores. La campaña conserva sus sprites.
+Abre [el visor web](https://andujar-ultima-noche.pages.dev/?modelos) o ejecuta `Estudio.tscn` con F6 en Godot. Arrastra para girar los cuerpos. Las pestañas superiores permiten comparar las variantes sana y zombi de cada agente o ver los dos cuerpos originales. El primer botón inferior cambia entre la pareja y los modelos individuales. El segundo cambia entre reposo, paso y postura base. Usa **Gris** para juzgar la silueta y **Textura** para recuperar los colores. En Historia, las patrullas usan ambos modelos infectados y Ruiz usa el agente sano. Los otros modos conservan sus sprites.
 
 | Modelo | Altura en reposo | Triángulos | Textura de partida |
 | --- | ---: | ---: | --- |

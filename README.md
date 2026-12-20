@@ -29,6 +29,8 @@ Pulsa **M** para consultar la ruta dorada del móvil y **I** para ver el inventa
 
 La historia tiene 13 enemigos sin reposición y un jefe. Tras hablar con Inés se activan los puestos de cinco policías junto a patrullas, tres miembros de Protección Civil junto a las ambulancias naranjas y tres cofrades en la ofrenda del Ayuntamiento, además de los dos encuentros de Ollerías y Hoyo. Las posiciones se calculan sobre la red transitable al iniciar las patrullas. La evacuación tarda 75 segundos desde el final de la presentación. Abatir a la serpiente reduce la espera restante a un máximo de ocho segundos. También puedes terminar sin disparar.
 
+En Historia, los policías infectados de ambos sexos patrullan en 3D. Levantan los brazos y se lanzan en línea recta. Puedes esquivarlos o disparar durante el agarre para soltarte antes del mordisco. Cada mordisco hace 12 puntos de daño. Ruiz sigue siendo tu contacto en San Miguel. Los demás modos mantienen los disparos y la recarga.
+
 La partida individual empieza en Juego Pelotas mirando al cruce con Ollerías. Puedes mover y girar el marcador `InicioJuegoPelotas` en `noche/centro.tscn`.
 
 La progresión está en [historia.gd](noche/historia.gd), la ambientación en [relato.gd](noche/relato.gd) y la interacción en [diario.gd](noche/diario.gd). Los elementos de cada fase se crean en partida. Las escenas manuales conservan sus posiciones. El cuadro está a tres metros en `Telefonica/Cuadro` y la escalera en `Telefonica/Apoyo`. Usa E o el botón de acción para recogerla, apoyarla y subir. Gira cada conexión con un toque, clic o las teclas 1–9. Bajar conserva los giros. Las bengalas siguen a `CochePolicia6` y `CochePolicia3`. La H y el andamio dependen de la cubierta editable.

@@ -197,6 +197,7 @@ func build_arena_items():
 	for item in sim.items:crates.append(cache_box(item.kind))
 
 func prepare():
+	if story_view:story_view.limpiar_agentes()
 	if siege:siege.reset()
 	if lines:lines.reset()
 	carnage.reset()
