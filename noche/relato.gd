@@ -18,6 +18,7 @@ var fires=[]
 var switches=[]
 var coil=MeshInstance3D.new()
 var damage=[]
+var pavement=ShaderMaterial.new()
 var floating=[]
 var civilians={}
 var sticks=[]
@@ -146,7 +147,11 @@ func setup(g):
   floating.append(chair)
   var bottle=prop(self,preload("res://noche/atrezzo/Terraza/TercioAmbar.tscn"),Vector3(-7+n*1.6,0,28+n*1.9),0.)
   floating.append(bottle)
- # Cada fisura entera ocupa una única malla estática.
+ # Las cuatro fisuras comparten la textura y la iluminación del pavimento.
+ pavement.shader=preload("res://noche/piedra.gdshader")
+ pavement.set_shader_parameter("sheet",preload("res://noche/suelo_fracturado.png"))
+ pavement.set_shader_parameter("street",true)
+ pavement.set_shader_parameter("heat",g.city.heat)
  damage.append(crack(Vector3(29,.055,-45),Vector3(4,.055,-76),1.45))
  damage.append(crack(Vector3(5,.055,12),Vector3(-17,.055,39),1.75))
  damage.append(crack(Vector3(-32,.065,55),Vector3(-37,.065,107),2.15))
@@ -202,29 +207,22 @@ func crack(a,b,width):
  var st=SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
  var side=(b-a).normalized().cross(Vector3.UP)
- var last=[]
- var n=ceili(a.distance_to(b)*1.8)
- var colors=[Color("645a54"),Color("211d21"),Color("090a10"),Color("302729"),Color("77695a")]
+ var length=a.distance_to(b)
+ var n=ceili(length*1.8)
  for i in n+1:
   var u=float(i)/n
-  var centre=a.lerp(b,u)+side*width*(.32*sin(i*.36)+.11*sin(i*7.9))
-  var radius=width*sin(PI*u)*(.4+.1*cos(i*17.))
-  var row=[]
-  for t in [-1.,-.84,-.61,.58,.85,1.]:
-   var lip=.082 if absf(t)>.7 and absf(t)<.95 else 0.
-   row.append(centre+side*t*radius+Vector3.UP*lip)
+  var centre=a.lerp(b,u)+side*width*(.23*sin(i*.36)+.047*sin(i*7.9))
+  var radius=width*.78*pow(maxf(0.,sin(PI*u)),.55)
+  for j in 2:
+   st.set_uv(Vector2(j,u*length/(width*5.)))
+   st.set_color(Color.WHITE)
+   st.add_vertex(centre+side*(2*j-1)*radius)
   if i>0:
-   for j in 5:
-    st.set_color(colors[j])
-    for v in [row[j],last[j],row[j+1],last[j],last[j+1],row[j+1]]:st.add_vertex(v)
-  last=row
+   var k=2*i
+   for index in [k-2,k-1,k,k,k-1,k+1]:st.add_index(index)
  var piece=MeshInstance3D.new()
  piece.mesh=st.commit()
- var mat=StandardMaterial3D.new()
- mat.vertex_color_use_as_albedo=true
- mat.cull_mode=BaseMaterial3D.CULL_DISABLED
- mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
- piece.material_override=mat
+ piece.material_override=pavement
  piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(piece)
  return piece
