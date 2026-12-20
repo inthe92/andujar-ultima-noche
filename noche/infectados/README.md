@@ -1,6 +1,6 @@
 # Cuerpos de los infectados
 
-Abre [el visor web](https://andujar-ultima-noche.pages.dev/?modelos) o ejecuta `Estudio.tscn` con F6 en Godot. Arrastra para girar los cuerpos. Las pestañas superiores permiten comparar las variantes sana y zombi de cada agente o ver los dos cuerpos originales. El primer botón inferior cambia entre la pareja y los modelos individuales. El segundo cambia entre reposo, paso y postura base. Usa **Gris** para juzgar la silueta y **Textura** para recuperar los colores. En Historia, las patrullas usan ambos modelos infectados y Ruiz usa el agente sano. Los otros modos conservan sus sprites.
+Abre [el visor web](https://andujar-ultima-noche.pages.dev/?modelos) o ejecuta `Estudio.tscn` con F6 en Godot. Arrastra para girar los cuerpos. Las pestañas superiores permiten comparar las variantes sana y zombi de los romeros y los agentes o ver los dos cuerpos originales. El primer botón inferior cambia entre la pareja y los modelos individuales. El segundo cambia entre reposo, paso y postura base. Usa **Gris** para juzgar la silueta y **Textura** para recuperar los colores. En Historia, las patrullas usan ambos modelos infectados y Ruiz usa el agente sano. Los otros modos conservan sus sprites.
 
 | Modelo | Altura en reposo | Triángulos | Textura de partida |
 | --- | ---: | ---: | --- |
@@ -8,6 +8,19 @@ Abre [el visor web](https://andujar-ultima-noche.pages.dev/?modelos) o ejecuta `
 | Mujer.glb | 1,72 m | 674 | Mujer_AtlasMujer.png |
 
 Cada GLB lleva una sola superficie, su propio atlas de 128 × 128, 17 huesos y dos ciclos de animación en el sitio. El origen está en el suelo y el frente apunta a +Z. Ambos comparten jerarquía y nombres, con posiciones de reposo adaptadas a sus proporciones. Para sujetar objetos usa BoneAttachment3D bajo Skeleton3D con ManoD, ManoI, Pecho o Cabeza según la pieza. Las manos son rígidas, con pulgar separado y el resto de dedos pintados.
+
+## Romería
+
+El visor se abre en **Romero**. En **Romero** y **Romera**, el último botón inferior cambia el traje de las dos figuras a la vez. Cada modelo de `romeria/` usa un único atlas de 256 × 256 con filtrado Nearest. Las versiones sanas y zombis tienen la misma silueta y distintos ciclos de reposo. Estos modelos se pueden probar en el visor y la campaña conserva los sprites de romería.
+
+| Figura | Traje del GLB | Otras texturas | Triángulos |
+| --- | --- | --- | ---: |
+| Romero | Camisa y fajín rojo | Verde, Bordado | 734 |
+| Romera | Vestido grana | Turquesa, Manton | 1016 |
+
+Para cambiar de traje en Godot, duplica el material en Material Override y usa en Albedo el PNG con el nombre del modelo y el sufijo del traje, por ejemplo `RomeraZombiTurquesa.png`. El sombrero y el clavel siguen la cabeza, la medalla sigue el pecho y los volantes se deforman con las piernas. El espacio de las perneras en el atlas femenino se dedica a la falda.
+
+Ejecuta `python3 tools/romeros.py` con NumPy y Pillow desde la raíz para regenerar los cuatro GLB y sus ocho variantes de textura. Se reutilizan las muestras de tejido descritas al final de este documento. Guarda aparte los retoques manuales antes de regenerar.
 
 ## Policía Nacional
 

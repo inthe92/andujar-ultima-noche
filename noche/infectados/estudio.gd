@@ -1,10 +1,17 @@
 extends Node3D
 # Visor independiente. Las instancias conservan sus mallas y materiales originales.
 const MODOS=["Reposo","Paso","Base"]
-const GRUPOS=["Policía · Hombre","Policía · Mujer","Originales"]
+const GRUPOS=["Policía · Hombre","Policía · Mujer","Originales","Romero","Romera"]
+const ORDEN=[3,4,0,1,2]
+const TRAJES=[["Fajín","Verde","Bordado"],["Grana","Turquesa","Mantón"]]
+const ATLAS=[["","Verde","Bordado"],["","Turquesa","Manton"]]
+var traje=0
 const UNIFORMES=[
  [preload("res://noche/infectados/policia/HombreAgente.glb"),preload("res://noche/infectados/policia/HombreZombi.glb")],
- [preload("res://noche/infectados/policia/MujerAgente.glb"),preload("res://noche/infectados/policia/MujerZombi.glb")]
+ [preload("res://noche/infectados/policia/MujerAgente.glb"),preload("res://noche/infectados/policia/MujerZombi.glb")],
+ [],
+ [preload("res://noche/infectados/romeria/Romero.glb"),preload("res://noche/infectados/romeria/RomeroZombi.glb")],
+ [preload("res://noche/infectados/romeria/Romera.glb"),preload("res://noche/infectados/romeria/RomeraZombi.glb")]
 ]
 var grupo=0
 const VISTAS=["Pareja","Hombre","Mujer"]
@@ -25,7 +32,7 @@ func _ready():
  arcilla.roughness=1.
  $Panel.draw.connect(dibujar)
  $Panel.resized.connect(encuadrar)
- seleccionar(0)
+ seleccionar(ORDEN[0])
 
 func seleccionar(indice):
  if actores:
@@ -35,9 +42,10 @@ func seleccionar(indice):
  $Hombre.hide()
  $Mujer.hide()
  grupo=indice
+ traje=0
  vista=0
  actores=[$Hombre,$Mujer]
- if grupo<2:
+ if grupo!=2:
   for i in 2:
    actores[i]=UNIFORMES[grupo][i].instantiate()
    add_child(actores[i])
@@ -48,7 +56,14 @@ func seleccionar(indice):
 func material():
  for actor in actores:
   var mesh=actor.get_node("Skeleton3D").get_child(0)
-  mesh.material_override=arcilla if neutro else null
+  if neutro:
+   mesh.material_override=arcilla
+  elif grupo>=3 and traje>0:
+   var mat=mesh.mesh.surface_get_material(0).duplicate()
+   mat.albedo_texture=load(actor.scene_file_path.get_basename()+ATLAS[grupo-3][traje]+".png")
+   mesh.material_override=mat
+  else:
+   mesh.material_override=null
 
 func animar():
  for actor in actores:
@@ -72,7 +87,10 @@ func encuadrar():
  var width=(2.28 if vista==0 else 1.2) if not cerca else (1.28 if vista==0 else .7)
  var height=maxf(2.46 if not cerca else 1.01,width*size.y/size.x)
  var y=(1.502 if cerca else .91)
- if cerca and grupo==1:y-=.09
+ if grupo==3:
+  height=maxf(height,1.16 if cerca else 2.58)
+  y=1.54 if cerca else .948
+ if cerca and grupo in [1,4]:y-=.09
  if cerca and grupo==2:y-=.052
  var d=height*.5/tan(deg_to_rad($Camara.fov*.5))
  $Camara.position=Vector3(0,y+d*.07,d)
@@ -85,23 +103,25 @@ func texto(t,x,y,tamano,color):
 func dibujar():
  var size=$Panel.size
  var cx=size.x*.5
- var unit=minf(112.,(size.x-20)/5.)
  var nombres=VISTAS if grupo==2 else ["Pareja","Normal","Zombi"]
  var etiquetas=[nombres[vista],MODOS[modo],"Cuerpo" if cerca else "Detalle","Girar 90°","Textura" if neutro else "Gris"]
+ if grupo>=3:etiquetas.append("%s %d/3"%[TRAJES[grupo-3][traje],traje+1])
+ var unit=minf(122.,(size.x-20)/etiquetas.size())
  botones.clear()
- for i in 5:
-  var r=Rect2(cx+(i-2.5)*unit+3,size.y-52,unit-6,40)
+ for i in etiquetas.size():
+  var r=Rect2(cx+(i-etiquetas.size()*.5)*unit+3,size.y-52,unit-6,40)
   botones.append(r)
   $Panel.draw_rect(r,Color("141c22ef"))
   $Panel.draw_rect(r,Color("796850"),false,1.)
   texto(etiquetas[i],r.get_center().x,r.position.y+26,16,MARFIL)
- var tab=minf(163.,(size.x-18)/3.)
- for i in 3:
-  var r=Rect2(cx+(i-1.5)*tab+2,5,tab-4,38)
+ var tab=minf(163.,(size.x-18)/ORDEN.size())
+ for i in ORDEN.size():
+  var indice=ORDEN[i]
+  var r=Rect2(cx+(i-ORDEN.size()*.5)*tab+2,5,tab-4,38)
   botones.append(r)
-  $Panel.draw_rect(r,Color("282629") if grupo==i else Color("141c22ef"))
-  if i==grupo:$Panel.draw_rect(Rect2(r.position.x,r.end.y-2,r.size.x,2),ORO)
-  texto(GRUPOS[i],r.get_center().x,30,16,ORO if i==grupo else MARFIL)
+  $Panel.draw_rect(r,Color("282629") if grupo==indice else Color("141c22ef"))
+  if indice==grupo:$Panel.draw_rect(Rect2(r.position.x,r.end.y-2,r.size.x,2),ORO)
+  texto(GRUPOS[indice],r.get_center().x,30,16,ORO if indice==grupo else MARFIL)
 
 func _input(e):
  if e is InputEventMouse and e.device==InputEvent.DEVICE_ID_EMULATION:return
@@ -111,6 +131,10 @@ func _input(e):
    for i in botones.size():
     if not botones[i].has_point(e.position):continue
     arrastre=false
+    var inicio=botones.size()-ORDEN.size()
+    if i>=inicio:
+     seleccionar(ORDEN[i-inicio])
+     return
     match i:
      0:vista=(vista+1)%3
      1:
@@ -121,9 +145,10 @@ func _input(e):
      4:
       neutro=not neutro
       material()
-     _:
-      seleccionar(i-5)
-      return
+     5:
+      traje=(traje+1)%3
+      neutro=false
+      material()
     encuadrar()
     return
  elif arrastre and (e is InputEventScreenDrag or e is InputEventMouseMotion):
