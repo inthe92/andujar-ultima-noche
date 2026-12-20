@@ -118,6 +118,10 @@ async function boot(){
  if(window.equipo)args.push("--coop")
  if(!window.equipo && mode==="centro" && params.has("visita"))args.push("--visita")
  if(args.includes("--visita") && params.has("espana"))args.push("--espana")
+ if(params.has('modelos')&&!args.length){
+  window.andujarMenu=true
+  args.push('--','--modelos')
+ }
  const engine=new Engine({args:['--main-pack','index.pck',...args],executable:'index',canvasResizePolicy:configureSurface(),focusCanvas:true,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false})
  await startEngine(engine)
  statusNode.remove()

@@ -59,7 +59,7 @@ func _ready():
 		if "--shaker-test" in opts:sync_weapon=Arms.SHAKER
 		elif "--brush-test" in opts:sync_weapon=Arms.BRUSH
 	var open_centre=not pvp and (sin_npc or "--centro" in opts) and not get_tree().has_meta("map_selected") and not has_node("Centro")
-	if (not sin_npc and "--travesia" in opts) or open_centre:
+	if (not sin_npc and "--travesia" in opts) or open_centre or "--modelos" in opts:
 		set_process(false)
 		set_physics_process(false)
 		carnage.free()
@@ -70,6 +70,7 @@ func _ready():
 		if not sin_npc and open_centre and "--solo" in opts and "--vuelo" in opts and not Array(opts).any(func(arg):
 			return arg in ["--refugio","--visita","--bot","--review","--sin-intro","--desarrollador","--host","--coop"] or arg.begins_with("--join=")):
 			destination="res://noche/intro/intro.tscn"
+		if "--modelos" in opts:destination="res://noche/infectados/Estudio.tscn"
 		get_tree().change_scene_to_file.call_deferred(destination)
 		return
 	if has_node("Centro"):

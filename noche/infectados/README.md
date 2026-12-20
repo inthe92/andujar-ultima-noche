@@ -1,0 +1,32 @@
+# Cuerpos de los infectados
+
+Abre [el visor web](https://andujar-ultima-noche.pages.dev/?modelos) o ejecuta `Estudio.tscn` con F6 en Godot. Arrastra para girar los cuerpos. El primer botón alterna pareja, hombre y mujer. El segundo cambia entre acecho, paso y postura base. Usa **Gris** para juzgar la silueta y **Textura** para recuperar los colores. La campaña conserva sus sprites.
+
+| Modelo | Altura en reposo | Triángulos | Textura de partida |
+| --- | ---: | ---: | --- |
+| Hombre.glb | 1,85 m | 590 | Hombre_AtlasHombre.png |
+| Mujer.glb | 1,72 m | 674 | Mujer_AtlasMujer.png |
+
+Cada GLB lleva una sola superficie, su propio atlas de 128 × 128, 17 huesos y dos ciclos de animación en el sitio. El origen está en el suelo y el frente apunta a +Z. Ambos comparten jerarquía y nombres, con posiciones de reposo adaptadas a sus proporciones. Para sujetar objetos usa BoneAttachment3D bajo Skeleton3D con ManoD, ManoI, Pecho o Cabeza según la pieza. Las manos son rígidas, con pulgar separado y el resto de dedos pintados.
+
+## Preparar un uniforme
+
+Duplica el PNG de partida fuera de esta carpeta y pinta encima a resolución nativa. Los dos cuerpos usan la misma distribución. Las coordenadas siguientes parten de la esquina superior izquierda y son aproximadas por el margen de cada isla.
+
+| Zona | X | Y |
+| --- | --- | --- |
+| Camisa | 0–68 | 0–33 |
+| Cara y cráneo | 70–127 | 0–27 |
+| Perneras | 0–36 y 38–74 | 35–83 |
+| Mangas | 77–101 y 103–126 | 35–75 |
+| Manos | 77–101 y 103–126 | 78–95 |
+| Botas | 0–36 y 38–74 | 85–104 |
+| Cuello | 77–101 | 97–105 |
+| Pelo | 0–46 | 107–127 |
+| Cinturón | 48–127 | 107–114 |
+
+El frente está en el centro de cada franja, la espalda en los extremos. La primera columna de las extremidades corresponde al lado izquierdo del personaje. Las tapas y los detalles pequeños comparten muestras en la franja inferior derecha.
+
+Para usar la variante, instancia el GLB en una escena heredada, duplica el material en Material Override de la malla y asigna el nuevo PNG a Albedo. Conserva el filtro Nearest. Guarda una escena por uniforme. Los PNG extraídos al importar se pueden regenerar. Conserva las variantes en archivos independientes.
+
+La herramienta `python3 tools/infectados.py` regenera los dos GLB con NumPy y Pillow. Solo hace falta para editar el modelo base. Guarda los cambios manuales de Blender en archivos aparte antes de regenerar.

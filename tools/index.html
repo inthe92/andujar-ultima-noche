@@ -38,7 +38,7 @@ a{color:#ffdc95;text-underline-offset:4px}progress{accent-color:#e56624;backgrou
 </section></main>
 <script>
 const params=new URLSearchParams(location.search)
-const direct=['centro','travesia','plaza','descarga','policia','coop'].some(k=>params.has(k))
+const direct=['centro','travesia','plaza','descarga','policia','coop','modelos'].some(k=>params.has(k))
 const invited=location.hash.startsWith('#sala=')
 const mission=document.getElementById('mission')
 function mode(){
