@@ -63,9 +63,9 @@ func run():
  m.use(s)
  g.story_view.reset_preview(g)
  m.banner=0.
- var romeros=s.enemies.filter(func(e):return e.has("mordisco") and e.mordisco.romero)
+ var romeros=s.enemies.filter(func(e):return e.has("mordisco") and e.mordisco.romero and not e.mordisco.tamborilero)
  print("Romeros ",romeros.size()," de ",s.enemies.size()," · ",romeros.map(func(e):return [e.k,e.home]))
- check(romeros.size()==12 and s.enemies.size()==23,"Población")
+ check(romeros.size()==12 and s.enemies.size()==24,"Población")
  for k in A.TRAJES:
   check(romeros.filter(func(e):return e.k==k).size()==2,"Dos por traje "+str(k))
  for e in romeros:

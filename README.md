@@ -27,9 +27,11 @@ Pulsa **M** para consultar la ruta dorada del móvil y **I** para ver el inventa
 | Algo bajo nuestros pies | Llega al Ayuntamiento y avanza de frente contra la escalera del andamio. En la cubierta, acércate a la H. |
 | La última noche | Señaliza, esquiva las salpicaduras y usa los parapetos. Cuando llegue el helicóptero, vuelve a la H y embarca. |
 
-La historia tiene 23 enemigos sin reposición y un jefe. El primer romero aparece en Ollerías en la segunda misión. Tras hablar con Inés se activan otros once romeros, cinco policías junto a patrullas, tres miembros de Protección Civil junto a las ambulancias naranjas y tres cofrades en la ofrenda del Ayuntamiento. Las posiciones se calculan sobre la red transitable. La evacuación tarda 75 segundos desde el final de la presentación. Abatir a la serpiente reduce la espera restante a un máximo de ocho segundos.
+La historia tiene 24 enemigos sin reposición y un jefe. El primer romero aparece en Ollerías en la segunda misión. Tras hablar con Inés se activan otros once romeros, un tamborilero a la entrada del Arco de Correos desde la plaza de la Constitución, cinco policías junto a patrullas, tres miembros de Protección Civil junto a las ambulancias naranjas y tres cofrades en la ofrenda del Ayuntamiento. Las posiciones se calculan sobre la red transitable. La evacuación tarda 75 segundos desde el final de la presentación. Abatir a la serpiente reduce la espera restante a un máximo de ocho segundos.
 
 Los doce romeros y romeras usan [seis trajes 3D](noche/infectados/README.md). Al verte a menos de 15 metros corren a 5,2 m/s, se abalanzan y muerden. Si doblas una esquina buscan tu última posición durante 4,5 segundos. Cada uno tiene 200 puntos de vida. La pistola necesita cinco aciertos en la cabeza u ocho en el torso. Un disparo causa como máximo 46,25 puntos a estos enemigos, contando juntos los perdigones que alcanzan al mismo blanco.
+
+El tamborilero avisa con un redoble al detectar al jugador, corre y levanta la baqueta. Puedes esquivar el golpe retrocediendo o saliendo de su trayectoria. Un impacto resta 16 puntos de vida. Tiene 240 puntos de vida y no reaparece.
 
 En Historia, los policías infectados de ambos sexos patrullan en 3D. Levantan los brazos y se lanzan en línea recta. Puedes esquivarlos o disparar durante el agarre para soltarte antes del mordisco. Cada mordisco hace 12 puntos de daño. Ruiz sigue siendo tu contacto en San Miguel. Los demás modos mantienen los disparos y la recarga.
 

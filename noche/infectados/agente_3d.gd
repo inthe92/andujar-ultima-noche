@@ -10,6 +10,9 @@ const VESTUARIO={
  6:preload("res://noche/infectados/romeria/RomeroZombiBordado.png"),
  7:preload("res://noche/infectados/romeria/RomeraZombiTurquesa.png"),
  8:preload("res://noche/infectados/romeria/RomeraZombiManton.png")}
+const TAMBORILERO=preload("res://noche/infectados/romeria/Tamborilero.glb")
+var tambor:AudioStreamPlayer3D
+var golpe_sonado=false
 var modelo
 var huesos:Skeleton3D
 var player:AnimationPlayer
@@ -36,7 +39,17 @@ static func vestir(actor,atlas=null):
 
 func preparar(e,g):
  var modelos=ROMEROS if e.mordisco.romero else MODELOS
- modelo=modelos[int(e.mordisco.mujer)].instantiate()
+ if e.mordisco.tamborilero:
+  modelo=TAMBORILERO.instantiate()
+  tambor=AudioStreamPlayer3D.new()
+  tambor.stream=preload("res://noche/infectados/romeria/Redoble.wav")
+  tambor.unit_size=6.
+  tambor.max_distance=20.
+  tambor.volume_db=-5.
+  tambor.position.y=1.
+  add_child(tambor)
+ else:
+  modelo=modelos[int(e.mordisco.mujer)].instantiate()
  add_child(modelo)
  huesos=modelo.get_node("Skeleton3D")
  for i in huesos.get_bone_count():indices[huesos.get_bone_name(i)]=i
@@ -74,7 +87,7 @@ func caer(e,g,fin=false):
  pose("Cabeza",0,18,0,t)
  for sign_ in [1,-1]:
   var side="I" if sign_==1 else "D"
-  pose("Brazo"+side,-4,0,23*sign_,t)
+  pose("Brazo"+side,-4,0,(-9 if tambor else 23)*sign_,t)
   pose("Antebrazo"+side,-13,0,-12*sign_,t)
   pose("Muslo"+side,-6,0,4*sign_,t)
   pose("Pierna"+side,7,0,0,t)
@@ -95,12 +108,48 @@ func correr(fase):
   var zancada=s*sin(paso)
   pose("Muslo"+side,-11-40*zancada,0,2*s,.92)
   pose("Pierna"+side,12+56*maxf(0.,s*cos(paso)),0,0,.82)
+  if tambor:continue
   pose("Brazo"+side,-38+40*zancada,0,-s*15,.9)
   pose("Antebrazo"+side,-47-17*zancada,-s*9,0,.89)
+
+# La baqueta derecha anticipa el golpe. La izquierda marca el redoble.
+func tocar(a,fase):
+ var u=a.fraccion()
+ var elevar=0.
+ var bajar=0.
+ var pulso=0.
+ match a.estado:
+  Ataque.REDOBLE:
+   for inicio in [0.,.11,.187,.26,.322,.431]:
+    pulso=maxf(pulso,1.-smoothstep(.0,.049,absf(a.tiempo-inicio)))
+   pose("AntebrazoI",-20+20*pulso,0,0,1.)
+   pose("ManoI",-19+19*pulso,0,0,1.)
+   pose("Cabeza",25+6*pulso,0,-12,.87)
+  Ataque.AVISO:elevar=smoothstep(.0,.78,u)
+  Ataque.EMBESTIDA:elevar=1.
+  Ataque.GOLPE:
+   bajar=smoothstep(0.,.46,u)
+   elevar=1.-bajar
+  Ataque.RECUPERAR:
+   if contacto_previo:bajar=1.-smoothstep(0.,.42,u)
+  Ataque.HERIDO:
+   var retroceso=sin(PI*sqrt(u))
+   pose("Pecho",-19,17,5,retroceso)
+   pose("Cabeza",-18,-12,-6,retroceso)
+ if a.corriendo:
+  pose("Cabeza",1.,0,-6,1.)
+  pose("BrazoD",-19-26*sin(fase*.58),0,9,.85)
+ if elevar+bajar>0.:
+  var peso=elevar+bajar
+  pose("BrazoD",(-115*elevar-65*bajar)/peso,0,22,peso)
+  pose("AntebrazoD",(-20*elevar-8*bajar)/peso,11,0,peso)
+  pose("Pecho",6+20*bajar,8*elevar-12*bajar,0,peso)
 
 func actualizar(g,e):
  position=e.p
  var a=e.mordisco
+ if tambor and tambor.playing and (g.muted or e.life<=0 or a.estado==Ataque.HERIDO):
+  tambor.stop()
  rotation.y=atan2(a.rumbo.x,a.rumbo.z)
  visible=e.life<=0 or position.distance_squared_to(g.pos)<26.*26.
  if not visible:return
@@ -108,8 +157,10 @@ func actualizar(g,e):
   caer(e,g)
   return
  if estado_previo!=a.estado:
-  if a.estado==Ataque.RECUPERAR:contacto_previo=estado_previo==Ataque.MORDISCO
-  if a.estado==Ataque.AVISO and not g.muted:g.audio("grito",-14.,.68 if a.mujer else .54)
+  if a.estado==Ataque.RECUPERAR:contacto_previo=estado_previo in [Ataque.MORDISCO,Ataque.GOLPE]
+  if a.estado==Ataque.REDOBLE and not g.muted and not g.automatic:tambor.play()
+  if a.estado==Ataque.AVISO and not g.muted and not tambor:g.audio("grito",-14.,.68 if a.mujer else .54)
+  golpe_sonado=false
   if a.estado==Ataque.MORDISCO and not g.muted:g.audio("impacto",-10.,.76)
   estado_previo=a.estado
  if e.stride>.001 and a.estado==Ataque.LIBRE:
@@ -117,6 +168,12 @@ func actualizar(g,e):
   else:animar_base("Paso",e.phase*1.42/TAU)
  else:
   animar_base("Acecho",g.sim.timer+e.id*.41)
+ if tambor:
+  if a.estado==Ataque.GOLPE and a.acierto and not golpe_sonado:
+   golpe_sonado=true
+   g.audio("impacto",-10.,.76)
+  tocar(a,e.phase)
+  return
  var u=a.fraccion()
  var reach=0.
  var bite=0.

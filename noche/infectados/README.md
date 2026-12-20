@@ -22,6 +22,14 @@ Para cambiar de traje en Godot, duplica el material en Material Override y usa e
 
 Ejecuta `python3 tools/romeros.py` con NumPy y Pillow desde la raíz para regenerar los cuatro GLB y sus ocho variantes de textura. Se reutilizan las muestras de tejido descritas al final de este documento. Guarda aparte los retoques manuales antes de regenerar.
 
+## El tamborilero
+
+El equipo aportó el GLB de Meshy `The Silent Drummer` sin texturas, UV ni esqueleto. La adaptación de Historia está en `romeria/Tamborilero.glb`. La malla pasa de 138.728 a 3.600 triángulos con un solo material, atlas de 512 × 512 y 17 huesos. El redoble posicional se sintetiza al generar el modelo. El juego reproduce el WAV ya generado.
+
+Para regenerarlo, conserva el GLB original fuera del proyecto. Ejecuta `python3 tools/tamborilero.py /ruta/al/original.glb` con NumPy, Pillow, SciPy, fast-simplification 0.1.12 y xatlas 0.0.11. El script comprueba la huella de la escultura porque las zonas de tejido y el esqueleto dependen de esa pose. Los archivos importados en Godot permiten jugar sin esas herramientas.
+
+Ve a la plaza de la Constitución después de hablar con Inés. El anclaje se define en `historia.gd` y se ajusta al grafo transitable. Para probarlo en Godot ejecuta `godot --script tools/prueba_tamborilero.gd -- --centro --solo --historia`.
+
 ## Policía Nacional
 
 En `policia/` se pueden arrastrar directamente los cuatro GLB a una escena de Godot. Los archivos HombreAgente y MujerAgente incluyen Guardia y Paso. HombreZombi y MujerZombi incluyen Acecho y Paso. Cada uniforme usa un solo atlas de 256 × 256 para que se lean la placa y las letras. Usa el doble de las coordenadas de la tabla de abajo al editar estos PNG. Conservan los mismos huesos y triángulos de los cuerpos originales. Para regenerarlos ejecuta `python3 tools/agentes.py` con las dependencias de la herramienta base.

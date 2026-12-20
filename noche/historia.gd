@@ -111,6 +111,14 @@ func patrols(sim):
   if at==anchor or at.distance_to(sim.players[1].p)<16.:continue
   used.append(at)
   infectado(sim,at,post[1])
+ # Encuentro único en el Arco de Correos. Conserva los puestos de la romería.
+ var arco=Vector3(-25,0,50)
+ var puesto=sim.Clan.Fauna.nearby(level,[arco],arco,used)
+ if puesto!=arco and puesto.distance_to(sim.players[1].p)>=16.:
+  infectado(sim,puesto,0)
+  var musico=sim.enemies.back()
+  musico.mordisco.preparar_tambor()
+  musico.life=Mordisco.VIDA_TAMBOR
 
 func destinations(p):
  if step_id==COCHES:
