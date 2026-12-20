@@ -65,6 +65,9 @@ jobs:
         if: steps.config.outputs.ready == 'true'
         with:
           node-version: 24
+      - name: Probar la carga con interrupciones de red
+        if: steps.config.outputs.ready == 'true'
+        run: node --test tools/prueba_carga.mjs
       - name: Publicar solo la carpeta exportada
         if: steps.config.outputs.ready == 'true'
         working-directory: ${{ runner.temp }}

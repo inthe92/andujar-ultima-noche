@@ -1,20 +1,84 @@
-const {blocks,total,assets}=window.release
+const {blocks,total,assets,sizes}=window.release
 const statusNode=document.getElementById('status'),label=document.getElementById('label'),bar=document.getElementById('progress')
-let loaded=0
-async function loadBlock(file){
- if(!Object.hasOwn(blocks,file))return fetch(file)
- const parts=await Promise.all(Array.from({length:blocks[file]},async(_,i)=>{
-   const part=file+'.'+i+'.bin'
-   const response=await fetch(part+'?v='+assets[part])
-   if(!response.ok)throw Error('Conexión interrumpida')
-   const blob=await response.blob()
-   loaded+=blob.size
-   bar.value=Math.min(1,loaded/total)
-   label.textContent=loaded>=total?'Encendiendo las hogueras…':'Cargando Andújar · '+Math.floor(loaded*100/total)+' %'
-   return blob
- }))
- const stream=new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))
- return new Response(stream,{headers:{'Content-Type':file.endsWith('wasm')?'application/wasm':'application/octet-stream'}})
+let loaded=0,failed=false
+const stage=file=>file==='index.wasm'?'Motor':'Ciudad'
+async function downloadPart(file,i){
+ const name=file+'.'+i+'.bin', hash=assets[name]
+ const part=stage(file)+' · bloque '+(i+1)+'/'+blocks[file]
+ for(let attempt=0;attempt<4;attempt++){
+  if(attempt){
+   if(failed)return
+   label.textContent=part+' · reintentando '+attempt+'/3…'
+   await new Promise(resolve=>setTimeout(resolve,800*2**(attempt-1)))
+  }
+  if(failed)return
+  const controller=new AbortController()
+  const timer=setTimeout(()=>controller.abort(),45000)
+  try{
+   const url=name+'?v='+hash+(attempt?'&retry='+attempt:'')
+   const response=await fetch(url,{signal:controller.signal,cache:attempt?'no-store':'default'})
+   if(!response.ok)throw Error('HTTP '+response.status)
+   const bytes=new Uint8Array(await response.arrayBuffer())
+   const digest=await crypto.subtle.digest('SHA-256',bytes)
+   const actual=Array.from(new Uint8Array(digest,0,8),b=>b.toString(16).padStart(2,'0')).join('')
+   if(actual!==hash)throw Error('bloque incompleto o de otra versión')
+   if(failed)return
+   loaded+=bytes.length
+   bar.value=loaded/total
+   label.textContent=stage(file)+' · '+Math.floor(loaded*100/total)+' % de '+Math.ceil(total/1e6)+' MB'
+   return bytes
+  }catch(err){
+   if(attempt===3){
+    const reason=controller.signal.aborted?'tiempo agotado':err.message
+    throw Error('No se pudo descargar '+part+' ('+reason+').')
+   }
+  }finally{clearTimeout(timer)}
+ }
+}
+
+// Keep gzip order and feed the decoder two small blocks at a time. Avoid
+// retaining a second, compressed copy of the complete game in a Blob.
+async function unpack(file){
+ const data=new Uint8Array(sizes[file])
+ let next=0,offset=0
+ const stream=new ReadableStream({
+  async pull(controller){
+   const batch=[downloadPart(file,next++)]
+   if(next<blocks[file])batch.push(downloadPart(file,next++))
+   for(const chunk of await Promise.all(batch))controller.enqueue(chunk)
+   if(next>=blocks[file])controller.close()
+  }
+ })
+ const reader=stream.pipeThrough(new DecompressionStream('gzip')).getReader()
+ while(true){
+  const {value,done}=await reader.read()
+  if(done)break
+  data.set(value,offset)
+  offset+=value.length
+ }
+ if(offset!==data.length)throw Error('Datos incompletos al descomprimir '+stage(file))
+ return data.buffer
+}
+
+// Called by the exported Engine.load. Fetch the pack only once Godot is ready.
+async function loadWasm(){
+ return new Response(await unpack('index.wasm'),{headers:{'Content-Type':'application/wasm'}})
+}
+
+async function startEngine(engine){
+ label.textContent='Descargando el motor…'
+ await Engine.load('index')
+ label.textContent='Preparando el motor…'
+ let timer
+ try{
+  await Promise.race([engine.init('index'),new Promise((_,reject)=>{
+   timer=setTimeout(()=>reject(Error('El motor no pudo iniciarse en este navegador.')),90000)
+  })])
+ }finally{clearTimeout(timer)}
+ label.textContent='Descargando la ciudad…'
+ await engine.preloadFile(await unpack('index.pck'),'index.pck')
+ label.textContent='Encendiendo las hogueras…'
+ await engine.start()
 }
 async function boot(){
  if(!window.DecompressionStream||Engine.getMissingFeatures({threads:false}).length)throw Error('Abre el juego en un navegador reciente con WebGL 2.')
@@ -28,13 +92,18 @@ async function boot(){
  if(window.equipo)args.push("--coop")
  if(!window.equipo && mode==="centro" && params.has("visita"))args.push("--visita")
  if(args.includes("--visita") && params.has("espana"))args.push("--espana")
- const engine=new Engine({args,executable:'index',canvasResizePolicy:2,focusCanvas:true,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false})
- await engine.startGame()
+ const engine=new Engine({args:['--main-pack','index.pck',...args],executable:'index',canvasResizePolicy:2,focusCanvas:true,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false})
+ await startEngine(engine)
  statusNode.remove()
  if(window.equipo)equipo.ready()
 
 }
-boot().catch(err=>{label.textContent=err.message;bar.hidden=true;document.getElementById('retry').hidden=false})
+boot().catch(err=>{
+ failed=true
+ label.textContent=err.message||'No se pudo iniciar el juego.'
+ bar.hidden=true
+ document.getElementById('retry').hidden=false
+})
 const gameSurface=document.getElementById('canvas')
 gameSurface.addEventListener('pointerdown', e=>{
  if(!window.andujarMenu && e.pointerType==='mouse' && document.pointerLockElement!==gameSurface && gameSurface.requestPointerLock)

@@ -23,20 +23,25 @@ for song in ("romeria.ogg", "hierro-de-abril.ogg"):
  (dest/song).unlink(missing_ok=True)
 atrezzo.web(atrezzo.scenes_data())
 parts={}
+sizes={}
 amount=0
 for name in ['index.wasm','index.pck']:
+ sizes[name]=(src/name).stat().st_size
  data=gzip.compress((src/name).read_bytes(),compresslevel=5,mtime=0)
  amount+=len(data)
- chunks=range(0,len(data),5500000)
+ chunk_size=2*1024**2
+ chunks=range(0,len(data),chunk_size)
  parts[name]=len(chunks)
- for j,index in enumerate(chunks):(dest/f'{name}.{j}.bin').write_bytes(data[index:index+5500000])
+ for j,index in enumerate(chunks):(dest/f'{name}.{j}.bin').write_bytes(data[index:index+chunk_size])
 for f in src.glob('index.audio*.js'):shutil.copyfile(f,dest/f.name)
 s=(src/'index.js').read_text(encoding='utf-8')
-assert 'return fetch(file).then(function (response)' in s
-(dest/'index.js').write_text(s.replace('return fetch(file).then(function (response)','return loadBlock(file).then(function (response)'),encoding='utf-8')
+# The launcher handles individual retries. Avoid Godot retrying the entire WASM.
+hook='loadPromise = preloader.loadPromise(`${loadPath}.wasm`, size, true);'
+assert s.count(hook)==1, 'Revisar el cargador web de Godot'
+(dest/'index.js').write_text(s.replace(hook,'loadPromise = loadWasm();'),encoding='utf-8')
 (dest/'partes.js').write_text('const blocks='+json.dumps(parts)+', total='+str(amount)+';')
 files=['index.js','qrcode.js','equipo.js','peerjs.min.js','arranque.js']
 files.extend(f'{name}.{i}.bin' for name,count in parts.items() for i in range(count))
 assets={name:hashlib.sha256((dest/name).read_bytes()).hexdigest()[:16] for name in files}
-(dest/'version.json').write_text(json.dumps(dict(blocks=parts,total=amount,assets=assets)))
+(dest/'version.json').write_text(json.dumps(dict(blocks=parts,total=amount,assets=assets,sizes=sizes)))
 print(parts,amount)
