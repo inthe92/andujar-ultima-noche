@@ -193,16 +193,26 @@ func shoot(p,front,right):
 	if duel:
 		duel.fire(self,p,eye,front,right)
 		return
-	var targets=enemies+[rescue.boss] if rescue and rescue.boss.life>0 else enemies
-	for e in targets:
+	if rescue and rescue.boss.life>0:
+		for section in rescue.Pose.targets(rescue):
+			var base=section[0]
+			var delta=base-eye
+			var d=delta.dot(front)
+			if d<.04 or d>55:continue
+			var aim=tan(p.dir.y)*d-delta.y
+			var x=delta.dot(right)
+			if not Arms.target_in_range(p.gun,d,x,aim,section[1],section[2]):continue
+			if level.visible(eye,base+UP*clampf(aim,0.,section[2])):
+				rows.append([d,x,aim,section[1],section[2],rescue.boss,section[3]])
+	for e in enemies:
 		if e.life<=0:continue
 		var delta=e.p-eye
 		var d=delta.dot(front)
 		if d<.04 or d>55:continue
 		var aim=tan(p.dir.y)*d-delta.y
 		var x=delta.dot(right)
-		var height=HEIGHT[e.k] if e.has("k") else rescue.SNAKE_HEIGHT
-		var radius=SIZE[e.k]+minf(.42,.017*d) if e.has("k") else 3.6
+		var height=HEIGHT[e.k]
+		var radius=SIZE[e.k]+minf(.42,.017*d)
 		if not Arms.target_in_range(p.gun,d,x,aim,radius,height):continue
 		if not level.visible(eye,e.p+UP*clampf(aim,.22,height-.05)):continue
 		rows.append([d,x,aim,radius,height,e])

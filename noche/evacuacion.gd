@@ -3,12 +3,13 @@ extends RefCounted
 const ZONE=Vector3(-36,0,96)
 const RADIUS=6.
 const HOLD=180.
-const Roof=preload("res://noche/azotea.gd")
+var Roof
 const INTRO=6.8
 const CRASH=5.1
 const WAIT=2.
-const SNAKE_HEIGHT=18.
-const JAW=SNAKE_HEIGHT*.82
+const Pose=preload("res://noche/pose_serpiente.gd")
+const SNAKE_HEIGHT=Pose.HEIGHT
+const JAW=Pose.JAW
 const PIT=Vector3(-36,0,108)
 const Shelter=preload("res://noche/refugio.gd")
 const RIFLE_BIT=16
@@ -63,12 +64,13 @@ static func partners(size):
 	return clampi(size-1,0,3)
 
 static func boss_health(size):
-	return 1400+700*partners(size)
+	return 2100+1050*partners(size)
 
 static func incoming(damage,size):
 	return roundi(damage*(1.+.1*partners(size)))
 
 func setup(level):
+	Roof=level.Roof
 	civilians=level.GOALS.duplicate()
 	for p in [Vector3(-19,0,38),Vector3(10,0,-55)]:civilians.append(nearby(level,p))
 	car=level.patrol_car
@@ -150,7 +152,7 @@ func place_player(p,index):
 	if peak:
 		p.p=Roof.PAD+offset
 		p.elevated=true
-		p.dir=Vector2(atan2(boss.p.x-p.p.x,p.p.z-boss.p.z),0.)
+		p.dir=Pose.look_from(self,p.p+Vector3.UP*1.48)
 	elif held>=HOLD:
 		p.p=Roof.BASE+Roof.FRAME.basis*Vector3(2.+index/2*1.6,0,offset.x*.7)
 		p.dir=Vector2(-PI*.5+.165,.35)
@@ -301,8 +303,8 @@ func rooftop(sim,dt):
 	if not guards_spawned:
 		if not sim.players.values().any(func(p):return p.hp>0 and Roof.on_deck(p.p)):return
 		guards_spawned=true
-		for point in [Vector3(-9,Roof.HEIGHT,6.8),Vector3(1,Roof.HEIGHT,2.1)]:
-			sim.summon(Roof.FRAME*point,sim.Clan.POLICE)
+		for point in Roof.guards:
+			sim.summon(point,sim.Clan.POLICE)
 			sim.enemies.back().sentry=true
 	if sim.enemies.any(func(e):return e.life>0):return
 	waiting=minf(WAIT,waiting+dt) if occupied(sim,Roof.PAD,3.55) else 0.
@@ -321,30 +323,31 @@ func serpent(sim,dt):
 		entrance=maxf(0.,entrance-dt)
 		return
 	var rage=boss.life<peak*.5
-	phase+=dt*(1.6 if rage else 1.)
 	boss.flash=maxf(0.,boss.flash-dt)
 	if warning>0.:
-		# Keep the jaw at the point of emission while the stream leaves it.
+		# Lock the target through the wind-up, strike and projectile flight.
 		warning=maxf(0.,warning-dt)
 		if warning>0.:return
 		impact=true
 		for p in sim.players.values():
 			if p.p.distance_to(venom)<2.7 and sim.level.visible(venom+Vector3.UP,p.p+Vector3.UP):
-				sim.wound(p,30,boss.p-p.p)
+				sim.wound(p,30,muzzle-p.p)
 		return
+	phase+=dt*(1.6 if rage else 1.)
 	boss.p.x=ZONE.x+sin(phase)*3.2
 	warning-=dt
 	if impact and warning> -1.25:return
 	var distance=INF
+	var origin=Pose.anchor(self)
 	for p in sim.players.values():
-		var d=p.p.distance_to(boss.p)
-		if p.hp>0 and d<distance and (p.elevated or sim.level.visible(boss.p+Vector3.UP*JAW,p.p+Vector3.UP)):
+		var d=p.p.distance_to(origin)
+		if p.hp>0 and d<distance and (p.elevated or sim.level.visible(origin+Vector3.UP*JAW,p.p+Vector3.UP)):
 			distance=d
 			venom=p.p
 			if not p.elevated:venom.y=sim.level.surface(p.p.x,p.p.z,p.p.y)
 	if distance<INF:
-		muzzle=boss.p+Vector3.UP*JAW
-		flight=1.05 if rage else 1.4
+		flight=1.48 if rage else 1.82
+		muzzle=Pose.head(self,Pose.RELEASE)*Pose.LIPS
 		warning=flight
 		impact=false
 
@@ -412,7 +415,8 @@ func read(buf):
 	warning=buf.get_16()/1000.
 	entrance=buf.get_u16()/1000.
 	flight=buf.get_u8()/100.
-	muzzle=Vector3(buf.get_16()/100.,JAW,PIT.z)
+	muzzle=Pose.head(self,Pose.RELEASE)*Pose.LIPS if flight>0. else PIT
+	muzzle.x=buf.get_16()/100.
 	var state=buf.get_u8()
 	impact=bool(state&1)
 	chapter=(state>>1)&1

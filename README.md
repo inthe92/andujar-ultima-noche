@@ -24,6 +24,21 @@ En Godot inicia con `./Jugar.command -- --centro --vuelo --solo`. Para jugar por
 
 En **Las tres campanas** sales de Constitución mirando hacia Correos. Las tres campanas están en Ollerías junto a la ermita, junto a Caldereros y en Valenciana. Termina frente al Ayuntamiento. Para editar el mapa abre [centro.tscn](noche/centro.tscn) y consulta [cartografía, edición y pruebas](docs/centro.md).
 
+### Editar el Ayuntamiento en Godot
+
+En macOS abre **Editar Ayuntamiento.command**. También puedes abrir [centro.tscn](noche/centro.tscn) en Godot. Selecciona **Centro**, usa los botones del Inspector y pulsa **F** con el puntero sobre la vista 3D para encuadrar la selección.
+
+En **Centro → Ayuntamiento → Cubierta** encontrarás las piezas. Activa los ejes locales con **T** si estás usando los globales.
+
+- **Andamio** se desplaza por X local, paralelo a la fachada. Cambia la escala X para el ancho y Z para el fondo. Al terminar el movimiento, el editor recalcula la abertura de la fachada. Mantén juntos los pilares, la escalera y el desembarco al trasladar la estructura.
+- **Azotea** es el suelo. Su posición Y fija la altura de subida y ajusta la escala vertical del andamio. La escala Z cambia el fondo. Mantén la cubierta alineada con la fachada. Los pretiles, la señalización y las plataformas intermedias se pueden seleccionar individualmente. El límite de movimiento lo marca el suelo, no cada adorno.
+- **Helipuerto**, **Policia01** y **Policia02** se mueven en X y Z locales sobre la azotea. Mantén su Y local en cero. El objetivo, la cámara y los puntos de aparición se leen del mapa guardado.
+- Conserva los nombres y la jerarquía de las piezas de juego. Guarda con **⌘S** en macOS o **Ctrl+S** en Windows. Para probar la subida sin recorrer la misión, ejecuta `./Jugar.command -- --centro --vuelo --solo --desarrollador` y elige **Subir al andamio**.
+
+La prueba `./Jugar.command --headless --script res://tools/prueba_ayuntamiento.gd -- --vuelo` guarda una copia temporal, la vuelve a cargar y verifica la escalera y los objetivos desplazados. Las mallas de `noche/ayuntamiento/` ya están preparadas. El generador `tools/generar_ayuntamiento.gd` solo se necesita para reconstruir las mallas originales y sobrescribe esos recursos.
+
+### Mobiliario del centro
+
 En el centro, cada árbol, farola, fuente, surtidor, banco, hoguera, suministro y campana se edita por separado. Abre [el mapa](noche/centro.tscn), despliega **Centro → Farolas**, selecciona una farola y pulsa F para centrarla. [Guía de edición](docs/centro.md#mover-un-objeto-sin-desplazar-el-resto).
 
 El protagonista puede decir una de las seis frases aportadas durante la partida. La primera llega al empezar la partida y la música baja mientras habla. Después hay al menos 48 segundos entre intervenciones, con probabilidad en combate y en la ofrenda. Las voces se pausan con el juego y respetan el silencio general.
@@ -170,11 +185,11 @@ El cooperativo web incluye qrcode-generator 1.4.4 de Kazuhiko Arase bajo licenci
 
 ### La Serpiente del Aljibe
 
-Tras la defensa, acércate al lateral del andamio, mira hacia los peldaños y avanza para trepar. Puedes detenerte o retroceder a mitad de la escalera. Desde la plataforma superior entra en la azotea, elimina a los dos policías y espera dos segundos sobre la H del helipuerto. La serpiente de 18 metros emerge del aljibe y derriba el helicóptero. Durante los 6,8 segundos de la presentación se suspende el combate.
+Tras la defensa, acércate al lateral del andamio, mira hacia los peldaños y avanza para trepar. Puedes detenerte o retroceder a mitad de la escalera. Desde la plataforma superior entra en la azotea, elimina a los dos policías y espera dos segundos sobre la H del helipuerto. La serpiente 3D de 22 metros en reposo emerge del aljibe y derriba el helicóptero. Durante los 6,8 segundos de la presentación se suspende el combate.
 
-El jefe escupe veneno hacia la última posición marcada y el daño se calcula al aterrizar. Sal del círculo rojo antes del impacto. Cuando al jefe le queda menos de la mitad de la vida, el vuelo del veneno dura 1,05 segundos en lugar de 1,4. Tras vencer, vuelve a la plataforma del andamio y avanza hacia la escalera lateral para bajar a la plaza.
+La cola permanece en el cráter mientras la cabeza se aproxima al borde de la azotea, alineada con la H editable del helipuerto. El jefe tiene 2100 puntos de vida en solitario y suma 1050 por cada jugador adicional. Echa la cabeza atrás y se lanza. A los 0,76 segundos escupe veneno hacia la posición marcada. El daño se calcula al aterrizar. Sal del círculo rojo antes del impacto. Cuando al jefe le queda menos de la mitad de la vida, el vuelo del veneno dura 0,72 segundos en lugar de 1,06. Tras vencer, vuelve a la plataforma del andamio y avanza hacia la escalera lateral para bajar a la plaza.
 
-La historia de Rebeca, Leví y Juan Robledo procede de las [leyendas de Andújar](https://www.andujar.es/andujar/leyendas-de-andujar). La cicatriz, las cadenas y el aljibe en la plaza son adaptaciones para el juego.
+La historia de Rebeca, Leví y Juan Robledo procede de las [leyendas de Andújar](https://www.andujar.es/andujar/leyendas-de-andujar). El diseño zombi y el aljibe de la plaza son adaptaciones para el juego. Consulta los [créditos de las texturas](docs/serpiente.md).
 
 ### Refugio y fin de nivel
 

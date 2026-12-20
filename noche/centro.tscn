@@ -57,11 +57,38 @@
 [ext_resource type="PackedScene" path="res://noche/objetos/Platano.tscn" id="Platano"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Surtidor.tscn" id="Surtidor"]
 
+[ext_resource type="Script" path="res://noche/azotea.gd" id="AzoteaScript"]
+[ext_resource type="Shader" path="res://noche/azotea.gdshader" id="AzoteaShader"]
+[ext_resource type="Texture2D" path="res://andujar/atlas/asfalto.png" id="AzoteaGrano"]
+[ext_resource type="ArrayMesh" path="res://noche/ayuntamiento/Barrera.res" id="M_Barrera"]
+[ext_resource type="ArrayMesh" path="res://noche/ayuntamiento/Desembarco.res" id="M_Desembarco"]
+[ext_resource type="ArrayMesh" path="res://noche/ayuntamiento/Escalera.res" id="M_Escalera"]
+[ext_resource type="ArrayMesh" path="res://noche/ayuntamiento/Helipuerto.res" id="M_Helipuerto"]
+[ext_resource type="ArrayMesh" path="res://noche/ayuntamiento/Lateral.res" id="M_Lateral"]
+[ext_resource type="ArrayMesh" path="res://noche/ayuntamiento/Marcas.res" id="M_Marcas"]
+[ext_resource type="ArrayMesh" path="res://noche/ayuntamiento/Pilares.res" id="M_Pilares"]
+[ext_resource type="ArrayMesh" path="res://noche/ayuntamiento/Plataforma.res" id="M_Plataforma"]
+[ext_resource type="ArrayMesh" path="res://noche/ayuntamiento/PretilEste.res" id="M_PretilEste"]
+[ext_resource type="ArrayMesh" path="res://noche/ayuntamiento/PretilOeste.res" id="M_PretilOeste"]
+[ext_resource type="ArrayMesh" path="res://noche/ayuntamiento/PretilTrasero.res" id="M_PretilTrasero"]
+[ext_resource type="ArrayMesh" path="res://noche/ayuntamiento/Suelo.res" id="M_Suelo"]
+
+[sub_resource type="ShaderMaterial" id="Mat_Metal"]
+shader = ExtResource("AzoteaShader")
+shader_parameter/grit = ExtResource("AzoteaGrano")
+shader_parameter/suelo = false
+
+[sub_resource type="ShaderMaterial" id="Mat_Suelo"]
+shader = ExtResource("AzoteaShader")
+shader_parameter/grit = ExtResource("AzoteaGrano")
+shader_parameter/suelo = true
+
 [node name="UltimaNoche" type="Node" unique_id=72391889]
 script = ExtResource("1")
 
 [node name="Centro" type="Node3D" parent="." unique_id=2019377412]
 script = ExtResource("2")
+
 
 [node name="Perimetro" type="Node3D" parent="Centro" unique_id=1231125405]
 
@@ -1301,6 +1328,117 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 0, 113)
 metadata/objetivo = 3
 
 [node name="Ayuntamiento" type="Node3D" parent="Centro" unique_id=1962729455]
+
+[node name="Cubierta" type="Node3D" parent="Centro/Ayuntamiento"]
+transform = Transform3D(0.986462, 0, -0.16399, 0, 1, 0, 0.16399, 0, 0.986462, -39.05, 0, 119.35)
+script = ExtResource("AzoteaScript")
+
+[node name="Andamio" type="Node3D" parent="Centro/Ayuntamiento/Cubierta"]
+position = Vector3(-16.175, 0, 0)
+
+[node name="PilaresOeste" type="MeshInstance3D" parent="Centro/Ayuntamiento/Cubierta/Andamio"]
+position = Vector3(-2.525, 0, -1.45)
+cast_shadow = 0
+material_override = SubResource("Mat_Metal")
+mesh = ExtResource("M_Pilares")
+
+[node name="Lateral" type="MeshInstance3D" parent="Centro/Ayuntamiento/Cubierta/Andamio"]
+position = Vector3(-2.525, 0, -1.45)
+cast_shadow = 0
+material_override = SubResource("Mat_Metal")
+mesh = ExtResource("M_Lateral")
+
+[node name="PilaresEste" type="MeshInstance3D" parent="Centro/Ayuntamiento/Cubierta/Andamio"]
+position = Vector3(2.525, 0, -1.45)
+cast_shadow = 0
+material_override = SubResource("Mat_Metal")
+mesh = ExtResource("M_Pilares")
+
+[node name="Escalera" type="MeshInstance3D" parent="Centro/Ayuntamiento/Cubierta/Andamio"]
+position = Vector3(2.525, 0, -1.45)
+cast_shadow = 0
+material_override = SubResource("Mat_Metal")
+mesh = ExtResource("M_Escalera")
+
+[node name="Nivel01" type="MeshInstance3D" parent="Centro/Ayuntamiento/Cubierta/Andamio"]
+position = Vector3(0, 2.840625, -1.45)
+cast_shadow = 0
+material_override = SubResource("Mat_Metal")
+mesh = ExtResource("M_Plataforma")
+
+[node name="Nivel02" type="MeshInstance3D" parent="Centro/Ayuntamiento/Cubierta/Andamio"]
+position = Vector3(0, 5.68125, -1.45)
+cast_shadow = 0
+material_override = SubResource("Mat_Metal")
+mesh = ExtResource("M_Plataforma")
+
+[node name="Nivel03" type="MeshInstance3D" parent="Centro/Ayuntamiento/Cubierta/Andamio"]
+position = Vector3(0, 8.521875, -1.45)
+cast_shadow = 0
+material_override = SubResource("Mat_Metal")
+mesh = ExtResource("M_Plataforma")
+
+[node name="Nivel04" type="MeshInstance3D" parent="Centro/Ayuntamiento/Cubierta/Andamio"]
+position = Vector3(0, 11.3625, -1.45)
+cast_shadow = 0
+material_override = SubResource("Mat_Metal")
+mesh = ExtResource("M_Plataforma")
+
+[node name="Desembarco" type="MeshInstance3D" parent="Centro/Ayuntamiento/Cubierta/Andamio"]
+position = Vector3(0, 14.203125, -1.45)
+cast_shadow = 0
+material_override = SubResource("Mat_Metal")
+mesh = ExtResource("M_Desembarco")
+
+[node name="Barrera" type="MeshInstance3D" parent="Centro/Ayuntamiento/Cubierta/Andamio"]
+position = Vector3(2.615, 1, -1.45)
+cast_shadow = 0
+material_override = SubResource("Mat_Metal")
+mesh = ExtResource("M_Barrera")
+
+[node name="Azotea" type="MeshInstance3D" parent="Centro/Ayuntamiento/Cubierta"]
+position = Vector3(0, 14.203125, 0)
+cast_shadow = 0
+material_override = SubResource("Mat_Suelo")
+mesh = ExtResource("M_Suelo")
+
+[node name="PretilTrasero" type="MeshInstance3D" parent="Centro/Ayuntamiento/Cubierta/Azotea"]
+position = Vector3(0, 0, 8.15)
+cast_shadow = 0
+material_override = SubResource("Mat_Metal")
+mesh = ExtResource("M_PretilTrasero")
+
+[node name="PretilOeste" type="MeshInstance3D" parent="Centro/Ayuntamiento/Cubierta/Azotea"]
+position = Vector3(-19.7, 0, 0)
+cast_shadow = 0
+material_override = SubResource("Mat_Metal")
+mesh = ExtResource("M_PretilOeste")
+
+[node name="PretilEste" type="MeshInstance3D" parent="Centro/Ayuntamiento/Cubierta/Azotea"]
+position = Vector3(19.7, 0, 0)
+cast_shadow = 0
+material_override = SubResource("Mat_Metal")
+mesh = ExtResource("M_PretilEste")
+
+[node name="Marcas" type="MeshInstance3D" parent="Centro/Ayuntamiento/Cubierta/Azotea"]
+position = Vector3(0, 0, 0)
+cast_shadow = 0
+material_override = SubResource("Mat_Metal")
+mesh = ExtResource("M_Marcas")
+
+[node name="Helipuerto" type="MeshInstance3D" parent="Centro/Ayuntamiento/Cubierta/Azotea"]
+position = Vector3(-6, 0, 4.35)
+cast_shadow = 0
+material_override = SubResource("Mat_Metal")
+mesh = ExtResource("M_Helipuerto")
+
+[node name="Policia01" type="Marker3D" parent="Centro/Ayuntamiento/Cubierta/Azotea"]
+position = Vector3(-9, 0, 6.8)
+gizmo_extents = 0.65
+
+[node name="Policia02" type="Marker3D" parent="Centro/Ayuntamiento/Cubierta/Azotea"]
+position = Vector3(1, 0, 2.1)
+gizmo_extents = 0.65
 
 [node name="Ofrenda" parent="Centro/Ayuntamiento" unique_id=1140198787 instance=ExtResource("Ofrenda")]
 transform = Transform3D(0.98646206, 0, -0.16398984, 0, 1, 0, 0.16398984, 0, 0.98646206, -39.05, 0, 119.024)

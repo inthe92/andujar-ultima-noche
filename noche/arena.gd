@@ -721,17 +721,17 @@ func objective():
 		var m=sim.rescue
 		if m.held>=Mission.HOLD:
 			if m.chapter and pos.y>.1:
-				if Mission.Roof.on_deck(pos):return Mission.Roof.PLATFORM
-				return Mission.Roof.BASE
+				if district.Roof.on_deck(pos):return district.Roof.PLATFORM
+				return district.Roof.BASE
 			if not m.chapter and not m.peak:
-				if not Mission.Roof.on_deck(pos):
-					if pos.y>=Mission.Roof.HEIGHT-.01:return Mission.Roof.TOP
-					return Mission.Roof.BASE-Mission.Roof.FRAME.basis.x if pos.y>.1 or pos.distance_to(Mission.Roof.BASE)<1. else Mission.Roof.BASE
+				if not district.Roof.on_deck(pos):
+					if pos.y>=district.Roof.HEIGHT-.01:return district.Roof.TOP
+					return district.Roof.BASE-district.Roof.FRAME.basis.x if pos.y>.1 or pos.distance_to(district.Roof.BASE)<1. else district.Roof.BASE
 				for e in sim.enemies:
 					if e.life>0:return e.p
-				return Mission.Roof.PAD
+				return district.Roof.PAD
 		if m.chapter:return Mission.EXIT if pos.y<0. or pos.distance_to(Mission.STAIRS)<1. else Mission.STAIRS
-		if m.peak:return m.boss.p
+		if m.peak:return Mission.Pose.head(m,Mission.Pose.age(m)).origin
 		if m.launched==15:return Mission.ZONE
 		var goal=Mission.ZONE
 		var distance=INF
@@ -754,9 +754,9 @@ func objective():
 
 func update_view():
 	if in_reveal and sim.rescue.entrance<=0.:
-		var aim=Mission.PIT-pos
-		yaw=atan2(aim.x,-aim.z)
-		pitch=atan2(Mission.SNAKE_HEIGHT*.90-pos.y-1.48,Vector2(aim.x,aim.z).length())
+		var aim=Mission.Pose.look_from(sim.rescue,pos+Vector3.UP*1.48)
+		yaw=aim.x
+		pitch=aim.y
 		in_reveal=false
 	super.update_view()
 	if not beacon or not sim.rescue or state!="play" or sim.rescue.entrance<=0.:return
@@ -768,11 +768,14 @@ func update_view():
 	var shake=.24*sin(t*76.)*maxf(0.,1.-minf(absf(t-2.65),absf(t-Mission.CRASH))*2.)
 	camera.fov=83. if hud.size.y>hud.size.x else 60.
 	if t<1.6:
-		camera.position=Mission.Roof.PAD+Vector3.UP*2.
+		camera.position=district.Roof.PAD+Vector3.UP*2.
 		camera.look_at(beacon.chopper.position.lerp(Mission.PIT+Vector3.UP*14.,.22),Vector3.UP)
+	elif t>5.52:
+		camera.position=district.Roof.PAD+Vector3.UP*(1.55+shake)
+		camera.look_at(Mission.Pose.head(sim.rescue,3.).origin-Vector3.UP*1.35,Vector3.UP)
 	else:
 		camera.position=Vector3(-33.+t*.64,6.+shake,80.+t*.42)
-		camera.look_at(Vector3(-38.,12.-smoothstep(3.,5.,t)*3.,108.),Vector3.UP)
+		camera.look_at(Vector3(-38.,12.6-smoothstep(4.25,5.2,t)*1.3,108.),Vector3.UP)
 
 func debrief():
 	var m=sim.rescue
@@ -874,7 +877,7 @@ func boss_meter(cx,vertical):
 	bar(left+1,top+22,(width-2)*fraction,3,Color("ff7743"))
 	for i in range(1,10):bar(left+width*i*.1,top+22,1,11,Color("390c1a"))
 	txt("%d / %d"%[ceili(m.boss.life),m.peak],cx,top+32,12)
-	var direction=m.boss.p-pos
+	var direction=Mission.Pose.head(m,Mission.Pose.age(m)).origin-pos
 	var angle=angle_difference(yaw,atan2(direction.x,-direction.z))
 	var hint="◀" if angle<0 else "▶"
 	if absf(angle)>.64:txt(hint,cx+signf(angle)*(width*.5+14.),top+30,17,GOLD)
@@ -920,9 +923,9 @@ func compass(cx,vertical):
 			if mission.found==15:text="PISA LOS LANZADORES  ·  %d/4"%Mission.count(mission.launched)
 			if mission.held>=Mission.HOLD:
 				text="BUSCA LA ESCALERA LATERAL"
-				if pos.distance_to(Mission.Roof.BASE)<2. or pos.y>.1:text="AVANZA PARA SUBIR"
-				if pos.y>=Mission.Roof.HEIGHT-.01:text="ENTRA EN LA AZOTEA"
-				if Mission.Roof.on_deck(pos):
+				if pos.distance_to(district.Roof.BASE)<2. or pos.y>.1:text="AVANZA PARA SUBIR"
+				if pos.y>=district.Roof.HEIGHT-.01:text="ENTRA EN LA AZOTEA"
+				if district.Roof.on_deck(pos):
 					var left=sim.enemies.filter(func(e):return e.life>0).size()
 					text="ELIMINA A LOS POLICÍAS  ·  %d/2"%(2-left) if left else "VE AL HELIPUERTO"
 					if mission.waiting>0.:

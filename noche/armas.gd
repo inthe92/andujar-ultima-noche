@@ -251,7 +251,7 @@ static func trace(rows,p):
 		var first_offset=0.
 		for row in rows:
 			if not target_in_range(SHAKER,row[0],row[1],row[2],row[3],row[4]):continue
-			if not contacts.is_empty() and absf(row[1]-first_offset)<.40:continue
+			if not contacts.is_empty() and (row[5].id==contacts[0][0].id or absf(row[1]-first_offset)<.40):continue
 			contacts.append([row[5],SHAKER_DAMAGE,0,1,row[0]])
 			if contacts.size()==2:break
 			first_offset=row[1]
@@ -268,7 +268,7 @@ static func trace(rows,p):
 			var aim=row[2]+ray.y*d
 			if offset>row[3] or aim<0 or aim>row[4]:continue
 			var e=row[5]
-			var head=aim>row[4]*.79 and offset<row[3]*.76
+			var head=row[6] if row.size()>6 else (aim>row[4]*.79 and offset<row[3]*.76)
 			if not result.has(e.id):result[e.id]=[e,0.,0,0,d]
 			var hit=result[e.id]
 			hit[1]+=(10. if p.gun==SHOTGUN else (105. if p.gun==RIFLE else 25.))*(1.85 if head else 1.)

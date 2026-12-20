@@ -1,7 +1,6 @@
 extends RefCounted
 
 const Mission=preload("res://noche/evacuacion.gd")
-const Roof=Mission.Roof
 const Arms=preload("res://noche/armas.gd")
 enum Point { RESCUE, CAR, FLARES, LAUNCH, DEFENSE, LADDER, GUARDS, FLIGHT, BOSS, DESCENT, SHELTER }
 const CHAPTERS=["Último vuelo","Refugio"]
@@ -47,9 +46,9 @@ func setup(sim):
 		m.place_player(p,0)
 		return
 	if selected==Point.GUARDS:
-		p.p=Roof.TOP
+		p.p=m.Roof.TOP
 		p.elevated=true
-		var aim=Roof.PAD-p.p
+		var aim=m.Roof.PAD-p.p
 		p.dir=Vector2(atan2(aim.x,-aim.z),0.)
 		m.rooftop(sim,0.)
 		return
@@ -59,10 +58,10 @@ func setup(sim):
 	elif selected==Point.DESCENT:
 		m.refuge(sim)
 	else:
-		p.p=Roof.PAD
+		p.p=m.Roof.PAD
 		m.rooftop(sim,Mission.WAIT)
-		m.place_player(p,0)
 		if selected==Point.BOSS:m.entrance=0.
+		m.place_player(p,0)
 
 func shortcut(g):
 	return Rect2(g.hud.size*.5+Vector2(-128,-253 if g.touch else 86),Vector2(256,46))

@@ -6,7 +6,7 @@ const ORIGIN=Vector2(407515,4210552)
 const BOUNDS=Rect2(-64,-101,168,225)
 const BRIDGE=Rect2()
 const UP=Vector3.UP
-const Roof=preload("res://noche/azotea.gd")
+var Roof
 const RINGS=["Perimetro","Correos","Hoyo_Valenciana_Truco"]
 const ROUTES=[
  ["OLLERÍAS",[[503,649],[535,609],[564,581],[609,538]]],
@@ -89,6 +89,10 @@ static func local_point(item):
  return item.get_parent().transform*item.position
 
 func _init(layout,playing=true):
+ Roof=layout.get_node("Ayuntamiento/Cubierta")
+ Roof.refresh()
+ has_roof=not playing
+ Roof.visible=has_roof
  patrol_car=layout.get_node_or_null("../CochePolicia6")
  for key in RINGS:
   var ring=PackedVector2Array()

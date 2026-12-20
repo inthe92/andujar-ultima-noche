@@ -68,10 +68,10 @@ func run():
 					Dev.Point.DEFENSE:
 						m.advance(sim,.1)
 						check(m.defending and m.wave==1 and m.held>0.,label)
-					Dev.Point.LADDER:check(not p.elevated and p.p.distance_to(Dev.Roof.BASE)<3.,label)
-					Dev.Point.GUARDS:check(Dev.Roof.on_deck(p.p) and sim.enemies.size()==2 and m.guards_spawned,label)
+					Dev.Point.LADDER:check(not p.elevated and p.p.distance_to(m.Roof.BASE)<3.,label)
+					Dev.Point.GUARDS:check(m.Roof.on_deck(p.p) and sim.enemies.size()==2 and m.guards_spawned,label)
 					Dev.Point.FLIGHT:check(m.entrance==Mission.INTRO and m.boss.life>0,label)
-					Dev.Point.BOSS:check(p.elevated and m.entrance==0. and m.boss.life==1400,label)
+					Dev.Point.BOSS:check(p.elevated and m.entrance==0. and m.boss.life==m.boss_health(1),label)
 					Dev.Point.DESCENT:check(p.p==Mission.ZONE and not p.elevated,label)
 					Dev.Point.SHELTER:check(p.p.y<0. and not g.shelter_saved,label)
 				if size.x==960 and point in [Dev.Point.GUARDS,Dev.Point.BOSS,Dev.Point.SHELTER]:await capture(g,str(point))

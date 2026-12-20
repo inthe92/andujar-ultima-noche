@@ -1,8 +1,7 @@
 extends Node3D
 const M=preload("res://noche/evacuacion.gd")
-const SKIN=preload("res://noche/serpiente.png")
 const UP=Vector3.UP
-var snake=Sprite3D.new()
+var snake=preload("res://noche/serpiente.gd").new()
 var gallery=preload("res://noche/refugio.gd").new()
 var cut=false
 var settled=false
@@ -14,12 +13,6 @@ var sound=AudioStreamPlayer.new()
 var last=""
 
 func _ready():
-	snake.texture=SKIN
-	snake.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
-	snake.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
-	snake.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	snake.pixel_size=M.SNAKE_HEIGHT/SKIN.get_height()
-	snake.region_enabled=true
 	add_child(snake)
 	pit.mesh=PlaneMesh.new()
 	pit.mesh.size=Vector2(9,9)
@@ -91,9 +84,7 @@ func animate(m,clock,running):
 	var lift=smoothstep(.72,2.38,t)
 	var height=M.SNAKE_HEIGHT*lift
 	snake.visible=height>.01 and not drained
-	snake.region_rect=Rect2(0,0,SKIN.get_width(),maxf(1.,SKIN.get_height()*lift))
-	snake.position=m.boss.p+UP*(height*.5+.04)
-	snake.modulate=Color(2.,.5,.4) if m.boss.flash>0. else Color.WHITE
+	if snake.visible:snake.animate(m,lift)
 	pit.material_override.set_shader_parameter("opening",smoothstep(.0,1.3,t))
 	if not settled or t<3.:
 		eruption(t)
@@ -108,6 +99,7 @@ func animate(m,clock,running):
 		elif t>=M.CRASH and m.entrance>0.:cue("crash",preload("res://noche/ambiente/estallido.ogg"),.78,-1.)
 		elif t>=2.65 and m.entrance>0.:cue("hit",preload("res://noche/ambiente/estallido.ogg"),1.35,-4.)
 		elif m.entrance>0.:cue("hiss",preload("res://noche/siseo.wav"),.54,-4.)
+		elif m.warning>0. and M.Pose.age(m)<M.Pose.RELEASE:cue("wind",preload("res://noche/siseo.wav"),.71,-8.)
 		elif m.warning>0.:cue("spit",preload("res://noche/siseo.wav"),1.26,-6.)
 		elif m.impact:cue("splash",preload("res://noche/siseo.wav"),1.85,-10.)
 	venom(m)
@@ -169,16 +161,16 @@ func eruption(t):
 
 func arc(m,u):
 	var lateral=(m.venom-m.muzzle).cross(UP).normalized()
-	var arc_height=7.5 if m.venom.y>=M.Roof.HEIGHT else .92
+	var arc_height=2.2 if m.venom.y>=m.Roof.HEIGHT else .92
 	return m.muzzle.lerp(m.venom+UP*.09,u)+(lateral*2.7+UP*arc_height)*u*(1.-u)
 
 func venom(m):
 	var count=0
 	if m.warning>0.:
-		var elapsed=m.flight-m.warning
+		var elapsed=M.Pose.age(m)-M.Pose.RELEASE
 		# The leading glob hits on the same simulation tick as the area damage.
 		for i in 64:
-			var u=(elapsed-i*.011)/m.flight
+			var u=(elapsed-i*.004)/(m.flight-M.Pose.RELEASE)
 			if u<0.:break
 			var p=arc(m,u)
 			var radius=.43 if i==0 else .255+sin(i*1.78)*.06

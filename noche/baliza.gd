@@ -24,7 +24,7 @@ var previous=-1
 var zone=Node3D.new()
 var chopper=Flight.new()
 var rotor=AudioStreamPlayer3D.new()
-var roof=Mission.Roof.new()
+var roof
 var scaffold_sign=Node3D.new()
 var pad_sign=Node3D.new()
 var flames=MeshInstance3D.new()
@@ -46,12 +46,13 @@ func sprite(region,height):
 
 func setup(level):
 	level.has_roof=true
-	add_child(roof)
+	roof=level.Roof
+	roof.visible=true
 	add_child(scaffold_sign)
-	scaffold_sign.position=Mission.Roof.BASE
+	scaffold_sign.position=roof.BASE
 	sign_at(scaffold_sign,"ESCALERA",2.5)
 	add_child(pad_sign)
-	pad_sign.position=Mission.Roof.PAD
+	pad_sign.position=roof.PAD
 	sign_at(pad_sign,"HELIPUERTO",2.2)
 	var m=Mission.new()
 	m.setup(level)
@@ -193,8 +194,8 @@ func update(sim,clock,running,dt=0.):
 			if box.visible:box.position=sim.drops[i].p+Vector3.UP*(.16+.06*sin(clock*4.+i))
 	zone.visible=mission.found==15 and mission.held<Mission.HOLD and not mission.chapter
 	roof.gate.visible=mission.held<Mission.HOLD
-	scaffold_sign.position=Mission.Roof.PLATFORM if mission.chapter else Mission.Roof.BASE
-	scaffold_sign.visible=mission.held>=Mission.HOLD and (mission.chapter and cam.position.y>Mission.Roof.HEIGHT or not mission.peak and cam.position.y<3.) and cam.position.distance_to(scaffold_sign.position)>4.
+	scaffold_sign.position=roof.PLATFORM if mission.chapter else roof.BASE
+	scaffold_sign.visible=mission.held>=Mission.HOLD and (mission.chapter and cam.position.y>roof.HEIGHT or not mission.peak and cam.position.y<3.) and cam.position.distance_to(scaffold_sign.position)>4.
 	pad_sign.visible=mission.guards_spawned and not mission.peak and not sim.enemies.any(func(e):return e.life>0)
 	var owned=sim.players[local_id].owned if sim.players.has(local_id) else 1
 	var distance=sim.players[local_id].p.distance_to(car_sign.position) if sim.players.has(local_id) else INF
@@ -234,7 +235,7 @@ func flight(mission,clock,running):
 	flames.visible=chopper.visible and not airborne
 	smoke.visible=chopper.visible and t>2.65
 	if chopper.visible:
-		var contact=Mission.PIT+Vector3(-1,15.9,-1)
+		var contact=Mission.PIT+Mission.Pose.CONTACT
 		var fall=clampf((t-2.65)/(Mission.CRASH-2.65),0.,1.)
 		chopper.position=Vector3(-59,25,100).lerp(contact,minf(t/2.65,1.))
 		if fall>0.:

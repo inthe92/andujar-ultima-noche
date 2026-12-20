@@ -46,7 +46,7 @@ func run():
  g.muted=true
  var m=sim.rescue
  for size_ in range(1,5):
-  check(m.boss_health(size_)==1400+700*(size_-1) and m.incoming(30,size_)==30+3*(size_-1),"Escalado "+str(size_))
+  check(m.boss_health(size_)==2100+1050*(size_-1) and m.incoming(30,size_)==30+3*(size_-1),"Escalado "+str(size_))
  print("Objetivos ",m.civilians,m.hidden,m.caches)
  for target in m.civilians+m.hidden+m.caches:
   check(not l.blocked(target),"Punto bloqueado "+str(target))
@@ -242,7 +242,7 @@ func run():
   while m.entrance>maxf(0.,m.INTRO-shot):sim.step({},1./60)
   if shot>m.INTRO:
    m.advance(sim,.01)
-   m.advance(sim,.54)
+   m.advance(sim,m.Pose.RELEASE+.1)
   await capture(g,str(shot))
  check(m.warning>0. and m.flight>m.warning,"Proyectil en vuelo")
  sim.tick+=1
@@ -262,7 +262,7 @@ func run():
  m.boss.life=25
  a=await die(g,m.Stage.BOSS)
  check(m.boss.life==m.peak and m.entrance==0. and a.elevated and sim.enemies.is_empty(),"Reintento en el helipuerto")
- var aim=m.boss.p-a.p
+ var aim=m.Pose.head(m,m.Pose.age(m)).origin-a.p
  var forward=Vector3(aim.x,0,aim.z).normalized()
  for i in 150:
   a.mag=15
