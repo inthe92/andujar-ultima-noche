@@ -213,7 +213,6 @@ func prepare():
 	sim=Match.new(district,sin_npc and not pvp)
 	if district and sim.empty_city and (encuentros_aislados or story_view) and not tour:
 		if story_view:
-			sim.isolated=true
 			sim.rescue=preload("res://noche/historia.gd").new()
 			sim.rescue.setup(district)
 		else:sim.isolated_encounters(null if previewing() else previous)
@@ -927,7 +926,7 @@ func paint():
 		if map:
 			bar(0,0,hud.size.x,hud.size.y,Color("05091066") if inventory.phone else Color("07090bed"))
 		else:
-			var armed=not story_view or sim.rescue.act>1
+			var armed=not story_view or (sim.rescue.act>1 and not sim.rescue.puzzle)
 			if armed:draw_gun(hud.size.x,hud.size.y,hud.size.y)
 			screen_damage.veil(hud,hud.size,hp,clock)
 			if armed and not (story_view and (sim.rescue.reading or sim.rescue.puzzle)):

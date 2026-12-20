@@ -16,15 +16,17 @@ var traces=[]
 var vehicles=[]
 var pending=[]
 var fires=[]
-var switches=[]
+var ladder:Sprite3D
+var ladder_state=-1
+var rest_ladder:Transform3D
 var coil=MeshInstance3D.new()
 var damage=[]
 var pavement=ShaderMaterial.new()
 var floating=[]
 var civilians={}
 var sticks=[]
-var box=Node3D.new()
-var pilot
+var box:Sprite3D
+var pilot=Sprite3D.new()
 var beacons=Node3D.new()
 var hazard=MeshInstance3D.new()
 var was=-1
@@ -134,15 +136,17 @@ func setup(g):
  add_child(gate)
  for i in range(-2,3):
   prop(gate,preload("res://noche/atrezzo/Calle/VallaPolicia.tscn"),M.GATE+M.NORMAL.cross(Vector3.UP)*i*2.15,atan2(M.NORMAL.x,M.NORMAL.z))
- add_child(box)
- box.position=m.fuse_at+Vector3(-.2,0,-.2)
- box.rotation.y=-PI*.75
- g.part(box,Vector3(0,.52,0),Vector3(.32,1.04,.28),"332c32")
- g.part(box,Vector3(0,1.21,0),Vector3(.64,.77,.39),"56595c")
- g.part(box,Vector3(0,1.21,.2),Vector3(.54,.65,.025),"252329")
- for x in [-.15,0.,.15]:
-  switches.append(g.part(box,Vector3(x,1.22,.23),Vector3(.09,.23,.06),"e6d3ac"))
- pilot=g.part(box,Vector3(0,1.48,0),Vector3(.27,.075,.43),"ffac4a")
+ box=g.get_node("Telefonica/Cuadro")
+ ladder=g.get_node("Telefonica/Apoyo/Escalera")
+ rest_ladder=ladder.transform
+ pilot.texture=box.texture
+ pilot.region_enabled=true
+ pilot.region_rect=Rect2(59,27,7,7)
+ pilot.pixel_size=box.pixel_size
+ pilot.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
+ pilot.modulate=Color(.18,4.,1.)
+ pilot.position=Vector3(.152,.268,.012)
+ box.add_child(pilot)
  for n in 3:
   var chair=prop(self,preload("res://noche/atrezzo/Terraza/SillaTerraza.tscn"),Vector3(-8+n*1.6,0,29+n*1.9),.77*n)
   floating.append(chair)
@@ -281,8 +285,7 @@ func apply_step(g,m):
   ripple_played=false
   previous_act=m.act
  gate.visible=m.closed()
- box.visible=m.act>=3
- pilot.visible=m.step_id>=M.CORTE
+ pilot.visible=m.powered
  if was>=0 and m.step_id>was and m.step_id in [M.CORTE,M.TRUCO,M.SUBIR,M.RESISTIR]:g.audio("recoge",-9.,.8)
  was=m.step_id
 
@@ -303,8 +306,20 @@ func advance(g,dt):
   var dist=g.pos.distance_to(civilians[i].position)
   civilians[i].modulate.a=smoothstep(.42,.95,dist)
   civilians[i].visible=m.step_id>=i and m.act<=4 and dist>.45
- for i in switches.size():
-  switches[i].rotation.x=-.58 if m.circuits&(1<<i) else .58
+ if ladder_state!=m.ladder:
+  ladder_state=m.ladder
+  ladder.visible=m.ladder!=M.LLEVAR
+  if m.ladder==M.APOYADA:
+   ladder.global_transform=Transform3D(box.global_basis.rotated(box.global_basis.x,-.23),Vector3(m.fuse_at.x,1.3,m.fuse_at.z)+m.normal_caja*.35)
+  elif m.ladder==M.BUSCAR:
+   ladder.transform=rest_ladder
+ if m.step_id==M.CUADRO and m.puzzle:
+  m.climb=minf(1.,m.climb+dt/1.1)
+  var u=smoothstep(0.,1.,m.climb)
+  var eye=m.fuse_at+m.normal_caja*1.34
+  var facing=Transform3D(Basis.IDENTITY,eye).looking_at(m.fuse_at)
+  g.camera.global_transform=g.camera.global_transform.interpolate_with(facing,u)
+
  for i in sticks.size():
   sticks[i].visible=m.step_id==M.COCHES and not (m.found&(1<<i))
   sticks[i].position.y=.53+.06*sin(m.elapsed*3.+i)

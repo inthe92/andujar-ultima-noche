@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://cf6jjmkp27jjv"]
 
+[ext_resource type="Texture2D" path="res://noche/cuadro_telefonica.png" id="Caja"]
+[ext_resource type="Texture2D" path="res://noche/escalera_mano.png" id="Mano"]
 [ext_resource type="Script" path="res://noche/ambiente/tendido.gd" id="Tendido"]
 [ext_resource type="Script" path="res://noche/ambiente/dispersion.gd" id="Dispersion"]
 [ext_resource type="Environment" path="res://noche/ambiente/atmosfera.tres" id="Atmosfera"]
@@ -1795,6 +1797,28 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.537201, 0, -95.2751)
 
 [node name="Ambulancia114" parent="." unique_id=1289675531 instance=ExtResource("16_wa3oy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.741641, 0, -98.5388)
+
+[node name="Telefonica" type="Node3D" parent="."]
+
+[node name="Cuadro" type="Sprite3D" parent="Telefonica"]
+position = Vector3(5.81, 3, 57.66)
+rotation = Vector3(0, -2.096, 0)
+pixel_size = 0.0105
+texture_filter = 0
+alpha_cut = 1
+texture = ExtResource("Caja")
+
+[node name="Apoyo" type="Node3D" parent="Telefonica"]
+position = Vector3(10.24, 0, 49.72)
+rotation = Vector3(0, -2.096, 0)
+
+[node name="Escalera" type="Sprite3D" parent="Telefonica/Apoyo"]
+position = Vector3(0, 1.3, 0.32)
+rotation = Vector3(-0.2, 0, 0)
+pixel_size = 0.0103
+texture_filter = 0
+alpha_cut = 1
+texture = ExtResource("Mano")
 
 [node name="InicioJuegoPelotas" type="Marker3D" parent="."]
 position = Vector3(55, 0, -41)

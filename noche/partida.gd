@@ -209,7 +209,7 @@ func step(inputs,dt):
 				item.wait=[22.,12.,31.,Arms.HEAD_RESPAWN][item.kind]
 	for item in items:item.wait=maxf(0.,item.wait-dt)
 	if duel:duel.advance(self,dt)
-	elif isolated or not empty_city:monsters(dt)
+	elif isolated or not empty_city or rescue:monsters(dt)
 	if rescue and not tour and players.values().any(func(p):return p.hp>0):rescue.advance(self,dt)
 
 func shoot(p,front,right):
@@ -286,6 +286,8 @@ func monsters(dt):
 			e.dead-=dt
 			if e.dead<=0:enemies.erase(e)
 			continue
+		if empty_city and rescue and not e.awake and players[1].p.distance_squared_to(e.home)>32.*32.:
+			continue
 		if e.k==Clan.BIRD:
 			fly(e,dt)
 			continue
@@ -293,7 +295,10 @@ func monsters(dt):
 		var best=ENCOUNTERS[e.id][2] if isolated else 27.
 		for player in players.values():
 			if player.hp<=0 or player.p.y<0.:continue
-			if empty_city and rescue and player.p.distance_squared_to(e.home)>144.:continue
+			if empty_city and rescue:
+				# Historia: patrullas locales y contacto limitado por la niebla.
+				if player.p.distance_squared_to(e.home)>18.*18.:continue
+				best=minf(best,15.)
 			var distance=e.p.distance_to(player.p)
 			if distance<best and level.visible(e.p+UP*1.12,player.p+UP*1.08):
 				target=player

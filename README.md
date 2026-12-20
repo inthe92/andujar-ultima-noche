@@ -22,16 +22,16 @@ Pulsa **M** para consultar la ruta dorada del móvil y **I** para ver el inventa
 | --- | --- |
 | ¿Dónde está todo el mundo? | Sigue la música hasta Ollerías. La ciudad empieza sin enemigos ni apariciones. |
 | No estás solo | Sigue el surco y busca a la primera superviviente. Puedes evitar al primer monstruo. |
-| Los que quedan | Contrasta los testimonios. Restaura la corriente en Constitución y abre el cierre de Truco. El último testigo es un policía. |
+| Los que quedan | Contrasta los testimonios. Recoge la escalera de Telefónica, apóyala bajo el cuadro y conecta la corriente para abrir el cierre de Truco. El último testigo es un policía. |
 | Protocolo de evacuación | Abre dos patrullas en el orden que prefieras. Las marcas del móvil desaparecen al recoger cada bengala. |
 | Algo bajo nuestros pies | Llega al Ayuntamiento y avanza de frente contra la escalera del andamio. En la cubierta, acércate a la H. |
 | La última noche | Señaliza, esquiva las salpicaduras y usa los parapetos. Cuando llegue el helicóptero, vuelve a la H y embarca. |
 
-La historia tiene tres enemigos sin reposición y un jefe. La evacuación tarda 75 segundos desde el final de la presentación. Abatir a la serpiente reduce la espera restante a un máximo de ocho segundos. También puedes terminar sin disparar.
+La historia tiene 13 enemigos sin reposición y un jefe. Tras hablar con Inés se activan los puestos de cinco policías junto a patrullas, tres miembros de Protección Civil junto a las ambulancias naranjas y tres cofrades en la ofrenda del Ayuntamiento, además de los dos encuentros de Ollerías y Hoyo. Las posiciones se calculan sobre la red transitable al iniciar las patrullas. La evacuación tarda 75 segundos desde el final de la presentación. Abatir a la serpiente reduce la espera restante a un máximo de ocho segundos. También puedes terminar sin disparar.
 
 La partida individual empieza en Juego Pelotas mirando al cruce con Ollerías. Puedes mover y girar el marcador `InicioJuegoPelotas` en `noche/centro.tscn`.
 
-La progresión está en [historia.gd](noche/historia.gd), la ambientación en [relato.gd](noche/relato.gd) y la interacción en [diario.gd](noche/diario.gd). Los elementos de cada fase se crean en partida. Las escenas manuales conservan sus posiciones. Para mover el cuadro o las bengalas en el editor, mueve `Centro/Farolas/Farola_02`, `CochePolicia6` y `CochePolicia3`. La H y el andamio dependen de la cubierta editable.
+La progresión está en [historia.gd](noche/historia.gd), la ambientación en [relato.gd](noche/relato.gd) y la interacción en [diario.gd](noche/diario.gd). Los elementos de cada fase se crean en partida. Las escenas manuales conservan sus posiciones. El cuadro está a tres metros en `Telefonica/Cuadro` y la escalera en `Telefonica/Apoyo`. Usa E o el botón de acción para recogerla, apoyarla y subir. Gira cada conexión con un toque, clic o las teclas 1–9. Bajar conserva los giros. Las bengalas siguen a `CochePolicia6` y `CochePolicia3`. La H y el andamio dependen de la cubierta editable.
 
 Ejecuta `./Jugar.command --script res://tools/prueba_historia.gd -- --centro --solo --historia --tactil` para recorrer la campaña por la malla de navegación, probar los dos cierres y verificar muerte, reintento y embarque. Las capturas se guardan en `revision/historia-*.png`. Añade `--headless` antes de `--script` para probar sin capturas.
 

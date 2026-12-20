@@ -42,7 +42,9 @@ func story_start(sim,step):
 	p.p=m.targets[Story.VOCES]
 	m.use(sim)
 	m.use(sim)
-	if step>=Story.CORTE:m.circuits=5
+	if step>=Story.CORTE:
+		m.powered=true
+		m.ladder=Story.APOYADA
 	if step>=Story.SUBIR:
 		m.found=3
 		m.held=m.HOLD
@@ -74,7 +76,7 @@ func story_start(sim,step):
 		best=absf(distance-2.)
 	p.p=start
 	m.safe_at=start
-	var aim=(m.fuse_at if step==Story.CUADRO else target)-start
+	var aim=(m.ladder_at if step==Story.CUADRO else target)-start
 	p.dir=Vector2(atan2(aim.x,-aim.z),0.)
 
 func exploration():

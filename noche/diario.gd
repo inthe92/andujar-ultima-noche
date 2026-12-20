@@ -16,8 +16,8 @@ func key_rect(size,n):
  return Rect2(size.x*.5+(n%5-2.5)*w+2,size.y*.46+floor(n/5.)*h,w-4,h-4)
 
 func breaker_rect(size,n):
- var w=minf(size.x*.25,102.)
- return Rect2(size.x*.5+(n-2.5)*w+3,size.y*.5,w-6,64.)
+ var tile=floorf(minf(84.,minf((size.y-177.)/3.,(size.x-162.)/3.)))
+ return Rect2((size*.5+Vector2(((n-1)%3-1.5)*tile,((n-1)/3-1.5)*tile+8)).round(),Vector2.ONE*tile)
 
 func handle(g,e):
  var key=e.keycode if e is InputEventKey and e.pressed and not e.echo else KEY_NONE
@@ -48,13 +48,14 @@ func handle(g,e):
   elif tap or click:
    var selected=false
    var panel_power=m.step_id==M.CUADRO
-   for n in ([1,2,3] if panel_power else range(10)):
+   if panel_power and m.climb<1.:return true
+   for n in (range(1,10) if panel_power else range(10)):
     var target=breaker_rect(g.hud.size,n) if panel_power else key_rect(g.hud.size,n)
     if target.has_point(e.position):
      m.enter_digit(n)
      selected=true
      break
-   if not selected:m.puzzle=false
+   if not selected and (not panel_power or exit_rect(g.hud.size).has_point(e.position)):m.puzzle=false
   if not m.puzzle and not g.touch and not g.automatic:
    if OS.has_feature("web"):JavaScriptBridge.eval("window.andujarMenu=false")
    else:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
@@ -102,20 +103,46 @@ func talk(g,m,size):
  for i in rows.size():g.txt(rows[i],x,y+56+i*(px+5),px,PAPER)
  g.txt("Toca para continuar" if g.touch else "E   ·   Continuar",x,y+h-15,14,TEAL)
 
+func exit_rect(size):
+ var y=breaker_rect(size,9).end.y+12
+ return Rect2(size.x*.5-88,y,176,42)
+
 func power(g,m,size):
- var mid=size*.5
- var width=minf(445.,size.x-28.)
- panel(g,Rect2(mid.x-width*.5,mid.y-113,width,222))
- fit(g,"CONSTITUCIÓN   /   ALIMENTACIÓN",mid.x,mid.y-84,16,width-32,GOLD)
- fit(g,"Enciende solo los dos pilotos exteriores.",mid.x,mid.y-51,18,width-32,PAPER)
- fit(g,"Cada interruptor cambia también los contiguos.",mid.x,mid.y-25,15,width-32,TEAL)
- for i in [1,2,3]:
-  var r=breaker_rect(size,i)
-  var on=m.circuits&(1<<(i-1))
-  g.hud.draw_rect(r,Color("224840" if on else "29303a"))
-  g.hud.draw_circle(r.get_center()-Vector2(0,14),6.,TEAL if on else Color("10151d"))
-  g.txt(str(i),r.get_center().x,r.get_center().y+19,19,PAPER)
- g.txt("Toca fuera para volver" if g.touch else "1 – 3   ·   Esc para volver",mid.x,mid.y+91,14,GOLD)
+ if m.climb<1.:return
+ var first=breaker_rect(size,1)
+ var top=first.position.y
+ var x=size.x*.5
+ var width=minf(size.x-18.,442.)
+ var close=exit_rect(size)
+ panel(g,Rect2(x-width*.5,top-83,width,close.end.y-top+117))
+ fit(g,"TELEFÓNICA   /   LÍNEA  03",x,top-54,17,width-24,GOLD)
+ fit(g,"Gira los cables para dar corriente a Truco",x,top-25,17,width-20,PAPER)
+ for n in range(1,10):
+  var r=breaker_rect(size,n)
+  var c=r.get_center()
+  var on=m.live&(1<<(n-1))
+  var copper=Color("f7be60") if on else Color("9ba9ad")
+  g.hud.draw_rect(r.grow(-1),Color("504234") if on else Color("23323a"))
+  g.hud.draw_rect(r.grow(-3),Color("9e774f") if on else Color("485359"),false,1)
+  for d in 4:
+   if not (m.wires[n-1]&(1<<d)):continue
+   var dir=[Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT][d]
+   var tip=c+dir*r.size.x*.5
+   g.hud.draw_line(c,tip,Color("10181e"),14)
+   g.hud.draw_line(c,tip,copper,8)
+   g.hud.draw_line(c,tip,Color("fff2ab") if on else Color("556570"),3)
+  g.bar(c.x-8,c.y-8,16,16,Color("151d23"))
+  g.bar(c.x-5,c.y-5,10,10,copper)
+  g.bar(c.x-3,c.y-1,6,2,INK)
+  g.txt(str(n),r.position.x+12,r.position.y+18,13,PAPER)
+ for side in [-1,1]:
+  var pin=breaker_rect(size,5).get_center()+Vector2(side*first.size.x*1.5,0)
+  var color=GOLD if side<0 else TEAL
+  g.hud.draw_line(pin,pin+Vector2(side*23,0),color,7)
+  g.txt("RED" if side<0 else "TRUCO",pin.x+side*35,pin.y-16,13,color)
+ g.hud.draw_rect(close,Color("283d47"))
+ g.txt("Bajar" if g.touch else "Esc   ·   Bajar",x,close.position.y+27,16,PAPER)
+ if not g.touch:g.txt("Pulsa 1–9 para girar una pieza",x,close.end.y+21,13,TEAL)
 
 func keypad(g,m,size):
  var mid=size.x*.5
@@ -168,6 +195,8 @@ func paint(g):
  var w=minf(size.x-28.,520.)
  var label="MISIÓN %d   /   %s"%[m.act,m.TITLES[m.act-1].to_upper()]
  var hint=m.OBJECTIVES[m.step_id]
+ if m.step_id==M.CUADRO and m.ladder!=M.BUSCAR:
+  hint="Apoya la escalera bajo el cuadro" if m.ladder==M.LLEVAR else "Sube para conectar la corriente"
  if m.step_id==M.COCHES:hint+="  ·  %d/2"%m.count(m.found)
  var intro=m.step_id==M.FIESTA
  panel(g,Rect2(x-w*.5,top,w,89 if intro else 67))

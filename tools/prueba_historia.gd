@@ -135,25 +135,50 @@ func run():
  check(m.prompt(s)!="","Primera conversación")
  print("Apariciones ",g.ghosts.used)
  tap(v.menu.action_rect(g.hud.size).get_center())
- check(m.act==3 and m.reading and s.enemies.size()==(2 if reverse_order else 3),"Primer testimonio")
+ check(m.act==3 and m.reading and not s.isolated,"Primer testimonio")
+ var population=s.next_id
+ for kind in [4,5,9]:
+  var group=s.enemies.filter(func(e):return s.Clan.Fauna.station(e.k)==kind)
+  print("Puesto ",kind," · ",group.map(func(e):return e.home))
+  check(group.size()==(5 if kind==4 else 3),"Puestos de guardia "+str(kind))
+  for e in group:
+   check(not s.level.blocked(e.home,.6) and s.level.stations[kind].any(func(a):return a.distance_to(e.home)<=11.),"Posición de guardia")
  await snap("ines")
  key(KEY_E)
  check(m.limit_move(m.GATE-m.NORMAL*.53,m.GATE-m.NORMAL*.43).distance_to(m.GATE)>.47,"Valla sin colisión")
  for k in [m.RELOJ,m.CUADRO,m.CORTE,m.TRUCO,m.AGENTE]:
   check(m.step_id==k,"Secuencia "+str(k))
+  if k==m.CUADRO:
+   check(not m.puzzle and m.ladder==m.BUSCAR,"Se necesita escalera")
+   if not route(m.nearest(p)):
+    quit(2)
+    return
+   await snap("escalera",m.ladder_at+Vector3.UP)
+   key(KEY_E)
+   check(m.ladder==m.LLEVAR and not m.puzzle,"Recoger escalera")
   if not route(m.targets[k]):
    quit(2)
    return
   var focus=m.GATE+Vector3.UP if k==m.CORTE else Vector3.INF
-  if k==m.CUADRO:focus=v.box.position+Vector3.UP
+  if k==m.CUADRO:focus=v.box.global_position
   await snap("pista"+str(k),focus)
   key(KEY_E)
   if k==m.CUADRO:
-   check(m.puzzle,"Instalar fusible")
-   key(KEY_1)
+   check(m.ladder==m.APOYADA and not m.puzzle,"Apoyar antes de subir")
+   await snap("apoyo",m.fuse_at-Vector3.UP)
+   tap(v.menu.action_rect(g.hud.size).get_center())
+   check(m.puzzle and m.climb==0.,"Subir al cuadro")
+   for i in 16:g._process(.08)
+   key(KEY_4)
+   check(m.live&8 and m.puzzle,"Corriente parcial")
+   key(KEY_ESCAPE)
+   check(not m.puzzle and m.ladder==m.APOYADA,"Bajar")
+   key(KEY_E)
+   for i in 16:g._process(.08)
+   for n in [5,2]:tap(v.menu.breaker_rect(g.hud.size,n).get_center())
    await snap("cuadro")
-   tap(v.menu.breaker_rect(g.hud.size,3).get_center())
-   check(m.circuits==5 and not m.puzzle and m.reading,"Resolver cuadro")
+   for n in [3,6]:tap(v.menu.breaker_rect(g.hud.size,n).get_center())
+   check(m.powered and not m.puzzle and m.reading,"Resolver cuadro")
    key(KEY_E)
   elif k==m.CORTE:
    check(m.puzzle,"Cierre")
@@ -178,7 +203,7 @@ func run():
   key(KEY_E)
   if i==int(not reverse_order):check(m.act==4 and m.found==(1<<i),"Sin duplicar bengalas")
  check(m.act==5 and not m.Roof.gate.visible,"Acceso al andamio")
- check(m.found==3 and s.next_id==3 and m.wave==0,"Sin refuerzos")
+ check(m.found==3 and s.next_id==population and m.wave==0,"Sin refuerzos")
  if not route(m.Roof.BASE+m.Roof.FRAME.basis*Vector3(1,0,0)):
   quit(2)
   return
@@ -227,7 +252,7 @@ func run():
    await snap("veneno",m.Pose.head(m,1.).origin)
    saved=true
   if m.step_id==m.SALIR or p.hp==0:break
- check(m.step_id==m.SALIR and p.hp>0 and s.next_id==3,"Supervivencia sin matar al jefe")
+ check(m.step_id==m.SALIR and p.hp>0 and s.next_id==population,"Supervivencia sin matar al jefe")
  await snap("evacuacion",roof.PAD+Vector3(-2,3.8,2))
  walk(roof.PAD)
  key(KEY_E)

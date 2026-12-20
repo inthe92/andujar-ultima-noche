@@ -5,7 +5,7 @@ const TITLES=["¿Dónde está todo el mundo?", "No estás solo", "Los que quedan
  "Protocolo de evacuación", "Algo bajo nuestros pies", "La última noche"]
 const ACTS=[1,2,3,3,3,3,3,4,5,6,6,6]
 const OBJECTIVES=["Vuelve a la celebración en Ollerías","Encuentra a alguien en Ollerías",
- "Busca a alguien junto a Caldereros","Instala el fusible en Constitución",
+ "Busca a alguien junto a Caldereros","Busca la escalera de Telefónica",
  "Desbloquea el paso de la calle Truco","Busca a quien llamó desde Truco",
  "Encuentra al policía en San Miguel","Busca dos bengalas en las patrullas",
  "Sube por el andamio hasta la H","Enciende las dos bengalas en la H",
@@ -34,7 +34,15 @@ var banner=7.
 var voice=""
 var text=""
 var puzzle=false
-var circuits=0
+enum {BUSCAR, LLEVAR, APOYADA}
+var ladder=BUSCAR
+var ladder_at=Vector3.ZERO
+var normal_caja=Vector3.ZERO
+var climb=0.
+# Conexiones de cada pieza, en sentido horario desde el norte (1, 2, 4, 8).
+var wires=[6,3,6,5,12,9,3,10,9]
+var live=0
+var powered=false
 var fuse_at=Vector3.ZERO
 var ripple=-1.
 var barriers=[]
@@ -48,12 +56,15 @@ var reading:bool:
 func setup(level):
  Roof=level.Roof
  var layout=level.patrol_car.get_parent()
- fuse_at=layout.get_node("Centro/Farolas/Farola_02").global_position
+ var panel=layout.get_node("Telefonica/Cuadro")
+ fuse_at=panel.global_position
+ normal_caja=panel.global_basis.z.normalized()
+ ladder_at=layout.get_node("Telefonica/Apoyo").global_position
  # Dos parapetos bajos en la cubierta, a los lados de la H.
  for side in [-1,1]:
   var centre=Roof.PAD+Roof.FRAME.basis*Vector3(5.5*side,0,-1.7)
   if Roof.on_deck(centre):barriers.append(centre)
- for point in [Vector3(48,0,-28),level.GOALS[0],Vector3(95,0,6),fuse_at+Vector3(-1,0,-1),
+ for point in [Vector3(48,0,-28),level.GOALS[0],Vector3(95,0,6),fuse_at*Vector3(1,0,1)+normal_caja*1.6,
    GATE-NORMAL*1.7,Vector3(54,0,97),Vector3(-14,0,78)]:
   targets.append(nearby(level,point))
  # Los puntos se resuelven desde los coches editados en Godot.
@@ -61,6 +72,27 @@ func setup(level):
   cars.append(nearby(level,vehicle.global_position))
  safe_at=layout.get_node("InicioJuegoPelotas").global_position
  Roof.gate.show()
+
+# El primer testimonio activa los puestos una sola vez. Las bajas sobreviven al reintento.
+func patrols(sim):
+ var level=sim.level
+ var used=targets+cars+[ladder_at,Roof.BASE,sim.players[1].p]
+ for e in sim.enemies:used.append(e.home)
+ var posts=[]
+ for car in level.stations[sim.Clan.POLICE]:posts.append([car,sim.Clan.POLICE])
+ var layout=level.patrol_car.get_parent()
+ for vehicle in layout.get_tree().get_nodes_in_group("vehiculo_centro"):
+  if layout.is_ancestor_of(vehicle) and vehicle.is_visible_in_tree() and vehicle.scene_file_path.ends_with("/AmbulanciaSiniestrada.tscn"):
+   posts.append([vehicle.global_position,sim.Clan.RESCUE])
+ for kind in [9,10,11]:posts.append([level.stations[9][0],kind])
+ posts.append([Vector3(40,0,30),8])
+ for post in posts:
+  var anchor=post[0]
+  var at=sim.Clan.Fauna.nearby(level,[anchor],anchor,used)
+  # nearby devuelve el origen si una futura edición deja el puesto sin espacio.
+  if at==anchor or at.distance_to(sim.players[1].p)<16.:continue
+  used.append(at)
+  sim.add_enemy(at,post[1])
 
 func destinations(p):
  if step_id==COCHES:
@@ -70,7 +102,7 @@ func destinations(p):
   return left
  if step_id>=SUBIR and not p.elevated:return [Roof.BASE]
  if step_id>=SUBIR:return [Roof.PAD]
- if step_id==CUADRO:return [targets[CUADRO]]
+ if step_id==CUADRO and ladder==BUSCAR:return [ladder_at+normal_caja*1.4]
  return [targets[step_id]]
 
 func nearest(p):
@@ -80,7 +112,7 @@ func nearest(p):
 
 func note():
  if step_id==COCHES:return "Llaves · Bengalas %d/2"%count(found)
- if step_id==CUADRO:return "Fusible · 03:17"
+ if step_id==CUADRO:return ["Buscar escalera","Llevo escalera","Subir al cuadro"][ladder]+" · 03:17"
  if step_id==CORTE:return "Hora · 03:17"
  if step_id in [SUBIR,SENAL]:return "Dos bengalas"
  return NOTES[step_id]
@@ -92,7 +124,9 @@ func prompt(sim):
  if step_id>=SENAL:
   if not Roof.on_deck(p.p) or p.p.distance_to(point)>2.8:return ""
  elif step_id==CUADRO:
-  if p.p.distance_to(fuse_at)>3.2:return ""
+  var at=ladder_at if ladder==BUSCAR else fuse_at*Vector3(1,0,1)
+  if p.p.distance_to(at)>2.85 or not sim.level.visible(p.p+Vector3.UP,at+Vector3.UP+normal_caja*.12):return ""
+  return ["Coger escalera","Apoyar escalera","Subir e instalar fusible"][ladder]
  elif not occupied(sim,point,2.65):return ""
  return ACTIONS[step_id]
 
@@ -120,13 +154,18 @@ func use(sim):
   VOCES:
    talk("INÉS  ·  OLLERÍAS","Estaba bailando con mi hermana. Solté su mano un segundo y ya no había nadie. ¿Tú entiendes algo? Hay una mujer en la esquina de Caldereros. La oí gritar.")
    change(RELOJ)
-   sim.add_enemy(nearby(sim.level,Vector3(77,0,-2)),5)
-   sim.add_enemy(nearby(sim.level,Vector3(40,0,30)),8)
+   patrols(sim)
   RELOJ:
-   talk("LUCÍA  ·  CALDEREROS","Yo vi salir a todos hacia Truco. El reloj marcaba las 03:17. Toma este fusible para el cuadro de Constitución. El cierre de Truco usa las tres últimas cifras de la hora.")
+   talk("LUCÍA  ·  CALDEREROS","Yo vi salir a todos hacia Truco. El reloj marcaba las 03:17. Toma el fusible. El cuadro está en alto, en Telefónica. Hay una escalera de mano junto a la fachada. El cierre de Truco usa las tres últimas cifras de la hora.")
    change(CUADRO)
   CUADRO:
-   puzzle=true
+   if ladder<APOYADA:
+    ladder+=1
+    banner=5.
+   else:
+    climb=0.
+    puzzle=true
+    conduct()
   CORTE:
    puzzle=true
    digits=""
@@ -153,17 +192,34 @@ func use(sim):
   SALIR:
    sim.finished=true
 
+func conduct():
+ # La entrada está en el borde izquierdo de la pieza 4.
+ live=0
+ if not (wires[3]&8):return
+ var pending=[3]
+ while not pending.is_empty():
+  var i=int(pending.pop_back())
+  if live&(1<<i):continue
+  live|=1<<i
+  for d in 4:
+   if not (wires[i]&(1<<d)):continue
+   if (d==1 and i%3==2) or (d==3 and i%3==0):continue
+   var j=i+[-3,1,3,-1][d]
+   if j>=0 and j<9 and (wires[j]&(1<<((d+2)%4))):pending.append(j)
+
 func enter_digit(n):
  if not puzzle or n<0 or n>9:return
  error=false
  if step_id==CUADRO:
-  # Cada interruptor conmuta también los dos circuitos adyacentes.
-  if n in [1,2,3]:
-   circuits^=[3,7,6][n-1]
-   if circuits==5:
-    puzzle=false
-    talk("CONSTITUCIÓN  ·  CUADRO ELÉCTRICO","Se encienden los dos pilotos exteriores. El zumbido llega hasta Truco. Ahora puedo abrir el cierre con las tres últimas cifras de la hora que vio Lucía.")
-    change(CORTE)
+  if n==0 or climb<1.:return
+  var piece=wires[n-1]
+  wires[n-1]=((piece<<1)&15)|(piece>>3)
+  conduct()
+  if (live&32) and (wires[5]&2):
+   puzzle=false
+   powered=true
+   talk("TELEFÓNICA  ·  LÍNEA RESTABLECIDA","Ya llega corriente a Truco. Para abrir el cierre necesito las tres últimas cifras de la hora que vio Lucía.")
+   change(CORTE)
   return
  digits+=str(n)
  if digits.length()<3:return
