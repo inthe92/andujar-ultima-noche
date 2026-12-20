@@ -27,6 +27,16 @@ const Behavior=preload("res://noche/conducta.gd")
 const HEIGHT=Clan.HEIGHT
 const SIZE=Clan.SIZE
 const UP=Vector3.UP
+# Punto de partida, tipo y radio de alerta. No hay generador durante la partida.
+const ENCOUNTERS=[
+ [Vector3(-8,0,-86),0,8.5], # Ollerías, tras el coche rojo.
+ [Vector3(50,0,-32),4,10.], # Patrulla de Juego Pelotas.
+ [Vector3(90,0,10),5,7.], # Ambulancias del extremo este.
+ [Vector3(40,0,30),8,8.], # Estrechamiento de Hoyo.
+ [Vector3(50,0,96),6,9.], # Fondo de Truco.
+ [Vector3(-51.5,0,92),1,7.5] # Ambulancia siniestrada junto al colegio.
+]
+var isolated=false
 var empty_city=false
 
 func _init(district=null,empty=false):
@@ -45,8 +55,20 @@ func deathmatch():
 	enemies.clear()
 	online=true
 
+func isolated_encounters(previous):
+	isolated=true
+	if previous and previous.isolated and not previous.enemies.any(func(e):return e.has("remote_pose")):
+		enemies=previous.enemies.filter(func(e):return e.life>0)
+		next_id=previous.next_id
+		return
+	for entry in ENCOUNTERS:
+		add_enemy(entry[0],entry[1])
+
 func summon(p,k):
 	if empty_city:return
+	add_enemy(p,k)
+
+func add_enemy(p,k):
 	if k==Clan.BIRD:p.y=1.55
 	var enemy={
 		"id":next_id,"p":p,"home":p,"patrol":next_id%4,"pause":0.,"k":k,
@@ -185,7 +207,7 @@ func step(inputs,dt):
 				item.wait=[22.,12.,31.,Arms.HEAD_RESPAWN][item.kind]
 	for item in items:item.wait=maxf(0.,item.wait-dt)
 	if duel:duel.advance(self,dt)
-	elif not empty_city:monsters(dt)
+	elif isolated or not empty_city:monsters(dt)
 	if rescue and not tour and players.values().any(func(p):return p.hp>0):rescue.advance(self,dt)
 
 func shoot(p,front,right):
@@ -265,7 +287,7 @@ func monsters(dt):
 			fly(e,dt)
 			continue
 		var target=null
-		var best=27.
+		var best=ENCOUNTERS[e.id][2] if isolated else 27.
 		for player in players.values():
 			if player.hp<=0 or player.p.y<0.:continue
 			var distance=e.p.distance_to(player.p)
@@ -284,8 +306,10 @@ func monsters(dt):
 				walk=combat_heading(e,target.p,best,dt)
 			elif target==null and e.memory>0. and e.p.distance_to(e.last_seen)>.65:
 				walk=seek(e,e.last_seen,dt)
-			else:
+			elif not isolated:
 				walk=patrol_heading(e,dt)
+			elif e.p.distance_to(e.home)>.65:
+				walk=seek(e,e.home,dt)*.45
 		move_enemy(e,walk,dt)
 	step_bolts(dt)
 

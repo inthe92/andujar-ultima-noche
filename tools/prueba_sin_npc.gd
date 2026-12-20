@@ -7,6 +7,7 @@ func check(ok,label):
 func _initialize():run.call_deferred()
 func run():
  var g=load("res://noche/centro.tscn").instantiate()
+ g.encuentros_aislados=false
  root.add_child(g)
  g.set_process(false)
  g.set_physics_process(false)

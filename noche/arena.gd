@@ -1,6 +1,8 @@
 extends "res://noche/noche.gd"
 const Match=preload("res://noche/partida.gd")
 var sim
+@export var encuentros_aislados=true
+var ghosts
 var district
 const Mission=preload("res://noche/evacuacion.gd")
 var beacon
@@ -195,7 +197,12 @@ func prepare():
 	previous_shaker_battery=Arms.SHAKER_BATTERY
 	last_reload.clear()
 	enemy_sounds.clear()
+	var previous=sim
 	sim=Match.new(district,sin_npc and not pvp)
+	if district and sim.empty_city and encuentros_aislados and not tour:
+		sim.isolated_encounters(previous)
+		if not ghosts:ghosts=preload("res://noche/apariciones.gd").new(self)
+		elif ghosts.active>=0:ghosts.finish()
 	if pvp:
 		sim.deathmatch()
 		arsenal=1
@@ -710,7 +717,7 @@ func _process(dt):
 	if state=="play":
 		if district and not tour and not sin_npc:crowd.advance(sim,camera,minf(dt,.075))
 		time_since_cry+=dt
-		if time_since_cry>4.:
+		if not sim.isolated and time_since_cry>4.:
 			for e in foes:
 				if e.awake and e.p.distance_to(pos)<10:
 					audio("grito",-12.,Clan.VOICE[e.k])
@@ -718,6 +725,8 @@ func _process(dt):
 					break
 	update_tool_motors(dt)
 	update_view()
+	if ghosts and state=="play" and not map and hp>0 and not waiting and (not room or net):
+		ghosts.advance(minf(dt,.08),camera,sim)
 
 func objective():
 	if beacon:
