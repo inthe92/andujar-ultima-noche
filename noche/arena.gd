@@ -2,6 +2,7 @@ extends "res://noche/noche.gd"
 const Match=preload("res://noche/partida.gd")
 var sim
 @export var encuentros_aislados=true
+var story_view
 var inventory
 var ghosts
 var district
@@ -84,6 +85,9 @@ func _ready():
 		facing=district.origin_yaw
 		var joining=Array(opts).any(func(arg):return arg.begins_with("--join="))
 		tour="--visita" in opts and "--host" not in opts and not joining
+		if sin_npc and not tour and not joining and not pvp and "--host" not in opts and "--coop" not in opts and ("--historia" in opts or (opts.is_empty() and get_tree().current_scene==self)):
+			story_view=preload("res://noche/relato.gd").new()
+			add_child(story_view)
 		if not sin_npc and ("--vuelo" in opts or "--solo" in opts or "--host" in opts or joining) and not tour:
 			beacon=preload("res://noche/baliza.gd").new()
 			add_child(beacon)
@@ -107,6 +111,7 @@ func _ready():
 	if district and sim.empty_city and not tour:
 		inventory=preload("res://noche/inventario.gd").new()
 		inventory.setup(self)
+		if story_view:story_view.setup(self)
 	if (district or pvp) and OS.has_feature("web") and "--coop" in opts:room=JavaScriptBridge.get_interface("equipo")
 	if "--host" in opts:network("")
 	for arg in opts:
@@ -203,10 +208,18 @@ func prepare():
 	enemy_sounds.clear()
 	var previous=sim
 	sim=Match.new(district,sin_npc and not pvp)
-	if district and sim.empty_city and encuentros_aislados and not tour:
-		sim.isolated_encounters(previous)
+	if district and sim.empty_city and (encuentros_aislados or story_view) and not tour:
+		if story_view:
+			sim.isolated=true
+			sim.rescue=preload("res://noche/historia.gd").new()
+			sim.rescue.setup(district)
+			facing=PI*.25
+		else:sim.isolated_encounters(previous)
 		if not ghosts:ghosts=preload("res://noche/apariciones.gd").new(self)
 		elif ghosts.active>=0:ghosts.finish()
+		if story_view:
+			ghosts.used=0
+			ghosts.delay=35.
 	if pvp:
 		sim.deathmatch()
 		arsenal=1
@@ -221,6 +234,9 @@ func prepare():
 	last_chapter=0
 	seen_secrets=0
 	sim.spawn(1)
+	if story_view:
+		arsenal=15
+		sim.players[1].owned=arsenal
 	if beacon and not previewing() and not replay and ("--refugio" in OS.get_cmdline_user_args() or shelter_saved or ("--continuar" in OS.get_cmdline_user_args() and FileAccess.file_exists("user://refugio.save"))):
 		sim.rescue.resume_at_shelter(sim)
 		bell_mask=31
@@ -410,6 +426,9 @@ func _input(event):
 			begin()
 		return
 	if room and (not net or waiting):return
+	if story_view and not map and story_view.handle(self,event):
+		get_viewport().set_input_as_handled()
+		return
 	if inventory and state=="play" and not automatic and not screenshots and inventory.handle(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -459,11 +478,13 @@ func _physics_process(dt):
 			get_tree().quit(6)
 	var browsing=inventory!=null and map
 	if (state!="play" or browsing) and not net:return
+	if story_view and sim.rescue.reading:return
 	if not browsing:pitch=clampf(pitch+dt*1.77*(float(Input.is_key_pressed(KEY_PAGEUP))-float(Input.is_key_pressed(KEY_PAGEDOWN))),-1.19,1.19)
 	var axes=pad_input.stick+Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	if not browsing:yaw+=dt*2.7*(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)))
 	if state!="play" or browsing:axes=Vector2.ZERO
 	var control={"axes":axes.limit_length(1.),"dir":Vector2(yaw,pitch),"fire":not tour and not browsing and state=="play" and (firing or pad_input.firing_now() or Input.is_key_pressed(KEY_CTRL)),"jump":jump,"fast":false,"gun":next_gun,"reload":reload_pressed}
+	if story_view and sim.rescue.act==1:control.fire=false
 	if reload_pressed:reload_seq+=1
 	reload_pressed=false
 	if sync_test:
@@ -570,7 +591,7 @@ func reflect():
 	if local_stats[2]<p.leaps:audio("salto")
 	if local_stats[3]<p.kills:
 		audio("grito",-15.,.72)
-		if lines and state=="play" and not tour and not muted and not map:lines.combat()
+		if lines and not story_view and state=="play" and not tour and not muted and not map:lines.combat()
 	local_stats=[p.shots,p.collect,p.leaps,p.kills]
 	if beacon and seen_secrets!=sim.rescue.secrets:
 		if sim.rescue.secrets & ~seen_secrets:say("SECRETO DESCUBIERTO",1.6)
@@ -710,8 +731,8 @@ func _process(dt):
 	clock+=dt
 	if beacon:beacon.local_id=me
 	if beacon:beacon.update(sim,clock,state=="play" and not map,minf(dt,.1))
-	if siege:siege.advance(minf(dt,.1),camera.global_position,yaw,pos.y>=0. and state=="play" and not map)
-	if lines:lines.advance(dt,state=="play" and not tour and not muted and not map and hp>0)
+	if siege and not story_view:siege.advance(minf(dt,.1),camera.global_position,yaw,pos.y>=0. and state=="play" and not map)
+	if lines and not story_view:lines.advance(dt,state=="play" and not tour and not muted and not map and hp>0)
 	screen_damage.advance(dt)
 	msg_time=maxf(0,msg_time-dt)
 	if state=="title":
@@ -734,6 +755,9 @@ func _process(dt):
 					break
 	update_tool_motors(dt)
 	update_view()
+	if story_view:
+		story_view.advance(self,minf(dt,.08))
+		if sim.rescue.reading or sim.rescue.act not in [2,3,4]:return
 	if ghosts and state=="play" and not map and hp>0 and not waiting and (not room or net):
 		ghosts.advance(minf(dt,.08),camera,sim)
 
@@ -780,7 +804,7 @@ func update_view():
 		pitch=aim.y
 		in_reveal=false
 	super.update_view()
-	if not beacon or not sim.rescue or state!="play" or sim.rescue.entrance<=0.:return
+	if not (beacon or story_view) or not sim.rescue or state!="play" or sim.rescue.entrance<=0.:return
 	in_reveal=true
 	for pair in sprites:
 		for node in pair:node.visible=false
@@ -790,7 +814,7 @@ func update_view():
 	camera.fov=83. if hud.size.y>hud.size.x else 60.
 	if t<1.6:
 		camera.position=district.Roof.PAD+Vector3.UP*2.
-		camera.look_at(beacon.chopper.position.lerp(Mission.PIT+Vector3.UP*14.,.22),Vector3.UP)
+		camera.look_at(Mission.PIT+Vector3.UP*2. if story_view else beacon.chopper.position.lerp(Mission.PIT+Vector3.UP*14.,.22),Vector3.UP)
 	elif t>5.52:
 		camera.position=district.Roof.PAD+Vector3.UP*(1.55+shake)
 		camera.look_at(Mission.Pose.head(sim.rescue,3.).origin-Vector3.UP*1.35,Vector3.UP)
@@ -862,10 +886,13 @@ func paint():
 	if pvp and (state=="won" or (map and state=="play")):
 		standings(state=="won")
 		return
+	if story_view and state in ["dead","won"]:
+		story_view.ending(self)
+		return
 	if beacon and state=="won":
 		debrief()
 		return
-	if beacon and sim.rescue and sim.rescue.entrance>0. and state=="play":
+	if (beacon or story_view) and sim.rescue and sim.rescue.entrance>0. and state=="play":
 		var t=Mission.INTRO-sim.rescue.entrance
 		var w=hud.size.x
 		var h=hud.size.y
@@ -874,7 +901,7 @@ func paint():
 		bar(0,h-band,w,band,INK)
 		txt("AZOTEA DEL AYUNTAMIENTO" if t<1.6 else "PLAZA DE ESPAÑA",w*.5,band*.5+5,14,GOLD)
 		if t<1.6:
-			txt("HELICÓPTERO EN APROXIMACIÓN",w*.5,h-band*.5+6,15,IVORY)
+			txt("SEÑAL RECIBIDA" if story_view else "HELICÓPTERO EN APROXIMACIÓN",w*.5,h-band*.5+6,15,IVORY)
 		else:
 			var size_=clampi(int(w/15.),14,34)
 			txt("◆   B O S S   ◆",w*.5,h-band-9,16,GOLD)
@@ -885,9 +912,10 @@ func paint():
 		if map:
 			bar(0,0,hud.size.x,hud.size.y,Color("05091066") if inventory.phone else Color("07090bed"))
 		else:
-			draw_gun(hud.size.x,hud.size.y,hud.size.y)
+			if not story_view or sim.rescue.act>1:draw_gun(hud.size.x,hud.size.y,hud.size.y)
 			screen_damage.veil(hud,hud.size,hp,clock)
-			if touch:inventory.draw_touch()
+			if touch and not (story_view and sim.rescue.reading):inventory.draw_touch()
+			if story_view:story_view.paint(self)
 		return
 	super.paint()
 	if developer and state=="pause":developer.draw_shortcut(self)

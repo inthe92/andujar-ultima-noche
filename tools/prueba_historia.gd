@@ -1,0 +1,235 @@
+extends SceneTree
+# --script tools/prueba_historia.gd -- --centro --solo --historia
+var g
+var s
+var p
+var m
+var failures=0
+var cmd={"axes":Vector2.ZERO,"dir":Vector2.ZERO,"fire":false,"jump":false,"gun":0,"fast":false,"reload":false}
+var rendered=false
+var reverse_order=false
+var encountered=false
+
+func check(ok,label):
+ if not ok:
+  failures+=1
+  push_error(label)
+
+func _initialize():run.call_deferred()
+
+func tick():
+ s.step({1:cmd},1./60.)
+ if s.enemies.size()==1 and s.enemies[0].awake:encountered=true
+
+func key(code):
+ var e=InputEventKey.new()
+ e.pressed=true
+ e.keycode=code
+ g._input(e)
+
+func tap(point):
+ var e=InputEventScreenTouch.new()
+ e.pressed=true
+ e.position=point
+ g._input(e)
+
+func snap(tag,aim=Vector3.INF):
+ g.reflect()
+ if aim!=Vector3.INF:
+  var dir=aim-g.pos-Vector3.UP*1.48
+  g.yaw=atan2(dir.x,-dir.z)
+  g.pitch=atan2(dir.y,Vector2(dir.x,dir.z).length())
+ g._process(.05)
+ if not rendered:return
+ for frame in 3:await RenderingServer.frame_post_draw
+ root.get_texture().get_image().save_png("res://revision/historia-"+tag+".png")
+
+func walk(point):
+ var distance=p.p.distance_to(point)
+ for t in range(int(distance*65.)+90):
+  var d=point-p.p
+  if Vector2(d.x,d.z).length()<.24:return true
+  cmd.dir=Vector2(atan2(d.x,-d.z),0)
+  cmd.axes=Vector2.UP
+  tick()
+  if p.hp<=0:return false
+  if s.tick%6==0:
+   g.yaw=cmd.dir.x
+   g.reflect()
+   g._process(.08)
+ return false
+
+func route(point):
+ var nav=s.level.nodes
+ var path=nav.get_point_path(nav.get_closest_point(p.p),nav.get_closest_point(point))
+ check(path.size()>0,"Sin ruta hacia "+str(point))
+ for v in path:
+  if not walk(v):
+   check(false,"Paso obstruido en %s hacia %s, vida %d"%[p.p,v,p.hp])
+   return false
+ cmd.axes=Vector2.ZERO
+ print("Ruta ",m.step_id," → ",p.p," vida ",p.hp," · ",s.level.district(p.p))
+ return true
+
+func run():
+ rendered=DisplayServer.get_name()!="headless"
+ g=load("res://noche/centro.tscn").instantiate()
+ root.add_child(g)
+ g.set_process(false)
+ g.set_physics_process(false)
+ g.automatic=true
+ g.muted=true
+ g.touch="--tactil" in OS.get_cmdline_user_args()
+ reverse_order="--otro-orden" in OS.get_cmdline_user_args()
+ g.begin()
+ s=g.sim
+ p=s.players[1]
+ m=s.rescue
+ if not m:
+  push_error("Falta --historia")
+  quit(2)
+  return
+ var v=g.story_view
+ print("Objetivos ",m.targets," coches ",m.cars," restos ",v.traces.size()," farolas ",v.lamps.size())
+ check(s.enemies.is_empty() and m.act==1 and not v.traces.is_empty() and not v.traces[0].visible,"Ciudad vacía")
+ await snap("01",m.targets[0]+Vector3.UP*1.5)
+ g.inventory.open(true)
+ await snap("movil")
+ g.inventory.close()
+ check(v.vehicles.size()>0 and v.vehicles.all(func(pair):return not pair[1].visible),"Sin emergencias a la vista")
+ if not route(Vector3(29,0,-13)):
+  quit(2)
+  return
+ await snap("fiesta",v.signs[0].position+Vector3.UP)
+ if not route(m.targets[0]):
+  quit(2)
+  return
+ check(m.act==2 and not v.fires.is_empty() and s.enemies.size()==1 and v.traces[0].visible,"Primera amenaza")
+ await snap("02",m.targets[1]+Vector3.UP)
+ if not route(Vector3(21,0,-53)):
+  quit(2)
+  return
+ await snap("surco",m.targets[1]+Vector3.UP)
+ if reverse_order:
+  var monster=s.enemies[0]
+  var aim=monster.p-p.p
+  cmd.axes=Vector2.ZERO
+  cmd.dir=Vector2(atan2(aim.x,-aim.z),0.)
+  cmd.fire=true
+  for i in 300:
+   var delta=monster.p-p.p
+   cmd.dir=Vector2(atan2(delta.x,-delta.z),atan2(-.45,delta.length()))
+   tick()
+   if monster.life<=0:break
+  cmd.fire=false
+  check(monster.life<=0,"Aciertos con pistola")
+ if not route(m.targets[1]):
+  quit(2)
+  return
+ check((encountered or reverse_order) and g.ghosts.used&1,"Falta el encuentro o la aparición de Ollerías")
+ check(m.prompt(s)!="","Primera conversación")
+ print("Apariciones ",g.ghosts.used)
+ tap(v.menu.action_rect(g.hud.size).get_center())
+ check(m.act==3 and m.reading and s.enemies.size()==(2 if reverse_order else 3),"Primer testimonio")
+ await snap("ines")
+ key(KEY_E)
+ check(m.limit_move(m.GATE-m.NORMAL*.53,m.GATE-m.NORMAL*.43).distance_to(m.GATE)>.47,"Valla sin colisión")
+ for k in [m.RELOJ,m.CUADRO,m.CORTE,m.TRUCO,m.AGENTE]:
+  check(m.step_id==k,"Secuencia "+str(k))
+  if not route(m.targets[k]):
+   quit(2)
+   return
+  var focus=m.GATE+Vector3.UP if k==m.CORTE else Vector3.INF
+  if k==m.CUADRO:focus=v.box.position+Vector3.UP
+  await snap("pista"+str(k),focus)
+  key(KEY_E)
+  if k==m.CUADRO:
+   check(m.puzzle,"Instalar fusible")
+   key(KEY_1)
+   await snap("cuadro")
+   tap(v.menu.breaker_rect(g.hud.size,3).get_center())
+   check(m.circuits==5 and not m.puzzle and m.reading,"Resolver cuadro")
+   key(KEY_E)
+  elif k==m.CORTE:
+   check(m.puzzle,"Cierre")
+   for i in 3:key(KEY_1)
+   check(m.error and m.closed(),"Código incorrecto")
+   await snap("teclado")
+   for n in [3,1,7]:tap(v.menu.key_rect(g.hud.size,n).get_center())
+   check(not m.puzzle and not m.closed(),"Código válido táctil")
+  elif m.reading:
+   await snap("testimonio"+str(k))
+   key(KEY_E)
+ check(m.act==4 and m.destinations(p).size()==2,"Dos coches")
+ if reverse_order:check(s.enemies.all(func(e):return e.id!=0) and m.kills==1,"Sin reaparición de bajas")
+ check(v.vehicles.all(func(pair):return pair[1].visible),"Vehículos restaurados")
+ print("Luces ",v.lamps.size()," · restos ",v.traces.size()," · civiles ",v.civilians.size())
+ for i in ([0,1] if reverse_order else [1,0]):
+  if not route(m.cars[i]):
+   quit(2)
+   return
+  tap(v.menu.action_rect(g.hud.size).get_center())
+  check(m.found&(1<<i),"Recogida")
+  key(KEY_E)
+  if i==int(not reverse_order):check(m.act==4 and m.found==(1<<i),"Sin duplicar bengalas")
+ check(m.act==5 and not m.Roof.gate.visible,"Acceso al andamio")
+ check(m.found==3 and s.next_id==3 and m.wave==0,"Sin refuerzos")
+ if not route(m.Roof.BASE+m.Roof.FRAME.basis*Vector3(1,0,0)):
+  quit(2)
+  return
+ var roof=m.Roof
+ walk(roof.BASE+roof.FRAME.basis*Vector3(1,0,0))
+ await snap("05",roof.BASE+Vector3.UP*2.)
+ cmd.axes=Vector2.UP
+ cmd.dir=Vector2(-PI*.5+.165,0.)
+ for i in 310:tick()
+ check(p.elevated and not p.on_ladder,"Escalera "+str(p.p))
+ check(walk(roof.TOP) and walk(roof.PAD),"Acceso a la H")
+ var at=roof.FRAME.basis
+ var cover=m.barriers[0]
+ check(m.limit_move(cover+at.z*.6,cover+at.z*.54).distance_to(cover)>.54,"Parapeto físico")
+ check(m.act==6 and m.peak==0 and s.enemies.is_empty(),"Sin oleadas")
+ await snap("h",m.PIT+Vector3.UP*14.)
+ key(KEY_E)
+ check(m.entrance>0. and m.launched==3,"Señal")
+ m.impact=true
+ m.venom=cover+at.z
+ check(m.covered({"p":cover-at.z}) and not m.covered({"p":cover+at.z*.8}),"Protección de la cubierta")
+ m.impact=false
+ cmd.axes=Vector2.ZERO
+ for i in 175:tick()
+ await snap("presentacion")
+ for i in 1300:
+  tick()
+  if p.hp<=0:break
+ check(p.hp==0,"El veneno debe ser peligroso")
+ g.reflect()
+ key(KEY_ENTER)
+ p=s.players[1]
+ check(p.hp>0 and g.state=="play" and m.retries==1 and m.entrance>0.,"Reintento")
+ var saved=false
+ var dest=roof.PAD
+ for i in 5400:
+  if m.warning>0. and dest.distance_to(m.venom)<2.7:
+   var local=roof.FRAME.inverse()*p.p
+   var base=roof.FRAME.inverse()*roof.PAD
+   dest=roof.PAD+roof.FRAME.basis*Vector3(4. if local.x<base.x else -4.,0,0)
+  var delta=dest-p.p
+  cmd.dir.x=atan2(delta.x,-delta.z)
+  cmd.axes=Vector2.UP if delta.length()>.23 else Vector2.ZERO
+  tick()
+  if m.warning>.8 and not saved:
+   await snap("veneno",m.Pose.head(m,1.).origin)
+   saved=true
+  if m.step_id==m.SALIR or p.hp==0:break
+ check(m.step_id==m.SALIR and p.hp>0 and s.next_id==3,"Supervivencia sin matar al jefe")
+ await snap("evacuacion",roof.PAD+Vector3(-2,3.8,2))
+ walk(roof.PAD)
+ key(KEY_E)
+ check(s.finished and g.state=="won","Embarque")
+ g.clock+=4.
+ await snap("fin")
+ key(KEY_ENTER)
+ check(g.sim.rescue.act==1 and g.sim.enemies.is_empty() and g.state=="play","Reinicio")
+ print("HISTORIA · fallos ",failures," · bajas ",m.kills," · tiempo ",m.elapsed)
+ quit(1 if failures>0 else 0)

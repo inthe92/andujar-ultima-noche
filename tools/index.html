@@ -27,7 +27,7 @@ a{color:#ffdc95;text-underline-offset:4px}progress{accent-color:#e56624;backgrou
 </style>
 <canvas id="canvas" tabindex="1" aria-label="Última noche"></canvas>
 <main id="status"><section><h1>ANDÚJAR</h1><img src="titulo.png" alt="Última noche">
-<div id="choice"><label for="mission">Modo</label> <select id="mission"><option value="vuelo">Exploración libre</option><option value="dm">Las tres campanas · Deathmatch</option></select></div>
+<div id="choice"><label for="mission">Modo</label> <select id="mission"><option value="historia">Historia · La última noche</option><option value="vuelo">Exploración libre</option><option value="dm">Las tres campanas · Deathmatch</option></select></div>
 <nav id="modes" aria-label="Modo de juego">
 <button id="solo">Jugar solo<small>1 jugador</small></button>
 <button id="coop">Cooperativo<small>2–4 jugadores</small></button>
@@ -44,6 +44,7 @@ const mission=document.getElementById('mission')
 function mode(){
  const dm=mission.value==='dm'
  document.getElementById('solo').hidden=dm
+ document.getElementById('coop').hidden=mission.value==='historia'
  document.getElementById('coop').firstChild.textContent=dm?'Deathmatch':'Cooperativo'
 }
 mission.onchange=mode
@@ -77,6 +78,7 @@ async function launch(coop,solo=false,developer=false){
  try{
   window.release=await getRelease()
   window.playSolo=solo
+  window.storyMode=solo&&!developer&&mission.value==='historia'
   const files=['index.js']
   if(coop)files.push('peerjs.min.js','qrcode.js','equipo.js')
   files.push('arranque.js')

@@ -294,7 +294,7 @@ func _draw():
   typeface(MONO,"Recambio × %d"%a.brush_spares,x+288,foot+44,14,DIM)
  var fx=x if portrait else 505
  var fy=792 if portrait else 475
- typeface(MONO,game.district.district(game.pos),fx,fy,13,GOLD)
+ typeface(MONO,game.sim.rescue.note() if game.story_view else game.district.district(game.pos),fx,fy,13,GOLD)
  typeface(MONO,"Toca un arma para equiparla" if game.touch else "1–5  Equipar     Tab  Móvil     Esc  Volver",fx,fy+26,14,DIM)
 
 func mobile_rect():
@@ -327,9 +327,10 @@ func draw_mobile():
   hit["+" if n==0 else "−"]=Rect2(btn-Vector2(20,19),Vector2(40,38))
  var top=screen.position.y+screen.size.y
  box(Rect2(mid-17,top+5,34,3),Color("647586"),2)
- label("Andújar",x+12,top+29,19,TEXT)
+ label("Misión %d"%game.sim.rescue.act if game.story_view else "Andújar",x+12,top+29,19,TEXT)
  var street=game.district.district(game.pos).capitalize().replace(" De La "," de la ").replace(" De "," de ").replace("Plaza","Pza.").replace("Jardines","Jard.")
- label(street,x+12,top+47,13,BLUE)
+ if game.story_view:street=game.sim.rescue.NOTES[game.sim.rescue.step_id]
+ label(street,x+12,top+47,13,GOLD if game.story_view else BLUE)
  var bx=right-48
  button("locate","",Rect2(bx,top+11,37,37),BLUE)
  var pin=Vector2(bx+18,top+29)
@@ -373,6 +374,19 @@ func draw_streets():
  screen.draw_set_transform(Vector2.ZERO)
  for id in game.sim.players:
   if id!=game.me:screen.draw_circle(tr*l.xy(game.sim.players[id].p),5,BLUE)
+ if game.story_view:
+  var story=game.sim.rescue
+  var player=game.sim.players[1]
+  var start_id=l.nodes.get_closest_point(player.p)
+  for point in story.destinations(player):
+   var marker=tr*l.xy(point)
+   if not player.elevated:
+    var path=PackedVector2Array()
+    for v in l.nodes.get_point_path(start_id,l.nodes.get_closest_point(point)):path.append(tr*l.xy(v))
+    if path.size()>1:screen.draw_polyline(path,Color("f4c578bc"),2.4,true)
+   screen.draw_circle(marker,10,Color("162131"))
+   screen.draw_arc(marker,8,0,TAU,24,GOLD,2.,true)
+   screen.draw_circle(marker,3,GOLD)
  var here=tr*location
  var dir=Vector2.UP.rotated(game.yaw)
  screen.draw_circle(here,21,Color("4599ff38"))

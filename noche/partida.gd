@@ -144,7 +144,9 @@ func step(inputs,dt):
 		if rescue and rescue.chapter and (underground or p.p.distance_to(rescue.PIT)<5.):
 			p.p=rescue.Shelter.move(p.p,p.v*dt,rescue.PIT,level)
 		elif empty_city and level.has_roof:
-			p.p=level.Roof.move(p,p.v*dt,level,true,input.axes.y,dt)
+			var climb_axis=0. if rescue and rescue.launched else input.axes.y
+			p.p=level.Roof.move(p,p.v*dt,level,not rescue or rescue.held>=rescue.HOLD,climb_axis,dt)
+			if rescue:p.p=rescue.limit_move(previous,p.p)
 		elif rescue:
 			p.p=rescue.Roof.move(p,p.v*dt,level,rescue.held>=rescue.HOLD,input.axes.y,dt)
 		else:p.p=level.slide(p.p,p.v*dt)
@@ -254,7 +256,7 @@ func shoot(p,front,right):
 			p.kills+=1
 			if rescue:
 				rescue.kills+=1
-				if e.has("k"):drop_loot(e)
+				if not empty_city and e.has("k"):drop_loot(e)
 			Arms.mark_kill(p)
 
 func drop_loot(enemy):
@@ -265,6 +267,7 @@ func drop_loot(enemy):
 
 func wound(p,dmg,dir,shocked=false):
 	if rescue and rescue.chapter and p.p.y<0.:return
+	if empty_city and rescue and rescue.covered(p):return
 	if p.safe>0 or (not duel and p.hurt>.14) or p.hp<=0:return
 	if rescue:dmg=rescue.incoming(dmg,players.size())
 	var soak=0 if empty_city else mini(ceili(dmg*.55),p.armour)
@@ -290,6 +293,7 @@ func monsters(dt):
 		var best=ENCOUNTERS[e.id][2] if isolated else 27.
 		for player in players.values():
 			if player.hp<=0 or player.p.y<0.:continue
+			if empty_city and rescue and player.p.distance_squared_to(e.home)>144.:continue
 			var distance=e.p.distance_to(player.p)
 			if distance<best and level.visible(e.p+UP*1.12,player.p+UP*1.08):
 				target=player
