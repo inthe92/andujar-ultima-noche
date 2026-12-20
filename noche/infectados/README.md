@@ -1,6 +1,6 @@
 # Cuerpos de los infectados
 
-Abre [el visor web](https://andujar-ultima-noche.pages.dev/?modelos) o ejecuta `Estudio.tscn` con F6 en Godot. Arrastra para girar los cuerpos. El primer botón alterna pareja, hombre y mujer. El segundo cambia entre acecho, paso y postura base. Usa **Gris** para juzgar la silueta y **Textura** para recuperar los colores. La campaña conserva sus sprites.
+Abre [el visor web](https://andujar-ultima-noche.pages.dev/?modelos) o ejecuta `Estudio.tscn` con F6 en Godot. Arrastra para girar los cuerpos. Las pestañas superiores permiten comparar las variantes sana y zombi de cada agente o ver los dos cuerpos originales. El primer botón inferior cambia entre la pareja y los modelos individuales. El segundo cambia entre reposo, paso y postura base. Usa **Gris** para juzgar la silueta y **Textura** para recuperar los colores. La campaña conserva sus sprites.
 
 | Modelo | Altura en reposo | Triángulos | Textura de partida |
 | --- | ---: | ---: | --- |
@@ -8,6 +8,10 @@ Abre [el visor web](https://andujar-ultima-noche.pages.dev/?modelos) o ejecuta `
 | Mujer.glb | 1,72 m | 674 | Mujer_AtlasMujer.png |
 
 Cada GLB lleva una sola superficie, su propio atlas de 128 × 128, 17 huesos y dos ciclos de animación en el sitio. El origen está en el suelo y el frente apunta a +Z. Ambos comparten jerarquía y nombres, con posiciones de reposo adaptadas a sus proporciones. Para sujetar objetos usa BoneAttachment3D bajo Skeleton3D con ManoD, ManoI, Pecho o Cabeza según la pieza. Las manos son rígidas, con pulgar separado y el resto de dedos pintados.
+
+## Policía Nacional
+
+En `policia/` se pueden arrastrar directamente los cuatro GLB a una escena de Godot. Los archivos HombreAgente y MujerAgente incluyen Guardia y Paso. HombreZombi y MujerZombi incluyen Acecho y Paso. Cada uniforme usa un solo atlas de 256 × 256 para que se lean la placa y las letras. Usa el doble de las coordenadas de la tabla de abajo al editar estos PNG. Conservan los mismos huesos y triángulos de los cuerpos originales. Para regenerarlos ejecuta `python3 tools/agentes.py` con las dependencias de la herramienta base.
 
 ## Preparar un uniforme
 

@@ -15,7 +15,7 @@ for i,side in enumerate('ID'):
 chips=dict(piel='918271',sombra='59483d',nariz='8f795f',planta='211e20',punta='543c33',tela='45423f',melena='302423')
 for i,name in enumerate(chips): UV[name]=(98+10*i,233,8,20)
 
-def paint(woman):
+def paint(woman,full=False):
     rng=random.Random(310+woman)
     atlas=Image.new('RGB',(256,256),'#201c1f')
     uniform='53534d' if not woman else '584b47'
@@ -164,6 +164,7 @@ def paint(woman):
         a+=noise.normal(0,4,(h,w,1))+noise.normal(0,5,((h+2)//3,(w+2)//3,1)).repeat(3,0).repeat(3,1)[:h,:w]
         a=np.clip(np.round(a/6)*6,0,255).astype('uint8')
         atlas.paste(Image.fromarray(np.pad(a,((1,1),(1,1),(0,0)),mode='edge')),(u-1,v-1))
+    if full:return atlas
     # Paint at twice the target density, then quantize to a PS1-sized page.
     return atlas.resize((128,128),Image.Resampling.BOX).quantize(96,dither=Image.Dither.NONE).convert('RGB')
 
@@ -319,6 +320,9 @@ class Actor:
             rotations['Brazo'+side]=((-51 if reach else -26)+k*14+2*wave,-s*5,-s*(14+2*bob))
             rotations['Antebrazo'+side]=(-15+4*wave,-s*7,-s*16)
             rotations['Mano'+side]=(31+6*wave,s*7,s*8)
+        return self.grounded(rotations,pace)
+
+    def grounded(self,rotations,pace):
         # Plant the lowest sole on the ground, including when the foot rolls.
         lowest=1.
         for side in 'ID':
@@ -337,7 +341,7 @@ class Actor:
                     lowest=min(lowest,centre[1]+(rotation@(xyz-pivot))[1])
         return rotations,self.bones['Pelvis']+[.022*pace,-lowest,0]
 
-    def export(self):
+    def export(self,atlas=None,folder=OUT,idle='Acecho'):
         blob=bytearray()
         views,access,nodes,animations=[],[],[],[]
         def buffer(raw):
@@ -398,9 +402,9 @@ class Actor:
             track(0,'translation',data([v for r,v in steps]))
             for i,bone in enumerate(self.bones):
                 track(i,'rotation',data([quat(*r[bone]) for r,v in steps],'VEC4'))
-            animations.append(dict(name=('Paso' if walk else 'Acecho')+'_loop',channels=tracks,samplers=samples))
+            animations.append(dict(name=('Paso' if walk else idle)+'_loop',channels=tracks,samplers=samples))
         pic=io.BytesIO()
-        paint(self.woman).save(pic,format='PNG')
+        (paint(self.woman) if atlas is None else atlas).save(pic,format='PNG')
         texture=buffer(pic.getvalue())
         blob.extend(bytes(-len(blob)%4))
         material=dict(name='Base'+self.name,pbrMetallicRoughness=dict(baseColorTexture=dict(index=0),metallicFactor=0,roughnessFactor=.94))
@@ -413,7 +417,7 @@ class Actor:
         raw=json.dumps(doc,separators=(',',':'),allow_nan=False).encode()
         raw+=b' '*(-len(raw)%4)
         head=struct.pack('<4sIII4s',b'glTF',2,28+len(raw)+len(blob),len(raw),b'JSON')
-        (OUT/(self.name+'.glb')).write_bytes(head+raw+struct.pack('<I4s',len(blob),b'BIN\0')+blob)
+        (folder/(self.name+'.glb')).write_bytes(head+raw+struct.pack('<I4s',len(blob),b'BIN\0')+blob)
         print(self.name,len(faces),'triángulos',len(vert),'vértices')
 
 if __name__=='__main__':
