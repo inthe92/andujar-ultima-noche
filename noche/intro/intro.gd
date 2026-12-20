@@ -126,6 +126,9 @@ func _draw():
 		paint_frame(upcoming, shot+1, 0, smoothstep(0,.42,elapsed-end_time+.42))
 	draw_caption(CAPTIONS[caption][1])
 	if elapsed < 3.0 or hint > 0:
+		if not OS.has_feature("web") and not DisplayServer.is_touchscreen_available():
+			draw_rect(Rect2(12,12,190,34),Color(0,0,0,.72))
+			draw_string(ThemeDB.fallback_font,Vector2(12,35),"Desarrollador  ·  F8",HORIZONTAL_ALIGNMENT_CENTER,190,16,Color("ffe7bb"))
 		var text := "Toca para saltar" if DisplayServer.is_touchscreen_available() else "Saltar  ·  Espacio"
 		draw_rect(Rect2(size.x-164,12,152,34), Color(0,0,0,.72))
 		draw_string(ThemeDB.fallback_font,Vector2(size.x-164,35),text,HORIZONTAL_ALIGNMENT_CENTER,152,16,Color("ffe7bb"))
@@ -151,6 +154,11 @@ func _input(event):
 		hint = 1.8
 		return
 	if not event.is_pressed() or event.is_echo():
+		return
+	if event is InputEventKey and event.keycode==KEY_F8:
+		get_tree().set_meta("developer_menu",true)
+		get_viewport().set_input_as_handled()
+		finish()
 		return
 	if (event is InputEventKey and event.keycode in [KEY_ESCAPE,KEY_SPACE,KEY_ENTER]) or event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
 		get_viewport().set_input_as_handled()

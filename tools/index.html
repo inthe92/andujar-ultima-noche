@@ -17,6 +17,8 @@ a{color:#ffdc95;text-underline-offset:4px}progress{accent-color:#e56624;backgrou
 @media(max-height:400px){main{padding:6px}img{width:auto;height:26vh;max-width:96%;object-fit:contain;margin:auto}nav{margin:8px auto 14px;gap:8px}nav button{width:47%;padding:6px;font-size:14px}p,h2{margin:6px}#sala section{padding:6px}}
 #mission{background:#21151cef;color:#ffe4ae;border:1px solid #aa7348;font:inherit;padding:5px 10px;margin:6px;max-width:95%}
 #choice{font-weight:bold;text-shadow:0 2px 3px #000}nav{margin-top:12px}
+#developer{display:block;margin:0 auto 16px;padding:9px 26px;background:#1a121cef;border:1px solid #bc854d;box-shadow:none;font-size:15px}
+#developer:hover,#developer:focus-visible{background:#522323;border-color:#ffe7b0}
 @media(max-height:400px){img{height:20vh}nav{margin-top:3px}#mission{font-size:14px;padding:3px}}
 #sala section{min-width:0}#sala #qr{width:156px;height:156px;margin:0 auto 10px;image-rendering:pixelated;background:white}
 #invite{margin-top:12px}#whatsapp{display:inline-block;padding:10px;color:#8effba}
@@ -30,6 +32,7 @@ a{color:#ffdc95;text-underline-offset:4px}progress{accent-color:#e56624;backgrou
 <button id="solo">Jugar solo<small>1 jugador</small></button>
 <button id="coop">Cooperativo<small>2–4 jugadores</small></button>
 </nav>
+<button id="developer">Desarrollador</button>
 <div id="loading" hidden><p id="label" aria-live="polite">Cargando las calles de Andújar…</p><progress id="progress" value="0" max="1"></progress><p><button id="retry" hidden onclick="location.reload()">Reintentar</button></p></div>
 <a href="creditos.html" target="_blank" rel="noopener">Música, créditos y uso de IA</a>
 </section></main>
@@ -46,7 +49,10 @@ function mode(){
 }
 mission.onchange=mode
 mode()
-async function launch(coop,solo=false){
+async function launch(coop,solo=false,developer=false){
+ window.developerMode=developer
+ document.getElementById('developer').hidden=true
+ if(developer)mission.value='vuelo'
  window.duel=invited?location.hash.endsWith(':dm'):params.has('dm')||(!direct&&mission.value==='dm')
  const modes=document.getElementById('modes')
  if(modes.hidden)return
@@ -76,6 +82,7 @@ async function launch(coop,solo=false){
 }
 document.getElementById('solo').onclick=()=>launch(false,true)
 document.getElementById('coop').onclick=()=>launch(true)
+document.getElementById('developer').onclick=()=>launch(false,true,true)
 if(invited||direct||params.has('dm'))launch(invited||params.has('coop')||params.has('dm'))
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 </script></html>

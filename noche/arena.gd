@@ -13,6 +13,7 @@ var last_chapter=0
 var seen_secrets=0
 var ending_at=0.
 var replay=false
+var developer
 var siege
 var crowd=preload("res://noche/fauna.gd").new()
 var facing=0.
@@ -63,7 +64,7 @@ func _ready():
 		hud.free()
 		var destination="res://noche/centro.tscn" if open_centre else "res://noche/noche.tscn"
 		if open_centre and "--solo" in opts and "--vuelo" in opts and not Array(opts).any(func(arg):
-			return arg in ["--refugio","--visita","--bot","--review","--sin-intro","--host","--coop"] or arg.begins_with("--join=")):
+			return arg in ["--refugio","--visita","--bot","--review","--sin-intro","--desarrollador","--host","--coop"] or arg.begins_with("--join=")):
 			destination="res://noche/intro/intro.tscn"
 		get_tree().change_scene_to_file.call_deferred(destination)
 		return
@@ -79,6 +80,8 @@ func _ready():
 			beacon=preload("res://noche/baliza.gd").new()
 			add_child(beacon)
 			beacon.setup(district)
+			if "--solo" in opts and not joining and "--host" not in opts and "--coop" not in opts and not pvp:
+				developer=preload("res://noche/desarrollador.gd").new()
 	sim=Match.new(district)
 	if pvp:
 		sim.deathmatch()
@@ -97,7 +100,38 @@ func _ready():
 	if "--host" in opts:network("")
 	for arg in opts:
 		if arg.begins_with("--join="):network(arg.trim_prefix("--join="))
-	if (net and not client) or (district and "--solo" in opts and not net):begin()
+	if developer and ("--desarrollador" in opts or get_tree().has_meta("developer_menu")):
+		get_tree().remove_meta("developer_menu")
+		open_developer()
+	elif (net and not client) or (district and "--solo" in opts and not net):begin()
+
+func previewing():
+	return developer and developer.selected>=0
+
+func open_developer():
+	if state=="play":stop("pause")
+	developer.opened=true
+	hud.queue_redraw()
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.andujarMenu=true; if(document.pointerLockElement)document.exitPointerLock()")
+
+func close_developer():
+	developer.opened=false
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.andujarMenu=false")
+		if state=="title":
+			JavaScriptBridge.eval("location.reload()")
+			return
+	if state=="title":begin()
+
+func start_preview(point):
+	developer.selected=point
+	state="pause"
+	close_developer()
+	prepare()
+	music.stream_paused=false
+	begin()
+	update_view()
 
 func build_arena_items():
 	for i in 4:
@@ -172,7 +206,7 @@ func prepare():
 	last_chapter=0
 	seen_secrets=0
 	sim.spawn(1)
-	if beacon and not replay and ("--refugio" in OS.get_cmdline_user_args() or shelter_saved or ("--continuar" in OS.get_cmdline_user_args() and FileAccess.file_exists("user://refugio.save"))):
+	if beacon and not previewing() and not replay and ("--refugio" in OS.get_cmdline_user_args() or shelter_saved or ("--continuar" in OS.get_cmdline_user_args() and FileAccess.file_exists("user://refugio.save"))):
 		sim.rescue.resume_at_shelter(sim)
 		bell_mask=31
 	if district and not tour:crowd.reset(self,district)
@@ -212,10 +246,22 @@ func prepare():
 	inputs.clear()
 	if net and not client:
 		for id in (room_ids if room else multiplayer.get_peers()):sim.spawn(id)
-	if beacon:sim.rescue.save_checkpoint(sim)
+	if previewing():
+		developer.setup(sim)
+		bell_mask=sim.bells
+		beacon.previous=bell_mask
+		beacon.escape_time.fill(0.)
+		beacon.shot_time.fill(1.5 if sim.rescue.launched==15 else 0.)
+		seen_stage=sim.rescue.stage()
+		arsenal=sim.players[1].owned
+	if beacon:sim.rescue.save_checkpoint(sim,previewing())
 	next_gun=sync_weapon if sync_weapon>=0 else (0 if beacon or pvp else Arms.SHOTGUN)
 	yaw=PI if beacon and sim.rescue.chapter else facing
 	pitch=0
+	if previewing():
+		next_gun=sim.players[1].gun
+		yaw=sim.players[1].dir.x
+		pitch=sim.players[1].dir.y
 	local_stats=[0,0,0,0]
 	msg_time=0
 	clear_input()
@@ -237,7 +283,8 @@ func retry_mission():
 func begin():
 	if state=="title":yaw=PI if beacon and sim.rescue.chapter else facing
 	super.begin()
-	if beacon and sim.rescue.chapter:say("REFUGIO  ·  ZONA SEGURA",2.)
+	if previewing():msg_time=0.
+	elif beacon and sim.rescue.chapter:say("REFUGIO  ·  ZONA SEGURA",2.)
 	elif beacon and sim.rescue.retries:say("CONTROL  ·  "+Mission.STAGES[sim.rescue.stage()],1.8)
 	elif beacon:say("ÚLTIMO VUELO  ·  RESCATA A CINCO CIVILES",3.4)
 	elif pvp:say("TODOS CONTRA TODOS · 10 BAJAS",2.)
@@ -328,6 +375,16 @@ func request_weapon(desired):
 	next_gun=desired
 
 func _input(event):
+	if developer and not net:
+		if developer.opened:
+			developer.input(self,event)
+			hud.queue_redraw()
+			return
+		var shortcut=event is InputEventKey and event.keycode==KEY_F8 and event.pressed and not event.echo
+		var pointer=event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT)
+		if shortcut or (state=="pause" and pointer and event.pressed and developer.shortcut(self).has_point(event.position)):
+			open_developer()
+			return
 	if (beacon or pvp) and state=="won":
 		var key=event is InputEventKey and event.keycode in [KEY_ENTER,KEY_SPACE] and not event.echo
 		var tap=event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT)
@@ -448,7 +505,7 @@ func reflect():
 			local_stats=[p.shots,p.collect,p.leaps,p.kills]
 			seen_secrets=m.secrets
 			clear_input()
-			yaw=p.dir.x if m.stage()!=Mission.Stage.RESCUE else facing
+			yaw=p.dir.x if previewing() or m.stage()!=Mission.Stage.RESCUE else facing
 			pitch=p.dir.y
 			in_reveal=false
 			say("CONTROL  ·  "+Mission.STAGES[m.stage()],1.8)
@@ -511,7 +568,7 @@ func reflect():
 		if last_chapter!=sim.rescue.chapter:
 			last_chapter=sim.rescue.chapter
 			if not sim.rescue.resumed:say("SERPIENTE ABATIDA · BAJA AL REFUGIO",3.)
-		if pos.y< -3. and not shelter_saved:
+		if pos.y< -3. and not shelter_saved and not previewing():
 			shelter_saved=true
 			if OS.has_feature("web"):
 				JavaScriptBridge.eval("try{localStorage.setItem('andujar.refugio','1');true}catch(e){false}")
@@ -775,6 +832,9 @@ func standings(final):
 	txt(prompt,cx,y+260*sc,int(13*sc),GOLD)
 
 func paint():
+	if developer and developer.opened:
+		developer.draw(self)
+		return
 	if pvp and (state=="won" or (map and state=="play")):
 		standings(state=="won")
 		return
@@ -798,6 +858,7 @@ func paint():
 			bar(w*.5-minf(w*.38,250.),h-band,minf(w*.76,500.)*smoothstep(1.6,2.55,t),3,RED)
 		return
 	super.paint()
+	if developer and state=="pause":developer.draw_shortcut(self)
 
 func boss_meter(cx,vertical):
 	var m=sim.rescue

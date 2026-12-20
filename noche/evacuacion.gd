@@ -101,10 +101,10 @@ func stage():
 
 # Only the authority keeps the rewind state. Reuse the network representation
 # for mission flags, but keep the full AI state needed to resume simulation.
-func save_checkpoint(sim):
+func save_checkpoint(sim,preview=false):
 	var buf=StreamPeerBuffer.new()
 	write(buf)
-	checkpoint={"mission":buf.data_array,"bells":sim.bells,"players":sim.players.duplicate(true),
+	checkpoint={"mission":buf.data_array,"preview":preview,"bells":sim.bells,"players":sim.players.duplicate(true),
 		"enemies":sim.enemies.duplicate(true),"items":sim.items.duplicate(true),"next_id":sim.next_id,
 		"drops":sim.drops.duplicate(true),"loot_state":sim.loot_rng.state}
 
@@ -136,7 +136,11 @@ func retry(sim):
 		for key in ["owned","kills","brush_spares","brush_left","brush_blood","shaker_blood","ammo","tube","gun","mag"]:
 			p[key]=old[key]
 		p.swap_from=p.gun
-		if stage()<=Stage.FLARES:
+		if checkpoint.preview:
+			p.p=old.p
+			p.dir=old.dir
+			p.elevated=old.elevated
+		elif stage()<=Stage.FLARES:
 			p.p=old.p
 			p.dir=old.dir
 			p.p.y=sim.level.surface(p.p.x,p.p.z,p.p.y)

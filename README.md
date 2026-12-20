@@ -30,6 +30,16 @@ El protagonista puede decir una de las seis frases aportadas durante la partida.
 
 ## Jugar
 
+### Probar un capítulo
+
+En [la web del juego](https://andujar-ultima-noche.pages.dev/) pulsa **Desarrollador**. En Windows y Mac puedes pulsar **F8** durante la introducción o la partida. También está en **Pausa → Desarrollador** en solitario. Elige un capítulo y pulsa el punto de control para empezar ahí. Con teclado usa Tab para cambiar de capítulo, las flechas para elegir y Entrar para empezar.
+
+**Último vuelo** permite probar los rescates, el coche de policía, la búsqueda y el lanzamiento de bengalas, la defensa, el andamio, los policías, el helicóptero y la serpiente. **Refugio** permite probar la bajada o empezar dentro de la galería. Desde la defensa, las pruebas incluyen las cuatro armas iniciales y 48 cartuchos.
+
+Elegir un punto sustituye la partida en curso. El modo de prueba conserva los reintentos durante la partida y deja intacto el guardado del refugio. Para volver a una partida normal recarga la web o vuelve a abrir el juego.
+
+### Iniciar el juego
+
 Haz doble clic en el lanzador de tu sistema. La primera vez se importan los recursos del juego y puede tardar unos minutos. Al actualizar el proyecto, el lanzador también importa los recursos nuevos o modificados.
 
 - **Windows** — Abre `Jugar.bat`. Deja el ejecutable descomprimido de Godot 4.7.2 junto al archivo BAT con su nombre original `Godot_v4*.exe` o como `Godot.exe`.

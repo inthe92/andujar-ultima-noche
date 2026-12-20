@@ -24,6 +24,7 @@ async function boot(){
  if(window.rescueMode)args.push("--vuelo")
  if(window.shelterMode)args.push("--refugio")
  if(window.playSolo)args.push("--solo")
+ if(window.developerMode)args.push("--desarrollador")
  if(window.equipo)args.push("--coop")
  if(!window.equipo && mode==="centro" && params.has("visita"))args.push("--visita")
  if(args.includes("--visita") && params.has("espana"))args.push("--espana")
@@ -36,7 +37,7 @@ async function boot(){
 boot().catch(err=>{label.textContent=err.message;bar.hidden=true;document.getElementById('retry').hidden=false})
 const gameSurface=document.getElementById('canvas')
 gameSurface.addEventListener('pointerdown', e=>{
- if(e.pointerType==='mouse' && document.pointerLockElement!==gameSurface && gameSurface.requestPointerLock)
+ if(!window.andujarMenu && e.pointerType==='mouse' && document.pointerLockElement!==gameSurface && gameSurface.requestPointerLock)
    gameSurface.requestPointerLock()?.catch(()=>{})
 })
 window.addEventListener('keydown',e=>{if((e.key==='Escape'||e.key==='p') && document.pointerLockElement)document.exitPointerLock()})
