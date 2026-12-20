@@ -73,6 +73,24 @@ func setup(level):
  safe_at=layout.get_node("InicioJuegoPelotas").global_position
  Roof.gate.show()
 
+const Mordisco=preload("res://noche/infectados/mordisco.gd")
+# Dos por traje contando el primero de Ollerías. Se resuelven en la red transitable.
+const ROMERIA=[
+ [Vector3(30,0,-45),1],[Vector3(76,0,-10),6],[Vector3(38,0,-14),7],
+ [Vector3(40,0,30),8],[Vector3(49,0,49),2],[Vector3(23,0,72),1],
+ [Vector3(57,0,93),0],[Vector3(-12,0,51),2],[Vector3(-31,0,63),7],
+ [Vector3(-33,0,96),6],[Vector3(2,0,78),8]]
+
+func infectado(sim,at,kind):
+ sim.add_enemy(at,kind)
+ var e=sim.enemies.back()
+ if kind==sim.Clan.POLICE:
+  e.mordisco=Mordisco.new(e.id%2==0)
+ elif kind in Mordisco.TRAJES:
+  e.mordisco=Mordisco.new(kind in [1,7,8],true)
+  e.life=Mordisco.VIDA
+  e.delay=.2
+
 # El primer testimonio activa los puestos una sola vez. Las bajas sobreviven al reintento.
 func patrols(sim):
  var level=sim.level
@@ -85,17 +103,14 @@ func patrols(sim):
   if layout.is_ancestor_of(vehicle) and vehicle.is_visible_in_tree() and vehicle.scene_file_path.ends_with("/AmbulanciaSiniestrada.tscn"):
    posts.append([vehicle.global_position,sim.Clan.RESCUE])
  for kind in [9,10,11]:posts.append([level.stations[9][0],kind])
- posts.append([Vector3(40,0,30),8])
+ posts.append_array(ROMERIA)
  for post in posts:
   var anchor=post[0]
   var at=sim.Clan.Fauna.nearby(level,[anchor],anchor,used)
   # nearby devuelve el origen si una futura edición deja el puesto sin espacio.
   if at==anchor or at.distance_to(sim.players[1].p)<16.:continue
   used.append(at)
-  sim.add_enemy(at,post[1])
-  if post[1]==sim.Clan.POLICE:
-   var e=sim.enemies.back()
-   e.mordisco=preload("res://noche/infectados/mordisco.gd").new(e.id%2==0)
+  infectado(sim,at,post[1])
 
 func destinations(p):
  if step_id==COCHES:
@@ -236,6 +251,14 @@ func enter_digit(n):
 func closed():
  return step_id>=RELOJ and step_id<=CORTE
 
+func separados(a,b):
+ # El cierre de Truco también interrumpe los agarres entre los dos lados.
+ var desde=(a-GATE).dot(NORMAL)
+ var hasta=(b-GATE).dot(NORMAL)
+ if desde*hasta>=0.:return false
+ var cruce=a.lerp(b,desde/(desde-hasta))
+ return absf((cruce-GATE).dot(NORMAL.cross(Vector3.UP)))<6.2
+
 func limit_move(previous,next):
  if next.y>Roof.HEIGHT-.2:
   for at in barriers:
@@ -301,7 +324,7 @@ func advance(sim,dt):
    if occupied(sim,targets[FIESTA],2.5):
     safe_at=targets[FIESTA]
     change(VOCES)
-    sim.add_enemy(nearby(sim.level,Vector3(10,0,-70)),0)
+    infectado(sim,nearby(sim.level,Vector3(10,0,-70)),0)
   SUBIR:
    if ripple<0. and p.p.distance_to(PIT)<32.:ripple=0.
    if ripple>=0.:ripple+=dt

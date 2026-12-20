@@ -264,7 +264,12 @@ func shoot(p,front,right):
 		rows.append([d,x,aim,radius,height,e])
 	for h in Arms.trace(rows,p):
 		var e=h[0]
-		e.life-=h[1]
+		# trace agrupa todos los perdigones de un cartucho por blanco.
+		var romero=e.has("mordisco") and e.mordisco.romero
+		e.life-=minf(h[1],e.mordisco.MAX_IMPACTO) if romero else h[1]
+		if romero:
+			e.last_seen=p.p
+			e.memory=4.5
 		e.flash=.24 if p.gun==Arms.SHAKER else .12
 		e.cut=p.gun==Arms.BRUSH
 		e.awake=true
@@ -305,7 +310,10 @@ func monsters(dt):
 			e.dead-=dt
 			if e.dead<=0:enemies.erase(e)
 			continue
-		if empty_city and rescue and not e.awake and players[1].p.distance_squared_to(e.home)>32.*32.:
+		# Los corredores pueden abandonar su puesto y volver a detectar desde allí.
+		var corredor=e.has("mordisco") and e.mordisco.romero
+		var origen=e.p if corredor else e.home
+		if empty_city and rescue and not e.awake and players[1].p.distance_squared_to(origen)>32.*32.:
 			continue
 		if e.k==Clan.BIRD:
 			fly(e,dt)
@@ -316,7 +324,8 @@ func monsters(dt):
 			if player.hp<=0 or player.p.y<0.:continue
 			if empty_city and rescue:
 				# Historia: patrullas locales y contacto limitado por la niebla.
-				if player.p.distance_squared_to(e.home)>18.*18.:continue
+				if player.p.distance_squared_to(origen)>18.*18.:continue
+				if corredor and rescue.closed() and rescue.separados(e.p,player.p):continue
 				best=minf(best,15.)
 			var distance=e.p.distance_to(player.p)
 			if distance<best and level.visible(e.p+UP*1.12,player.p+UP*1.08):
@@ -401,7 +410,7 @@ func seek(e,goal,dt):
 	waypoint.y=0.
 	return waypoint.normalized()
 
-func move_enemy(e,direction,dt):
+func move_enemy(e,direction,dt,speed=0.):
 	if direction.length_squared()>.002:
 		for other in enemies:
 			if other.id!=e.id and other.life>0 and e.p.distance_squared_to(other.p)<.71:
@@ -409,7 +418,7 @@ func move_enemy(e,direction,dt):
 				away.y=0.
 				direction+=away.normalized()*.52
 		var before=e.p
-		e.p=level.slide(e.p,direction.limit_length(1.)*dt*Clan.speed(e))
+		e.p=level.slide(e.p,direction.limit_length(1.)*dt*(speed if speed>0. else Clan.speed(e)))
 		Behavior.walk_cycle(e,e.p.distance_to(before))
 	else:
 		Behavior.walk_cycle(e,0.)

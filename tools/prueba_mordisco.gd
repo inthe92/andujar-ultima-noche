@@ -48,7 +48,7 @@ func run():
  m.use(s)
  g.story_view.reset_preview(g)
  m.banner=0.
- var agents=s.enemies.filter(func(k):return k.has("mordisco"))
+ var agents=s.enemies.filter(func(k):return k.k==s.Clan.POLICE and k.has("mordisco"))
  check(agents.size()==5 and agents.any(func(k):return k.mordisco.mujer) and agents.any(func(k):return not k.mordisco.mujer),"Dos modelos de patrulla")
  p.p=Vector3(54,0,-23)
  p.safe=0.

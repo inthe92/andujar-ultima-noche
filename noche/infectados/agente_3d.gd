@@ -1,9 +1,15 @@
 extends Node3D
-# Presentación local de un agente de Historia. Los cinco personajes comparten
-# las dos mallas importadas. La simulación decide el contacto y el daño.
+# Presentación de los infectados 3D de Historia. La simulación decide el contacto y el daño.
 const Ataque=preload("res://noche/infectados/mordisco.gd")
 const MODELOS=[preload("res://noche/infectados/policia/HombreZombi.glb"),
  preload("res://noche/infectados/policia/MujerZombi.glb")]
+const ROMEROS=[preload("res://noche/infectados/romeria/RomeroZombi.glb"),
+ preload("res://noche/infectados/romeria/RomeraZombi.glb")]
+const VESTUARIO={
+ 2:preload("res://noche/infectados/romeria/RomeroZombiVerde.png"),
+ 6:preload("res://noche/infectados/romeria/RomeroZombiBordado.png"),
+ 7:preload("res://noche/infectados/romeria/RomeraZombiTurquesa.png"),
+ 8:preload("res://noche/infectados/romeria/RomeraZombiManton.png")}
 var modelo
 var huesos:Skeleton3D
 var player:AnimationPlayer
@@ -16,10 +22,11 @@ var contacto_previo=false
 
 # Como los sprites, el tejido conserva un mínimo de luz. Sigue recibiendo
 # iluminación de farolas, oclusión de muros y la niebla del escenario.
-static func vestir(actor):
+static func vestir(actor,atlas=null):
  var skin=actor.get_node("Skeleton3D").get_child(0)
  skin.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  var mat=skin.mesh.surface_get_material(0).duplicate()
+ if atlas:mat.albedo_texture=atlas
  mat.emission_enabled=true
  mat.emission_operator=BaseMaterial3D.EMISSION_OP_MULTIPLY
  mat.emission_texture=mat.albedo_texture
@@ -28,13 +35,14 @@ static func vestir(actor):
  skin.material_override=mat
 
 func preparar(e,g):
- modelo=MODELOS[int(e.mordisco.mujer)].instantiate()
+ var modelos=ROMEROS if e.mordisco.romero else MODELOS
+ modelo=modelos[int(e.mordisco.mujer)].instantiate()
  add_child(modelo)
  huesos=modelo.get_node("Skeleton3D")
  for i in huesos.get_bone_count():indices[huesos.get_bone_name(i)]=i
  player=modelo.get_node("AnimationPlayer")
  player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
- vestir(modelo)
+ vestir(modelo,VESTUARIO.get(e.k))
  sombra=MeshInstance3D.new()
  sombra.mesh=g.sprites[0][1].mesh
  sombra.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -75,6 +83,21 @@ func caer(e,g,fin=false):
  sombra.scale=Vector3(.85,1.,1.86)
  caido=u>=1.
 
+# Zancada más larga que al caminar. El avance real sincroniza pies y brazos.
+func correr(fase):
+ var paso=fase*.58
+ animar_base("Paso",paso*1.42/TAU)
+ pose("Columna",17,0,0,.84)
+ pose("Pecho",8,12*sin(paso),2,.9)
+ pose("Cabeza",-26,0,-6,.76)
+ for s in [1,-1]:
+  var side="I" if s==1 else "D"
+  var zancada=s*sin(paso)
+  pose("Muslo"+side,-11-40*zancada,0,2*s,.92)
+  pose("Pierna"+side,12+56*maxf(0.,s*cos(paso)),0,0,.82)
+  pose("Brazo"+side,-38+40*zancada,0,-s*15,.9)
+  pose("Antebrazo"+side,-47-17*zancada,-s*9,0,.89)
+
 func actualizar(g,e):
  position=e.p
  var a=e.mordisco
@@ -90,7 +113,8 @@ func actualizar(g,e):
   if a.estado==Ataque.MORDISCO and not g.muted:g.audio("impacto",-10.,.76)
   estado_previo=a.estado
  if e.stride>.001 and a.estado==Ataque.LIBRE:
-  animar_base("Paso",e.phase*1.42/TAU)
+  if a.corriendo:correr(e.phase)
+  else:animar_base("Paso",e.phase*1.42/TAU)
  else:
   animar_base("Acecho",g.sim.timer+e.id*.41)
  var u=a.fraccion()

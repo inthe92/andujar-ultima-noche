@@ -44,11 +44,36 @@ func snap(tag,aim=Vector3.INF):
  for frame in 3:await RenderingServer.frame_post_draw
  root.get_texture().get_image().save_png("res://revision/historia-"+tag+".png")
 
+# Defiende la ruta con la pistola real. El recorrido a pie sin defenderse
+# ya no sobrevive al regreso de Caldereros con los romeros en carrera.
+func defender():
+ var objetivo=null
+ var alcance=13.
+ for e in s.enemies:
+  if e.life<=0 or not e.has("mordisco"):continue
+  var d=e.p.distance_to(p.p)
+  if d<alcance and s.level.visible(p.p+Vector3.UP*1.48,e.p+Vector3.UP*1.35):
+   objetivo=e
+   alcance=d
+ if not objetivo:return false
+ var delta=objetivo.p-p.p
+ cmd.dir=Vector2(atan2(delta.x,-delta.z),atan2(delta.y+objetivo.mordisco.altura()*.87-1.48,alcance))
+ cmd.axes=Vector2.ZERO
+ cmd.fire=true
+ tick()
+ cmd.fire=false
+ return true
+
 func walk(point):
  var distance=p.p.distance_to(point)
  for t in range(int(distance*65.)+90):
   var d=point-p.p
   if Vector2(d.x,d.z).length()<.24:return true
+  if m.act>=3 and m.act<=5 and not p.elevated:
+   var frames=0
+   while defender():
+    frames+=1
+    if p.hp<=0 or frames>900:return false
   cmd.dir=Vector2(atan2(d.x,-d.z),0)
   cmd.axes=Vector2.UP
   tick()
@@ -191,7 +216,7 @@ func run():
    await snap("testimonio"+str(k))
    key(KEY_E)
  check(m.act==4 and m.destinations(p).size()==2,"Dos coches")
- if reverse_order:check(s.enemies.all(func(e):return e.id!=0) and m.kills==1,"Sin reaparición de bajas")
+ if reverse_order:check(s.enemies.all(func(e):return e.id!=0) and m.kills==p.kills and m.kills>0,"Sin reaparición de bajas")
  check(v.vehicles.all(func(pair):return pair[1].visible),"Vehículos restaurados")
  print("Luces ",v.lamps.size()," · restos ",v.traces.size()," · civiles ",v.civilians.size())
  for i in ([0,1] if reverse_order else [1,0]):

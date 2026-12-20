@@ -11,7 +11,7 @@ Cada GLB lleva una sola superficie, su propio atlas de 128 × 128, 17 huesos y d
 
 ## Romería
 
-El visor se abre en **Romero**. En **Romero** y **Romera**, el último botón inferior cambia el traje de las dos figuras a la vez. Cada modelo de `romeria/` usa un único atlas de 256 × 256 con filtrado Nearest. Las versiones sanas y zombis tienen la misma silueta y distintos ciclos de reposo. Estos modelos se pueden probar en el visor y la campaña conserva los sprites de romería.
+El visor se abre en **Romero**. En **Romero** y **Romera**, el último botón inferior cambia el traje de las dos figuras a la vez. Cada modelo de `romeria/` usa un único atlas de 256 × 256 con filtrado Nearest. Las versiones sanas y zombis tienen la misma silueta y distintos ciclos de reposo. Historia usa las seis variantes zombis y el visor permite compararlas con sus versiones sanas. En Historia, el ataque y la carrera se animan sobre el esqueleto en `agente_3d.gd`.
 
 | Figura | Traje del GLB | Otras texturas | Triángulos |
 | --- | --- | --- | ---: |

@@ -1,8 +1,13 @@
 extends RefCounted
-# Estado exclusivo de los agentes infectados de Historia. Los tiempos se
+# Estado de los infectados 3D de Historia. Los tiempos se
 # consumen en la simulación, nunca en el render ni en el reloj de animación.
 enum { LIBRE, AVISO, EMBESTIDA, AGARRE, MORDISCO, RECUPERAR, HERIDO }
 const DURACION=[0.,.42,.34,.40,.22,1.05,.43]
+const RAPIDO=[0.,.24,.32,.28,.18,.72,.26]
+const TRAJES=[0,1,2,6,7,8]
+const VIDA=200.
+const MAX_IMPACTO=46.25
+const CARRERA=5.2
 const ALCANCE=1.84
 const CONTACTO=.89
 var estado=LIBRE
@@ -10,7 +15,13 @@ var tiempo=0.
 var rumbo=Vector3.BACK
 var mujer=false
 
-func _init(female):
+var romero=false
+var corriendo=false
+var duraciones=DURACION
+
+func _init(female,peregrino=false):
+ romero=peregrino
+ if romero:duraciones=RAPIDO
  mujer=female
 
 func cambiar(fase):
@@ -21,7 +32,7 @@ func sujeta():
  return estado in [AGARRE,MORDISCO]
 
 func fraccion():
- return clampf(tiempo/DURACION[estado],0.,1.) if estado!=LIBRE else 0.
+ return clampf(tiempo/duraciones[estado],0.,1.) if estado!=LIBRE else 0.
 
 func altura():
  return (1.72 if mujer else 1.85)-(.22 if sujeta() else .05)
@@ -38,13 +49,15 @@ func girar(dir,dt):
  rumbo=Vector3(sin(b),0,cos(b))
 
 func mover(sim,e,p,d,dt):
+ corriendo=false
  tiempo+=dt
  if e.flash>0. and estado!=HERIDO:cambiar(HERIDO)
  if p:
   e.last_seen=p.p
-  e.memory=3.
+  e.memory=4.5 if romero else 3.
   e.awake=true
  var walk=Vector3.ZERO
+ var previo=e.p
  match estado:
   LIBRE:
    if p:
@@ -53,35 +66,38 @@ func mover(sim,e,p,d,dt):
     if d<=ALCANCE and absf(e.p.y-p.p.y)<.48 and rumbo.dot(dir.normalized())>.93:
      if p.safe<=0. and e.delay<=0.:cambiar(AVISO)
     elif d>1.1:
-     walk=sim.seek(e,p.p,dt)*.56
+     corriendo=romero
+     walk=sim.seek(e,p.p,dt)*(1. if romero else .56)
    elif e.memory>0. and e.p.distance_to(e.last_seen)>.65:
-    walk=sim.seek(e,e.last_seen,dt)*.48
+    corriendo=romero
+    walk=sim.seek(e,e.last_seen,dt)*(.86 if romero else .48)
    else:
     walk=sim.patrol_heading(e,dt)*.53
    if not p:girar(walk,dt)
   AVISO:
    # Fija la dirección para que sea posible esquivar lateralmente.
-   if tiempo>=DURACION[AVISO]:cambiar(EMBESTIDA)
+   if tiempo>=duraciones[AVISO]:cambiar(EMBESTIDA)
   EMBESTIDA:
    if contacto(p,e):
     cambiar(AGARRE)
-   elif tiempo>=DURACION[EMBESTIDA]:
+   elif tiempo>=duraciones[EMBESTIDA]:
     cambiar(RECUPERAR)
    else:
     # slide respeta muros, coches y vallas. Nunca se teletransporta al objetivo.
-    e.p=sim.level.slide(e.p,rumbo*dt*3.65)
+    e.p=sim.level.slide(e.p,rumbo*dt*(CARRERA if romero else 3.65))
   AGARRE:
    if p:girar(p.p-e.p,dt)
    if not contacto(p,e):
     cambiar(RECUPERAR)
-   elif tiempo>=DURACION[AGARRE]:
+   elif tiempo>=duraciones[AGARRE]:
     sim.wound(p,sim.Clan.BITE[e.k],e.p-p.p)
     cambiar(MORDISCO)
   MORDISCO:
-   if tiempo>=DURACION[MORDISCO]:cambiar(RECUPERAR)
+   if tiempo>=duraciones[MORDISCO]:cambiar(RECUPERAR)
   RECUPERAR,HERIDO:
    if tiempo<.32:walk=-rumbo*.65
-   if tiempo>=DURACION[estado]:
-    e.delay=.35
+   if tiempo>=duraciones[estado]:
+    e.delay=.12 if romero else .35
     cambiar(LIBRE)
- sim.move_enemy(e,walk,dt)
+ sim.move_enemy(e,walk,dt,CARRERA if corriendo else 0.)
+ if romero and sim.rescue.closed():e.p=sim.rescue.limit_move(previo,e.p)
