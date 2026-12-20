@@ -22,6 +22,7 @@ const ROUTES=[
 const SPAWNS=[[512,531],[511,640],[601,546],[478,462],[550,491],[488,514],[565,580],[513,477]]
 const HORDE=[[531,546,0],[526,536,7],[492,516,1],[508,495,4],[540,558,2],[556,575,5],[560,583,11],[542,599,1],[524,622,0],[511,637,10],[506,643,8],[574,573,3],[585,562,4],[597,548,6],[608,540,9],[538,537,0],[551,528,8],[565,516,4],[556,499,5],[546,482,6],[552,462,1],[532,471,3],[516,482,7],[502,485,5],[487,496,2],[475,477,4],[489,467,7],[471,455,9],[476,445,10],[483,443,11],[467,442,1]]
 var STARTS=[]
+var patrol_car:Node3D
 var SUPPLIES=[]
 var enemies=[]
 var reachable=[]
@@ -88,6 +89,7 @@ static func local_point(item):
  return item.get_parent().transform*item.position
 
 func _init(layout,playing=true):
+ patrol_car=layout.get_node_or_null("../CochePolicia6")
  for key in RINGS:
   var ring=PackedVector2Array()
   var points=layout.get_node(key).get_children().filter(func(node):return node is Marker3D and node.has_meta("tipo"))

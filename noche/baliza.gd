@@ -11,6 +11,10 @@ var routes=[]
 var escape_time=[0.,0.,0.,0.,0.]
 var local_id=1
 var caches=[]
+var loot_sprites=[]
+var car_sign=Node3D.new()
+var siren=AudioStreamPlayer.new()
+var alarm_started=false
 var flares=[]
 var pads=[]
 var shot_time=[0.,0.,0.,0.]
@@ -51,12 +55,26 @@ func setup(level):
 	sign_at(pad_sign,"HELIPUERTO",2.2)
 	var m=Mission.new()
 	m.setup(level)
-	for i in 4:
+	for i in preload("res://noche/partida.gd").DROP_LIMIT:
+		var pair=[preload("res://noche/objetos/Botiquin.tscn").instantiate(),preload("res://noche/objetos/Cartuchos.tscn").instantiate()]
+		for sprite_ in pair:
+			add_child(sprite_)
+			sprite_.visible=false
+		loot_sprites.append(pair)
+	add_child(siren)
+	siren.stream=Mission.SIREN
+	siren.playback_type=AudioServer.PLAYBACK_TYPE_SAMPLE if OS.has_feature("web") else AudioServer.PLAYBACK_TYPE_STREAM
+	siren.volume_db=0.
+	add_child(car_sign)
+	car_sign.position=m.car.position
+	sign_at(car_sign,"ESCOPETA",2.3)
+	for i in m.caches.size():
 		var box=preload("res://noche/objetos/Cartuchos.tscn").instantiate()
 		box.position=m.caches[i]
 		add_child(box)
 		caches.append(box)
 		sign_at(box,preload("res://noche/armas.gd").NAMES[Mission.GUNS[i]],1.05)
+	for i in 4:
 		var stick=sprite(FLARE,.82)
 		stick.position=m.hidden[i]+Vector3.UP*.47
 		sign_at(stick,"BENGALA",.65)
@@ -168,14 +186,30 @@ func update(sim,clock,running,dt=0.):
 	previous=sim.bells
 	zone.get_child(0).visible=cam.global_position.distance_to(Mission.ZONE)>7.
 	var mission=sim.rescue
+	for i in loot_sprites.size():
+		for kind in 2:
+			var box=loot_sprites[i][kind]
+			box.visible=i<sim.drops.size() and sim.drops[i].kind==kind
+			if box.visible:box.position=sim.drops[i].p+Vector3.UP*(.16+.06*sin(clock*4.+i))
 	zone.visible=mission.found==15 and mission.held<Mission.HOLD and not mission.chapter
 	roof.gate.visible=mission.held<Mission.HOLD
 	scaffold_sign.position=Mission.Roof.PLATFORM if mission.chapter else Mission.Roof.BASE
 	scaffold_sign.visible=mission.held>=Mission.HOLD and (mission.chapter and cam.position.y>Mission.Roof.HEIGHT or not mission.peak and cam.position.y<3.) and cam.position.distance_to(scaffold_sign.position)>4.
 	pad_sign.visible=mission.guards_spawned and not mission.peak and not sim.enemies.any(func(e):return e.life>0)
 	var owned=sim.players[local_id].owned if sim.players.has(local_id) else 1
-	for i in 4:
+	var distance=sim.players[local_id].p.distance_to(car_sign.position) if sim.players.has(local_id) else INF
+	car_sign.visible=not (owned&Mission.SHOTGUN_BIT) and mission.held<Mission.HOLD and not mission.chapter and distance>4. and distance<20.
+	# Resume from the mission clock only on transition. Repeated unpause
+	# calls can restart the browser's sample on every frame.
+	if mission.alarm<=0. or not running:
+		if alarm_started:siren.stop()
+		alarm_started=false
+	elif not alarm_started:
+		siren.play(maxf(0.,Mission.SIREN.get_length()-mission.alarm))
+		alarm_started=true
+	for i in caches.size():
 		caches[i].visible=not (owned&(1<<Mission.GUNS[i]))
+	for i in 4:
 		flares[i].visible=sim.bells==31 and not (mission.found&(1<<i)) and cam.global_position.distance_to(flares[i].position)<12.
 		if flares[i].visible:
 			flares[i].position.y=.47+.045*sin(clock*3.+i)

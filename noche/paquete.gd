@@ -42,7 +42,20 @@ static func write(sim):
 		buf.put_u8(roundi(e.flash*255))
 		buf.put_u8(roundi(e.dead*255))
 		buf.put_u16(floori(fposmod(e.phase,cycle(e.k))*65536./cycle(e.k)))
-	for item in sim.items:buf.put_u8(int(item.wait>0))
+	# One availability bit per fixed item leaves room for six pickups
+	# within the 1200-byte budget, including the rooftop guards' loot.
+	for start in range(0,sim.items.size(),8):
+		var mask=0
+		for i in range(start,mini(start+8,sim.items.size())):
+			if sim.items[i].wait>0:mask|=1<<(i-start)
+		buf.put_u8(mask)
+	buf.put_u8(sim.drops.size())
+	for drop in sim.drops:
+		# Signed X/Z in sixteenths of a metre, height in eighths.
+		var x=roundi(drop.p.x*16.)&4095
+		var z=roundi(drop.p.z*16.)&4095
+		var y=clampi(roundi(drop.p.y*8.),0,127)
+		buf.put_u32(x|(z<<12)|(y<<24)|(drop.kind<<31))
 	buf.put_u8(sim.bolts.size())
 	for b in sim.bolts:
 		vector(buf,b.p)
@@ -82,7 +95,17 @@ static func apply(sim,bytes):
 		var tag=buf.get_u8()
 		var flags=buf.get_u8()
 		sim.enemies.append({"p":point,"id":key,"k":tag&15,"death":tag>>4,"remote_pose":(flags>>4)&7,"awake":bool(flags&1),"charge":float(bool(flags&2)),"release":float(bool(flags&4)),"stride":float(bool(flags&8)),"cut":bool(flags&128),"life":buf.get_u8(),"flash":buf.get_u8()/255.,"dead":buf.get_u8()/255.,"phase":buf.get_u16()*cycle(tag&15)/65536.})
-	for item in sim.items:item.wait=buf.get_u8()
+	var unavailable=0
+	for i in sim.items.size():
+		if i%8==0:unavailable=buf.get_u8()
+		sim.items[i].wait=(unavailable>>(i%8))&1
+	sim.drops.clear()
+	for i in buf.get_u8():
+		var packed=buf.get_u32()
+		var x=(packed&4095)
+		var z=(packed>>12)&4095
+		var point=Vector3(x-4096 if x>=2048 else x,((packed>>24)&127)*2,z-4096 if z>=2048 else z)/16.
+		sim.drops.append({"p":point,"kind":packed>>31,"wait":0.,"dropped":true})
 	sim.bolts.clear()
 	for i in buf.get_u8():sim.bolts.append({"p":read_vector(buf),"kind":buf.get_u8()})
 	if sim.duel:sim.duel.read(buf,sim.players)

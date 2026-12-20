@@ -5,6 +5,9 @@ var level
 var players={}
 var enemies=[]
 var items=[]
+const DROP_LIMIT=6
+var drops=[]
+var loot_rng=RandomNumberGenerator.new()
 var bells=0
 var rescue
 var duel
@@ -158,7 +161,7 @@ func step(inputs,dt):
 							loc=Clan.Fauna.nearby(level,level.stations[group],loc,used)
 						if loc.distance_to(p.p)>8:summon(loc,kind)
 			if bells==7 and p.p.distance_to(level.EXIT)<2.4:finished=true
-		for item in items:
+		for item in items if drops.is_empty() else items+drops:
 			if item.wait>0 or item.p.distance_to(p.p)>1.35:continue
 			if item.kind==0:
 				if p.hp==100:continue
@@ -173,7 +176,10 @@ func step(inputs,dt):
 			p.collect+=1
 			p.msg=["BOTIQUÍN","CARTUCHOS","BLINDAJE","CABEZAL DE REPUESTO +1"][item.kind]
 			p.note=.95
-			item.wait=[22.,12.,31.,Arms.HEAD_RESPAWN][item.kind]
+			if item.has("dropped"):
+				drops.erase(item)
+			else:
+				item.wait=[22.,12.,31.,Arms.HEAD_RESPAWN][item.kind]
 	for item in items:item.wait=maxf(0.,item.wait-dt)
 	if duel:duel.advance(self,dt)
 	else:monsters(dt)
@@ -211,8 +217,16 @@ func shoot(p,front,right):
 			e.death=Arms.death_kind(p.gun,h)
 			e.dead=.66
 			p.kills+=1
-			if rescue:rescue.kills+=1
+			if rescue:
+				rescue.kills+=1
+				if e.has("k"):drop_loot(e)
 			Arms.mark_kill(p)
+
+func drop_loot(enemy):
+	var kind=Clan.loot_kind(enemy.k,loot_rng)
+	if kind<0:return
+	if drops.size()>=DROP_LIMIT:drops.pop_front()
+	drops.append({"p":enemy.p,"kind":kind,"wait":0.,"dropped":true})
 
 func wound(p,dmg,dir,shocked=false):
 	if rescue and rescue.chapter and p.p.y<0.:return

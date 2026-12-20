@@ -40,7 +40,6 @@
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Restos/CadaverRomera.tscn" id="54_ba1mr"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Restos/CadaverRomero.tscn" id="55_5u4gi"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Almez.tscn" id="Almez"]
-[ext_resource type="PackedScene" path="res://noche/objetos/Banco.tscn" id="Banco"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Botiquin.tscn" id="Botiquin"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Cabezal.tscn" id="Cabezal"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Campana.tscn" id="Campana"]
@@ -1018,17 +1017,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 76)
 
 [node name="Bancos" type="Node3D" parent="Centro" unique_id=1192007948]
 
-[node name="Banco_01" parent="Centro/Bancos" unique_id=1421500856 instance=ExtResource("Banco")]
-transform = Transform3D(1.1577231, 0, 1.6308517, 0, 2, 0, -1.6308517, 0, 1.1577231, -24.7028, -0.03246236, 32.37951)
-billboard = 0
+[node name="Banco_01" parent="Centro/Bancos" unique_id=1421500856 instance=ExtResource("BancoForja")]
+transform = Transform3D(-0.57886155, 0, -0.81542585, 0, 1, 0, 0.81542585, 0, -0.57886155, -24.7028, 0, 32.37951)
 
-[node name="Banco_02" parent="Centro/Bancos" unique_id=800555179 instance=ExtResource("Banco")]
+[node name="Banco_02" parent="Centro/Bancos" unique_id=800555179 instance=ExtResource("BancoForja")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 18)
 
-[node name="Banco_03" parent="Centro/Bancos" unique_id=267464950 instance=ExtResource("Banco")]
+[node name="Banco_03" parent="Centro/Bancos" unique_id=267464950 instance=ExtResource("BancoForja")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 22)
 
-[node name="Banco_04" parent="Centro/Bancos" unique_id=975617119 instance=ExtResource("Banco")]
+[node name="Banco_04" parent="Centro/Bancos" unique_id=975617119 instance=ExtResource("BancoForja")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 34)
 
 [node name="Banco_05" parent="Centro/Bancos" unique_id=946877999 instance=ExtResource("BancoForja")]
@@ -1037,16 +1035,16 @@ transform = Transform3D(1,0,0,0,1,0,0,0,1,-9,0,80.8)
 [node name="Banco_06" parent="Centro/Bancos" unique_id=1670500032 instance=ExtResource("BancoForja")]
 transform = Transform3D(1,0,0,0,1,0,0,0,1,4.8,0,81.4)
 
-[node name="Banco_07" parent="Centro/Bancos" unique_id=780386314 instance=ExtResource("Banco")]
+[node name="Banco_07" parent="Centro/Bancos" unique_id=780386314 instance=ExtResource("BancoForja")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49, 0, 94)
 
-[node name="Banco_08" parent="Centro/Bancos" unique_id=31241362 instance=ExtResource("Banco")]
+[node name="Banco_08" parent="Centro/Bancos" unique_id=31241362 instance=ExtResource("BancoForja")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44, 0, 74)
 
-[node name="Banco_09" parent="Centro/Bancos" unique_id=512530111 instance=ExtResource("Banco")]
+[node name="Banco_09" parent="Centro/Bancos" unique_id=512530111 instance=ExtResource("BancoForja")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 0, 92)
 
-[node name="Banco_10" parent="Centro/Bancos" unique_id=1802682320 instance=ExtResource("Banco")]
+[node name="Banco_10" parent="Centro/Bancos" unique_id=1802682320 instance=ExtResource("BancoForja")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 0, 72)
 
 [node name="Fuentes" type="Node3D" parent="Centro" unique_id=129060989]
@@ -1236,47 +1234,20 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.800431, 0, -67.77123)
 [node name="Botiquin_01" parent="Centro/Suministros" unique_id=1892884009 instance=ExtResource("Botiquin")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 0, 19)
 
-[node name="Cartuchos_02" parent="Centro/Suministros" unique_id=1287331374 instance=ExtResource("Cartuchos")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.982313, 0, -2)
-
 [node name="Chaleco_03" parent="Centro/Suministros" unique_id=1321550711 instance=ExtResource("Chaleco")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 0, -33)
-
-[node name="Botiquin_04" parent="Centro/Suministros" unique_id=398872063 instance=ExtResource("Botiquin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, -92)
-
-[node name="Cartuchos_05" parent="Centro/Suministros" unique_id=1712050376 instance=ExtResource("Cartuchos")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, -57)
 
 [node name="Botiquin_06" parent="Centro/Suministros" unique_id=862624279 instance=ExtResource("Botiquin")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83, 0, 3)
 
-[node name="Cartuchos_07" parent="Centro/Suministros" unique_id=507623584 instance=ExtResource("Cartuchos")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 30)
-
 [node name="Chaleco_08" parent="Centro/Suministros" unique_id=159509303 instance=ExtResource("Chaleco")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 79)
-
-[node name="Botiquin_09" parent="Centro/Suministros" unique_id=1142944220 instance=ExtResource("Botiquin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 76)
 
 [node name="Cartuchos_10" parent="Centro/Suministros" unique_id=425524861 instance=ExtResource("Cartuchos")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45, 0, 63)
 
 [node name="Chaleco_11" parent="Centro/Suministros" unique_id=537985674 instance=ExtResource("Chaleco")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 0, 104)
-
-[node name="Botiquin_12" parent="Centro/Suministros" unique_id=1312280977 instance=ExtResource("Botiquin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0, 43)
-
-[node name="Botiquin_13" parent="Centro/Suministros" unique_id=671515408 instance=ExtResource("Botiquin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.502945, 0, 115.01902)
-
-[node name="Botiquin_14" parent="Centro/Suministros" unique_id=1119401396 instance=ExtResource("Botiquin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.502945, 0, 103.60703)
-
-[node name="Botiquin_15" parent="Centro/Suministros" unique_id=1564949159 instance=ExtResource("Botiquin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.678822, 0, 103.60703)
 
 [node name="Botiquin_16" parent="Centro/Suministros" unique_id=799587717 instance=ExtResource("Botiquin")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.678822, 0, 92.9965)
@@ -1287,14 +1258,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, -53)
 [node name="Cabezal_14" parent="Centro/Suministros" unique_id=299052739 instance=ExtResource("Cabezal")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0, 90)
 
-[node name="Botiquin_21" parent="Centro/Suministros" unique_id=2018813919 instance=ExtResource("Botiquin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.678822, 0, 102.58701)
-
 [node name="Cabezal_20" parent="Centro/Suministros" unique_id=2023249796 instance=ExtResource("Cabezal")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0, 99.590515)
-
-[node name="Botiquin_17" parent="Centro/Suministros" unique_id=791375930 instance=ExtResource("Botiquin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.678822, 0, 72.05255)
 
 [node name="Cabezal_15" parent="Centro/Suministros" unique_id=472432478 instance=ExtResource("Cabezal")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0, 69.05605)
@@ -1308,20 +1273,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.258879, 0, 62.320168)
 [node name="Cabezal_18" parent="Centro/Suministros" unique_id=25681965 instance=ExtResource("Cabezal")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.118162, 0, 90)
 
-[node name="Botiquin_20" parent="Centro/Suministros" unique_id=2013966312 instance=ExtResource("Botiquin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.796984, 0, 72.05255)
-
 [node name="Cabezal_19" parent="Centro/Suministros" unique_id=2002404895 instance=ExtResource("Cabezal")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.118162, 0, 69.05605)
 
-[node name="Botiquin_18" parent="Centro/Suministros" unique_id=41787580 instance=ExtResource("Botiquin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41.617523, 0, 72.05255)
-
 [node name="Cabezal_16" parent="Centro/Suministros" unique_id=909216601 instance=ExtResource("Cabezal")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44.9387, 0, 69.05605)
-
-[node name="Botiquin_19" parent="Centro/Suministros" unique_id=926253781 instance=ExtResource("Botiquin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41.617523, 0, 83.631424)
 
 [node name="Cabezal_17" parent="Centro/Suministros" unique_id=529356858 instance=ExtResource("Cabezal")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44.9387, 0, 80.634926)
@@ -1358,140 +1314,55 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1089325, 0.116259575, 1.898
 pixel_size = 0.013115385
 
 [node name="Farola_03" parent="." unique_id=2074769605 instance=ExtResource("Farola")]
-transform = Transform3D(0.80482805, 0, 0.59350806, 0, 1, 0, -0.59350806, 0, 0.80482805, -12.770554, 0.2982719, 21.250624)
-billboard = 0
-
-[node name="Farola_03" parent="Farola_03" unique_id=1306781228 instance=ExtResource("Farola")]
-transform = Transform3D(-0.085116774, 0, 0.99637115, 0, 1, 0, -0.99637115, 0, -0.085116774, 0.0142326355, 0.002964139, 0.057001114)
-billboard = 0
+transform = Transform3D(0.80482805, 0, 0.59350806, 0, 1, 0, -0.59350806, 0, 0.80482805, -12.770554, 0, 21.250624)
 
 [node name="Farola_06" parent="." unique_id=1910649689 instance=ExtResource("Farola")]
-transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 37.794945, 0.2982719, -35.650616)
-billboard = 0
-
-[node name="Farola_03" parent="Farola_06" unique_id=1116517620 instance=ExtResource("Farola")]
-transform = Transform3D(-0.03411886, 0, 0.9994178, 0, 1, 0, -0.9994178, 0, -0.03411886, 0.028648376, 0.002964139, 0.03747177)
-billboard = 0
+transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 37.794945, 0, -35.650616)
 
 [node name="Farola_08" parent="." unique_id=82458310 instance=ExtResource("Farola")]
-transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 24.214344, 0.2982719, -49.275394)
-billboard = 0
-
-[node name="Farola_03" parent="Farola_08" unique_id=2020069601 instance=ExtResource("Farola")]
-transform = Transform3D(-0.03411886, 0, 0.9994178, 0, 1, 0, -0.9994178, 0, -0.03411886, 0.028648376, 0.002964139, 0.03747177)
-billboard = 0
+transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 24.214344, 0, -49.275394)
 
 [node name="Farola_09" parent="." unique_id=1863067531 instance=ExtResource("Farola")]
-transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 14.539028, 0.29827094, -58.941948)
-billboard = 0
-
-[node name="Farola_03" parent="Farola_09" unique_id=236702768 instance=ExtResource("Farola")]
-transform = Transform3D(-0.03411886, 0, 0.9994178, 0, 1, 0, -0.9994178, 0, -0.03411886, 0.028648376, 0.002964139, 0.03747177)
-billboard = 0
+transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 14.539028, 0, -58.941948)
 
 [node name="Farola_10" parent="." unique_id=2085405974 instance=ExtResource("Farola")]
-transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 16.776571, 0.29827094, -66.242905)
-billboard = 0
-
-[node name="Farola_03" parent="Farola_10" unique_id=2109867066 instance=ExtResource("Farola")]
-transform = Transform3D(-0.03411886, 0, 0.9994178, 0, 1, 0, -0.9994178, 0, -0.03411886, 0.028648376, 0.002964139, 0.03747177)
-billboard = 0
+transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 16.776571, 0, -66.242905)
 
 [node name="Farola_11" parent="." unique_id=942344199 instance=ExtResource("Farola")]
-transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 6.329587, 0.29827094, -69.26776)
-billboard = 0
-
-[node name="Farola_03" parent="Farola_11" unique_id=1871387981 instance=ExtResource("Farola")]
-transform = Transform3D(-0.03411886, 0, 0.9994178, 0, 1, 0, -0.9994178, 0, -0.03411886, 0.028648376, 0.002964139, 0.03747177)
-billboard = 0
+transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 6.329587, 0, -69.26776)
 
 [node name="Farola_12" parent="." unique_id=1330714219 instance=ExtResource("Farola")]
-transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 8.89887, 0.29827046, -75.88982)
-billboard = 0
-
-[node name="Farola_03" parent="Farola_12" unique_id=1559707583 instance=ExtResource("Farola")]
-transform = Transform3D(-0.03411886, 0, 0.9994178, 0, 1, 0, -0.9994178, 0, -0.03411886, 0.028648376, 0.002964139, 0.03747177)
-billboard = 0
+transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 8.89887, 0, -75.88982)
 
 [node name="Farola_13" parent="." unique_id=2083971127 instance=ExtResource("Farola")]
-transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, -1.2541237, 0.29827094, -78.66468)
-billboard = 0
-
-[node name="Farola_03" parent="Farola_13" unique_id=1224384589 instance=ExtResource("Farola")]
-transform = Transform3D(-0.03411886, 0, 0.9994178, 0, 1, 0, -0.9994178, 0, -0.03411886, 0.028648376, 0.002964139, 0.03747177)
-billboard = 0
+transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, -1.2541237, 0, -78.66468)
 
 [node name="Farola_14" parent="." unique_id=306843265 instance=ExtResource("Farola")]
-transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, -3.1020555, 0.29827094, -90.437294)
-billboard = 0
-
-[node name="Farola_03" parent="Farola_14" unique_id=486888996 instance=ExtResource("Farola")]
-transform = Transform3D(-0.03411886, 0, 0.9994178, 0, 1, 0, -0.9994178, 0, -0.03411886, 0.028648376, 0.002964139, 0.03747177)
-billboard = 0
+transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, -3.1020555, 0, -90.437294)
 
 [node name="Farola_07" parent="." unique_id=397837091 instance=ExtResource("Farola")]
-transform = Transform3D(0.80482805, 0, 0.59350806, 0, 1, 0, -0.59350806, 0, 0.80482805, 35.547985, 0.2982719, -46.1097)
-billboard = 0
-
-[node name="Farola_03" parent="Farola_07" unique_id=2124043843 instance=ExtResource("Farola")]
-transform = Transform3D(-0.085116774, 0, 0.99637115, 0, 1, 0, -0.99637115, 0, -0.085116774, 0.0142326355, 0.002964139, 0.057001114)
-billboard = 0
+transform = Transform3D(0.80482805, 0, 0.59350806, 0, 1, 0, -0.59350806, 0, 0.80482805, 35.547985, 0, -46.1097)
 
 [node name="Farola_05" parent="." unique_id=1472122369 instance=ExtResource("Farola")]
-transform = Transform3D(0.80482805, 0, 0.59350806, 0, 1, 0, -0.59350806, 0, 0.80482805, -1.5543289, 0.2959087, 11.024511)
-billboard = 0
-
-[node name="Farola_03" parent="Farola_05" unique_id=636255288 instance=ExtResource("Farola")]
-transform = Transform3D(-0.085116774, 0, 0.99637115, 0, 1, 0, -0.99637115, 0, -0.085116774, 0.0142326355, 0.002964139, 0.057001114)
-billboard = 0
+transform = Transform3D(0.80482805, 0, 0.59350806, 0, 1, 0, -0.59350806, 0, 0.80482805, -1.5543289, 0, 11.024511)
 
 [node name="Farola_04" parent="." unique_id=1381120420 instance=ExtResource("Farola")]
-transform = Transform3D(0.80482805, 0, 0.59350806, 0, 1, 0, -0.59350806, 0, 0.80482805, -20.420712, -0.012404919, 29.89234)
-billboard = 0
-
-[node name="Farola_03" parent="Farola_04" unique_id=228080633 instance=ExtResource("Farola")]
-transform = Transform3D(-0.085116774, 0, 0.99637115, 0, 1, 0, -0.99637115, 0, -0.085116774, 0.0142326355, 0.002964139, 0.057001114)
-billboard = 0
+transform = Transform3D(0.80482805, 0, 0.59350806, 0, 1, 0, -0.59350806, 0, 0.80482805, -20.420712, 0, 29.89234)
 
 [node name="Farola_15" parent="." unique_id=222021103 instance=ExtResource("Farola")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.889118, 0.31893563, 42.623657)
-billboard = 0
-
-[node name="Farola_03" parent="Farola_15" unique_id=2040456292 instance=ExtResource("Farola")]
-transform = Transform3D(-0.085116774, 0, 0.99637115, 0, 1, 0, -0.99637115, 0, -0.085116774, 0.0142326355, 0.002964139, 0.057001114)
-billboard = 0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.889118, 0, 42.623657)
 
 [node name="Farola_16" parent="." unique_id=1546987812 instance=ExtResource("Farola")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.8073282, 0.31893563, 30.436298)
-billboard = 0
-
-[node name="Farola_03" parent="Farola_16" unique_id=980734892 instance=ExtResource("Farola")]
-transform = Transform3D(-0.085116774, 0, 0.99637115, 0, 1, 0, -0.99637115, 0, -0.085116774, 0.0142326355, 0.002964139, 0.057001114)
-billboard = 0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.8073282, 0, 30.436298)
 
 [node name="Farola_17" parent="." unique_id=588832546 instance=ExtResource("Farola")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.152942, 0.31893563, 45.2705)
-billboard = 0
-
-[node name="Farola_03" parent="Farola_17" unique_id=1438050283 instance=ExtResource("Farola")]
-transform = Transform3D(-0.085116774, 0, 0.99637115, 0, 1, 0, -0.99637115, 0, -0.085116774, 0.0142326355, 0.002964139, 0.057001114)
-billboard = 0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.152942, 0, 45.2705)
 
 [node name="Farola_19" parent="." unique_id=1453714412 instance=ExtResource("Farola")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.730562, 0.3189354, 40.28466)
-billboard = 0
-
-[node name="Farola_03" parent="Farola_19" unique_id=194856424 instance=ExtResource("Farola")]
-transform = Transform3D(-0.085116774, 0, 0.99637115, 0, 1, 0, -0.99637115, 0, -0.085116774, 0.0142326355, 0.002964139, 0.057001114)
-billboard = 0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.730562, 0, 40.28466)
 
 [node name="Farola_18" parent="." unique_id=2046214195 instance=ExtResource("Farola")]
-transform = Transform3D(0.80482805, 0, 0.59350806, 0, 1, 0, -0.59350806, 0, 0.80482805, 8.184771, 0.31893563, 16.558237)
-billboard = 0
-
-[node name="Farola_03" parent="Farola_18" unique_id=10182914 instance=ExtResource("Farola")]
-transform = Transform3D(-0.085116774, 0, 0.99637115, 0, 1, 0, -0.99637115, 0, -0.085116774, 0.0142326355, 0.002964139, 0.057001114)
-billboard = 0
+transform = Transform3D(0.80482805, 0, 0.59350806, 0, 1, 0, -0.59350806, 0, 0.80482805, 8.184771, 0, 16.558237)
 
 [node name="TercioAmbar" parent="." unique_id=848427455 instance=ExtResource("21_lraga")]
 transform = Transform3D(-0.9641008, 0.16772947, 0.20585561, 0.20843287, -0.002286629, 0.9780341, 0.16451585, 0.9858305, -0.032755714, -15.735403, 0.01389873, 30.338854)

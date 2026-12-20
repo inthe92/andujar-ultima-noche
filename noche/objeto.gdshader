@@ -16,7 +16,7 @@ void vertex() {
  vec3 base = MODEL_MATRIX[3].xyz;
  seed = dot(base.xz, vec2(0.73, 0.51));
  vec3 right = normalize(vec3(INV_VIEW_MATRIX[0].x, 0., INV_VIEW_MATRIX[0].z));
- float bob = bell ? .45 + .075 * sin(TIME * 2.8 + seed) : .035;
+ float bob = bell ? .45 + .075 * sin(TIME * 2.8 + seed) : (lamp ? -.035 : .035);
  world = base + right * VERTEX.x * length(MODEL_MATRIX[0].xyz)
        + vec3(0., bob + VERTEX.y * length(MODEL_MATRIX[1].xyz), 0.);
  if (fixed_plane) world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;

@@ -32,6 +32,7 @@ var trail=[]
 var foes=[]
 var tour=false
 var loot=[]
+var travel_loot_rng=RandomNumberGenerator.new()
 var projectiles=[]
 var enemy_sounds={}
 var burn=[]
@@ -314,6 +315,7 @@ func prepare():
 		for i in range(4+j):spawn(g-4-i*1.65,(1 if i%2 else -1)*(1+i%3*.45),(9+i if i<3 and j==2 else (i+j*3)%9),j)
 	for i in range(1,ceili(end/23.)):
 		var kind=[1,0,1,2][i%4]
+		if kind!=2 and i%12 not in [1,6]:continue
 		var loc=i*23.
 		if loc>checkpoint:loot.append({"s":loc,"x":1.55 if i%2 else -1.55,"kind":kind})
 	# Rare mechanical spares, approximately every 150 metres of the route.
@@ -612,7 +614,8 @@ func fire():
 			e.death=Arms.death_kind(gun,h)
 			e.dead=.66
 			Arms.mark_kill(weapon)
-			if killed%6==0:loot.append({"s":e.s,"x":e.x,"kind":0 if hp<65 else 1})
+			var drop=Clan.loot_kind(e.k,travel_loot_rng)
+			if drop>=0:loot.append({"s":e.s,"x":e.x,"kind":drop})
 			audio("grito",-15.,Clan.VOICE[e.k])
 		else:e.delay=maxf(.21,e.delay)
 
@@ -741,7 +744,9 @@ func supplies():
 			var collected=true
 			match item.kind:
 				0:hp=mini(100,hp+32)
-				1:shells=mini(88,shells+9)
+				1:
+					collected=shells<88
+					shells=mini(88,shells+9)
 				2:armour=mini(100,armour+30)
 				Arms.HEAD_PICKUP:collected=Arms.collect_head(weapon)
 			if collected:

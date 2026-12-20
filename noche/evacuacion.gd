@@ -36,7 +36,14 @@ var impact=false
 const AID=1.6
 const REWARDS=["SALUD","BLINDAJE","CARTUCHOS","SALUD","BLINDAJE"]
 const PADS=[Vector3(-4,0,0),Vector3(0,0,-4),Vector3(4,0,0),Vector3(0,0,4)]
-const GUNS=[1,2,3,1]
+const GUNS=[2,3]
+const SHOTGUN_BIT=1<<preload("res://noche/armas.gd").SHOTGUN
+const LOCK_SECONDS=4.
+const SIREN=preload("res://noche/alarma_coche.mp3")
+var car:Node3D
+var lock_time=0.
+var alarm=0.
+var alarm_target=0
 var civilians=[]
 var caches=[]
 var hidden=[]
@@ -64,7 +71,8 @@ static func incoming(damage,size):
 func setup(level):
 	civilians=level.GOALS.duplicate()
 	for p in [Vector3(-19,0,38),Vector3(10,0,-55)]:civilians.append(nearby(level,p))
-	for p in [Vector3(-8,0,30),Vector3(44,0,-19),Vector3(16,0,68),Vector3(-30,0,68)]:caches.append(nearby(level,p))
+	car=level.patrol_car
+	for p in [Vector3(44,0,-19),Vector3(16,0,68)]:caches.append(nearby(level,p))
 	for p in [Vector3(1,0,-74),Vector3(78,0,29),Vector3(8,0,84),Vector3(-48,0,101)]:hidden.append(nearby(level,p))
 
 static func nearby(level,target):
@@ -97,19 +105,24 @@ func save_checkpoint(sim):
 	var buf=StreamPeerBuffer.new()
 	write(buf)
 	checkpoint={"mission":buf.data_array,"bells":sim.bells,"players":sim.players.duplicate(true),
-		"enemies":sim.enemies.duplicate(true),"items":sim.items.duplicate(true),"next_id":sim.next_id}
+		"enemies":sim.enemies.duplicate(true),"items":sim.items.duplicate(true),"next_id":sim.next_id,
+		"drops":sim.drops.duplicate(true),"loot_state":sim.loot_rng.state}
 
 func retry(sim):
 	var serial=(retries+1)%16
 	var buf=StreamPeerBuffer.new()
 	buf.data_array=checkpoint.mission
 	read(buf)
+	if lock_time<LOCK_SECONDS:lock_time=0.
+	alarm=0.
 	retries=serial
 	phase=0.
 	entrance=0.
 	sim.bells=checkpoint.bells
 	sim.enemies=checkpoint.enemies.duplicate(true)
 	sim.items=checkpoint.items.duplicate(true)
+	sim.drops=checkpoint.drops.duplicate(true)
+	sim.loot_rng.state=checkpoint.loot_state
 	sim.next_id=checkpoint.next_id
 	sim.bolts.clear()
 	for id in sim.players.keys():
@@ -182,12 +195,47 @@ func after_boss(sim):
 			if p.p.distance_to(PIT+Vector3(1.21,-3.6,8.15))<.86:secrets|=4
 			if p.p.z>=EXIT.z:sim.finished=true
 
+func beside_car(point):
+	if not car or chapter or held>=HOLD:return false
+	var local=car.transform.affine_inverse()*point
+	var edge=Vector2(absf(local.x)-2.225,absf(local.z)-.89).max(Vector2.ZERO)
+	return absf(local.y)<1. and edge.length_squared()<1.6*1.6
+
+func patrol_pickup(sim,dt):
+	alarm=maxf(0.,alarm-dt)
+	var attended=false
+	for id in sim.players:
+		var p=sim.players[id]
+		if p.hp<=0 or p.owned&SHOTGUN_BIT or not beside_car(p.p):continue
+		# One lock for the team. Extra players cannot speed it up.
+		if not attended and lock_time<LOCK_SECONDS:
+			attended=true
+			lock_time+=dt
+			if lock_time>=LOCK_SECONDS-.00001:
+				lock_time=LOCK_SECONDS
+				alarm=SIREN.get_length()
+				alarm_target=id
+				send_group(sim,p.p,[1,7,0,8],4)
+		if lock_time>=LOCK_SECONDS:
+			p.owned|=SHOTGUN_BIT
+			p.collect+=1
+	if not attended and lock_time<LOCK_SECONDS:lock_time=0.
+	if alarm<=0. or held>=HOLD:return
+	var victim=sim.players.get(alarm_target)
+	var goal=victim.p if victim and victim.hp>0 else car.position
+	for e in sim.enemies:
+		if e.life>0 and e.k not in [sim.Clan.BIRD,sim.Clan.HORSE] and e.p.distance_to(car.position)<36.:
+			e.memory=5.
+			e.last_seen=goal
+			e.awake=true
+
 func advance(sim,dt):
 	if sim.finished:return
 	elapsed+=dt
 	if chapter:
 		after_boss(sim)
 		return
+	patrol_pickup(sim,dt)
 	for p in sim.players.values():
 		if p.hp<=0:continue
 		for i in caches.size():
@@ -195,7 +243,7 @@ func advance(sim,dt):
 			if p.owned&bit:continue
 			if p.p.distance_to(caches[i])<1.8 and sim.level.visible(p.p+Vector3.UP,caches[i]+Vector3.UP):
 				p.owned|=bit
-				if i in [1,2]:secrets|=1<<(i-1)
+				secrets|=1<<i
 				p.collect+=1
 	for i in 5:
 		if sim.bells&(1<<i):continue
@@ -297,13 +345,15 @@ func serpent(sim,dt):
 		impact=false
 
 func reinforce(sim):
+	var types=[1,7,0,8,6,2] if wave%2==1 else [3,12,1,7,12,6]
+	send_group(sim,ZONE,types,4+2*partners(sim.players.size()))
+
+func send_group(sim,goal,types,budget):
 	# Vary the approach each match. Keep the centre clear and respect the sprite budget.
 	var pool=sim.level.reachable.filter(func(p):
-		var d=ZONE.distance_to(p)
-		return d>12. and d<20. and sim.level.visible(p+Vector3.UP,ZONE+Vector3.UP))
+		var d=goal.distance_to(p)
+		return d>12. and d<20. and sim.level.visible(p+Vector3.UP,goal+Vector3.UP))
 	pool.shuffle()
-	var types=[1,7,0,8,6,2] if wave%2==1 else [3,12,1,7,12,6]
-	var budget=4+2*partners(sim.players.size())
 	var remaining=mini(budget,45-sim.enemies.size())
 	for p in pool:
 		if remaining<=0:break
@@ -312,13 +362,16 @@ func reinforce(sim):
 		sim.summon(p,types[(budget-remaining)%types.size()])
 		var e=sim.enemies.back()
 		e.memory=8.
-		e.last_seen=ZONE
+		e.last_seen=goal
 		remaining-=1
 
 func write(buf):
+	# The lock and siren never run together. Use spare bits in wave (12
+	# waves) and secrets (3 flags) to keep the 4-player packet at 1200 B.
+	var patrol=floori(lock_time*64./LOCK_SECONDS)+ceili(alarm*16.)
 	for t in aid:buf.put_u8(roundi(t/AID*255))
 	buf.put_u16(floori(held*100))
-	buf.put_u8(wave*2+int(defending))
+	buf.put_u8(wave*2+int(defending)|((patrol>>5)<<5))
 	buf.put_u8(found|(launched<<4))
 	buf.put_u16(peak)
 	buf.put_u16(maxi(0,ceili(boss.life)))
@@ -336,14 +389,14 @@ func write(buf):
 	buf.put_u32(roundi(elapsed*100))
 	buf.put_u8(kills)
 	buf.put_u8(total)
-	buf.put_u8(secrets)
+	buf.put_u8(secrets|((patrol&31)<<3))
 
 func read(buf):
 	for i in 5:aid[i]=buf.get_u8()*AID/255.
 	held=buf.get_u16()/100.
 	var flags=buf.get_u8()
 	defending=bool(flags&1)
-	wave=flags>>1
+	wave=(flags&31)>>1
 	var mask=buf.get_u8()
 	found=mask&15
 	launched=mask>>4
@@ -366,4 +419,8 @@ func read(buf):
 	elapsed=buf.get_u32()/100.
 	kills=buf.get_u8()
 	total=buf.get_u8()
-	secrets=buf.get_u8()
+	var loot=buf.get_u8()
+	secrets=loot&7
+	var patrol=(flags&224)|(loot>>3)
+	lock_time=mini(64,patrol)*LOCK_SECONDS/64.
+	alarm=maxi(0,patrol-64)/16.

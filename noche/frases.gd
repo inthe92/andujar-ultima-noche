@@ -36,7 +36,7 @@ func reset():
  started=false
  last=""
 
-func advance(dt,active):
+func advance(dt,active,alarm=false):
  if player.stream_paused==active:player.stream_paused=not active
  if not active:return
  wait=maxf(0.,wait-dt)
@@ -44,8 +44,9 @@ func advance(dt,active):
   started=true
   play_one(INTRO)
  if background:
-  var target=normal_db-10. if player.playing else normal_db
-  background.volume_db=move_toward(background.volume_db,target,dt*(90. if player.playing else 15.))
+  var duck=player.playing or alarm
+  var target=normal_db-10. if duck else normal_db
+  background.volume_db=move_toward(background.volume_db,target,dt*(90. if duck else 15.))
 
 func play_one(options):
  if wait>0. or player.playing:return false

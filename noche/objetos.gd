@@ -18,8 +18,23 @@ static func dress(layout,heat):
  tex.fill_to=Vector2(.5,0.)
  tex.gradient=gradient
  var materials={}
+ for bench in layout.get_node("Bancos").get_children():
+  if bench.scene_file_path!="res://noche/objetos/BancoForja.tscn":continue
+  var shadow=Sprite3D.new()
+  shadow.texture=tex
+  shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  shadow.position.y=.018
+  shadow.rotation.x=-PI*.5
+  shadow.pixel_size=2.2/64.
+  shadow.scale.y=.45
+  shadow.visibility_range_end=38.
+  bench.add_child(shadow)
  for group in ["Arbolado","Farolas","Bancos","Fuentes","Surtidores","Suministros","Campanas"]:
-  for item in preload("res://noche/centro.gd").fixtures(layout,group):
+  var props=preload("res://noche/centro.gd").fixtures(layout,group)
+  if group=="Farolas":
+   for child in layout.get_parent().get_children():
+    if child.scene_file_path=="res://noche/objetos/Farola.tscn":props.append(child)
+  for item in props:
    var bell=group=="Campanas"
    var key=group+str(item.get_meta("objetivo")) if bell else group+str(item.texture.resource_path)
    if not materials.has(key):

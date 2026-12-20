@@ -17,6 +17,12 @@ const BIRD=Fauna.BIRD
 const HORSE=3
 const POLICE=4
 const RESCUE=5
+
+# Independent roll for each human zombie. 0 = health, 1 = shells.
+static func loot_kind(kind,random):
+ if kind in [BIRD,HORSE] or random.randi_range(1,3)!=1:return -1
+ return random.randi_range(0,1)
+
 const ATTACK=[MEDALLA,RAMO,MEDALLA,-1,BALA,DESCARGA,MEDALLA,RAMO,RAMO,MEDALLA,MEDALLA,MEDALLA,-1]
 const PROJECTILE_DAMAGE=[9,10,12,15]
 const PROJECTILE_SPEED=[7.8,10.5,27.0,13.4]

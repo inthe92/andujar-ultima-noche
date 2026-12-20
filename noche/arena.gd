@@ -61,7 +61,11 @@ func _ready():
 		city.cam.free()
 		city.free()
 		hud.free()
-		get_tree().change_scene_to_file.call_deferred("res://noche/centro.tscn" if open_centre else "res://noche/noche.tscn")
+		var destination="res://noche/centro.tscn" if open_centre else "res://noche/noche.tscn"
+		if open_centre and "--solo" in opts and "--vuelo" in opts and not Array(opts).any(func(arg):
+			return arg in ["--refugio","--visita","--bot","--review","--sin-intro","--host","--coop"] or arg.begins_with("--join=")):
+			destination="res://noche/intro/intro.tscn"
+		get_tree().change_scene_to_file.call_deferred(destination)
 		return
 	if has_node("Centro"):
 		district=preload("res://noche/centro.gd").new($Centro)
@@ -631,7 +635,7 @@ func _process(dt):
 	if beacon:beacon.local_id=me
 	if beacon:beacon.update(sim,clock,state=="play" and not map,minf(dt,.1))
 	if siege:siege.advance(minf(dt,.1),camera.global_position,yaw,pos.y>=0. and state=="play" and not map)
-	if lines:lines.advance(dt,state=="play" and not tour and not muted and not map and hp>0)
+	if lines:lines.advance(dt,state=="play" and not tour and not muted and not map and hp>0,beacon and sim.rescue.alarm>0.)
 	screen_damage.advance(dt)
 	msg_time=maxf(0,msg_time-dt)
 	if state=="title":
@@ -876,6 +880,12 @@ func compass(cx,vertical):
 			if not (bell_mask&(1<<i)) and pos.distance_to(mission.civilians[i])<2.7:
 				text="CUBRE AL CIVIL  ·  "+Mission.REWARDS[i]
 				progress=mission.aid[i]/Mission.AID
+		if mission.beside_car(pos) and not (arsenal&Mission.SHOTGUN_BIT):
+			text="FORZAR CERRADURA  ·  %d s"%ceili(Mission.LOCK_SECONDS-mission.lock_time)
+			progress=mission.lock_time/Mission.LOCK_SECONDS
+		elif mission.alarm>Mission.SIREN.get_length()-2.5:
+			text="¡ALARMA!  ·  VIENEN ZOMBIS"
+			progress=0.
 		txt(text,cx,79,13 if vertical else 15,CYAN)
 		if progress>0.:
 			bar(cx-84,85,168,6,INK)
@@ -908,7 +918,7 @@ func arena_map(w,y):
 		for b in sim.level.BOXES:hud.draw_rect(Rect2(base+Vector2(b[0],b[1])*sc,Vector2(b[2],b[3])*sc),Color("171422"))
 		for r in sim.level.RAMPS+[sim.level.BRIDGE]:
 			hud.draw_rect(Rect2(base+r.position*sc,r.size*sc),Color("ac7857"))
-	for item in sim.items:
+	for item in sim.items+sim.drops:
 		if not tour and item.wait<=0:
 			var point=base+Vector2(item.p.x,item.p.z)*sc
 			if item.kind==Arms.HEAD_PICKUP:

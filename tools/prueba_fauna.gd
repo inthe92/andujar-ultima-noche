@@ -52,12 +52,19 @@ func run():
    if other!=id:check(spawn.distance_to(sim.players[other].p)>=2.)
  for i in 9:sim.summon(l.STARTS[0],0)
  for i in 16:sim.bolts.append({"p":Vector3.ZERO,"kind":0})
+ sim.loot_rng.seed=419
+ for i in 100:
+  sim.drop_loot({"k":0,"p":Vector3(-36.23+i*.02,14.2,98.31)})
+ check(sim.drops.size()==sim.DROP_LIMIT)
  sim.tick=1
  var bytes=game.Packet.write(sim)
  print("Paquete ",bytes.size()," bytes · ",sim.enemies.size()," enemigos")
  check(bytes.size()<=1200)
  var copy=game.Match.new(l)
  check(game.Packet.apply(copy,bytes))
+ check(copy.drops.size()==sim.drops.size())
+ for i in copy.drops.size():
+  check(copy.drops[i].kind==sim.drops[i].kind and copy.drops[i].p.distance_to(sim.drops[i].p)<.08)
  var player=sim.players[1]
  player.safe=0.
  var bird=birds[0]

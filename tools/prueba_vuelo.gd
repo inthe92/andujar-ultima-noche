@@ -66,13 +66,39 @@ func run():
  for point in m.caches:
   a.p=point
   m.advance(sim,.02)
- check(a.owned==15 and m.secrets==3,"Armas y secretos")
+ check(a.owned==13 and m.secrets==3,"Cajas sin escopeta")
+ var door=m.car.position+Vector3.BACK*2.15
+ check(not l.blocked(door),"Puerta accesible")
+ a.p=door
+ m.advance(sim,2.)
+ a.p=g.get_node("CochePolicia7").position+Vector3.BACK*2.
+ m.advance(sim,5.)
+ check(m.lock_time==0. and a.owned==13,"Salir cancela y otro coche no abre")
+ a.p=door
+ g.yaw=0.
+ g.pitch=-.22
+ for i in 239:m.advance(sim,1./60)
+ check(a.owned==13 and m.alarm==0.,"Cerradura antes de tiempo")
+ await capture(g,"cerradura")
+ var before_alarm=sim.next_id
+ m.advance(sim,1./60)
+ check(a.owned==15 and m.alarm>11. and sim.next_id>before_alarm and sim.enemies.size()<=45,"Escopeta, alarma y refuerzos")
+ check(sim.enemies.back().awake and sim.enemies.back().last_seen==a.p,"Persecución")
+ var packet=preload("res://noche/paquete.gd")
+ var client=preload("res://noche/partida.gd").new(l)
+ check(packet.apply(client,packet.write(sim)) and client.rescue.alarm>11. and client.players[1].owned==15,"Alarma en cooperativo")
+ await capture(g,"alarma")
+ g.beacon.update(sim,g.clock,true)
+ check(g.beacon.siren.playing,"Reproducción de la alarma")
  sim.spawn(1)
  a=sim.players[1]
  check(a.owned==15,"Reaparición")
  sim.spawn(2)
  var b=sim.players[2]
  check(b.owned==1,"Inventario independiente")
+ b.p=door
+ m.advance(sim,.1)
+ check(b.owned==3 and sim.next_id==before_alarm+4 and m.alarm<m.SIREN.get_length(),"Recogida sin repetir alarma")
  a.p=m.civilians[0]
  b.p=m.civilians[1]
  for i in 55:m.advance(sim,1./60)
