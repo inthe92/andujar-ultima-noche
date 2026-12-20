@@ -5,6 +5,90 @@ import numpy as np
 from math import sin,cos
 import random
 
+# These 3 monochrome lookup tables are baked offline. A single albedo atlas
+# carries all lighting detail into the game, including fabric and leather grain.
+from pathlib import Path
+CLOTH=(np.fromfile(Path(__file__).with_name('tejidos.bin'),np.uint8).reshape(3,128,128).astype(float)-128)/39
+
+def baked(tile,name,dead):
+    rgb=np.asarray(tile,dtype=float)
+    h,w,_=rgb.shape
+    y,x=np.mgrid[:h,:w].astype(float)
+    part=name.rstrip('ID')
+    right=name.endswith('D')
+    # Colour thresholds protect the badge, lettering and flag from the navy dye.
+    red,green,blue=rgb.transpose(2,0,1)
+    fabric=(blue>red)&(blue<166)
+    def g(z,r):
+        return np.exp(-.5*(z/r)**2)
+    def fold(x0,y0,dx,dy,depth,width):
+        t=np.clip(((x-x0)*dx+(y-y0)*dy)/(dx**2+dy**2),0,1)
+        z=y-y0-dy*t-width*np.sin(t*np.pi)
+        edge=np.sin(t*np.pi)**.64
+        return depth*edge*(.66*g(z+1.55*width,width)-g(z,width*.85))
+    # Reference patches on the photographed cotton, seam and leather samples.
+    fine=CLOTH[1][(y.astype(int)+31)%128,x.astype(int)%128]
+    leather=CLOTH[2][(y.astype(int)+15)%128,(x.astype(int)+11)%128]
+    seam=CLOTH[0][(y*.83).astype(int)%128,((x-w*.25)*.92+52).astype(int)%128]
+    crease=CLOTH[0][((y*1.14+28)%128).astype(int),((x*.65+65)%126).astype(int)]
+    if part in ['camisa','manga','pierna','cuello','tela','bota','mano','piel','cinto']:
+        light=np.ones_like(y)
+        grain=fine*.065
+        if part in ['camisa','manga','pierna','tela']:
+            rgb[fabric]*=np.array([.78,.76,.70])
+            rgb[fabric]+=np.array([2,3,6])
+            if part=='camisa':
+                # Broad contact shadows under the collar, straps, vest and belt.
+                light+=.17*g(y-6,5)-.28*g(y-1,4)-.36*g(y-49,1.4)-.39*g(y-58,2)
+                light-=.36*(g(x-33,6)+g(x-103,6))
+                light+=.20*g(x-60,18)*g(y-25,17)
+                for q in (10,24,34,40,47):
+                    light+=.16*g(y-q+.9,.64)-.18*g(y-q-.65,.7)
+                for q in (41,54,67,81,94):
+                    light+=.21*(g(x-q,.68)-g(x-q-1,.85))*g(y-41,7)
+                grain+=.09*crease
+            elif part=='pierna':
+                light+=.18*g(x-34,8)-.3*g(x-5,10)-.48*g(y-5,6)-.35*g(y-94,5)
+                for args in [(21,9,26,10,.63,2),(22,18,19,-3,.43,1),(24,35,23,9,.65,2.1),
+                             (27,39,20,1,.65,1),(22,56,36,13,.83,2),(9,64,28,5,.64,1.4),
+                             (25,70,26,-6,.62,1.7),(27,81,29,-5,.55,2),(18,84,38,7,.82,1.6),
+                             (25,92,25,-5,.73,1.1),(2,40,18,6,.45,1.5),(49,72,17,5,.5,1.4)]:
+                    light+=fold(*args)
+                grain+=seam*.17
+            elif part=='manga':
+                light+=.28*g(y-9,6)-.24*g(y-38,4)-.28*g(y-74,4)
+                light-=.46*g(x-(34 if right else 13),5)
+                for args in [(11,14,24,10,.53,1.8),(15,26,24,-6,.6,1.6),(10,32,28,10,.81,1.5),
+                             (12,38,23,8,.93,2.1),(9,49,32,-7,.89,2),(9,55,33,-7,.54,1.5),
+                             (16,63,18,6,.68,1.8),(3,72,36,-4,.79,1.2),(32,34,14,6,.62,1.7)]:
+                    light+=fold(*args)
+                grain+=.15*crease
+            else:
+                grain+=.1*seam
+        else:
+            grain=leather*.17
+            if part=='bota':
+                light+=1.3*g(x-33,10)*g(y-24,2.2)+.55*g(y-7,1)-.55*g(y-20,2)
+                light+=fold(4,14,22,4,.72,1.3)+fold(49,16,15,-3,.74,1.3)
+            if part=='mano':light+=.62*g(y-16,3)-.4*g(y-9,2)
+            if part=='cinto':light+=.55*g(y-2,1.1)-.33*g(y-11,1.4)
+        scale=np.clip(light+grain,.22,1.78)
+        rgb*=np.where(fabric,scale,.65+.35*scale)[:,:,None]
+        if dead:
+            blood=(red>blue*1.6)&(red>green*2.)&(red<200)
+            rgb[blood]*=[.79,.82,.8]
+            if part in ['pierna','manga','camisa','bota']:
+                soil=(g(y-h+6,h*.16)*(.54+.35*seam+.22*leather)+.15*crease).clip(0,1)
+                rgb+=soil[:,:,None]*[23,13,6]
+    elif part=='cabeza':
+        sun=1+.09*g(x-57,10)-.17*g(y-51,5)-.11*g(y-11,3)
+        for side in (-1,1):
+            sun-=.21*g(x-57-side*8,6)*g(y-23,2)
+            sun-=.16*g(x-57-side*12,4)*g(y-37,5)
+        rgb*=sun[:,:,None]
+        if not dead:rgb*=np.array([.88,.91,.93])
+    return np.clip(rgb,0,255)
+
 FOLDER=OUT/'policia'
 # 3 × 5 letters, including the back seam.
 FONT={'P':[7,5,7,4,4],'O':[7,5,5,5,7],'L':[4,4,4,4,7],'I':[7,2,2,2,7],
@@ -40,15 +124,16 @@ def uniform(female,dead):
             rect('f1c766',x,y+4,x,y+8)
             line('ffdc81',x-1,y,x+1,y)
             d.point((x,y-1),'#ffe090')
-        def text(x,y,word,sx=1,sy=1,back=False):
-            for i,letter in enumerate(word):
-                for j,row in enumerate(FONT[letter]):
+        def text(x,y,word,back=False):
+            for letter in word:
+                small=not back and letter in "ILCO"
+                mask=dict(I=[4,4,4,4,4],L=[4,4,4,4,6],C=[6,4,4,4,6],O=[6,5,5,5,6])
+                for j,row in enumerate(mask[letter] if small else FONT[letter]):
                     for b in range(3):
-                        if not row&(4>>b):continue
-                        for z in range(sx):
-                            xx=x+(i*4+b)*sx+z
-                            if back:xx=1+xx%(w-2)
-                            line('e7ede5',xx,y+j*sy,xx,y+(j+1)*sy-1)
+                        if row&(4>>b):
+                            xx=1+(x+b)%(w-2) if back else x+b
+                            d.point((xx,y+j),'#ccd5d5' if back else '#a7b3b9')
+                x+=4 if not small or letter=="O" else 2 if letter=="I" else 3
         if key in ['camisa','manga','pierna']:
             for _ in range(26):
                 x=rng.randrange(w)
@@ -63,8 +148,8 @@ def uniform(female,dead):
                 for a in [x,135-x]:
                     line('121e32',a,6,a,24)
                     line('273954',a,26,a,44)
-            text(-13,10,'POLICIA',1,1,True)
-            text(-15,17,'NACIONAL',1,1,True)
+            text(-13,10,'POLICIA',True)
+            text(-15,17,'NACIONAL',True)
             for x in (0,109):
                 for y in range(28,44,5):
                     rect('101c30',x,y,x+26,y+3)
@@ -86,17 +171,35 @@ def uniform(female,dead):
                 rect('8b9aaa',x,9,x+5,10)
             poly('101523',54,0,82,0,68,16)
             poly('99664c' if not dead else '605149',60,0,76,0,68,6)
-            poly('52688b',52,2,59,0,68,13,56,10)
-            poly('465f81',84,2,77,0,68,13,80,10)
+            poly('27364b',52,2,59,0,68,13,56,10)
+            line('5d7087',58,1,56,9,65,11)
+            poly('283a51',84,2,77,0,68,13,80,10)
+            line('657486',77,1,79,9,71,11)
+            line('8991a1',68,7,68,11)
             line('111927',68,13,68,43)
-            rect('091324',48,13,77,22)
-            line('e7ede5',70,14,71,13)
-            text(49,16,'POLICIA')
-            shield(84,13)
-            rect('8594a8',53,24,67,25)
-            for i in [55,57,58,61,64,66]:line('303b53',i,24,i,25)
+            # Reflective two-line mark and flag, radiused plate carrier.
+            for q in [39,93]:
+                for j in range(12,44,2):line('677486',q,j,q+1,j)
+            rect('101b2c',45,13,74,28)
+            text(48,14,'POLICIA')
+            text(46,20,'NACIONAL')
+            shield(82,14)
+            line('a5212d',48,26,70,26)
+            line('ecb34b',48,27,70,27)
+            line('a5212d',48,28,70,28)
+            for x in (74,90):
+                line('47556f',x,12,x,26)
+                line('081326',x+1,12,x+1,26)
+            rect('8594a8',75,30,87,31)
+            for i in [76,78,79,82,84,86]:line('303b53',i,30,i,31)
+            for x in (0,121):
+                rect('b5242b',x,23,x+14,25)
+                line('f0b949',x,24,x+14,24)
             # Radio, coiled lead and three small pouches.
-            line('0c1220',47,10,43,16,44,21,49,26,50,35)
+            line('0c1220',47,10,42,16,42,21,44,27,48,35)
+            rect('0a121d',42,4,51,13)
+            for j in [6,8,10]:line('4e5e6f',44,j,49,j)
+            line('324457',44,12,48,12)
             rect('0d1524',44,30,54,46)
             rect('637884',45,32,53,35)
             rect('2bdbac',46,33,47,34)
@@ -106,6 +209,8 @@ def uniform(female,dead):
                 rect('26364c',x+1,36,x+10,46)
                 rect('3c5169',x,35,x+10,39)
                 rect('a1a1a5',x+4,38,x+5,39)
+                line('141d2a',x+1,45,x+10,45)
+                line('5a6477',x+1,40,x+10,40)
             if dead:
                 blood(78 if female else 57,6,6)
                 blood(95 if female else 40,30,5)
@@ -137,10 +242,13 @@ def uniform(female,dead):
             rect('2a384f',x-9,11,x+8,35)
             rect('3d4c61',x-10,12,x+9,17)
             rect('101521',x-2,14,x+1,21)
-            for y in [43,60]:rect('111924',13,y,58,y+2)
-            poly('141b2a',27,41,46,41,48,55,43,66,29,66,24,55)
-            poly('303a4d',29,44,44,44,46,54,41,61,31,61,26,54)
-            for y in [46,50,54]:line('556078',30,y,42,y)
+            # Reinforced fabric over the knee, no rigid external pads.
+            for yy in (42,62):
+                line('141e30',23,yy,37,yy+2,49,yy)
+                line('384762',23,yy+1,37,yy+3,49,yy+1)
+            line('111b2c',x,39,x-1,93)
+            line('4a5b74',x+1,39,x,93)
+            for yy in range(41,93,3):d.point((x,yy),'#6b7380')
             if dead and (name.endswith('I')!=female):blood(39,46,7)
         elif key=='bota':
             rect('10121b',0,31,w,39)
@@ -188,9 +296,9 @@ def uniform(female,dead):
                 y=10+rng.randrange(3)+int(max(0,abs(i-57)-12)*.97)
                 line('302521',i,0,i,y)
                 if i%2:line('44322d',i,0,i-1,y-4)
-        a=np.array(tile,dtype=float)
+        a=baked(tile,name,dead)
         noise=np.random.default_rng(rng.randrange(10000))
-        a+=noise.normal(0,3,(h,w,1))+noise.normal(0,3,((h+2)//3,(w+2)//3,1)).repeat(3,0).repeat(3,1)[:h,:w]
+        a+=noise.normal(0,2,(h,w,1))+noise.normal(0,1,((h+2)//3,(w+2)//3,1)).repeat(3,0).repeat(3,1)[:h,:w]
         a=np.clip(np.round(a/5)*5,0,255).astype('uint8')
         atlas.paste(Image.fromarray(np.pad(a,((1,1),(1,1),(0,0)),mode='edge')),(u-1,v-1))
     return atlas.quantize(192,dither=Image.Dither.NONE).convert('RGB')

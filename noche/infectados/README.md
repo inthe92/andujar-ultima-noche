@@ -34,3 +34,11 @@ El frente está en el centro de cada franja, la espalda en los extremos. La prim
 Para usar la variante, instancia el GLB en una escena heredada, duplica el material en Material Override de la malla y asigna el nuevo PNG a Albedo. Conserva el filtro Nearest. Guarda una escena por uniforme. Los PNG extraídos al importar se pueden regenerar. Conserva las variantes en archivos independientes.
 
 La herramienta `python3 tools/infectados.py` regenera los dos GLB con NumPy y Pillow. Solo hace falta para editar el modelo base. Guarda los cambios manuales de Blender en archivos aparte antes de regenerar.
+
+## Materiales de las variantes policiales
+
+El corte y los colores toman como referencia la [uniformidad de trabajo del CNP](https://www.boe.es/buscar/pdf/2014/BOE-A-2014-2997-consolidado.pdf#page=13), una [funda exterior MOLLE](https://www.ekipol.com/vestuario-oficial-cnp/15915-29911-promocion-funda-exterior-chaleco-dotacion-policia-nacional-molle-nylon-cordura.html) y [fotografías de patrulla](https://www.diariodepontevedra.es/articulo/vigo/localizan-cuerpo-vida-signos-violencia-joven-cerca-ayuntamiento-vigo/202501111825561371200.html). Los distintivos se han dibujado para la resolución del modelo. Las fotografías de prensa y del catálogo solo sirven de referencia.
+
+Las muestras de tejido proceden de [Poly Haven, CC0](https://polyhaven.com/license). [Denim Fabric](https://polyhaven.com/a/denim_fabric) y [Brown Leather](https://polyhaven.com/a/brown_leather) son de Rob Tuytel. [Cotton Jersey](https://polyhaven.com/a/cotton_jersey) tiene fotografía de colormass y procesado de Rico Cilliers. Se han aprovechado la trama, las arrugas y la costura, con el tinte azul y las sombras pintados en el atlas final.
+
+Para cambiar el tejido, descarga del catálogo de Poly Haven los mapas JPG de 1K de cada material. Guarda los nueve archivos como `{material}_{canal}.jpg` en la misma carpeta, usando los identificadores `denim_fabric`, `cotton_jersey` y `brown_leather` y los canales `Diffuse`, `nor_gl` y `AO`. Ejecuta `godot --headless --script tools/tejidos.gd -- /ruta/a/los/mapas` y a continuación `python3 tools/agentes.py`. El repositorio incluye las muestras resultantes en `tools/tejidos.bin`, así que solo necesitas el último comando para regenerar los modelos. El juego usa una sola textura de color por agente.
