@@ -524,6 +524,7 @@ func _physics_process(dt):
 
 func clean_end():
 	set_process(false)
+	music.stop()
 	if lines:lines.reset()
 	set_physics_process(false)
 	linked=false
