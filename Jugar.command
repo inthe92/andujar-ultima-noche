@@ -22,6 +22,6 @@ if [ ! -d .godot/imported ] || [ ! -f "$cache" ] || [ -n "$(find andujar noche p
     "$motor" --headless --import
 fi
 if [ "$#" -eq 0 ]; then
-    set -- -- --centro --vuelo --solo
+    set -- -- --centro --vuelo --solo --historia
 fi
 exec "$motor" --path . "$@"

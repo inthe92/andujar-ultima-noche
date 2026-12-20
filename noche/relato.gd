@@ -1,0 +1,360 @@
+extends Node3D
+# Solo existe en la historia. Las instancias editadas del centro conservan su posición.
+const M=preload("res://noche/historia.gd")
+const Assets=preload("res://noche/baliza.gd")
+const UI=preload("res://noche/diario.gd")
+var encounter=preload("res://noche/aljibe.gd").new()
+var chopper=preload("res://noche/ambiente/helicoptero.gd").new()
+var music=AudioStreamPlayer3D.new()
+var rotor=AudioStreamPlayer3D.new()
+var noise=AudioStreamPlayer3D.new()
+var gate=Node3D.new()
+var signs=[]
+var lamps=[]
+var traces=[]
+var vehicles=[]
+var pending=[]
+var fires=[]
+var switches=[]
+var coil=MeshInstance3D.new()
+var damage=[]
+var floating=[]
+var civilians={}
+var sticks=[]
+var box=Node3D.new()
+var pilot
+var beacons=Node3D.new()
+var hazard=MeshInstance3D.new()
+var was=-1
+var failure=false
+var pulse=0.
+var previous_act=0
+var menu=UI.new()
+
+func handle(g,event):
+ return menu.handle(g,event)
+
+func paint(g):
+ menu.paint(g)
+
+func ending(g):
+ menu.ending(g)
+
+func sprite(region,height,point):
+ var s=Sprite3D.new()
+ s.texture=Assets.RESCUE
+ s.region_enabled=true
+ s.region_rect=region
+ s.pixel_size=height/region.size.y
+ s.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
+ s.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
+ s.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
+ s.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ s.position=point+Vector3.UP*(height*.5+.035)
+ s.visibility_range_end=45.
+ add_child(s)
+ return s
+
+func prop(parent,scene,at,angle):
+ var item=scene.instantiate()
+ # Las colisiones de la valla se resuelven en la simulación, no en PhysicsServer.
+ if item.has_node("Barrera"):item.get_node("Barrera").free()
+ item.position=at
+ item.rotation.y=angle
+ parent.add_child(item)
+ return item
+
+func sound(parent,source,clip,at,reach,db):
+ parent.add_child(source)
+ source.stream=clip
+ source.position=at
+ source.max_distance=118.
+ source.unit_size=reach
+ source.volume_db=db
+ source.max_db=db+3.
+
+func setup(g):
+ var m=g.sim.rescue
+ g.siege.hide()
+ # Modelos civiles de la misma huella durante la celebración.
+ for vehicle in g.get_tree().get_nodes_in_group("vehiculo_centro"):
+  if not g.is_ancestor_of(vehicle):continue
+  var rescue=vehicle.name.begins_with("Ambulancia")
+  if not rescue and not vehicle.name.begins_with("CochePolicia"):continue
+  var asset=preload("res://noche/atrezzo/modelos/Furgoneta.glb") if rescue else preload("res://noche/atrezzo/modelos/CocheRojo.glb")
+  var model=asset.instantiate()
+  model.scale=Vector3(5.4/4.4,1.15,2.04/1.83) if rescue else Vector3(4.45/3.75,1.05,1.78/1.63)
+  vehicle.add_child(model)
+  vehicles.append([model,vehicle.get_node("Modelo")])
+ for item in g.find_children("*","Node3D",true,false):
+  var file=item.scene_file_path.get_file()
+  if file=="VallaPolicia.tscn":
+   var rail=prop(item.get_parent(),preload("res://noche/atrezzo/Calle/VallaJardin.tscn"),item.position,item.rotation.y)
+   rail.scale=item.scale*1.085
+   vehicles.append([rail,item])
+  if file=="Hoguera.tscn":fires.append(item)
+  if file=="Farola.tscn" or file=="FarolMural.tscn":lamps.append([item,item.modulate])
+  if item.name.begins_with("Caballo") or item.name.begins_with("CharcoSangre") or item.name.begins_with("RastroSangre"):
+   traces.append(item)
+
+ for i in [M.VOCES,M.RELOJ,M.TRUCO,M.AGENTE]:
+  var person=sprite(Assets.POSES[[0,1,2,0][civilians.size()]],1.2,m.targets[i])
+  civilians[i]=person
+  person.flip_h=i in [M.RELOJ,M.AGENTE]
+  if i==M.AGENTE:
+   # La pose de recarga conserva la gorra sobre los ojos y el arma junto al pecho.
+   person.texture=preload("res://noche/cofradia.gd").OFFICER
+   person.region_rect=Rect2(418,627,418,627)
+   person.pixel_size=1.86/627.
+   person.position.y=.95
+   person.modulate=Color(.81,.82,.92)
+   var badge=Label3D.new()
+   badge.text="POLICÍA"
+   badge.font_size=28
+   badge.pixel_size=.004
+   badge.position=Vector3.UP*1.09
+   badge.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
+   badge.modulate=Color("acc9df")
+   badge.visibility_range_end=9.
+   person.add_child(badge)
+ for pt in m.cars:sticks.append(sprite(Assets.FLARE,.84,pt))
+ # Mostradores abiertos a ras de las dos fachadas de acceso a la fiesta.
+ signs.append(prop(self,preload("res://noche/atrezzo/Feria/BarracaChurros.tscn"),Vector3(42.15,0,-11.65),.702))
+ signs.append(prop(self,preload("res://noche/atrezzo/Feria/BarracaDulces.tscn"),Vector3(18,0,-7.76),.635))
+ for stall in signs:
+  var bulb=OmniLight3D.new()
+  stall.add_child(bulb)
+  bulb.position=Vector3(0,2.1,0)
+  bulb.light_color=Color("ffbb75")
+  bulb.omni_range=5.
+  bulb.light_energy=1.35
+ add_child(gate)
+ for i in range(-2,3):
+  prop(gate,preload("res://noche/atrezzo/Calle/VallaPolicia.tscn"),M.GATE+M.NORMAL.cross(Vector3.UP)*i*2.15,atan2(M.NORMAL.x,M.NORMAL.z))
+ add_child(box)
+ box.position=m.fuse_at+Vector3(-.2,0,-.2)
+ box.rotation.y=-PI*.75
+ g.part(box,Vector3(0,.52,0),Vector3(.32,1.04,.28),"332c32")
+ g.part(box,Vector3(0,1.21,0),Vector3(.64,.77,.39),"56595c")
+ g.part(box,Vector3(0,1.21,.2),Vector3(.54,.65,.025),"252329")
+ for x in [-.15,0.,.15]:
+  switches.append(g.part(box,Vector3(x,1.22,.23),Vector3(.09,.23,.06),"e6d3ac"))
+ pilot=g.part(box,Vector3(0,1.48,0),Vector3(.27,.075,.43),"ffac4a")
+ for n in 3:
+  var chair=prop(self,preload("res://noche/atrezzo/Terraza/SillaTerraza.tscn"),Vector3(-8+n*1.6,0,29+n*1.9),.77*n)
+  floating.append(chair)
+  var bottle=prop(self,preload("res://noche/atrezzo/Terraza/TercioAmbar.tscn"),Vector3(-7+n*1.6,0,28+n*1.9),0.)
+  floating.append(bottle)
+ # Cada fisura entera ocupa una única malla estática.
+ damage.append(crack(Vector3(29,.055,-45),Vector3(4,.055,-76),1.45))
+ damage.append(crack(Vector3(5,.055,12),Vector3(-17,.055,39),1.75))
+ damage.append(crack(Vector3(-32,.065,55),Vector3(-37,.065,107),2.15))
+ damage.append(crack(m.Roof.PAD+Vector3(-3,.045,-1),m.Roof.PAD+Vector3(7,.045,2),.49))
+ add_child(encounter)
+ # El primer indicio en la plaza solo deja entrever el lomo bajo los adoquines.
+ var model=encounter.snake.coiled_body
+ coil.mesh=model.mesh
+ coil.material_override=model.material_override
+ coil.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ add_child(coil)
+ for at in m.barriers:
+  var cover=Node3D.new()
+  cover.transform=Transform3D(m.Roof.FRAME.basis,at)
+  add_child(cover)
+  var metal=m.Roof.get_node("Azotea/PretilTrasero").material_override
+  for shape in [[.1,2.5,.2,.53],[.63,2.4,.94,.42],[1.14,2.46,.1,.47]]:
+   var piece=g.part(cover,Vector3.UP*shape[0],Vector3(shape[1],shape[2],shape[3]),"534f51")
+   piece.material_override=metal
+  for x in [-1.12,-.56,0.,.56,1.12]:
+   g.part(cover,Vector3(x,.66,0),Vector3(.065,.92,.445),"403737")
+ add_child(chopper)
+ add_child(beacons)
+ beacons.position=m.Roof.PAD
+ for side in [-1,1]:
+  var torch=sprite(Assets.FLARE,.92,beacons.position+Vector3.RIGHT*side*2.8)
+  torch.reparent(beacons)
+  var light=OmniLight3D.new()
+  light.position=Vector3(side*2.8,1.,0)
+  light.omni_range=7.
+  light.light_color=Color("ff4725")
+  light.light_energy=3.
+  beacons.add_child(light)
+ var ring=TorusMesh.new()
+ ring.inner_radius=2.57
+ ring.outer_radius=2.72
+ ring.rings=40
+ ring.ring_segments=4
+ hazard.mesh=ring
+ var mat=StandardMaterial3D.new()
+ mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+ mat.albedo_color=Color("b1e457")
+ hazard.material_override=mat
+ add_child(hazard)
+ sound(self,music,preload("res://noche/metal.ogg"),m.targets[M.FIESTA]+Vector3.UP*2.,24.,-10.)
+ sound(self,noise,preload("res://noche/ambiente/lejano.ogg"),Vector3.ZERO,15.,-11.)
+ sound(chopper,rotor,preload("res://noche/ambiente/rotor.ogg"),Vector3.ZERO,24.,-11.)
+ advance(g,0.)
+
+func crack(a,b,width):
+ var st=SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var side=(b-a).normalized().cross(Vector3.UP)
+ var last=[]
+ var n=ceili(a.distance_to(b)*1.8)
+ var colors=[Color("645a54"),Color("211d21"),Color("090a10"),Color("302729"),Color("77695a")]
+ for i in n+1:
+  var u=float(i)/n
+  var centre=a.lerp(b,u)+side*width*(.32*sin(i*.36)+.11*sin(i*7.9))
+  var radius=width*sin(PI*u)*(.4+.1*cos(i*17.))
+  var row=[]
+  for t in [-1.,-.84,-.61,.58,.85,1.]:
+   var lip=.082 if absf(t)>.7 and absf(t)<.95 else 0.
+   row.append(centre+side*t*radius+Vector3.UP*lip)
+  if i>0:
+   for j in 5:
+    st.set_color(colors[j])
+    for v in [row[j],last[j],row[j+1],last[j],last[j+1],row[j+1]]:st.add_vertex(v)
+  last=row
+ var piece=MeshInstance3D.new()
+ piece.mesh=st.commit()
+ var mat=StandardMaterial3D.new()
+ mat.vertex_color_use_as_albedo=true
+ mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+ mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+ piece.material_override=mat
+ piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ add_child(piece)
+ return piece
+
+func lighting(m,blackout):
+ failure=blackout
+ for i in lamps.size():
+  var row=lamps[i]
+  var off=blackout or (m.act>=4 and i%3!=0)
+  row[0].modulate=Color(.025,.025,.025) if off else row[1]
+ for stall in signs:
+  stall.modulate=Color(.18,.21,.23) if blackout or m.act>=4 else Color(.96,.82,.67)
+  stall.get_child(0).visible=not blackout and m.act<4
+
+func reset_preview(g):
+ was=-1
+ previous_act=0
+ pending.clear()
+ music.stop()
+ noise.stop()
+ rotor.stop()
+ var m=g.sim.rescue
+ apply_step(g,m)
+ pending.clear()
+ for pair in vehicles:
+  pair[0].visible=m.act==1
+  pair[1].visible=m.act!=1
+
+func apply_step(g,m):
+ if previous_act!=m.act:
+  if g.ghosts.active>=0:g.ghosts.finish()
+  if m.act==2:
+   g.ghosts.delay=48.
+   g.ghosts.used|=1<<g.ghosts.ESQUINA
+  if m.act==4:
+   g.ghosts.delay=10.
+   g.ghosts.used&=~(1<<g.ghosts.ESQUINA)
+  lighting(m,false)
+  if m.act==1:
+   pending.clear()
+   for pair in vehicles:
+    pair[0].show()
+    pair[1].hide()
+  elif m.act==2:
+   pending=vehicles.duplicate()
+  for item in traces:item.visible=m.act>=2
+  for item in fires:item.visible=m.act>=4
+  for i in damage.size():damage[i].visible=m.act>=[2,4,5,5][i]
+  for item in floating:item.visible=m.act>=4
+  pulse=0.
+  previous_act=m.act
+ gate.visible=m.closed()
+ box.visible=m.act>=3
+ pilot.visible=m.step_id>=M.CORTE
+ if was>=0 and m.step_id>was and m.step_id in [M.CORTE,M.TRUCO,M.SUBIR,M.RESISTIR]:g.audio("recoge",-9.,.8)
+ was=m.step_id
+
+func advance(g,dt):
+ var m=g.sim.rescue
+ var running=g.state=="play" and not g.map and not m.reading
+ var audible=running and not g.muted and DisplayServer.get_name()!="headless"
+ if was!=m.step_id:apply_step(g,m)
+ # Los vehículos cambian fuera del campo visual, incluso si se llega mirando a la patrulla.
+ for i in range(pending.size()-1,-1,-1):
+  var pair=pending[i]
+  var at=pair[0].global_position
+  if at.distance_squared_to(g.pos)<42.*42. and not g.camera.is_position_behind(at):continue
+  pair[0].hide()
+  pair[1].show()
+  pending.remove_at(i)
+ for i in civilians:
+  var dist=g.pos.distance_to(civilians[i].position)
+  civilians[i].modulate.a=smoothstep(.42,.95,dist)
+  civilians[i].visible=m.step_id>=i and m.act<=4 and dist>.45
+ for i in switches.size():
+  switches[i].rotation.x=-.58 if m.circuits&(1<<i) else .58
+ for i in sticks.size():
+  sticks[i].visible=m.step_id==M.COCHES and not (m.found&(1<<i))
+  sticks[i].position.y=.53+.06*sin(m.elapsed*3.+i)
+ var outage=m.act==2 and m.elapsed_act<2.1
+ var flicker=outage and (sin(m.elapsed_act*23.)<-.1 or m.elapsed_act>1.3)
+ if failure!=flicker:lighting(m,flicker)
+ music.stream_paused=not audible
+ if m.act==1 or outage:
+  music.pitch_scale=1. if m.act==1 else maxf(.36,1.-m.elapsed_act*.34)
+  music.volume_db=-10. if m.act==1 else -10.-m.elapsed_act*10.
+  if audible and not music.playing:music.play()
+ elif music.playing:music.stop()
+ noise.stream_paused=not audible
+ if running and m.act in [2,3,4,5]:
+  pulse-=dt
+  var approach=1.-clampf(g.pos.distance_to(m.Roof.BASE)/110.,0.,1.)
+  if pulse<=0.:
+   pulse=lerpf(7.,2.6,approach) if m.act==5 else 28.+sin(m.elapsed)*7.
+   noise.position=g.pos+Vector3(sin(m.elapsed)*9.,-2.,cos(m.elapsed)*7.)
+   noise.pitch_scale=.56 if m.act>=4 else .77
+   noise.volume_db=-18.+approach*10. if m.act==5 else -17.
+   if audible:noise.play()
+  if m.act==5:
+   var strength=(.005+.042*approach)*pow(maxf(0.,cos(m.elapsed*2.)),4.)
+   g.camera.position+=Vector3(cos(m.elapsed*61.),sin(m.elapsed*48.),0)*strength
+  if m.act in [2,4] and g.ghosts.active<0:
+   var k=0 if m.act==2 else 3
+   var pt=g.ghosts.anchors[k]+Vector3.UP
+   var d=pt.distance_to(g.camera.global_position)
+   if not (g.ghosts.used&(1<<k)) and d>15 and d<33 and g.ghosts.visible_from(g.camera,pt):g.ghosts.start(k)
+ coil.visible=m.act==5 and m.ripple>=0. and m.ripple<5.5
+ if coil.visible:
+  var u=m.ripple/5.5
+  coil.position=M.PIT+Vector3(-1.,-3.1+1.35*sin(u*PI),-9.+8.*u)
+  coil.rotation.y=u*1.52
+  if audible and noise.pitch_scale!=.39:
+   noise.position=coil.position
+   noise.pitch_scale=.39
+   noise.volume_db=-6.
+   noise.play()
+ if m.act>=4:
+  for i in floating.size():
+   floating[i].position.y=1.25+.46*sin(i+m.elapsed*.74)+.18*(i%2)
+   floating[i].rotation.z=.38*sin(i*4.+m.elapsed*.35)
+ beacons.visible=m.launched>0
+ if beacons.visible:
+  for light in beacons.get_children():
+   if light is OmniLight3D:light.light_energy=3.+sin(m.elapsed*17.)*.35
+ encounter.animate(m,m.elapsed,audible)
+ encounter.gallery.hide()
+ hazard.visible=m.warning>0.
+ hazard.position=m.venom+Vector3.UP*.09
+ chopper.visible=m.evacuation<=16.
+ rotor.stream_paused=not audible
+ if chopper.visible:
+  var u=smoothstep(0.,16.,m.evacuation)
+  chopper.position=m.Roof.PAD+Vector3(-2.-42.*u,3.8+13.*u+.18*sin(m.elapsed*3.),2.+12.*u)
+  chopper.spin(m.elapsed)
+  if audible and not rotor.playing:rotor.play()
+ elif rotor.playing:rotor.stop()

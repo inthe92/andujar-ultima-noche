@@ -1009,13 +1009,17 @@ func draw_pad():
 		elif gun==Arms.SHAKER:fire_label="VAREAR" if weapon.shaker_battery>=Arms.SHAKER_COST or Arms.shaking(weapon) else "VACÍA"
 		txt(fire_label if key=="fire" else "SALTO",p.x,p.y+5,15)
 
-func update_music(dt):
+func update_music(dt,other_music=false,reading=false):
+	if other_music:
+		if music.playing:music.stop()
+		music.volume_db=-36.
+		return
 	if state!="play" or muted or automatic or screenshots:
 		if music.playing and not music.stream_paused:music.stream_paused=true
 		return
 	if music.stream_paused:music.stream_paused=false
 	if not music.playing:music.play()
-	var quiet=map or (lines and lines.player.playing)
+	var quiet=map or reading or (lines and lines.player.playing)
 	music.volume_db=move_toward(music.volume_db,-28. if quiet else -20.,dt*(32. if quiet else 9.))
 
 func update_tool_motors(dt):

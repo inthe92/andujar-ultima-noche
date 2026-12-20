@@ -26,6 +26,43 @@ func capture(g,label):
 	for i in 3:await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("res://revision/dev-"+label+".png")
 
+func test_story():
+	var g=preload("res://noche/centro.tscn").instantiate()
+	root.add_child(g)
+	g.set_physics_process(false)
+	g.set_process(false)
+	var d=g.developer
+	check(d.opened and d.chapters.size()==6,"Seis misiones")
+	for size in [Vector2i(486,864),Vector2i(960,540)]:
+		root.size=size
+		await process_frame
+		g.fit_window()
+		await process_frame
+		for i in d.chapters.size():
+			tap(g,d.layout(g.hud.size).tabs[i])
+			var ui=d.layout(g.hud.size)
+			check(Rect2(Vector2.ZERO,g.hud.size).encloses(ui.panel),"Menú de misiones")
+			if i==2:await capture(g,"historia-"+str(size.x))
+			for j in ui.cells.size():
+				tap(g,ui.cells[j])
+				g._process(.05)
+				var m=g.sim.rescue
+				var p=g.sim.players[1]
+				var step=d.points[i][j]
+				var name_=d.labels[step]
+				check(g.state=="play" and m.act==i+1 and m.step_id==step and not m.reading,name_)
+				check(not g.district.blocked(p.p),"Posición "+name_)
+				check(p.elevated==(step>=m.SENAL),"Cubierta "+name_)
+				check(g.music.playing==(m.act>2),"Música "+name_)
+				if step in [m.RESISTIR,m.SALIR]:
+					check(m.launched==3 and m.found==3 and (m.boss.life>0)==(step==m.RESISTIR),"Final "+name_)
+				if step==m.SALIR:check(m.prompt(g.sim)=="Embarcar","Salida")
+				g.open_developer()
+	print("Historia · ",d.labels.size()," puntos de prueba en dos orientaciones · ",failures," fallos")
+	g.queue_free()
+	await process_frame
+	await process_frame
+
 func test_exploration():
 	var g=preload("res://noche/centro.tscn").instantiate()
 	root.add_child(g)
@@ -63,6 +100,10 @@ func test_exploration():
 	await process_frame
 
 func run():
+	if "--historia" in OS.get_cmdline_user_args():
+		await test_story()
+		quit(int(failures>0))
+		return
 	await test_exploration()
 	var g=preload("res://noche/centro.tscn").instantiate()
 	g.sin_npc=false

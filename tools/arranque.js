@@ -88,6 +88,7 @@ async function boot(){
  if(window.rescueMode)args.push("--vuelo")
  if(window.shelterMode)args.push("--refugio")
  if(window.playSolo)args.push("--solo")
+ if(window.storyMode)args.push("--historia")
  if(window.developerMode)args.push("--desarrollador")
  if(window.equipo)args.push("--coop")
  if(!window.equipo && mode==="centro" && params.has("visita"))args.push("--visita")

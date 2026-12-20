@@ -9,6 +9,7 @@ var mat=ShaderMaterial.new()
 var body=ImmediateMesh.new()
 var st=SurfaceTool.new()
 var building_head=false
+var coiled_body:MeshInstance3D
 var skull:MeshInstance3D
 var jaw:MeshInstance3D
 var gullet:MeshInstance3D
@@ -24,7 +25,7 @@ func _ready():
 	part(self,body)
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	coil()
-	part(self,st.commit())
+	coiled_body=part(self,st.commit())
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	building_head=true
 	# Viper skull. Seven cross-sections taper from the venom glands to the snout.

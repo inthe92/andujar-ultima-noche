@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Mission=preload("res://noche/evacuacion.gd")
+const Story=preload("res://noche/historia.gd")
 const Arms=preload("res://noche/armas.gd")
 enum Point { RESCUE, CAR, FLARES, LAUNCH, DEFENSE, LADDER, GUARDS, FLIGHT, BOSS, DESCENT, SHELTER }
 const CHAPTERS=["Último vuelo","Refugio"]
@@ -18,6 +19,63 @@ var chapters=CHAPTERS
 var points=POINTS
 var labels=LABELS
 var checkpoints:Array[Callable]=[]
+
+func story():
+	chapters=[]
+	points=[]
+	labels=[]
+	for i in Story.TITLES.size():
+		var starts={}
+		for step in Story.ACTS.size():
+			if Story.ACTS[step]==i+1:
+				starts[Story.NOTES[step]]=story_start.bind(step)
+		register_mission(Story.TITLES[i],starts)
+
+func story_start(sim,step):
+	var m=sim.rescue
+	var p=sim.players[1]
+	if step==Story.FIESTA:return
+	# Reproduce el apagón y el primer testimonio para generar los enemigos reales.
+	p.p=m.targets[Story.FIESTA]
+	m.advance(sim,0.)
+	if step==Story.VOCES:return
+	p.p=m.targets[Story.VOCES]
+	m.use(sim)
+	m.use(sim)
+	if step>=Story.CORTE:m.circuits=5
+	if step>=Story.SUBIR:
+		m.found=3
+		m.held=m.HOLD
+		m.change(Story.SUBIR)
+		m.place_player(p,0)
+		if step==Story.SUBIR:return
+		p.p=m.Roof.PAD
+		p.elevated=true
+		p.dir=m.Pose.look_from(m,p.p+Vector3.UP*1.48)
+		m.advance(sim,0.)
+		if step==Story.SENAL:return
+		m.use(sim)
+		if step==Story.SALIR:
+			m.entrance=0.
+			m.evacuation=0.
+			m.boss.life=0.
+			m.advance(sim,0.)
+		return
+	m.change(step)
+	var target=m.nearest(p)
+	var start=target
+	var best=INF
+	for at in sim.level.reachable:
+		var distance=at.distance_to(target)
+		if distance<1.4 or distance>2.6 or absf(distance-2.)>=best:continue
+		if step==Story.CORTE and (at-m.GATE).dot(m.NORMAL)>0.:continue
+		if not sim.level.visible(at+Vector3.UP,target+Vector3.UP):continue
+		start=at
+		best=absf(distance-2.)
+	p.p=start
+	m.safe_at=start
+	var aim=(m.fuse_at if step==Story.CUADRO else target)-start
+	p.dir=Vector2(atan2(aim.x,-aim.z),0.)
 
 func exploration():
 	chapters=[]
@@ -122,17 +180,26 @@ func layout(size):
 	var width=444 if portrait else 692
 	var columns=1 if portrait else 3
 	var step=56 if portrait else 68
-	var rows=ceili(float(points[chapter].size())/columns)
-	var height=246+rows*step
+	var rows=0
+	for group in points:rows=maxi(rows,ceili(float(group.size())/columns))
+	var tab_columns=1 if portrait else mini(2,chapters.size())
+	var extra=(ceili(float(chapters.size())/tab_columns)-1)*50
+	var height=246+rows*step+extra
 	var corner=((size-Vector2(width,height))*.5).round()
 	var tabs=[]
 	var cells=[]
-	var tab_width=(width-32.)/chapters.size()-8
+	var tab_width=(width-32.)/tab_columns-8
 	for i in chapters.size():
-		tabs.append(Rect2(corner+Vector2(20+i*(tab_width+8),87),Vector2(tab_width,48)))
+		tabs.append(Rect2(corner+Vector2(20+(i%tab_columns)*(tab_width+8),87+(i/tab_columns)*50),Vector2(tab_width,44)))
 	var cell_width=(width-40-(columns-1)*8)/columns
+	var row_count=ceili(float(points[chapter].size())/columns)
+	var row_step=rows*step/row_count
 	for i in points[chapter].size():
-		cells.append(Rect2(corner+Vector2(20+(i%columns)*(cell_width+8),174+(i/columns)*step),Vector2(cell_width,step-8)))
+		var count=mini(columns,points[chapter].size()-i/columns*columns)
+		var w=cell_width if count==columns else (width-40-(count-1)*8)/count
+		var h=mini(row_step-8,80)
+		var y=174+extra+(i/columns)*row_step+(row_step-8-h)*.5
+		cells.append(Rect2(corner+Vector2(20+(i%columns)*(w+8),y),Vector2(w,h)))
 	return {"panel":Rect2(corner,Vector2(width,height)),"tabs":tabs,"cells":cells,"columns":columns,
 		"back":Rect2(corner+Vector2(20,height-60),Vector2(134,44))}
 
@@ -150,8 +217,11 @@ func draw(g):
 		var tab=ui.tabs[i]
 		g.hud.draw_rect(tab,Color("812f24" if i==chapter else "302532"))
 		if i==chapter:g.hud.draw_rect(tab,g.GOLD,false,2.)
-		g.txt(chapters[i] if chapters.size()==1 else "%02d   %s"%[i+1,chapters[i]],tab.get_center().x,tab.get_center().y+6,19,g.IVORY)
-	g.txt("PUNTO DE CONTROL",cx,top+160,15,g.CYAN)
+		var title=chapters[i] if chapters.size()==1 else "%02d   %s"%[i+1,chapters[i]]
+		var px=19
+		while px>12 and g.hud_font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>tab.size.x-20:px-=1
+		g.txt(title,tab.get_center().x,tab.get_center().y+6,px,g.IVORY)
+	g.txt("PUNTO DE CONTROL",cx,ui.tabs[-1].end.y+29,15,g.CYAN)
 	for i in ui.cells.size():
 		var cell=ui.cells[i]
 		var point=points[chapter][i]

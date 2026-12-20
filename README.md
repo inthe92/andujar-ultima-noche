@@ -12,6 +12,27 @@ Usamos IA generativa como herramienta de apoyo en la programación, las pruebas 
 
 [Jugar solo o en cooperativo](https://andujar-ultima-noche.pages.dev/) · [Visita libre sin enemigos](https://andujar-ultima-noche.pages.dev/?centro&visita) · [Plano](https://andujar-ultima-noche.inthee123.chatgpt.site/plano-centro.png)
 
+### Historia individual · La última noche
+
+Elige **Historia · La última noche** y pulsa **Jugar solo**. En el escritorio, abre `Jugar.command` o `Jugar.bat`. Con Godot usa `-- --centro --solo --historia`. La exploración libre, las salas y Las tres campanas siguen separados de esta campaña.
+
+Pulsa **M** para consultar la ruta dorada del móvil y **I** para ver el inventario y las pistas. Usa **E** junto a personas, interruptores, coches o la H. En pantalla táctil pulsa el botón de acción cuando aparezca. Las conversaciones y los puzles detienen la simulación. El punto de control se conserva al morir dentro de la misma partida. Al recargar la página se empieza de nuevo.
+
+| Misión | Qué hacer |
+| --- | --- |
+| ¿Dónde está todo el mundo? | Sigue la música hasta Ollerías. La ciudad empieza sin enemigos ni apariciones. |
+| No estás solo | Sigue el surco y busca a la primera superviviente. Puedes evitar al primer monstruo. |
+| Los que quedan | Contrasta los testimonios. Restaura la corriente en Constitución y abre el cierre de Truco. El último testigo es un policía. |
+| Protocolo de evacuación | Abre dos patrullas en el orden que prefieras. Las marcas del móvil desaparecen al recoger cada bengala. |
+| Algo bajo nuestros pies | Llega al Ayuntamiento y avanza de frente contra la escalera del andamio. En la cubierta, acércate a la H. |
+| La última noche | Señaliza, esquiva las salpicaduras y usa los parapetos. Cuando llegue el helicóptero, vuelve a la H y embarca. |
+
+La historia tiene tres enemigos sin reposición y un jefe. La evacuación tarda 75 segundos desde el final de la presentación. Abatir a la serpiente reduce la espera restante a un máximo de ocho segundos. También puedes terminar sin disparar.
+
+La progresión está en [historia.gd](noche/historia.gd), la ambientación en [relato.gd](noche/relato.gd) y la interacción en [diario.gd](noche/diario.gd). Los elementos de cada fase se crean en partida. Las escenas manuales conservan sus posiciones. Para mover el cuadro o las bengalas en el editor, mueve `Centro/Farolas/Farola_02`, `CochePolicia6` y `CochePolicia3`. La H y el andamio dependen de la cubierta editable.
+
+Ejecuta `./Jugar.command --script res://tools/prueba_historia.gd -- --centro --solo --historia --tactil` para recorrer la campaña por la malla de navegación, probar los dos cierres y verificar muerte, reintento y embarque. Las capturas se guardan en `revision/historia-*.png`. Añade `--headless` antes de `--script` para probar sin capturas.
+
 **Exploración del centro.** En solitario y cooperativo hay seis monstruos compartidos desde el comienzo, sin oleadas ni reposición de bajas. Cada jugador puede percibir seis apariciones locales de esos monstruos, una vez por lugar, sin colisión, sonido ni daño. Tras una aparición transcurren al menos 65 segundos antes de otra. Se mantienen los ocho caballos caídos, las armas y el acceso libre a la azotea. Con **Sin NPC** activado se omite la campaña histórica. Desactiva también **Encuentros aislados** para dejar la ciudad vacía. La visita sin armas sigue vacía. Para revisar los doce puntos ejecuta `./Jugar.command --resolution 960x540 --script res://tools/prueba_terror.gd -- --centro --solo` y consulta `revision/terror-*.png`.
 
 En `noche/centro.tscn`, abre **Centro → Tendidos**. Cada vano se mueve por separado con el gizmo. El eje X une las fachadas. **Ancho** ajusta la distancia entre anclajes y **Flecha** la caída del cable. **Adorno** añade el sombrero cordobés y las volutas. **Encendido** regula sus bombillas. La colocación se ha adaptado a la geometría del juego a partir de una referencia de la romería.
@@ -39,7 +60,7 @@ En **Centro → Ayuntamiento → Cubierta** encontrarás las piezas. Activa los 
 - **Andamio** se desplaza por X local, paralelo a la fachada. Cambia la escala X para el ancho y Z para el fondo. Al terminar el movimiento, el editor recalcula la abertura de la fachada. Mantén juntos los pilares, la escalera y el desembarco al trasladar la estructura.
 - **Azotea** es el suelo. Su posición Y fija la altura de subida y ajusta la escala vertical del andamio. La escala Z cambia el fondo. Mantén la cubierta alineada con la fachada. Los pretiles, la señalización y las plataformas intermedias se pueden seleccionar individualmente. El límite de movimiento lo marca el suelo, no cada adorno.
 - **Helipuerto**, **Policia01** y **Policia02** se mueven en X y Z locales sobre la azotea. Mantén su Y local en cero. El objetivo, la cámara y los puntos de aparición se leen del mapa guardado.
-- Conserva los nombres y la jerarquía de las piezas de juego. Guarda con **⌘S** en macOS o **Ctrl+S** en Windows. Para probar el helipuerto, abre **Desarrollador → Azotea**.
+- Conserva los nombres y la jerarquía de las piezas de juego. Guarda con **⌘S** en macOS o **Ctrl+S** en Windows. Para probar el helipuerto, abre **Exploración libre → Desarrollador → Azotea**.
 
 La prueba `./Jugar.command --headless --script res://tools/prueba_ayuntamiento.gd -- --vuelo` guarda una copia temporal, la vuelve a cargar y verifica la escalera y los objetivos desplazados. Las mallas de `noche/ayuntamiento/` ya están preparadas. El generador `tools/generar_ayuntamiento.gd` solo se necesita para reconstruir las mallas originales y sobrescribe esos recursos.
 
@@ -55,9 +76,9 @@ El protagonista puede decir una de las seis frases aportadas durante la partida.
 
 En [la web del juego](https://andujar-ultima-noche.pages.dev/) pulsa **Desarrollador**. En solitario también puedes entrar desde **Pausa → Desarrollador** o con **F8**. Usa las flechas y Entrar o pulsa directamente un destino. Elegir un punto reinicia la partida de prueba sin guardar progreso. El modo de prueba queda fuera del cooperativo y de Deathmatch.
 
-Mientras la campaña está archivada, **Exploración libre** tiene seis puntos de entrada. Puedes empezar en Constitución, Ollerías, Valenciana, Plaza de España, Truco o la azotea del Ayuntamiento.
+Elige **Historia** antes de pulsar **Desarrollador** para probar las seis misiones y sus doce puntos de control. Cambia de misión con Tab. En **Exploración libre** hay otros seis puntos de entrada. Puedes empezar en Constitución, Ollerías, Valenciana, Plaza de España, Truco o la azotea del Ayuntamiento.
 
-Para añadir una misión, llama a `register_mission` desde `exploration()` en [desarrollador.gd](noche/desarrollador.gd). Pasa su nombre y un diccionario que asocie cada punto con una función de preparación. La función recibe la simulación nueva con el jugador ya creado. Tab cambia de misión en el menú.
+El selector toma los títulos, fases y nombres de los puntos de `TITLES`, `ACTS` y `NOTES` en [historia.gd](noche/historia.gd). Al ampliar la historia añade la preparación del punto en `story_start` de [desarrollador.gd](noche/desarrollador.gd) y compruébalo con `--script res://tools/prueba_desarrollador.gd -- --centro --solo --historia --desarrollador`.
 
 ### Iniciar el juego
 
@@ -67,7 +88,7 @@ Haz doble clic en el lanzador de tu sistema. La primera vez se importan los recu
 - **macOS** — Abre `Jugar.command`. Coloca `Godot.app` en Aplicaciones o junto al lanzador. Si ha perdido el permiso de ejecución, abre Terminal en la carpeta del juego y ejecuta `chmod +x Jugar.command`.
 
 Ambos lanzadores también buscan `godot` y `godot4` en el PATH.
-Al abrir cualquiera de los lanzadores con doble clic, empieza la exploración en solitario. En la web puedes elegir entre solitario y cooperativo.
+Al abrir cualquiera de los lanzadores con doble clic, empieza Historia en solitario. En la web puedes elegir entre solitario y cooperativo.
 
 En la arena, recoge las tres campanas en el orden que prefieras. Hay una en Las Vistillas, otra encima de la galería y otra en Fleming. Sube por el noroeste o por el sureste. Mira el plano para distinguir el nivel superior del pasadizo. Al sonar las tres, atraviesa Correos y toca la campana de extracción frente al Palacio Municipal.
 
@@ -167,7 +188,8 @@ Las pruebas guardan sus informes y capturas en `revision/`. El último comando n
 - [Partida normal](https://andujar-ultima-noche.pages.dev/) · [Empezar en la plaza](https://andujar-ultima-noche.pages.dev/?plaza) · [Travesía](https://andujar-ultima-noche.pages.dev/?travesia). El acceso es público y la partida web sigue siendo individual. La red ENet requiere el juego nativo y que todos tengan esta versión. Los paquetes anteriores no contienen los tipos de proyectil y de muerte.
 - Los 31 enemigos iniciales de la arena se distribuyen en doce tipos. Tres romeros, tres romeras, un caballo, un policía, un voluntario de Protección Civil y tres abanderados de hermandades ficticias. Los estandartes y la indumentaria se inspiran en la foto aportada. El [altar de la ofrenda](https://www.andujarperegrina.es/ofrenda-de-flores) es una interpretación en pixel art de la tradición local. El panel se alinea con la fachada del Palacio Municipal en ambos modos.
 - Los enemigos patrullan recorridos cortos y, al verte, buscan su distancia de ataque. Las romeras lanzan ramos y los romeros y las hermandades lanzan medallas. La policía te encañona desde más lejos y Protección Civil prepara una descarga azul de corto alcance. Los caballos patrullan y golpean cuando te acercas. Las paredes cortan los proyectiles y puedes esquivar si te mueves durante el aviso. Los estandartes quedan fuera de la zona de impacto del cuerpo. La escopeta fragmenta a corta distancia y las muertes por corte de la desbrozadora generan una ráfaga de sangre y más fragmentos. Los impactos en la cabeza tienen una animación distinta. Los cuerpos, los restos y los charcos quedan en el suelo hasta reiniciar el escenario. No bloquean el paso. Al asentarse dejan de simularse y se ocultan a distancia. Las gotas temporales reutilizan 144 sprites. En cooperativo cada cliente conserva los restos de las muertes que ha recibido desde su entrada. Las trayectorias cosméticas de caída se simulan localmente.
-- Durante la partida suena [Rusty Piano Drones](https://suno.com/song/7b2ae93c-80dc-48b4-879f-b6cb9d3a7559) de funkphenom663 en bucle. El volumen baja durante las frases del protagonista y al consultar el móvil o el inventario. La introducción conserva su narración. Las pistas anteriores siguen archivadas fuera de la exportación web.
+- Durante la partida suena [Rusty Piano Drones](https://suno.com/song/7b2ae93c-80dc-48b4-879f-b6cb9d3a7559) de funkphenom663 en bucle. El volumen baja durante las frases del protagonista y al consultar el móvil o el inventario. En Historia el piano entra después del apagón.
+- En Historia, la música procede de la calle al inicio y se corta con el fallo eléctrico. La pieza instrumental original «Hierro de abril» dura 72 segundos en bucle y combina cuatro secciones en 3/4, cuerdas sintetizadas, batería y [palmas de Santiago Sánchez Cifuentes](https://commons.wikimedia.org/wiki/File:Palmas_sevillanas_(flamenco_clapping),_220_BPM.ogg) (CC0) recortadas y ajustadas al tempo.
 - [Gunshot Sounds, Tabasco](https://opengameart.org/content/gunshot-sounds), © 2009 Vincent Sevedge. Se conservan las condiciones del archivo original en tools/muestras/creativecommons.txt, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Se han recortado y ecualizado las tomas de CZ-52 y de escopeta, con capas sintéticas de ataque, cola y mecanismo. Los créditos también se publican en [la página de audio](https://andujar-ultima-noche.pages.dev/creditos.html).
 - Para reconstruir el audio con Python, instala numpy, scipy y soundfile y ejecuta python tools/sevillanas.py. Si regeneras los sonidos antiguos con tools/sintesis.py, ejecuta sevillanas.py al final. Para comprobar los ataques y la codificación de red ejecuta ./Jugar.command --headless --script res://tools/romeria.gd. El modo --review del juego nativo permite repetir las capturas, incluidas las vistas de los proyectiles y los fragmentos. La vista de proyectiles es una colocación de prueba para comparar las dos texturas.
 
