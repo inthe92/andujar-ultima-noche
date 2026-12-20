@@ -7,9 +7,7 @@ func run():
 	var game=preload("res://noche/centro.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
-	# Keep the introductory voice from lowering the music on its own.
 	game.lines.started=true
-	var normal_db=game.music.volume_db
 	var sim=game.sim
 	var mission=sim.rescue
 	var siren=game.beacon.siren
@@ -37,7 +35,6 @@ func run():
 	var rms=linear_to_db(sqrt(energy/maxi(1,samples.size())))
 	print("Alarma · ",samples.size()," muestras · pico ",linear_to_db(peak)," dB · RMS ",rms," dB · posición ",siren.get_playback_position())
 	var ok=not early and rms>-24. and peak<1. and siren.get_playback_position()>1.
-	ok=ok and game.music.volume_db<=normal_db-9.
 	game.map=true
 	await process_frame
 	await process_frame
@@ -48,7 +45,7 @@ func run():
 	ok=ok and siren.get_playback_position()>2.
 	mission.advance(sim,12.)
 	await create_timer(.9).timeout
-	ok=ok and not siren.playing and is_equal_approx(game.music.volume_db,normal_db)
+	ok=ok and not siren.playing
 	print("Inicio, pausa, reanudación y mezcla: ",ok)
 	siren.bus="Master"
 	AudioServer.remove_bus(bus)

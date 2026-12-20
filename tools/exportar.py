@@ -14,12 +14,13 @@ subprocess.run([str(launcher),'--headless','--export-release','Web'],cwd=root,ch
 if (root/'revision/armas.mp4').is_file():
  shutil.copyfile(root/'revision/armas.mp4',dest/'armas.mp4')
  shutil.copyfile(root/'tools/armas.html',dest/'armas.html')
-shutil.copyfile(root/'noche/metal.ogg',dest/'hierro-de-abril.ogg')
 if (root/'revision/policia.mp4').is_file():
  shutil.copyfile(root/'revision/policia.mp4',dest/'policia.mp4')
 if (root/'revision/plano-centro.png').is_file():
  shutil.copyfile(root/'revision/plano-centro.png',dest/'plano-centro.png')
-shutil.copyfile(root/'noche/romeria.ogg',dest/'romeria.ogg')
+# Limpiar copias de exportaciones anteriores sin tocar los originales.
+for song in ("romeria.ogg", "hierro-de-abril.ogg"):
+ (dest/song).unlink(missing_ok=True)
 atrezzo.web(atrezzo.scenes_data())
 parts={}
 amount=0

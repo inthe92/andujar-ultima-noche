@@ -5,7 +5,6 @@ const CUTS = [0.0, 2.77, 14.57, 21.64, 29.30, 34.36, 41.43, 45.46,
 	51.15, 66.10, 73.75, 77.70, 89.94, 94.08, 100.68]
 const TITLE = 15
 const HOLD = 4.0
-const MUSIC_DB = -26.0
 # La advertencia ya está escrita en la carta a pantalla completa.
 const CAPTIONS = [
 	[0.0, "Hay historias que sobreviven al paso de los siglos."],
@@ -51,7 +50,6 @@ const FOCUS = [
 	Vector2(.62,.54), Vector2(.74,.34), Vector2(.45,.02), Vector2(.50,.50)
 ]
 var voice = AudioStreamPlayer.new()
-var music = AudioStreamPlayer.new()
 var caption := 0
 var shot := -1
 var current: Texture2D
@@ -65,13 +63,9 @@ func _ready():
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	voice.stream = load("res://noche/intro/narracion.mp3")
 	add_child(voice)
-	music.stream = load("res://noche/intro/andaluz_oscuro.mp3")
-	music.volume_db = -80
-	add_child(music)
 	voice.finished.connect(func(): title_time = 0.0)
 	select_shot(0)
 	voice.play()
-	music.play()
 
 func frame(index: int) -> Texture2D:
 	return load("res://noche/intro/%02d.webp" % (index + 1))
@@ -85,7 +79,6 @@ func _process(delta):
 	hint = maxf(0.0, hint - delta)
 	if title_time >= 0.0:
 		title_time += delta
-		music.volume_linear = db_to_linear(MUSIC_DB) * smoothstep(0, HOLD, HOLD-title_time)
 		if shot != TITLE:
 			select_shot(TITLE)
 		if title_time >= HOLD:
@@ -93,8 +86,6 @@ func _process(delta):
 			return
 	else:
 		elapsed = maxf(elapsed, voice.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency())
-		var hush := smoothstep(73,73.75,elapsed) * (1.0-smoothstep(77.5,78.5,elapsed))
-		music.volume_linear = db_to_linear(MUSIC_DB - 4.0*hush) * smoothstep(0,1.2,elapsed)
 		while caption+1 < CAPTIONS.size() and elapsed >= CAPTIONS[caption+1][0]:
 			caption += 1
 		var index := CUTS.bsearch(elapsed, false) - 1
@@ -169,5 +160,4 @@ func finish():
 		return
 	leaving = true
 	voice.stop()
-	music.stop()
 	get_tree().change_scene_to_file.call_deferred("res://noche/centro.tscn")

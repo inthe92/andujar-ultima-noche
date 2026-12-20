@@ -331,9 +331,7 @@ func run():
  g._input(event)
  check(g.state=="play" and g.sim.rescue.secrets==0 and g.sim.rescue.kills==0,"Repetir nivel")
  check(g.sim.bells==0 and g.sim.rescue.held==0 and g.sim.players[1].owned==1,"Reinicio")
- g.music.stream_paused=false
  await process_frame
- g.music.stop()
  for sound in g.fx:sound.stop()
  g.queue_free()
  await create_timer(.25).timeout

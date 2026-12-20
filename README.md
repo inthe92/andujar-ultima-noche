@@ -10,7 +10,7 @@ Usamos IA generativa como herramienta de apoyo en la programación, las pruebas 
 
 ## Centro histórico
 
-[Jugar solo o en cooperativo](https://andujar-ultima-noche.inthee123.chatgpt.site/) · [Visita libre sin enemigos](https://andujar-ultima-noche.inthee123.chatgpt.site/?centro&visita) · [Plano](https://andujar-ultima-noche.inthee123.chatgpt.site/plano-centro.png)
+[Jugar solo o en cooperativo](https://andujar-ultima-noche.pages.dev/) · [Visita libre sin enemigos](https://andujar-ultima-noche.pages.dev/?centro&visita) · [Plano](https://andujar-ultima-noche.inthee123.chatgpt.site/plano-centro.png)
 
 La portada inicia **Último vuelo** tanto en solitario como en cooperativo. Se mantienen los objetivos, los secretos y los tres minutos de defensa. Cada compañero adicional aumenta el daño enemigo un 10 % y añade dos plazas de refuerzo por oleada, hasta el límite de 45 enemigos simultáneos. El jefe gana 700 puntos de vida por compañero presente al aparecer. Las tres campanas se selecciona como Deathmatch en el menú original.
 
@@ -41,7 +41,7 @@ La prueba `./Jugar.command --headless --script res://tools/prueba_ayuntamiento.g
 
 En el centro, cada árbol, farola, fuente, surtidor, banco, hoguera, suministro y campana se edita por separado. Abre [el mapa](noche/centro.tscn), despliega **Centro → Farolas**, selecciona una farola y pulsa F para centrarla. [Guía de edición](docs/centro.md#mover-un-objeto-sin-desplazar-el-resto).
 
-El protagonista puede decir una de las seis frases aportadas durante la partida. La primera llega al empezar la partida y la música baja mientras habla. Después hay al menos 48 segundos entre intervenciones, con probabilidad en combate y en la ofrenda. Las voces se pausan con el juego y respetan el silencio general.
+El protagonista puede decir una de las seis frases aportadas durante la partida. La primera llega al empezar la partida. Después hay al menos 48 segundos entre intervenciones, con probabilidad en combate y en la ofrenda. Las voces se pausan con el juego y respetan el silencio general.
 
 ## Jugar
 
@@ -81,7 +81,7 @@ En la arena, recoge las tres campanas en el orden que prefieras. Hay una en Las 
 
 ## Cooperativo web de 2 a 4 jugadores
 
-[Abrir el menú y elegir Cooperativo](https://andujar-ultima-noche.inthee123.chatgpt.site/)
+[Abrir el menú y elegir Cooperativo](https://andujar-ultima-noche.pages.dev/)
 
 1. El anfitrión abre una sala y pulsa **Copiar enlace**. Envía esa invitación a hasta tres personas de confianza.
 2. Los invitados abren el enlace completo en un navegador con WebGL 2. Esperad a que el contador indique el número de participantes previsto.
@@ -148,26 +148,26 @@ Las pruebas guardan sus informes y capturas en `revision/`. El último comando n
 
 ## Objetos independientes
 
-[Catálogo y ZIP para Godot](https://andujar-ultima-noche.inthee123.chatgpt.site/objetos/index.html?v=37) · [Guía de colocación](noche/atrezzo/README.md). Las 40 escenas de `noche/atrezzo/` se arrastran individualmente. Para comprobar los sprites usa `./Jugar.command --script res://tools/prueba_atrezzo.gd`. El generador `python3 tools/atrezzo.py` reconstruye el catálogo y las escenas a partir de los atlas y sobrescribe las plantillas individuales. No modifica mapas.
+[Catálogo y ZIP para Godot](https://andujar-ultima-noche.pages.dev/objetos/index.html?v=37) · [Guía de colocación](noche/atrezzo/README.md). Las 40 escenas de `noche/atrezzo/` se arrastran individualmente. Para comprobar los sprites usa `./Jugar.command --script res://tools/prueba_atrezzo.gd`. El generador `python3 tools/atrezzo.py` reconstruye el catálogo y las escenas a partir de los atlas y sobrescribe las plantillas individuales. No modifica mapas.
 
-## Música y combate
+## Sonido y combate
 
-- [Partida normal](https://andujar-ultima-noche.inthee123.chatgpt.site/) · [Empezar en la plaza](https://andujar-ultima-noche.inthee123.chatgpt.site/?plaza) · [Travesía](https://andujar-ultima-noche.inthee123.chatgpt.site/?travesia). El acceso es público y la partida web sigue siendo individual. La red ENet requiere el juego nativo y que todos tengan esta versión. Los paquetes anteriores no contienen los tipos de proyectil y de muerte.
+- [Partida normal](https://andujar-ultima-noche.pages.dev/) · [Empezar en la plaza](https://andujar-ultima-noche.pages.dev/?plaza) · [Travesía](https://andujar-ultima-noche.pages.dev/?travesia). El acceso es público y la partida web sigue siendo individual. La red ENet requiere el juego nativo y que todos tengan esta versión. Los paquetes anteriores no contienen los tipos de proyectil y de muerte.
 - Los 31 enemigos iniciales de la arena se distribuyen en doce tipos. Tres romeros, tres romeras, un caballo, un policía, un voluntario de Protección Civil y tres abanderados de hermandades ficticias. Los estandartes y la indumentaria se inspiran en la foto aportada. El [altar de la ofrenda](https://www.andujarperegrina.es/ofrenda-de-flores) es una interpretación en pixel art de la tradición local. El panel se alinea con la fachada del Palacio Municipal en ambos modos.
 - Los enemigos patrullan recorridos cortos y, al verte, buscan su distancia de ataque. Las romeras lanzan ramos y los romeros y las hermandades lanzan medallas. La policía te encañona desde más lejos y Protección Civil prepara una descarga azul de corto alcance. Los caballos patrullan y golpean cuando te acercas. Las paredes cortan los proyectiles y puedes esquivar si te mueves durante el aviso. Los estandartes quedan fuera de la zona de impacto del cuerpo. La escopeta fragmenta a corta distancia y las muertes por corte de la desbrozadora generan una ráfaga de sangre y más fragmentos. Los impactos en la cabeza tienen una animación distinta. Los cuerpos, los restos y los charcos quedan en el suelo hasta reiniciar el escenario. No bloquean el paso. Al asentarse dejan de simularse y se ocultan a distancia. Las gotas temporales reutilizan 144 sprites. En cooperativo cada cliente conserva los restos de las muertes que ha recibido desde su entrada. Las trayectorias cosméticas de caída se simulan localmente.
-- La pista provisional de los tres modos es `noche/romeria.ogg`, convertida de YuE2_cover_00003.flac a Vorbis estéreo (2 min 46 s). La anterior banda sonora instrumental original «Hierro de abril» dura 72 segundos en bucle y combina cuatro secciones en 3/4, cuerdas sintetizadas, batería y [palmas de Santiago Sánchez Cifuentes](https://commons.wikimedia.org/wiki/File:Palmas_sevillanas_(flamenco_clapping),_220_BPM.ogg) (CC0) recortadas y ajustadas al tempo.
-- [Gunshot Sounds, Tabasco](https://opengameart.org/content/gunshot-sounds), © 2009 Vincent Sevedge. Se conservan las condiciones del archivo original en tools/muestras/creativecommons.txt, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Se han recortado y ecualizado las tomas de CZ-52 y de escopeta, con capas sintéticas de ataque, cola y mecanismo. Los créditos también se publican en [la página de audio](https://andujar-ultima-noche.inthee123.chatgpt.site/creditos.html).
+- La partida y la introducción conservan efectos y voces sin música. Las pistas originales siguen archivadas fuera de la exportación web. La anterior banda sonora instrumental original «Hierro de abril» dura 72 segundos en bucle y combina cuatro secciones en 3/4, cuerdas sintetizadas, batería y [palmas de Santiago Sánchez Cifuentes](https://commons.wikimedia.org/wiki/File:Palmas_sevillanas_(flamenco_clapping),_220_BPM.ogg) (CC0) recortadas y ajustadas al tempo.
+- [Gunshot Sounds, Tabasco](https://opengameart.org/content/gunshot-sounds), © 2009 Vincent Sevedge. Se conservan las condiciones del archivo original en tools/muestras/creativecommons.txt, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Se han recortado y ecualizado las tomas de CZ-52 y de escopeta, con capas sintéticas de ataque, cola y mecanismo. Los créditos también se publican en [la página de audio](https://andujar-ultima-noche.pages.dev/creditos.html).
 - Para reconstruir el audio con Python, instala numpy, scipy y soundfile y ejecuta python tools/sevillanas.py. Si regeneras los sonidos antiguos con tools/sintesis.py, ejecuta sevillanas.py al final. Para comprobar los ataques y la codificación de red ejecuta ./Jugar.command --headless --script res://tools/romeria.gd. El modo --review del juego nativo permite repetir las capturas, incluidas las vistas de los proyectiles y los fragmentos. La vista de proyectiles es una colocación de prueba para comparar las dos texturas.
 
 ## Policía
 
-[Encuentro directo con el policía](https://andujar-ultima-noche.inthee123.chatgpt.site/?policia) o `./Jugar.command -- --policia`. [Vídeo del encuentro](https://andujar-ultima-noche.inthee123.chatgpt.site/policia.mp4). Este inicio opcional en solitario acerca a un policía con una bala en el cargador y retrasa tres segundos los ataques de los demás. Deja que dispare para ver la recarga.
+[Encuentro directo con el policía](https://andujar-ultima-noche.pages.dev/?policia) o `./Jugar.command -- --policia`. [Vídeo del encuentro](https://andujar-ultima-noche.inthee123.chatgpt.site/policia.mp4). Este inicio opcional en solitario acerca a un policía con una bala en el cargador y retrasa tres segundos los ataques de los demás. Deja que dispare para ver la recarga.
 
 En las partidas normales los policías llevan tres balas por cargador. Levantan la pistola con la mano derecha, apuntan y disparan una vez por ataque. Al agotar la munición se quedan quietos 1,65 segundos para cambiar el cargador. La pose viaja en el mismo paquete de red que el resto del enemigo. Las seis poses se pueden consultar en [el atlas del policía](noche/policia.png). Hay detalles de la animación y de las pruebas en [docs/policia.md](docs/policia.md).
 
 ## Protección Civil
 
-[Encuentro directo con el desfibrilador](https://andujar-ultima-noche.inthee123.chatgpt.site/?descarga) o `./Jugar.command -- --descarga`. Al comenzar en solitario se intercambian dos posiciones para que el primer enemigo sea un voluntario. El arranque normal y el cooperativo conservan las posiciones originales.
+[Encuentro directo con el desfibrilador](https://andujar-ultima-noche.pages.dev/?descarga) o `./Jugar.command -- --descarga`. Al comenzar en solitario se intercambian dos posiciones para que el primer enemigo sea un voluntario. El arranque normal y el cooperativo conservan las posiciones originales.
 
 El voluntario sujeta una pala en cada mano. Durante 0,73 segundos se forman arcos entre ellas. El proyectil eléctrico sale a la altura de las placas, con 15 puntos de daño antes de descontar la armadura. Apunta a la posición que ocupabas al empezar la carga. Puedes esquivarlo, buscar cobertura o interrumpir la carga con un disparo. Un destello y un indicador azules identifican el impacto.
 

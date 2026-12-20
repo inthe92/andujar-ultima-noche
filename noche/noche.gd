@@ -61,7 +61,6 @@ var notice=""
 var msg_time=0.
 var voices={}
 var lines
-var music
 var brush_motor
 var shaker_motor
 var fx=[]
@@ -164,12 +163,7 @@ func _ready():
 		fx.append(pl)
 	brush_motor=looping_motor("res://noche/desbrozadora.wav")
 	shaker_motor=looping_motor("res://noche/vareador.wav")
-	music=AudioStreamPlayer.new()
-	music.stream=load("res://noche/romeria.ogg")
-	music.volume_db=-6
-	add_child(music)
-	lines=preload("res://noche/frases.gd").new(self,music)
-	music.finished.connect(music.play)
+	lines=preload("res://noche/frases.gd").new(self)
 	var opts=OS.get_cmdline_user_args()
 	automatic="--bot" in opts
 	screenshots="--review" in opts
@@ -360,7 +354,6 @@ func make_gate():
 
 func begin():
 	state="play"
-	if not automatic and not screenshots and not music.playing:music.play()
 	if not touch and not OS.has_feature("web") and not automatic and not screenshots:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 	say("ABRE LOS TRES SELLOS  ·  LLEGA A PLAZA DE ESPAÑA",3.)
 func say(txt,duration=1.4):
@@ -379,7 +372,6 @@ func stop(mode):
 	state=mode
 	clear_input()
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
-	music.stream_paused=true
 
 func selected_weapon():
 	return gun
@@ -440,7 +432,6 @@ func _input(e):
 		if ((tap or click) and pad_input.menu_action(e.position)) or (pressed and e.keycode in [KEY_P,KEY_ESCAPE,KEY_ENTER]):
 			clear_input()
 			state="play"
-			music.stream_paused=false
 		hud.queue_redraw()
 		return
 	if state=="title" and has_method("draw_arena") and ((pressed and e.keycode==KEY_H) or ((tap or click) and e.position.y>hud.size.y*.91 and e.position.x>hud.size.x*.72)):
@@ -461,7 +452,6 @@ func _input(e):
 			if state=="title" and touch:
 				yaw=0. if has_method("compass") else heading(0)
 				pitch=0.
-			music.stream_paused=false
 			begin()
 		return
 	if pressed:

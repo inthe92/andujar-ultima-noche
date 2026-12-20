@@ -129,7 +129,6 @@ func start_preview(point):
 	state="pause"
 	close_developer()
 	prepare()
-	music.stream_paused=false
 	begin()
 	update_view()
 
@@ -289,7 +288,6 @@ func begin():
 	elif beacon:say("ÚLTIMO VUELO  ·  RESCATA A CINCO CIVILES",3.4)
 	elif pvp:say("TODOS CONTRA TODOS · 10 BAJAS",2.)
 	elif not tour:say("ACTIVA TRES CAMPANAS  ·  ESCAPA POR EL PALACIO",3.4)
-	if net:music.stream_paused=false
 
 func network(host):
 	var peer=ENetMultiplayerPeer.new()
@@ -394,7 +392,6 @@ func _input(event):
 			start_over()
 			replay=false
 			begin()
-			music.stream_paused=false
 		return
 	if room and (not net or waiting):return
 	super._input(event)
@@ -479,7 +476,6 @@ func clean_end():
 	set_physics_process(false)
 	linked=false
 	for sound in fx:sound.stop()
-	music.stop()
 	brush_motor.stop()
 	shaker_motor.stop()
 	if siege:siege.reset()
@@ -692,7 +688,7 @@ func _process(dt):
 	if beacon:beacon.local_id=me
 	if beacon:beacon.update(sim,clock,state=="play" and not map,minf(dt,.1))
 	if siege:siege.advance(minf(dt,.1),camera.global_position,yaw,pos.y>=0. and state=="play" and not map)
-	if lines:lines.advance(dt,state=="play" and not tour and not muted and not map and hp>0,beacon and sim.rescue.alarm>0.)
+	if lines:lines.advance(dt,state=="play" and not tour and not muted and not map and hp>0)
 	screen_damage.advance(dt)
 	msg_time=maxf(0,msg_time-dt)
 	if state=="title":
