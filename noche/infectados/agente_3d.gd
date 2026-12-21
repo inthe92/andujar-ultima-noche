@@ -158,7 +158,6 @@ func actualizar(g,e):
  if estado_previo!=a.estado:
   if a.estado==Ataque.RECUPERAR:contacto_previo=estado_previo in [Ataque.MORDISCO,Ataque.GOLPE]
   if a.estado==Ataque.REDOBLE and not g.muted and not g.automatic:tambor.play()
-  if a.estado==Ataque.AVISO and not g.muted and not tambor:g.audio("grito",-14.,.68 if a.mujer else .54)
   golpe_sonado=false
   if a.estado==Ataque.MORDISCO and not g.muted:g.audio("impacto",-10.,.76)
   estado_previo=a.estado

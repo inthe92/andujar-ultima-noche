@@ -65,3 +65,7 @@ godot --headless --script tools/suministros.gd
 ## Empaquetado
 
 Instala las plantillas oficiales 4.7.2 de lanzamiento. Crea antes las carpetas hermanas Mountains-Windows, Mountains-Linux y Mountains-macOS. Usa `godot --headless --export-release Windows`, `Linux` o `macOS`. En Windows y Linux distribuye el ejecutable junto con Mountains.pck. La plantilla macOS universal contiene arm64 y x86_64. Se verificó localmente la firma ad hoc de la aplicación extraída del ZIP. Para distribución externa quedan pendientes firma comercial, notarización, revisión de derechos de los recursos heredados y validación de los controles físicos y de Steam. No se integra Steamworks en esta revisión.
+
+### Créditos en la distribución
+
+Incluir `docs/creditos.md` como `CREDITOS.md` en la raíz de cada ZIP de escritorio junto al ejecutable o la aplicación. Mantener los enlaces a autores, licencias y modificaciones de los efectos de sonido.

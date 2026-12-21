@@ -602,7 +602,7 @@ func reflect():
 				next_gun=i
 				say(Arms.NAMES[i]+" CONSEGUIDA")
 	if local_stats[2]<p.leaps:audio("salto")
-	if local_stats[3]<p.kills:
+	if not story_view and local_stats[3]<p.kills:
 		audio("grito",-15.,.72)
 		if lines and not story_view and state=="play" and not tour and not muted and not map:lines.combat()
 	local_stats=[p.shots,p.collect,p.leaps,p.kills]
@@ -723,6 +723,7 @@ func animate_avatar_shaker(tool,p):
 			comb.get_node("Varilla"+str(rod)).mesh.material.albedo_color=tint
 
 func _process(dt):
+	if story_view:story_view.voces.avanzar(self,dt)
 	if portada and portada.visible:
 		portada.tick(dt)
 		return
@@ -753,7 +754,7 @@ func _process(dt):
 	if state=="play":
 		if district and not tour and not sin_npc:crowd.advance(sim,camera,minf(dt,.075))
 		time_since_cry+=dt
-		if not sim.isolated and time_since_cry>4.:
+		if not story_view and not sim.isolated and time_since_cry>4.:
 			for e in foes:
 				if e.awake and e.p.distance_to(pos)<10:
 					audio("grito",-12.,Clan.VOICE[e.k])

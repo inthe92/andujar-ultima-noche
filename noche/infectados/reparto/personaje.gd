@@ -106,7 +106,6 @@ func policia(g,e,paso):
  var morder=0.
  var dolor=0.
  if previo!=a.estado and not g.muted and not g.automatic:
-  if a.estado==Ataque.AVISO:g.audio("grito",-14.,.54)
   if a.estado==Ataque.MORDISCO:g.audio("impacto",-10.,.76)
  previo=a.estado
  match a.estado:

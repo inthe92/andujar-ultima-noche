@@ -28,6 +28,7 @@ var pavement=ShaderMaterial.new()
 var floating=[]
 var civilians={}
 var agentes={}
+var voces=preload("res://noche/infectados/voces.gd").new()
 const Personaje=preload("res://noche/infectados/reparto/personaje.gd")
 const Agente3D=preload("res://noche/infectados/agente_3d.gd")
 var box:Sprite3D
@@ -85,6 +86,7 @@ func sound(parent,source,clip,at,reach,db):
  source.max_db=db+3.
 
 func setup(g):
+ voces.preparar(self)
  var m=g.sim.rescue
  g.siege.hide()
  # Modelos civiles de la misma huella durante la celebración.
@@ -333,6 +335,7 @@ func apply_step(g,m):
  was=m.step_id
 
 func limpiar_agentes():
+ voces.reiniciar()
  cuerpos.clear()
  if hallazgo:hallazgo.get_node("AgenteCaido").reposar()
  for item in agentes.values():

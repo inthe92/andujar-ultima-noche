@@ -56,3 +56,11 @@ Lengua. [Snake Fang-Venom](https://commons.wikimedia.org/wiki/File:Snake_Fang-Ve
 Recreación artística inspirada en la [ofrenda floral de Andújar](https://www.andujarperegrina.es/ofrenda-de-flores). Los personajes y las hermandades del juego son ficticios.
 
 Cartografía © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright) · PNOA IGN · Dirección General del Catastro.
+
+## Voces espaciales de Historia · Mountains of the Damned
+
+Grabaciones de Freesound adaptadas para el juego. Se han recortado y convertido las versiones HQ a mono de 24 kHz, filtrado los graves, ajustado la dinámica y aplicado fundidos. El motor modifica el tono y la atenuación.
+
+- umnachtung, [Zombie/Monster roars, growls, grunts, devouring sounds (dry)](https://freesound.org/people/umnachtung/sounds/533164/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Bramido, desgarro, dolor, furia y jadeo.
+- LittleRobotSoundFactory, [Zombie_60.wav](https://freesound.org/people/LittleRobotSoundFactory/sounds/316255/) y [Zombie_75.wav](https://freesound.org/people/LittleRobotSoundFactory/sounds/316253/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Bufido y estertor.
+- PaulMorek, [SZ_Zombies_01.wav](https://freesound.org/people/PaulMorek/sounds/196721/) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Quejido.
