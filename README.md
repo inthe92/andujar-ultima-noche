@@ -9,6 +9,10 @@ Abre project.godot con Godot 4.7.2 y pulsa F5. Para editar la ciudad abre noche/
 
 También puedes iniciar Historia con `Jugar.bat` en Windows o `Jugar.command` en macOS. El proyecto ya no publica una versión web.
 
+## Cambios entre versiones
+
+Consulta las [notas de cada cambio](docs/cambios/) antes de editar. Cada nota indica la rama de origen, las pruebas realizadas y lo que hay que tener en cuenta al integrar.
+
 ## Créditos
 
 [Autoría, recursos y licencias](docs/creditos.md)
