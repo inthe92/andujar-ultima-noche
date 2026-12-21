@@ -43,7 +43,6 @@
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Suelo/CharcoSangre.tscn" id="52_qy6bq"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Almez.tscn" id="Almez"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Botiquin.tscn" id="Botiquin"]
-[ext_resource type="PackedScene" path="res://noche/objetos/Cabezal.tscn" id="Cabezal"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Campana.tscn" id="Campana"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Cartuchos.tscn" id="Cartuchos"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Chaleco.tscn" id="Chaleco"]
@@ -1489,36 +1488,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 0, 104)
 
 [node name="Botiquin_16" parent="Centro/Suministros" unique_id=799587717 instance=ExtResource("Botiquin")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.678822, 0, 92.9965)
-
-[node name="Cabezal_13" parent="Centro/Suministros" unique_id=229327340 instance=ExtResource("Cabezal")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, -53)
-
-[node name="Cabezal_14" parent="Centro/Suministros" unique_id=299052739 instance=ExtResource("Cabezal")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0, 90)
-
-[node name="Cabezal_20" parent="Centro/Suministros" unique_id=2023249796 instance=ExtResource("Cabezal")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0, 99.590515)
-
-[node name="Cabezal_15" parent="Centro/Suministros" unique_id=472432478 instance=ExtResource("Cabezal")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0, 69.05605)
-
-[node name="Cabezal_21" parent="Centro/Suministros" unique_id=1601861211 instance=ExtResource("Cabezal")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0, 62.320168)
-
-[node name="Cabezal_22" parent="Centro/Suministros" unique_id=1018852087 instance=ExtResource("Cabezal")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.258879, 0, 62.320168)
-
-[node name="Cabezal_18" parent="Centro/Suministros" unique_id=25681965 instance=ExtResource("Cabezal")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.118162, 0, 90)
-
-[node name="Cabezal_19" parent="Centro/Suministros" unique_id=2002404895 instance=ExtResource("Cabezal")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.118162, 0, 69.05605)
-
-[node name="Cabezal_16" parent="Centro/Suministros" unique_id=909216601 instance=ExtResource("Cabezal")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44.9387, 0, 69.05605)
-
-[node name="Cabezal_17" parent="Centro/Suministros" unique_id=529356858 instance=ExtResource("Cabezal")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44.9387, 0, 80.634926)
 
 [node name="Campanas" type="Node3D" parent="Centro" unique_id=861184406]
 

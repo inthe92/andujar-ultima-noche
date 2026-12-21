@@ -407,7 +407,7 @@ func swap(direction=1):
 
 func head_break_message():
 	if weapon.brush_spares>0:return "CABEZAL ROTO · CAMBIA CON R" if not touch else "CABEZAL ROTO · PULSA CAMBIAR"
-	return "CABEZAL ROTO · BUSCA RECAMBIO"
+	return "CABEZAL ROTO · SIN RECAMBIO"
 
 func request_reload():
 	if tour:return

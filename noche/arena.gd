@@ -1085,7 +1085,7 @@ func arena_map(w,y):
 	else:txt("CENTRO DE ANDÚJAR" if tour or sim.empty_city else "LAS TRES CAMPANAS    ·    %d / 3"%stage,w*.5,23,16)
 	if beacon and sim.rescue.chapter:txt("GALERÍA DEL REFUGIO",w*.5,y-25,13,CYAN)
 	elif beacon:txt("5 CIVILES · 4 BENGALAS · RESISTE 3 MIN",w*.5,y-25,13,CYAN)
-	elif not tour:txt("◆ RECAMBIO",w*.5,y-25,13,HEAD_GREEN)
+	elif not tour and not district:txt("◆ RECAMBIO",w*.5,y-25,13,HEAD_GREEN)
 	txt("CORTES EN ROJO   ·   NORTE ARRIBA" if district else "RAMPAS EN COBRE   ·   CAMPANAS EN ROMBOS",w*.5,y-9,13,GOLD)
 
 func review():

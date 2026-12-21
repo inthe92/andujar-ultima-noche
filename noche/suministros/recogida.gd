@@ -50,7 +50,7 @@ func setup(g):
 
 func brillo(box,height):
  var spark=Sprite3D.new()
- spark.texture=preload("res://noche/ambiente/dispersion.tres").get_shader_parameter("radial")
+ spark.texture=preload("brillo.tres")
  spark.billboard=BaseMaterial3D.BILLBOARD_ENABLED
  spark.position.y=height
  spark.pixel_size=.0022

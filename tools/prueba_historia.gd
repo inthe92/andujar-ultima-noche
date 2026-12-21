@@ -126,6 +126,9 @@ func run():
   quit(2)
   return
  var v=g.story_view
+ check(not s.items.any(func(i):return i.kind==g.Arms.HEAD_PICKUP),"Historia sin recambios en la calle")
+ var halo=g.cajas.boxes[0].get_child(0).texture
+ check(halo is GradientTexture2D and halo.gradient.sample(0.).a>0. and halo.gradient.sample(1.).a==0.,"Brillo con el borde transparente")
  print("Objetivos ",m.targets," coches ",m.cars," restos ",v.traces.size()," farolas ",v.lamps.size())
  check(s.enemies.is_empty() and m.act==1 and not v.traces.is_empty() and not v.traces[0].visible,"Ciudad vacía")
  await snap("01")

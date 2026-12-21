@@ -59,6 +59,9 @@ func leer(s):
   if not CAMPOS.all(func(k):return m.has(k) and typeof(m[k])==typeof(s.rescue.get(k))):continue
   if not s.players[1].keys().all(func(k):return p.has(k) and (typeof(p[k])==typeof(s.players[1][k]) or (typeof(p[k]) in [TYPE_FLOAT,TYPE_INT] and typeof(s.players[1][k]) in [TYPE_FLOAT,TYPE_INT]))):continue
   if m.step_id<0 or m.step_id>s.rescue.SALIR or not p.p.is_finite() or p.hp<=0 or p.gun not in range(5):continue
+  # Las partidas anteriores guardaban los diez cabezales al final de Suministros.
+  if data[4].size()==17 and s.items.size()==7:
+   data[4].resize(s.items.size())
   if data[4].size()!=s.items.size() or m.wires.size()!=9 or not m.boss.has_all(["life","p","flash","id"]):continue
   if not data[3].all(func(r):return r is Array and r.size()==4 and r[0] is int and r[0] in range(13) and r[1] is Vector3 and typeof(r[2]) in [TYPE_FLOAT,TYPE_INT] and r[3] is bool):continue
   var stamp=Time.get_datetime_string_from_unix_time(int(n.get_slice("_",1).to_float())+Time.get_time_zone_from_system().bias*60,true)
