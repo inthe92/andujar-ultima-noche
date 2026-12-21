@@ -69,7 +69,7 @@ func avanzar(actor,e,t):
  var longitud=1.09 if cofrade else 1.26
  if metros>.0001:
   rumbo=rumbo.lerp(delta/metros,minf(1.,dt*15.))
-  ciclo=fposmod(ciclo+metros/longitud,1.)
+  ciclo=fposmod(ciclo+metros/(longitud*actor.modelo.scale.x),1.)
  peso=move_toward(peso,1. if metros>.0001 else 0.,dt*6.5)
  var eje=actor.basis.inverse()*rumbo
  var fase=TAU*ciclo

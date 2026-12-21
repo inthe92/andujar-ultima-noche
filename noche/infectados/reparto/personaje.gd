@@ -27,6 +27,10 @@ func preparar(k,g):
   Clan.RESCUE:nombre="Sanitario"
   Clan.POLICE:nombre="Policia"
  modelo=load("res://noche/infectados/reparto/"+nombre+".glb").instantiate()
+ # De la suela a la coronilla en reposo, sin contar la campanilla.
+ if nombre=="Cofrade":
+  modelo.scale=Vector3.ONE*(Ataque.ALTURA_COFRADE/1.697)
+  modelo.position.y=.007*modelo.scale.y
  add_child(modelo)
  huesos=modelo.get_node("Skeleton3D")
  for i in huesos.get_bone_count():indices[huesos.get_bone_name(i)]=i
@@ -40,7 +44,7 @@ func preparar(k,g):
   sombra.mesh=g.sprites[0][1].mesh
   sombra.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   sombra.position.y=.045
-  sombra.scale=Vector3(.78,1.,.64)
+  sombra.scale=Vector3(.78,1.,.64)*modelo.scale.x
   add_child(sombra)
  if k==Clan.RESCUE:
   # La marca de carga viaja con la mano derecha incluso al girar.
@@ -238,6 +242,6 @@ func caer(e,g,fin=false):
  else:
   var t=smoothstep(.03,.94,u)
   modelo.rotation.x=-vuelco*t*PI*.5
-  modelo.position=Vector3(0,.18*t+.08*sin(PI*t),.78*vuelco*t)
-  sombra.scale=Vector3(.85,1.,1.86)
+  modelo.position=Vector3(0,.18*t+.08*sin(PI*t),.78*vuelco*t)*modelo.scale.x
+  sombra.scale=Vector3(.85,1.,1.86)*modelo.scale.x
  caido=u>=1.

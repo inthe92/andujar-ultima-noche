@@ -8,6 +8,7 @@ const TAMBOR=[0.,.48,.33,0.,0.,.95,.28,.66,.29]
 const PALAS=[0.,.66,.47,0.,0.,1.34,.46,0.,0.,.32]
 const BASTON=[0.,.71,0.,0.,0.,1.16,.45,0.,0.,0.,.47]
 const PUNTA=1.84
+const ALTURA_COFRADE=2.
 const VIDA_TAMBOR=240.
 const TRAJES=[0,1,2,6,7,8]
 const VIDA=200.
@@ -57,6 +58,7 @@ func fraccion():
  return clampf(tiempo/duraciones[estado],0.,1.) if estado!=LIBRE else 0.
 
 func altura():
+ if cofrade:return ALTURA_COFRADE
  if tamborilero:return 1.84
  return (1.72 if mujer else 1.85)-(.22 if sujeta() else .05)
 
