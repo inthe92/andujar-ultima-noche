@@ -2,6 +2,10 @@
 
 Juego de acción original en primera persona para Godot 4.7.2. La arena **Las tres campanas** recompone los escenarios de Fórmula Mulo como un barrio imaginario de 80 × 76 metros. Se conservan las texturas y fachadas. Las alturas, la galería y las conexiones son específicas de esta ficción de terror. La variante **Travesía** conserva el recorrido urbano anterior, de 1.277 metros. El proyecto es independiente de la carpeta de la carrera.
 
+## Cambios entre versiones
+
+Consulta las [notas de cada cambio](docs/cambios/) antes de editar. Cada nota indica la rama de origen, las pruebas realizadas y lo que hay que tener en cuenta al integrar.
+
 ## Créditos
 
 [Autoría, recursos y licencias](docs/creditos.md)

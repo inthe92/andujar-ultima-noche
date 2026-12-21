@@ -6,3 +6,11 @@ El usuario trabaja en español. Este repositorio contiene el FPS independiente e
 - El cooperativo usa la simulación autoritativa de `noche/partida.gd`. Mantén coherentes el anfitrión, el cliente y Travesía cuando cambies ataques, controles o armas. Conserva los presupuestos de proyectiles, sprites y paquetes para escritorio y móvil.
 - Consulta el estado del repositorio antes de editar. Conserva las modificaciones del usuario y verifica la versión en Godot. Usa capturas reales en el motor para juzgar cambios visuales. Prueba los controles en vertical y horizontal cuando la modificación los afecte.
 - El repositorio público del proyecto es [inthe92/andujar-ultima-noche](https://github.com/inthe92/andujar-ultima-noche). El desarrollo continúa en Godot de escritorio. Usa `Jugar.bat` en Windows y `Jugar.command` en macOS. La Historia es individual. Se ha retirado la publicación web automática.
+
+## Registro de cambios para ambos equipos
+
+- Antes de editar, comprueba la rama, el estado de Git y las notas recientes de [docs/cambios](docs/cambios/). Lee las que afectan a tu tarea. Confirma en el código qué cambios están presentes en tu rama.
+- Cada cambio debe llevar su propio archivo Markdown en español dentro de `docs/cambios/`, en el mismo commit que la implementación. Esto incluye arreglos, mapas, recursos, ajustes, documentación e integraciones con resolución de conflictos. Separa los cambios independientes en notas distintas.
+- Usa [la plantilla](docs/cambios/PLANTILLA.md) y un nombre único como `AAAA-MM-DD-tema-breve.md`. Si el nombre ya existe, concreta el tema o añade un sufijo. Conserva las notas anteriores.
+- Explica qué cambió y por qué, la rama de origen, los archivos y nodos afectados, cómo probarlo, los resultados reales, las implicaciones para otras ramas y lo pendiente. Si no hiciste pruebas, indícalo. Evita datos privados y rutas locales de usuario.
+- Antes de subir, comprueba con `git diff --cached --name-status` que cada cambio tenga su nota. Al entregar, enlaza las notas nuevas. Una integración que solo incorpora commits ya documentados conserva sus notas.
