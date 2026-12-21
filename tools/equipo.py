@@ -1,0 +1,161 @@
+"""Informe compartido y pruebas locales. Python 3.9+, sin paquetes externos."""
+import argparse
+from itertools import combinations
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+TASKS = "docs/memoria/tareas"
+NOTES = "docs/cambios"
+
+
+def run(*args, check=True):
+    return subprocess.run(args, cwd=ROOT, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, encoding="utf-8",
+                          errors="replace", check=check)
+
+
+def git(*args):
+    return run("git", *args).stdout.strip()
+
+
+def paths(*args):
+    return set(filter(None, git(*args).split("\0")))
+
+
+def overlap(a, b):
+    return {x for x in a for y in b if x == y or x.startswith(y + "/") or y.startswith(x + "/")}
+
+
+def tasks(refs, planned):
+    versions = {}
+    local = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8")
+             for p in (ROOT / TASKS).glob("*.md")}
+    for file, body in local.items():
+        versions.setdefault((file, body.strip()), []).append("local")
+    for ref in refs:
+        for file in paths("ls-tree", "-r", "--name-only", "-z", ref, "--", TASKS):
+            if file.endswith(".md"):
+                versions.setdefault((file, git("show", ref + ":" + file)), []).append(ref)
+    active = []
+    seen = set()
+    for (file, body), sources in versions.items():
+        if file in seen:
+            print("Revisar versiones diferentes de", file, sources)
+        seen.add(file)
+        fields = dict(re.findall(r"^(\w+):[ \t]*(.*)$", body, re.M))
+        state = fields.get("Estado", "Sin estado")
+        if state == "Hecha":
+            continue
+        label = f"{file} · {state} · {fields.get('Responsable', '?')} · {', '.join(sources)}"
+        print(label)
+        if state == "Pendiente":
+            continue
+        files = {f.strip(" \x60/") for f in fields.get("Archivos", "").split(",")} - {""}
+        active.append((file, files))
+        if overlap(files, planned):
+            print("  Coincide con tu trabajo", sorted(overlap(files, planned)))
+    for (a, files), (b, other) in combinations(active, 2):
+        if a != b and overlap(files, other):
+            print("Tareas con rutas compartidas", a, b, sorted(overlap(files, other)))
+
+
+def inicio(rutas):
+    fetch = run("git", "fetch", "--prune", "origin", check=False)
+    if fetch.returncode:
+        print("SIN SINCRONIZAR. Se muestran las últimas referencias locales.", fetch.stdout)
+    print(git("status", "-sb"))
+    print(git("log", "-4", "--oneline"))
+    print("Notas recientes\n" + git("log", "-3", "--format=%h %s", "--name-only", "--", NOTES))
+    planned = {Path(p).as_posix().rstrip("/") for p in rutas}
+    planned |= paths("diff", "--name-only", "-z", "HEAD")
+    planned |= paths("ls-files", "-zo", "--exclude-standard")
+    refs = git("for-each-ref", "--format=%(refname:short)", "refs/remotes/origin").splitlines()
+    remote_tasks = []
+    for ref in refs:
+        if ref in ("origin", "origin/HEAD", "origin/gh-pages"):
+            continue
+        print(ref, git("log", "-1", "--oneline", ref))
+        if run("git", "merge-base", "HEAD", ref, check=False).returncode:
+            print("  Sin base común disponible")
+            continue
+        ahead, behind = map(int, git("rev-list", "--left-right", "--count", "HEAD..." + ref).split())
+        if not behind:
+            continue
+        remote_tasks.append(ref)
+        print(f"  {behind} commits remotos pendientes", git("log", "-3", "--oneline", "HEAD.." + ref))
+        incoming = paths("diff", "-z", "--name-only", "--no-renames", "HEAD..." + ref)
+        own = paths("diff", "-z", "--name-only", "--no-renames", ref + "...HEAD")
+        matches = overlap(incoming, planned | own)
+        if matches:
+            print("  Revisar rutas comunes", sorted(matches))
+        if ahead:
+            test = run("git", "merge-tree", "--write-tree", "HEAD", ref, check=False)
+            if test.returncode == 1:
+                print("  Conflictos al simular la integración\n", test.stdout)
+            elif test.returncode:
+                print("  Git no pudo simular la integración, revisar manualmente")
+    tasks(remote_tasks, planned)
+    return int(bool(fetch.returncode))
+
+
+def pruebas():
+    godot = os.environ.get("GODOT") or shutil.which("godot") or shutil.which("godot4")
+    if not godot:
+        sys.exit("Indica en GODOT la ruta del ejecutable de Godot.")
+    cases = [("historia", ["--otro-orden"]), ("historia", ["--tactil"])]
+    if (ROOT / "tools/prueba_cuerpos.gd").exists():
+        cases.append(("cuerpos", []))
+    failed = False
+    for test, options in cases:
+        result = run(godot, "--headless", "--quit-after", "650", "--script",
+                     f"tools/prueba_{test}.gd", "--", "--centro", "--solo", "--historia",
+                     *options, check=False)
+        success = (result.returncode == 0 and test.upper() + " · fallos 0" in result.stdout
+                   and "ERROR:" not in result.stdout)
+        print(test, *options, "OK" if success else "FALLO", flush=True)
+        if not success:
+            print(result.stdout)
+            failed = True
+    return int(failed)
+
+
+def comprobar():
+    changed = paths("diff", "--cached", "--name-only", "--no-renames", "-z")
+    if not changed:
+        sys.exit("No hay archivos preparados.")
+    added = paths("diff", "--cached", "--name-only", "--diff-filter=A", "-z")
+    notes = [p for p in added if re.fullmatch(NOTES + r"/\d{4}-\d\d-\d\d-.+\.md", p)]
+    if not notes:
+        sys.exit("Prepara la nota nueva de docs/cambios junto con la implementación.")
+    for note in notes:
+        body = git("show", ":" + note)
+        for part in ("Qué cambia y por qué", "Dónde está", "Cómo comprobarlo", "Al integrar"):
+            if "## " + part not in body.splitlines():
+                sys.exit(f"Falta {part} en {note}")
+    print(git("diff", "--cached", "--name-status"))
+    git("diff", "--cached", "--check")
+    if any(p.startswith(("noche/", "andujar/", "tools/prueba_", "project.godot")) for p in changed):
+        print("Pruebas sobre la copia de trabajo. Revisa cambios sin preparar.")
+        return pruebas()
+    return 0
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="action", required=True)
+    sub.add_parser("inicio").add_argument("rutas", nargs="*")
+    sub.add_parser("comprobar")
+    sub.add_parser("pruebas")
+    args = parser.parse_args()
+    try:
+        sys.exit(inicio(args.rutas) if args.action == "inicio" else
+                 comprobar() if args.action == "comprobar" else pruebas())
+    except subprocess.CalledProcessError as err:
+        sys.exit(err.stdout or str(err))
+    except OSError as err:
+        sys.exit(str(err))

@@ -4,6 +4,8 @@ Juego de acción original en primera persona para Godot 4.7.2. La arena **Las tr
 
 ## Cambios entre versiones
 
+La [memoria compartida](docs/memoria/) recoge el estado de cada rama, las tareas y las decisiones de Sebastián y Alberto. Ejecuta `python3 tools/equipo.py inicio` antes de editar.
+
 Consulta las [notas de cada cambio](docs/cambios/) antes de editar. Cada nota indica la rama de origen, las pruebas realizadas y lo que hay que tener en cuenta al integrar.
 
 ## Créditos
