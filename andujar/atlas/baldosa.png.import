@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnalk0as1ygrr"
 path.s3tc="res://.godot/imported/baldosa.png-95945c3051c018c07b460e90562fa767.s3tc.ctex"
+path.etc2="res://.godot/imported/baldosa.png-95945c3051c018c07b460e90562fa767.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://andujar/atlas/baldosa.png"
-dest_files=["res://.godot/imported/baldosa.png-95945c3051c018c07b460e90562fa767.s3tc.ctex"]
+dest_files=["res://.godot/imported/baldosa.png-95945c3051c018c07b460e90562fa767.s3tc.ctex", "res://.godot/imported/baldosa.png-95945c3051c018c07b460e90562fa767.etc2.ctex"]
 
 [params]
 

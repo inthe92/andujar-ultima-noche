@@ -110,7 +110,7 @@ transform = Transform3D(0.7808686450207768, 0, 0.6246952530821858, 0, 1, 0, -0.6
 script = ExtResource("Tendido")
 ancho = 12.569
 flecha = 0.31
-encendido = 0.18
+encendido = 0.80
 
 [node name="Ollerías_02" type="Node3D" parent="Centro/Tendidos"]
 transform = Transform3D(0.7808687324660565, 0, 0.6246951437756294, 0, 1, 0, -0.6246951437756294, 0, 0.7808687324660565, 3.1383006572723353, 7.869999999999999, -78.37564468383785)
@@ -180,7 +180,7 @@ transform = Transform3D(0.6908577832598704, 0, 0.7229906799601624, 0, 1, 0, -0.7
 script = ExtResource("Tendido")
 ancho = 7.686
 flecha = 0.50
-encendido = 0.18
+encendido = 0.80
 
 [node name="Ollerías_12" type="Node3D" parent="Centro/Tendidos"]
 transform = Transform3D(0.6908577559614152, 0, 0.7229907060453525, 0, 1, 0, -0.7229907060453525, 0, 0.6908577559614152, 79.89056777954099, 6.85, -0.5333530902862551)
@@ -243,7 +243,7 @@ transform = Transform3D(0.8624160250339535, 0, -0.5062001578077937, 0, 1, 0, 0.5
 script = ExtResource("Tendido")
 ancho = 7.399
 flecha = 0.22
-encendido = 0.18
+encendido = 0.80
 
 [node name="Truco_25" type="Node3D" parent="Centro/Tendidos"]
 transform = Transform3D(-0.4103644091653925, 0, -0.9119216258485914, 0, 1, 0, 0.9119216258485914, 0, -0.4103644091653925, 57.7189292907715, 7.359999999999999, 98.11457443237285)
@@ -271,7 +271,7 @@ transform = Transform3D(-0.4103646773287964, 0, -0.9119215051751071, 0, 1, 0, 0.
 script = ExtResource("Tendido")
 ancho = 9.825
 flecha = 0.22
-encendido = 0.18
+encendido = 0.80
 
 [node name="Plaza_32" type="Node3D" parent="Centro/Tendidos"]
 transform = Transform3D(0.6961459535178137, 0, -0.7179002795658838, 0, 1, 0, 0.7179002795658838, 0, 0.6961459535178137, 43.491788864135756, 6.45, -20.99895572662355)

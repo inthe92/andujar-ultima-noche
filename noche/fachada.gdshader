@@ -8,6 +8,8 @@ uniform sampler2D heat : filter_linear, repeat_disable;
 
 // 0 uses the architectural atlas, 1 uses brickwork, 2 uses cut stone.
 uniform int surface_kind;
+uniform bool residencial=false;
+uniform float luz_interior : hint_range(0., 2.) = 0.78;
 uniform bool arenisca = false;
 uniform float limestone : hint_range(0.0, 1.0) = 0.0;
 varying vec3 world;
@@ -83,4 +85,23 @@ void fragment() {
 	vec3 glass = (vec3(0.26, 0.105, 0.052) * fire * reflection
 		+ vec3(0.014, 0.021, 0.032) * (1.0 - reflection * 0.7)) * recess;
 	ALBEDO = ((moon + ember) * bevel + glass) * surface.b + vec3(0.006, 0.009, 0.018);
+
+	// Coordenadas de balcones dentro de las ocho fachadas del Centro.
+	if (residencial && abs(face.y)<.2) {
+		vec2 atlas=UV*vec2(480.,320.);
+		float block=floor(atlas.x/120.)+4.*floor(atlas.y/160.);
+		vec2 q=mod(atlas,vec2(120.,160.));
+		vec2 win=(q-vec2(8.,3.))/vec2(34.5,35.);
+		if (block==0.) win=(q-vec2(8.,7.))/vec2(35.,42.);
+		if (block==1.) win=(q-vec2(8.,3.))/vec2(35.,35.);
+		if (block==6.) win=(q-vec2(2.,11.))/vec2(39.,40.);
+		vec2 pane=fract(win);
+		float seed=fract(sin(dot(floor(win),vec2(19.2,33.7))+block*3.1+floor(dot(world,face)+.5))*459.87);
+		float light=smoothstep(.58,.85,seed)*(1.-smoothstep(.23,.48,ink.g));
+		float frame=step(.164,abs(pane.x-.5))+step(.215,abs(pane.y-.46));
+		if (win.y>=0. && win.y<(block==0.?2.:3.) && block!=5. && frame<.5) {
+			float mullion=smoothstep(.014,.032,abs(pane.x-.5)) * smoothstep(.015,.04,abs(pane.y-.43));
+			ALBEDO+=vec3(1.65,.61,.16)*luz_interior*light*mullion*(.58+ink.g*2.);
+		}
+	}
 }

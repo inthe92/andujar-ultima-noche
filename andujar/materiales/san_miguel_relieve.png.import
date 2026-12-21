@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://41mpr06px6qw"
 path.s3tc="res://.godot/imported/san_miguel_relieve.png-25554cea7de9c00ad7ae8f2c576f95df.s3tc.ctex"
+path.etc2="res://.godot/imported/san_miguel_relieve.png-25554cea7de9c00ad7ae8f2c576f95df.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://andujar/materiales/san_miguel_relieve.png"
-dest_files=["res://.godot/imported/san_miguel_relieve.png-25554cea7de9c00ad7ae8f2c576f95df.s3tc.ctex"]
+dest_files=["res://.godot/imported/san_miguel_relieve.png-25554cea7de9c00ad7ae8f2c576f95df.s3tc.ctex", "res://.godot/imported/san_miguel_relieve.png-25554cea7de9c00ad7ae8f2c576f95df.etc2.ctex"]
 
 [params]
 

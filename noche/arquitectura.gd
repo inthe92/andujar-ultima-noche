@@ -16,6 +16,7 @@ func build(level,town):
  c.atlas["centro"]=preload("res://andujar/atlas/centro.png")
  c.cam.far=156.
  lighting()
+ l.pavimentos.clear()
  ground()
  for edge in l.edges:
   facade(edge[0],edge[1],edge[2],edge[3],edge[4])
@@ -25,6 +26,15 @@ func lighting():
  var im=Image.create(768,768,false,Image.FORMAT_RG8)
  for f in l.fires:heat(im,f[0],f[1]*1.55/1.66,1.)
  for pos in l.lamps:heat(im,pos,5.,.53)
+ # Luz indirecta sin crear un foco por bombilla.
+ if l.patrol_car and l.patrol_car.is_inside_tree():
+  var scene=l.patrol_car.get_parent()
+  for span in scene.get_node("Centro/Tendidos").get_children():
+   if span.adorno:heat(im,span.global_position,3.8,span.encendido*.23)
+  for car in scene.get_tree().get_nodes_in_group("vehiculo_centro"):
+   if scene.is_ancestor_of(car) and car.has_node("Barrera/Limite"):
+    var nose=car.get_node("Barrera/Limite").shape.size.x*.5
+    heat(im,car.to_global(Vector3(-nose-1.6,0,0)),2.,.42)
  for row in [[476,434],[509,640],[540,610],[488,498],[502,521],[490,451],[497,462],[567,582],[553,495]]:
   heat(im,l.place(row),10.,.79)
  heat(im,Vector3(2,0,84),4.,.54)
@@ -41,6 +51,7 @@ func heat(im,p,r,power):
    if val>im.get_pixelv(at).r:im.set_pixelv(at,Color(val,.5+.48*sin(p.x*3.1),0))
 
 func paving(tex,p,u,w,d,h,tint="ffffff",unit=3.):
+ l.pavimentos.append([p,u,w*.5,d*.5,h])
  c.horizontal(tex,p+UP*h,w,d,atan2(u.z,u.x),Rect2(0,0,w/unit,d/unit),Color(tint))
 
 func ground():

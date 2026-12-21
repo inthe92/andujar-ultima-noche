@@ -73,7 +73,7 @@ static func can_load(p):
 		SHOTGUN:return p.tube<mini(TUBE,p.ammo)
 		BRUSH:return p.brush_left==0 and p.brush_spares>0
 		SHAKER:return false
-		_:return p.mag<PISTOL
+		_:return p.mag<PISTOL and p.get("balas",1)>0
 
 static func firearm(gun):
 	return gun in [SIDEARM,SHOTGUN,RIFLE]
@@ -131,6 +131,10 @@ static func step(p,dt,want,down,request):
 				var take=mini(CLIP-p.rifle,p.reserve)
 				p.rifle+=take
 				p.reserve-=take
+			elif p.has("balas"):
+				var balas=mini(PISTOL-p.mag,p.balas)
+				p.mag+=balas
+				p.balas-=balas
 			else:p.mag=PISTOL
 		if stage==INSERT and old<.195 and p.progress>=.195:p.tube+=1
 		if stage==HEAD_SWAP and old<HEAD_MOUNT_AT and p.progress>=HEAD_MOUNT_AT:

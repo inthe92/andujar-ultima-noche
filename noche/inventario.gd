@@ -225,7 +225,7 @@ func _draw():
  draw_texture_rect(ALTAR,Rect2(Vector2.ZERO,dims),false,Color("936d57"))
  box(Rect2(Vector2.ZERO,size),Color("0a0808a5"))
  var a=game.weapon
- var ammo=["%02d / ∞"%a.mag,"%02d / %02d"%[a.tube,maxi(0,game.shells-a.tube)],"%02d / 10"%a.brush_left,"%d %%"%int(a.shaker_battery),"%02d / %02d"%[a.rifle,a.reserve]]
+ var ammo=[("%02d / %02d"%[a.mag,a.balas] if a.has("balas") else "%02d / ∞"%a.mag),"%02d / %02d"%[a.tube,maxi(0,game.shells-a.tube)],"%02d / 10"%a.brush_left,"%d %%"%int(a.shaker_battery),"%02d / %02d"%[a.rifle,a.reserve]]
  typeface(SERIF,"Inventario",x,69,55,BONE)
  var back=Rect2(end-90,23,90,48)
  hit.close=back

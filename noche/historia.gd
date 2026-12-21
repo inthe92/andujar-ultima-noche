@@ -18,6 +18,7 @@ const GATE=Vector3(39,0,91.6)
 const NORMAL=Vector3(.947,0,.321)
 const EVAC_TIME=75.
 var step_id=FIESTA
+var tomados=0
 var act=1
 var targets=[]
 var cars=[]

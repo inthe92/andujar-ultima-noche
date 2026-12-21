@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cel8wsr5cggg1"
 path.s3tc="res://.godot/imported/jamuga.png-ac8837c5039c78a30fe9f0a4b7b3316e.s3tc.ctex"
+path.etc2="res://.godot/imported/jamuga.png-ac8837c5039c78a30fe9f0a4b7b3316e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://andujar/atlas/jamuga.png"
-dest_files=["res://.godot/imported/jamuga.png-ac8837c5039c78a30fe9f0a4b7b3316e.s3tc.ctex"]
+dest_files=["res://.godot/imported/jamuga.png-ac8837c5039c78a30fe9f0a4b7b3316e.s3tc.ctex", "res://.godot/imported/jamuga.png-ac8837c5039c78a30fe9f0a4b7b3316e.etc2.ctex"]
 
 [params]
 

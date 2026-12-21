@@ -101,6 +101,7 @@ func spawn(id):
 	players[id]={"p":at,"v":Vector3.ZERO,"vy":0.,"dir":Vector2.ZERO,"hp":100,"armour":0 if empty_city else 25,"gun":0 if rescue or empty_city else 1,"owned":players[id].owned if players.has(id) else (1 if rescue else 15),"ammo":16,"kills":kills,"cool":0.,"shot":0.,"hurt":0.,"shocked":false,"hit":0.,"angle":0.,"step":0.,"safe":2.,"respawn":3.,"collect":0,"shots":0,"leaps":0,"msg":"","note":0.}
 
 	Arms.init(players[id])
+	if empty_city and rescue:players[id].balas=45
 	players[id].elevated=false
 	players[id].on_ladder=false
 	if duel:duel.spawn(players[id],id)
@@ -208,6 +209,7 @@ func step(inputs,dt):
 						if loc.distance_to(p.p)>8:summon(loc,kind)
 			if bells==7 and p.p.distance_to(level.EXIT)<2.4:finished=true
 		for item in items if drops.is_empty() else items+drops:
+			if empty_city and rescue and item.kind in [0,1]:continue
 			if item.wait>0 or item.p.distance_to(p.p)>1.35:continue
 			if item.kind==0:
 				if p.hp==100:continue

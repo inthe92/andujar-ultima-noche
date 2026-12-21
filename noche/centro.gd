@@ -37,6 +37,15 @@ var fires=[]
 var fountains=[]
 var bells=[]
 var supplies=[]
+var pavimentos=[]
+
+func cota_objeto(p):
+ var y=-.02
+ for row in pavimentos:
+  var offset=p-row[0]
+  if absf(offset.dot(row[1]))<=row[2] and absf(offset.dot(row[1].cross(Vector3.UP)))<=row[3]:y=maxf(y,row[4])
+ return y+.001
+
 var cuts=[]
 var cells={}
 var has_props=false

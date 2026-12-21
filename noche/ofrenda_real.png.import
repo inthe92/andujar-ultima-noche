@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://nhqqygqia433"
 path.s3tc="res://.godot/imported/ofrenda_real.png-63710b60a8747f6ccd7ad1e9ecb1e92b.s3tc.ctex"
+path.etc2="res://.godot/imported/ofrenda_real.png-63710b60a8747f6ccd7ad1e9ecb1e92b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://noche/ofrenda_real.png"
-dest_files=["res://.godot/imported/ofrenda_real.png-63710b60a8747f6ccd7ad1e9ecb1e92b.s3tc.ctex"]
+dest_files=["res://.godot/imported/ofrenda_real.png-63710b60a8747f6ccd7ad1e9ecb1e92b.s3tc.ctex", "res://.godot/imported/ofrenda_real.png-63710b60a8747f6ccd7ad1e9ecb1e92b.etc2.ctex"]
 
 [params]
 

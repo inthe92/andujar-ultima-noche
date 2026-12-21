@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://blcurqdcc5c35"
 path.s3tc="res://.godot/imported/capilla.png-8d9db0236999e0bd0c2e7f54d221f767.s3tc.ctex"
+path.etc2="res://.godot/imported/capilla.png-8d9db0236999e0bd0c2e7f54d221f767.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://andujar/atlas/capilla.png"
-dest_files=["res://.godot/imported/capilla.png-8d9db0236999e0bd0c2e7f54d221f767.s3tc.ctex"]
+dest_files=["res://.godot/imported/capilla.png-8d9db0236999e0bd0c2e7f54d221f767.s3tc.ctex", "res://.godot/imported/capilla.png-8d9db0236999e0bd0c2e7f54d221f767.etc2.ctex"]
 
 [params]
 

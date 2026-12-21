@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://f1r8tc1lo6e8"
 path.s3tc="res://.godot/imported/parque.png-f7473766934cb6615a126deb11b27f67.s3tc.ctex"
+path.etc2="res://.godot/imported/parque.png-f7473766934cb6615a126deb11b27f67.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://andujar/atlas/parque.png"
-dest_files=["res://.godot/imported/parque.png-f7473766934cb6615a126deb11b27f67.s3tc.ctex"]
+dest_files=["res://.godot/imported/parque.png-f7473766934cb6615a126deb11b27f67.s3tc.ctex", "res://.godot/imported/parque.png-f7473766934cb6615a126deb11b27f67.etc2.ctex"]
 
 [params]
 

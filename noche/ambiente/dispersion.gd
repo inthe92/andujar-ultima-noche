@@ -18,6 +18,10 @@ extends WorldEnvironment
 const STREET = "res://noche/objetos/Farola.tscn"
 const WALL = "res://noche/atrezzo/Calle/FarolMural.tscn"
 const FIRE = "res://noche/objetos/Hoguera.tscn"
+@export_group("Iluminación urbana")
+@export_range(0.,2.,.01) var potencia_adorno:=.88
+@export_range(0.,2.,.01) var potencia_faros:=.85
+const VANO=preload("res://noche/ambiente/tendido.gd")
 var sources: Array[Node3D] = []
 var batch := MultiMesh.new()
 var used := 0
@@ -40,7 +44,11 @@ func _ready():
    sources.append(item)
  for light in get_parent().find_children("*","OmniLight3D",true,false):
   sources.append(light)
- batch.instance_count = 5 * sources.size()
+ for span in get_parent().get_node("Centro/Tendidos").get_children():
+  if span.get_script()==VANO:sources.append(span)
+ for car in get_tree().get_nodes_in_group("vehiculo_centro"):
+  if get_parent().is_ancestor_of(car) and car.has_node("Barrera/Limite"):sources.append(car)
+ batch.instance_count = 6 * sources.size()
  batch.visible_instance_count = 0
 
 func emit_halo(p: Vector3, size: Vector2, tint: Color, strength: float):
@@ -71,6 +79,9 @@ func scatter(source,cam: Camera3D,eye: Vector3,reach: float):
  var size := Vector2.ONE * diametro_farol
  var drop := 0.
  var street: bool = source.scene_file_path == STREET
+ if source.get_script()==VANO or source.is_in_group("vehiculo_centro"):
+  urbano(source,cam,eye,reach)
+  return
  if source is OmniLight3D:
   tint = source.light_color
   power *= maxf(0.,source.light_energy)
@@ -109,3 +120,32 @@ func scatter(source,cam: Camera3D,eye: Vector3,reach: float):
     var bulb: Vector3 = at + arms * side
     if get_parent().district.visible(eye,bulb):
      emit_halo(bulb,size * .75,tint,power * .55)
+
+func urbano(n,cam,eye,reach):
+ var d=eye.distance_to(n.global_position)
+ var fade=intensidad*(1.-smoothstep(reach*inicio_fundido,reach,d))
+ if fade<.002:return
+ if n.get_script()==VANO:
+  if not n.adorno or n.encendido<=0.:return
+  for x in [-2.4,-.78,0.,.78,2.4]:
+   var p=n.to_global(Vector3(x,.26 if absf(x)>1. else -.25,0))
+   if not cam.is_position_behind(p) and get_parent().district.visible(eye,p):
+    emit_halo(p,Vector2(3.2,2.8),ambar,fade*potencia_adorno*n.encendido)
+  return
+ var dims=n.get_node("Barrera/Limite").shape.size
+ var local=n.to_local(eye)
+ var front=local.x<0.
+ var sign_x=-1. if front else 1.
+ var direction=sign_x*local.x-dims.x*.5
+ if direction<0.:return
+ var height=.67
+ for child in n.get_children():
+  if child.visible and child.scene_file_path.ends_with(".glb"):
+   height*=child.scale.y
+ var tint=Color("ffdaa2") if front else Color("ad170d")
+ var strength=fade*potencia_faros*smoothstep(0.,.55,direction/maxf(.1,local.length()))
+ for side in [-1,1]:
+  var p=n.to_global(Vector3(sign_x*(dims.x*.5+.015),height,side*dims.z*(.339 if front else .381)))
+  if cam.is_position_behind(p) or not get_parent().district.visible(eye,p.move_toward(eye,.13)):continue
+  emit_halo(p,Vector2(.63,.39),tint,strength*1.6)
+  emit_halo(p,Vector2(3.9,3.3) if front else Vector2(2.,1.7),tint,strength*.75)

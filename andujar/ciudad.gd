@@ -79,6 +79,7 @@ const MASONRY=["ladrillo","sillar","caliza"]
 func facade_material(tex):
  var mat=ShaderMaterial.new()
  mat.shader=preload("res://noche/fachada.gdshader")
+ mat.set_shader_parameter("residencial",tex=="centro")
  mat.set_shader_parameter("surfaces",preload("res://andujar/materiales/superficies.png"))
  mat.set_shader_parameter("heat",heat)
  if tex in MASONRY:

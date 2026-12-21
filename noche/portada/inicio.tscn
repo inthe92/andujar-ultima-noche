@@ -1,0 +1,13 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://noche/portada/inicio.gd" id="1"]
+[ext_resource type="FontFile" path="res://noche/tipos/cormorantgaramond.ttf" id="2"]
+[node name="Inicio" type="Label"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_fonts/font = ExtResource("2")
+theme_override_font_sizes/font_size = 24
+text = "M O U N T A I N S   O F   T H E   D A M N E D"
+horizontal_alignment = 1
+vertical_alignment = 1
+script = ExtResource("1")

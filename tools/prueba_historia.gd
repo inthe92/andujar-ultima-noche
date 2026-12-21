@@ -60,6 +60,7 @@ func defender():
  var altura=.20 if objetivo.k==s.Clan.BIRD else objetivo.mordisco.altura()*.87
  cmd.dir=Vector2(atan2(delta.x,-delta.z),atan2(delta.y+altura-1.48,Vector2(delta.x,delta.z).length()))
  cmd.axes=Vector2.ZERO
+ cmd.gun=0 if p.mag+p.balas>0 else (1 if p.ammo>0 else 3)
  cmd.fire=true
  tick()
  cmd.fire=false
@@ -68,6 +69,15 @@ func defender():
 func walk(point):
  var distance=p.p.distance_to(point)
  for t in range(int(distance*65.)+90):
+  # Antes la pistola tenía reserva infinita. Recoger suministros al pasar.
+  g.reflect()
+  g.cajas.update(g,.016)
+  if g.cajas.near>=0:
+   key(KEY_E)
+   if g.cajas.showing>=0:
+    print("Suministro ",g.cajas.showing," +",g.cajas.amount)
+    g.cajas.update(g,.35)
+    key(KEY_E)
   var d=point-p.p
   if Vector2(d.x,d.z).length()<.24:return true
   if m.act>=3 and m.act<=5 and not p.elevated:

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b33kt7i3rs8gt"
 path.s3tc="res://.godot/imported/adoquin.png-f9bd57feb51cf7179ded2b43f9c5b959.s3tc.ctex"
+path.etc2="res://.godot/imported/adoquin.png-f9bd57feb51cf7179ded2b43f9c5b959.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://andujar/atlas/adoquin.png"
-dest_files=["res://.godot/imported/adoquin.png-f9bd57feb51cf7179ded2b43f9c5b959.s3tc.ctex"]
+dest_files=["res://.godot/imported/adoquin.png-f9bd57feb51cf7179ded2b43f9c5b959.s3tc.ctex", "res://.godot/imported/adoquin.png-f9bd57feb51cf7179ded2b43f9c5b959.etc2.ctex"]
 
 [params]
 

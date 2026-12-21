@@ -2,6 +2,8 @@ extends "res://noche/noche.gd"
 const Match=preload("res://noche/partida.gd")
 var sim
 @export var encuentros_aislados=true
+var portada
+var cajas
 var story_view
 var visitantes
 var visita_actor
@@ -122,12 +124,19 @@ func _ready():
 	if district and sim.empty_city and not tour:
 		inventory=preload("res://noche/inventario.gd").new()
 		inventory.setup(self)
-		if story_view:story_view.setup(self)
+		if story_view:
+			story_view.setup(self)
+			cajas=preload("res://noche/suministros/recogida.gd").new()
+			add_child(cajas)
+			cajas.setup(self)
 	if (district or pvp) and OS.has_feature("web") and "--coop" in opts:room=JavaScriptBridge.get_interface("equipo")
 	if "--host" in opts:network("")
 	for arg in opts:
 		if arg.begins_with("--join="):network(arg.trim_prefix("--join="))
-	if developer and ("--desarrollador" in opts or get_tree().has_meta("developer_menu")):
+	if story_view and opts.is_empty():
+		portada=preload("res://noche/portada/menu.gd").new()
+		portada.abrir(self)
+	elif developer and ("--desarrollador" in opts or get_tree().has_meta("developer_menu")):
 		get_tree().remove_meta("developer_menu")
 		open_developer()
 	elif (net and not client) or (district and "--solo" in opts and not net):begin()
@@ -431,6 +440,18 @@ func request_weapon(desired):
 	next_gun=desired
 
 func _input(event):
+	if portada:
+		if portada.visible:
+			portada.evento(event)
+			return
+		if event is InputEventJoypadButton:
+			portada.pad.evento(self,event)
+			return
+		if event is InputEventJoypadMotion:portada.pad.id=event.device
+		if event is InputEventMouseMotion:
+			event=event.duplicate()
+			event.relative*=portada.prefs.gain()
+	if cajas and cajas.handle(self,event):return
 	if developer and not net:
 		if developer.opened:
 			developer.input(self,event)
@@ -495,6 +516,7 @@ func web_step():
 	return true
 
 func _physics_process(dt):
+	if cajas and cajas.showing>=0:return
 	if room and not web_step():return
 	if screenshots or (client and waiting):return
 	if sync_test:
@@ -507,9 +529,16 @@ func _physics_process(dt):
 	if story_view and sim.rescue.reading:return
 	if not browsing:pitch=clampf(pitch+dt*1.77*(float(Input.is_key_pressed(KEY_PAGEUP))-float(Input.is_key_pressed(KEY_PAGEDOWN))),-1.19,1.19)
 	var axes=pad_input.stick+Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
+	var gatillo=false
+	if portada and not browsing and state=="play":
+		axes+=portada.pad.axes(JOY_AXIS_LEFT_X)
+		var giro=portada.pad.axes(JOY_AXIS_RIGHT_X)*dt*portada.prefs.gain()
+		yaw+=giro.x*2.7
+		pitch=clampf(pitch-giro.y*1.9,-1.19,1.19)
+		gatillo=Input.get_joy_axis(portada.pad.id,JOY_AXIS_TRIGGER_RIGHT)>.45
 	if not browsing:yaw+=dt*2.7*(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)))
 	if state!="play" or browsing:axes=Vector2.ZERO
-	var control={"axes":axes.limit_length(1.),"dir":Vector2(yaw,pitch),"fire":not tour and not browsing and state=="play" and (firing or pad_input.firing_now() or Input.is_key_pressed(KEY_CTRL)),"jump":jump,"fast":wants_sprint(),"gun":next_gun,"reload":reload_pressed}
+	var control={"axes":axes.limit_length(1.),"dir":Vector2(yaw,pitch),"fire":not tour and not browsing and state=="play" and (gatillo or firing or pad_input.firing_now() or Input.is_key_pressed(KEY_CTRL)),"jump":jump,"fast":wants_sprint(),"gun":next_gun,"reload":reload_pressed}
 	if story_view and sim.rescue.act==1:control.fire=false
 	if reload_pressed:reload_seq+=1
 	reload_pressed=false
@@ -526,6 +555,7 @@ func _physics_process(dt):
 		for id in inputs.keys():
 			if id!=1 and sim.tick-inputs[id].tick>14:inputs.erase(id)
 		sim.step(inputs,dt)
+		if portada and not previewing():portada.archivo.registrar(sim)
 		for entry in inputs.values():entry.reload=false
 		if net and (sim.tick%3==0 or sim.finished):
 			if room:
@@ -647,7 +677,7 @@ func reflect():
 	for i in crystals.size():
 		crystals[i].visible=sim.duel.cooldown[i]<=0. if pvp else not sim.empty_city and not beacon and not tour and ((not bool(bell_mask&(1<<i))) if i<3 else stage==3)
 	for i in crates.size():
-		crates[i].visible=not tour and not (sim.empty_city and sim.items[i].kind==2) and sim.items[i].wait<=0
+		crates[i].visible=not (story_view and sim.items[i].kind in [0,1]) and not tour and not (sim.empty_city and sim.items[i].kind==2) and sim.items[i].wait<=0
 		if not district:crates[i].position=sim.items[i].p+Vector3.UP*.38
 	for j in orbs.size():
 		orbs[j].visible=j<sim.bolts.size()
@@ -751,6 +781,14 @@ func animate_avatar_shaker(tool,p):
 			comb.get_node("Varilla"+str(rod)).mesh.material.albedo_color=tint
 
 func _process(dt):
+	if portada and portada.visible:
+		portada.tick(dt)
+		return
+	if cajas:
+		cajas.update(self,dt)
+		if cajas.showing>=0:
+			hud.queue_redraw()
+			return
 	fit_window()
 	if inventory:inventory.sync()
 	if screenshots:return
@@ -908,6 +946,10 @@ func standings(final):
 	txt(prompt,cx,y+260*sc,int(13*sc),GOLD)
 
 func paint():
+	if portada and portada.visible:return
+	if cajas and cajas.showing>=0:
+		cajas.paint(self)
+		return
 	if developer and developer.opened:
 		developer.draw(self)
 		return
@@ -946,10 +988,12 @@ func paint():
 			if armed and not (story_view and (sim.rescue.reading or sim.rescue.puzzle)):
 				draw_reticle()
 			if touch and not (story_view and sim.rescue.reading):inventory.draw_touch()
-			if story_view:story_view.paint(self)
+			if story_view:
+				story_view.paint(self)
+				cajas.paint(self)
 		return
 	super.paint()
-	if developer and state in ["pause","title"]:developer.draw_shortcut(self)
+	if developer and not portada and state in ["pause","title"]:developer.draw_shortcut(self)
 
 func boss_meter(cx,vertical):
 	var m=sim.rescue

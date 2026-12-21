@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0xmakof77hs8"
 path.s3tc="res://.godot/imported/fleming.png-49e1e69b4e61eaf8a1de327c9844b140.s3tc.ctex"
+path.etc2="res://.godot/imported/fleming.png-49e1e69b4e61eaf8a1de327c9844b140.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://andujar/atlas/fleming.png"
-dest_files=["res://.godot/imported/fleming.png-49e1e69b4e61eaf8a1de327c9844b140.s3tc.ctex"]
+dest_files=["res://.godot/imported/fleming.png-49e1e69b4e61eaf8a1de327c9844b140.s3tc.ctex", "res://.godot/imported/fleming.png-49e1e69b4e61eaf8a1de327c9844b140.etc2.ctex"]
 
 [params]
 

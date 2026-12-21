@@ -23,7 +23,7 @@ if defined import_needed (
     if errorlevel 1 goto error
 )
 if "%~1"=="" (
-    "%motor%" --path . -- --centro --vuelo --solo --historia
+    "%motor%" --path .
 ) else (
     "%motor%" --path . %*
 )

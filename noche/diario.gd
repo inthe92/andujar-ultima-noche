@@ -134,6 +134,7 @@ func power(g,m,size):
   g.bar(c.x-8,c.y-8,16,16,Color("151d23"))
   g.bar(c.x-5,c.y-5,10,10,copper)
   g.bar(c.x-3,c.y-1,6,2,INK)
+  if g.portada and g.portada.pad.num==n:g.hud.draw_rect(r,GOLD,false,2.)
   g.txt(str(n),r.position.x+12,r.position.y+18,13,PAPER)
  for side in [-1,1]:
   var pin=breaker_rect(size,5).get_center()+Vector2(side*first.size.x*1.5,0)
@@ -157,6 +158,7 @@ func keypad(g,m,size):
  for n in 10:
   var btn=key_rect(size,n)
   g.hud.draw_rect(btn,Color("26343d"))
+  if g.portada and g.portada.pad.num==n:g.hud.draw_rect(btn,GOLD,false,2.)
   g.txt(str(n),btn.get_center().x,btn.get_center().y+7,20,PAPER)
  g.txt("Toca fuera para volver" if g.touch else "Esc   ·   Volver",mid,end.end.y+26,13,GOLD)
 
@@ -212,7 +214,7 @@ func ending(g):
  var mid=size*.5
  g.bar(0,0,size.x,size.y,Color(0.018,.027,.039,smoothstep(0.,1.6,age) if win else .84))
  if win and age<1.6:return
- g.txt("ANDÚJAR    /    ÚLTIMA NOCHE",mid.x,mid.y-82,15,GOLD)
+ g.txt("MOUNTAINS OF THE DAMNED",mid.x,mid.y-82,15,GOLD)
  fit(g,"Evacuación completada" if win else "Has muerto",mid.x,mid.y-30,31,size.x-26,PAPER)
  if win:
   g.txt("4 testimonios   ·   2 bengalas   ·   %d bajas"%m.kills,mid.x,mid.y+13,16,TEAL)

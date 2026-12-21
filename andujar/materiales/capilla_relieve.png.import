@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c26jcgqksv1rr"
 path.s3tc="res://.godot/imported/capilla_relieve.png-a46d279fe47abfbc08c5ff607386d50f.s3tc.ctex"
+path.etc2="res://.godot/imported/capilla_relieve.png-a46d279fe47abfbc08c5ff607386d50f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://andujar/materiales/capilla_relieve.png"
-dest_files=["res://.godot/imported/capilla_relieve.png-a46d279fe47abfbc08c5ff607386d50f.s3tc.ctex"]
+dest_files=["res://.godot/imported/capilla_relieve.png-a46d279fe47abfbc08c5ff607386d50f.s3tc.ctex", "res://.godot/imported/capilla_relieve.png-a46d279fe47abfbc08c5ff607386d50f.etc2.ctex"]
 
 [params]
 
