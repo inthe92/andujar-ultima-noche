@@ -11,6 +11,10 @@ var phone=false
 var portrait=false
 var hit={}
 var focus_id=0
+var tab=0
+var selected=0
+const TABS=["Armas y munición","Objetos clave","Consumibles","Archivos"]
+
 var zoom=1.
 var centre=Vector2.ZERO
 var drag=-2
@@ -106,7 +110,60 @@ func magnify(factor):
  layout()
  screen.queue_redraw()
 
+func entries():
+ var items=[]
+ var m=game.sim.rescue
+ if tab==1:
+  items.append(["Móvil","Consultar mapa","Abre el plano de Andújar y localiza tu próximo destino.","phone"])
+  if game.story_view:
+   if m.step_id==m.CUADRO:
+    items.append(["Fusible","Telefónica","Lucía me lo dio en Caldereros. Tengo que alcanzar el cuadro eléctrico.",""])
+    if m.ladder==m.LLEVAR:items.append(["Escalera","Portátil","Puedo apoyarla en la fachada de Telefónica.",""])
+   if m.llave():items.append(["Llaves","Agente Ruiz","Abren los maleteros. Las patrullas de Constitución y Ollerías llevan las bengalas.",""])
+   var count_=m.count(m.found & ~m.launched)
+   if count_>0:items.append(["Bengalas","%d / 2"%count_,"Señales de emergencia. Hay que encender las dos en la H de la azotea del Ayuntamiento.",""])
+ elif tab==2:
+  if game.story_view and m.botiquines>0:
+   items.append(["Botiquín","× %d  ·  "%m.botiquines+("Usar" if game.hp<100 else "Salud completa"),"Recupera hasta 35 puntos de salud. Puedes llevar tres botiquines.","heal"])
+  if game.arsenal&4 and game.weapon.brush_spares>0:items.append(["Cabezal","× %d"%game.weapon.brush_spares,"Recambio para el cepillo. Se utiliza al recargar el arma.",""])
+ elif tab==3 and game.story_view:
+  for i in [1,2,0,3,4]:
+   var record=m.ARCHIVOS[i]
+   if m.step_id>=record[2]:
+    var parts=record[0].split("  ·  ")
+    items.append([parts[0].capitalize(),parts[1],record[1],""])
+ return items
+
+func choose(i):
+ var list=entries()
+ if i<0 or i>=list.size():return
+ selected=i
+ match list[i][3]:
+  "phone":open(true)
+  "heal":
+   var p=game.sim.players[1]
+   if p.hp>=100 or p.hp<=0:return
+   p.hp=mini(100,p.hp+35)
+   game.sim.rescue.botiquines-=1
+   game.reflect()
+   game.audio("recoge",-12.,.9)
+   if game.portada and not game.previewing():game.portada.archivo.registrar(game.sim)
+   selected=0
+   hit.clear()
+ queue_redraw()
+
+func select_tab(index):
+ tab=posmod(index,4)
+ selected=0
+ hit.clear()
+ queue_redraw()
+
 func action(key):
+ if key is int and key>=20:
+  if key==40:choose(selected)
+  elif key>=30:choose(key-30)
+  else:select_tab(key-20)
+  return
  match key:
   "close":close()
   "phone":open(true)
@@ -155,8 +212,14 @@ func handle(e):
   if (e is InputEventScreenTouch and e.index==drag or e is InputEventMouseButton and drag==-1) and not e.pressed:drag=-2
  else:
   if key>=KEY_1 and key<=KEY_5:equip(key-KEY_1)
-  if key==KEY_ENTER:equip(focus_id)
-  if key in [KEY_UP,KEY_DOWN]:
+  if key in [KEY_LEFT,KEY_MINUS,KEY_RIGHT,KEY_EQUAL]:
+   select_tab(tab+(-1 if key in [KEY_LEFT,KEY_MINUS] else 1))
+   return true
+  if tab!=0:
+   if key in [KEY_UP,KEY_DOWN]:selected=posmod(selected+(1 if key==KEY_DOWN else -1),maxi(1,entries().size()))
+   if key in [KEY_ENTER,KEY_SPACE]:choose(selected)
+  elif key==KEY_ENTER:equip(focus_id)
+  if tab==0 and key in [KEY_UP,KEY_DOWN]:
    for step in Arms.COUNT:
     focus_id=posmod(focus_id+(1 if key==KEY_DOWN else -1),Arms.COUNT)
     if game.arsenal&(1<<focus_id):break
@@ -248,9 +311,41 @@ func _draw():
  typeface(MONO,"BAJAS",hx+270,hy,13,DIM)
  typeface(MONO,"%02d"%game.killed,hx+270,hy+21,18,BONE)
  draw_line(Vector2(x,89),Vector2(end,89),RULE)
- var top=354 if portrait else 134
- typeface(MONO,"A R M A S",x,top-12,13,GOLD)
- typeface(MONO,"CARGA / RESERVA",x+295,top-12,12,GOLD)
+ var ty=155 if portrait else 100
+ var tw=(end-x)/(2 if portrait else 4)
+ for i in 4:
+  var rect=Rect2(x+(i%2 if portrait else i)*tw,ty+(floori(i/2.)*38 if portrait else 0),tw-3,36)
+  hit[20+i]=rect
+  box(rect,Color("552d29da") if tab==i else Color("100f10bd"))
+  if tab==i:draw_line(rect.position+Vector2(0,35),rect.end,GOLD,1.4)
+  draw_string(SERIF,rect.position+Vector2(0,25),TABS[i],HORIZONTAL_ALIGNMENT_CENTER,rect.size.x,22,BONE if i==tab else DIM)
+ var top=460 if portrait else 166
+ var hero=Rect2(x,244,438,192) if portrait else Rect2(501,166,413,287)
+ var fy=786 if portrait else 486
+ typeface(MONO,game.sim.rescue.note() if game.story_view else game.district.district(game.pos),x,fy,13,GOLD)
+ typeface(MONO,"← →   Sección     ↑ ↓   Selección     Intro   Aceptar" if not Input.get_connected_joypads().size() else "LB / RB   Sección     A   Aceptar     B   Volver",x,fy+24,12,DIM)
+ if tab!=0:
+  var list=entries()
+  if list.is_empty():
+   typeface(SERIF,"Sin archivos" if tab==3 else "Sin consumibles",x,top+45,31,DIM)
+   return
+  selected=clampi(selected,0,list.size()-1)
+  for i in list.size():
+   var r=Rect2(x,top+i*58,438 if portrait else 418,55)
+   hit[30+i]=r
+   box(r,Color("753624ca") if selected==i else Color("0d0e0fc7"))
+   if selected==i:box(Rect2(x,r.position.y,3,55),GOLD)
+   typeface(SERIF,list[i][0],x+18,r.position.y+35,25,BONE)
+   draw_string(MONO,r.position+Vector2(177,33),list[i][1],HORIZONTAL_ALIGNMENT_RIGHT,r.size.x-195,13,GOLD)
+  var item=list[selected]
+  box(hero,Color("100f10e1"))
+  typeface(MONO,item[1].to_upper(),hero.position.x+22,hero.position.y+32,14,GOLD)
+  draw_line(hero.position+Vector2(22,46),hero.position+Vector2(75,46),RULE,2)
+  draw_multiline_string(ThemeDB.fallback_font,hero.position+Vector2(22,75),item[2],HORIZONTAL_ALIGNMENT_LEFT,hero.size.x-44,16 if portrait else 18,-1,BONE)
+  if item[3]!="":hit[40]=hero
+  return
+ typeface(MONO,"EQUIPO",x,top-9,12,GOLD)
+ typeface(MONO,"CARGA / RESERVA",x+295,top-9,12,GOLD)
  var row=0
  for i in Arms.COUNT:
   if not game.arsenal&(1<<i):continue
@@ -268,12 +363,11 @@ func _draw():
    draw_circle(Vector2(x+109,mid),3,GREEN)
   typeface(MONO,ammo[i],x+297,mid+6,17,TEXT)
   row+=1
- var hero=Rect2(x,154,438,158) if portrait else Rect2(501,113,413,308)
  box(hero,Color("100f1099"))
  var id=focus_id
  var left=hero.position.x+18
  var base=hero.end.y
- var preview=Rect2(hero.end.x-181,hero.position.y+18,166,122) if portrait else Rect2(hero.position.x+42,hero.position.y+8,hero.size.x-84,163)
+ var preview=Rect2(hero.end.x-181,hero.position.y+18,166,122) if portrait else Rect2(hero.position.x+42,hero.position.y+8,hero.size.x-84,130)
  art(id,preview)
  draw_line(Vector2(left,base-116),Vector2(left+36,base-116),GOLD,2.)
  typeface(MONO,"EQUIPADA" if game.selected_weapon()==id else ("EQUIPAR" if Arms.available(id,game.shells) else "SIN CARTUCHOS"),left+47,base-111,13,GOLD)
@@ -281,27 +375,10 @@ func _draw():
  typeface(MONO,INFO[id],left,base-42,13,DIM)
  typeface(MONO,ammo[id],left,base-15,22,TEXT)
  hit[id+10]=hero
- var foot=665 if portrait else 446
- typeface(MONO,"O B J E T O S",x,foot,13,GOLD)
- var cell=Rect2(x,foot+10,215,56)
- hit.phone=cell
- box(cell,Color("14171bdd"))
- draw_rect(cell,RULE,false,1)
- var device=Vector2(x+16,foot+20)
- box(Rect2(device,Vector2(21,36)),Color("abb2b0"),4)
- box(Rect2(device+Vector2(2,2),Vector2(17,32)),Color("293c4a"),3)
- box(Rect2(device+Vector2(7,3),Vector2(7,2)),Color.BLACK,1)
- draw_circle(device+Vector2(11,19),3,BLUE)
- typeface(SERIF,"Móvil",x+51,foot+46,27,TEXT)
- typeface(MONO,"MAPAS  ›",x+124,foot+43,14,BLUE)
- if game.arsenal&4:
-  box(Rect2(x+222,foot+10,205,56),Color("141310b0"))
-  draw_texture_rect(preload("res://noche/cabezal_repuesto.png"),Rect2(x+231,foot+13,49,49),false)
-  typeface(MONO,"Recambio × %d"%a.brush_spares,x+288,foot+44,14,DIM)
- var fx=x if portrait else 505
- var fy=792 if portrait else 475
- typeface(MONO,game.sim.rescue.note() if game.story_view else game.district.district(game.pos),fx,fy,13,GOLD)
- typeface(MONO,"Toca un arma para equiparla" if game.touch else "1–5  Equipar     M  Mapa     Esc  Volver",fx,fy+26,14,DIM)
+ if not portrait:
+  hit.phone=Rect2(735,470,180,44)
+  draw_rect(hit.phone,RULE,false,1)
+  typeface(MONO,"M   ·   VER MAPA",760,497,14,BLUE)
 
 func mobile_rect():
  if not game.touch and not portrait:return Rect2(339,18,282,470)

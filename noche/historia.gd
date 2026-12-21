@@ -17,8 +17,24 @@ const NOTES=["Ollerías · Fiesta","Ollerías · Voces","Caldereros","Cuadro el�
 const GATE=Vector3(39,0,91.6)
 const NORMAL=Vector3(.947,0,.321)
 const EVAC_TIME=75.
+const ARCHIVOS=[
+ ["TELEFÓNICA  ·  LÍNEA RESTABLECIDA","Ya llega corriente a Truco. Para abrir el cierre necesito las tres últimas cifras de la hora que vio Lucía.",CORTE],
+ ["INÉS  ·  OLLERÍAS","Estaba bailando con mi hermana. Solté su mano un segundo y ya no había nadie. ¿Tú entiendes algo? Hay una mujer en la esquina de Caldereros. La oí gritar.",RELOJ],
+ ["LUCÍA  ·  CALDEREROS","Yo vi salir a todos hacia Truco. El reloj marcaba las 03:17. Toma el fusible. El cuadro está en alto, en Telefónica. Hay una escalera de mano junto a la fachada. El cierre de Truco usa las tres últimas cifras de la hora.",CUADRO],
+ ["RAFAEL  ·  TRUCO","Por aquí no salió nadie. Vi las sombras subir por las paredes, solas. Después oí a un policía en los jardines de San Miguel. Decía que algo se mueve bajo la plaza.",AGENTE],
+ ["AGENTE RUIZ  ·  SAN MIGUEL","La radio ha vuelto. Para que nos vean desde el aire hacen falta dos bengalas. Toma las llaves de las patrullas de Constitución y Ollerías. Coge una de cada coche y sube a la H del Ayuntamiento.",COCHES],
+]
 var step_id=FIESTA
 var tomados=0
+var botiquines=0
+var abiertos={}
+var rotos={}
+var patrullas=[]
+func llave():
+ return step_id>=COCHES
+func identificador(v):
+ return str(v.name,"@",v.global_position.snapped(Vector3.ONE*.01))
+
 var act=1
 var targets=[]
 var cars=[]
@@ -70,7 +86,8 @@ func setup(level):
   targets.append(nearby(level,point))
  # Los puntos se resuelven desde los coches editados en Godot.
  for vehicle in [level.patrol_car,level.patrol_car.get_parent().get_node("CochePolicia3")]:
-  cars.append(nearby(level,vehicle.global_position))
+  patrullas.append(identificador(vehicle))
+  cars.append(vehicle.to_global(Vector3(2.85,0,0)))
  safe_at=layout.get_node("InicioJuegoPelotas").global_position
  Roof.gate.show()
 
@@ -167,6 +184,7 @@ func prompt(sim):
   if p.p.distance_to(at)>2.85 or not sim.level.visible(p.p+Vector3.UP,at+Vector3.UP+normal_caja*.12):return ""
   return ["Coger escalera","Apoyar escalera","Subir e instalar fusible"][ladder]
  elif not occupied(sim,point,2.65):return ""
+ if step_id==COCHES and not abiertos.has(patrullas[cars.find(point)]):return "Abrir maletero"
  return ACTIONS[step_id]
 
 func change(to):
@@ -191,11 +209,11 @@ func use(sim):
  safe_at=p.p
  match step_id:
   VOCES:
-   talk("INÉS  ·  OLLERÍAS","Estaba bailando con mi hermana. Solté su mano un segundo y ya no había nadie. ¿Tú entiendes algo? Hay una mujer en la esquina de Caldereros. La oí gritar.")
+   talk(ARCHIVOS[1][0],ARCHIVOS[1][1])
    change(RELOJ)
    patrols(sim)
   RELOJ:
-   talk("LUCÍA  ·  CALDEREROS","Yo vi salir a todos hacia Truco. El reloj marcaba las 03:17. Toma el fusible. El cuadro está en alto, en Telefónica. Hay una escalera de mano junto a la fachada. El cierre de Truco usa las tres últimas cifras de la hora.")
+   talk(ARCHIVOS[2][0],ARCHIVOS[2][1])
    change(CUADRO)
   CUADRO:
    if ladder<APOYADA:
@@ -210,13 +228,16 @@ func use(sim):
    digits=""
    error=false
   TRUCO:
-   talk("RAFAEL  ·  TRUCO","Por aquí no salió nadie. Vi las sombras subir por las paredes, solas. Después oí a un policía en los jardines de San Miguel. Decía que algo se mueve bajo la plaza.")
+   talk(ARCHIVOS[3][0],ARCHIVOS[3][1])
    change(AGENTE)
   AGENTE:
-   talk("AGENTE RUIZ  ·  SAN MIGUEL","La radio ha vuelto. Para que nos vean desde el aire hacen falta dos bengalas. Toma las llaves de las patrullas de Constitución y Ollerías. Coge una de cada coche y sube a la H del Ayuntamiento.")
+   talk(ARCHIVOS[4][0],ARCHIVOS[4][1])
    change(COCHES)
   COCHES:
    var index=cars.find(nearest(p))
+   if not abiertos.has(patrullas[index]):
+    abiertos[patrullas[index]]=true
+    return
    found|=1<<index
    banner=4.
    if found==3:
@@ -257,7 +278,7 @@ func enter_digit(n):
   if (live&32) and (wires[5]&2):
    puzzle=false
    powered=true
-   talk("TELEFÓNICA  ·  LÍNEA RESTABLECIDA","Ya llega corriente a Truco. Para abrir el cierre necesito las tres últimas cifras de la hora que vio Lucía.")
+   talk(ARCHIVOS[0][0],ARCHIVOS[0][1])
    change(CORTE)
   return
  digits+=str(n)

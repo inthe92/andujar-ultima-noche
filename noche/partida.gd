@@ -233,6 +233,7 @@ func step(inputs,dt):
 	elif isolated or not empty_city or rescue:monsters(dt)
 	if rescue and not tour and players.values().any(func(p):return p.hp>0):rescue.advance(self,dt)
 
+var cristal:Callable
 func shoot(p,front,right):
 	if rescue and rescue.entrance>0.:return
 	if not Arms.consume(p):return
@@ -265,6 +266,10 @@ func shoot(p,front,right):
 		if not Arms.target_in_range(p.gun,d,x,aim,radius,height):continue
 		if not level.visible(eye,e.p+UP*clampf(aim,.22,height-.05)):continue
 		rows.append([d,x,aim,radius,height,e])
+	if cristal.is_valid() and Arms.firearm(p.gun):
+		var limit=40.
+		for row in rows:limit=minf(limit,row[0])
+		if cristal.call(eye,front+UP*tan(p.dir.y),limit):return
 	for h in Arms.trace(rows,p):
 		var e=h[0]
 		# trace agrupa todos los perdigones de un cartucho por blanco.

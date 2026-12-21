@@ -54,10 +54,12 @@ var has_roof=false
 # The FPS simulates motion without move_and_slide. Reuse each scene's native
 # box in the same spatial index as walls, including rotated parent folders.
 class Prop:
+ var source
  var to_world:Transform3D
  var to_local:Transform3D
  var box:AABB
  func _init(shape:CollisionShape3D):
+  source=shape
   var t=shape.global_transform
   var size=shape.shape.size*t.basis.get_scale().abs()
   to_world=t.orthonormalized()
@@ -198,7 +200,7 @@ func blocked(p,r=.34):
   if nearest.distance_squared_to(q)<(r+line[2])**2:return true
  return not inside(q)
 
-func visible(a,b):
+func visible(a,b,exclude=null):
  var start=xy(a)
  var end=xy(b)
  if start.is_equal_approx(end):return true
@@ -213,7 +215,7 @@ func visible(a,b):
    for iz in range(low.y,high.y+1):
     for line in cells.get(Vector2i(ix,iz),[]):
      if line[4]!=null:
-      if line[4].hit(a,b):return false
+      if line[4].source!=exclude and line[4].hit(a,b):return false
      elif line[2]>0:
       var near=Geometry2D.get_closest_point_to_segment(line[0],prev,next)
       if near.distance_squared_to(line[0])<line[2]*line[2] and lerpf(a.y,b.y,start.distance_to(near)/start.distance_to(end))<line[3]:return false

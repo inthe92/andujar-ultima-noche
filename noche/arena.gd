@@ -129,6 +129,7 @@ func _ready():
 			cajas=preload("res://noche/suministros/recogida.gd").new()
 			add_child(cajas)
 			cajas.setup(self)
+			sim.cristal=cajas.disparo.bind(self)
 	if (district or pvp) and OS.has_feature("web") and "--coop" in opts:room=JavaScriptBridge.get_interface("equipo")
 	if "--host" in opts:network("")
 	for arg in opts:
@@ -234,6 +235,7 @@ func prepare():
 		if story_view:
 			sim.rescue=preload("res://noche/historia.gd").new()
 			sim.rescue.setup(district)
+			if cajas:sim.cristal=cajas.disparo.bind(self)
 		else:sim.isolated_encounters(null if previewing() else previous)
 		if not ghosts:ghosts=preload("res://noche/apariciones.gd").new(self)
 		elif ghosts.active>=0:ghosts.finish()
@@ -480,6 +482,7 @@ func _input(event):
 		get_viewport().set_input_as_handled()
 		return
 	super._input(event)
+	if portada and state=="pause" and not portada.visible:portada.pausar()
 
 func web_step():
 	var slot=int(room.slot())

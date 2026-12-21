@@ -66,7 +66,12 @@ func handle(g,e):
  if (use or (tap and action_rect(g.hud.size).has_point(e.position))) and m.prompt(g.sim)!="":
   if tap:g.touch=true
   g.clear_input()
+  var before=m.found
   m.use(g.sim)
+  if before!=m.found:
+   g.cajas.amount=1
+   g.cajas.show_item(3)
+   g.audio("recoge",-12.,.82)
   if m.puzzle and not g.touch and not g.automatic:
    if OS.has_feature("web"):JavaScriptBridge.eval("window.andujarMenu=true;if(document.pointerLockElement)document.exitPointerLock()")
    Input.mouse_mode=Input.MOUSE_MODE_VISIBLE

@@ -8,6 +8,8 @@ var archivo=preload("res://noche/portada/archivo.gd").new()
 var prefs=preload("res://noche/portada/ajustes.gd").new()
 var g
 var saves=[]
+var pause_menu=false
+var message=""
 var page=0
 var cursor=0
 var rows=[]
@@ -50,7 +52,27 @@ func abrir(game):
  g.update_view()
  tick(0.)
 
+func pausar():
+ g.stop("pause")
+ pause_menu=true
+ page=0
+ cursor=0
+ message=""
+ rows.clear()
+ show()
+ queue_redraw()
+ g.hud.queue_redraw()
+
+func reanudar():
+ pause_menu=false
+ hide()
+ g.clear_input()
+ g.state="play"
+ if not g.touch:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+ g.hud.queue_redraw()
+
 func tick(dt):
+ if pause_menu:return
  elapsed+=dt
  if elapsed>=wind and DisplayServer.get_name()!="headless":
   sounds[0].play()
@@ -68,14 +90,16 @@ func opciones():
   var choices=[]
   for i in saves.size():
    var step=saves[i][1].step_id
-   choices.append(("Último  " if i==0 else "Anterior  ")+g.sim.rescue.NOTES[step])
+   choices.append(archivo.etiquetas[i]+"    "+g.sim.rescue.NOTES[step])
   return choices+["Volver"]
  if page==2:return prefs.LABEL+["Volver"]
  if page==3:return ["Cancelar","Salir del juego"]
+ if page==4:return ["Cancelar","Sobrescribir partida manual"]
+ if pause_menu:return ["Continuar","Guardar","Cargar","Salir"]
  return MAIN
 
 func bloqueado(i):
- return page==0 and i==1 and saves.is_empty()
+ return not pause_menu and page==0 and i==1 and saves.is_empty()
 
 func elegir(i):
  if i!=cursor and not bloqueado(i):
@@ -96,7 +120,39 @@ func iniciar(slot):
  g.update_view()
  if slot<0:archivo.registrar(g.sim,true)
 
+func guardar():
+ var ok=archivo.registrar(g.sim,true,true)
+ message="Partida guardada" if ok else "No se pudo guardar"
+ page=0
+ cursor=0
+
 func activar(d=1):
+ if pause_menu:
+  message=""
+  if page==0:
+   match cursor:
+    0:reanudar()
+    1:
+     if archivo.listar(true).is_empty():guardar()
+     else:page=4
+    2:
+     saves=archivo.leer(g.sim)
+     page=1
+    3:page=3
+   cursor=0
+   rows.clear()
+   return
+  if page==4 and cursor==1:
+   guardar()
+   return
+  if page==1 and cursor<saves.size():
+   g.prepare()
+   archivo.restaurar(g,saves[cursor])
+   saves.clear()
+   g.cajas.update(g,0.)
+   g.update_view()
+   reanudar()
+   return
  if bloqueado(cursor):return
  if page==0:
   if cursor<2:
@@ -125,13 +181,16 @@ func evento(e):
     elegir(i)
     if (e is InputEventScreenTouch or (e is InputEventMouseButton and e.button_index==1)) and e.pressed:activar()
     return
- elif e is InputEventKey and e.pressed:k=e.keycode
+ elif e is InputEventKey and e.pressed and not e.echo:k=e.keycode
  elif e is InputEventJoypadButton and e.pressed:k=pad.tecla(e.button_index)
  elif e is InputEventJoypadMotion and e.axis==JOY_AXIS_LEFT_Y:
   if absf(e.axis_value)<.35:stick=false
   if absf(e.axis_value)>.65 and not stick:
    stick=true
    k=KEY_DOWN if e.axis_value>0 else KEY_UP
+ if pause_menu and k in [KEY_ESCAPE,KEY_P] and page==0:
+  reanudar()
+  return
  match k:
   KEY_UP,KEY_DOWN,KEY_W,KEY_S:
    var d=1 if k in [KEY_DOWN,KEY_S] else -1
@@ -157,12 +216,28 @@ func _draw():
  var sc=minf(w/920.,h/540.)
  var cx=w*.265
  var cy=h*.5
+ if pause_menu and w<h:
+  cx=w*.5
+  sc=minf(w/466.,h/540.)
  var ui=ThemeDB.fallback_font
 
  draw_texture_rect(tex,Rect2(Vector2.ZERO,size),false)
  var glitch=exp(-pow((fmod(elapsed,27.)-16.)*9.,2.))
  draw_rect(Rect2(Vector2.ZERO,size),Color(.01,.015,.018,.1+glitch*.12))
  draw_set_transform(Vector2(cx,cy),0,Vector2.ONE*sc)
+ if pause_menu:
+  draw_rect(Rect2(-w/sc,-h/sc,2*w/sc,2*h/sc),Color("04060892"))
+  line_text("THE LAST PILGRIMAGE",0,-142,15,4,ASH)
+  line_text(["Pausa","Cargar","","Salir","Guardar"][page],0,-70,67,2,INK)
+  draw_line(Vector2(-152,-45),Vector2(152,-45),RED,1.3)
+  var status=message if message!="" else g.sim.rescue.TITLES[g.sim.rescue.act-1]
+  if page==3:status="Se perderá el progreso sin guardar."
+  line_text(status,0,192,20,1,ASH)
+ else:
+  titulo()
+ lista(cx,cy,sc,ui)
+
+func titulo():
  var origin=Vector2(0,-205)
  for i in 8:
   var v=Vector2.UP.rotated(i*PI/4.)
@@ -180,16 +255,18 @@ func _draw():
   draw_rect(Rect2(rng.randf_range(-191.,191.),rng.randf_range(-130.,-73.),rng.randf_range(.45,1.6),.85),Color(.04,.04,.04,.50))
  line_text("THE LAST PILGRIMAGE",0,-38,15,4,ASH)
  for side in [-1,1]:draw_line(Vector2(143*side,-43),Vector2(186*side,-43),RED)
+
+func lista(cx,cy,sc,ui):
  var choices=opciones()
  var gap=24 if page==2 else 37
- var first=-3 if page==2 else 25
+ var first=-3 if page==2 or pause_menu else 25
  rows.clear()
  if page==1 and saves.is_empty():line_text("No hay partidas guardadas",0,4,14,0,ASH,ui)
  for i in choices.size():
   var y=first+i*gap
   var c=INK if i==cursor else (Color("666560") if bloqueado(i) else ASH)
   var t=choices[i]
-  var x=-112
+  var x=-158 if page==1 else -112
   if page==2 and i<prefs.v.size():
    t+="     ‹ "+prefs.OPTIONS[i][prefs.v[i]]+" ›"
    x=-153
@@ -200,5 +277,5 @@ func _draw():
    draw_set_transform(Vector2(cx,cy)+(pos+Vector2(-18,-6))*sc,PI/4,Vector2.ONE*sc)
    draw_rect(Rect2(-3,-3,6,6),RED)
    draw_set_transform(Vector2(cx,cy),0,Vector2.ONE*sc)
-  draw_string(ui,pos,t,HORIZONTAL_ALIGNMENT_LEFT,-1,15 if page==2 else 17,c)
- if page!=2:line_text("Eight centuries of faith. Eight centuries of lies.",0,231,16,1,ASH)
+  draw_string(ui,pos,t,HORIZONTAL_ALIGNMENT_LEFT,-1,15 if page in [1,2] else 17,c)
+ if not pause_menu and page!=2:line_text("Eight centuries of faith. Eight centuries of lies.",0,231,16,1,ASH)

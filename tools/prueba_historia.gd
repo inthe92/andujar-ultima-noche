@@ -235,7 +235,10 @@ func run():
    quit(2)
    return
   tap(v.menu.action_rect(g.hud.size).get_center())
-  check(m.found&(1<<i),"Recogida")
+  check(m.abiertos.has(m.patrullas[i]) and not m.found&(1<<i),"Abrir con llave")
+  key(KEY_E)
+  check(m.found&(1<<i) and g.cajas.showing==3,"Recogida")
+  g.cajas.update(g,.4)
   key(KEY_E)
   if i==int(not reverse_order):check(m.act==4 and m.found==(1<<i),"Sin duplicar bengalas")
  check(m.act==5 and not m.Roof.gate.visible,"Acceso al andamio")

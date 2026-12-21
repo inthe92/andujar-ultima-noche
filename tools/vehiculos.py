@@ -43,6 +43,13 @@ def label(word,x,y,z,p,c):
 def model(name):
     global xyz,colors,W
     xyz=[];colors=[];wheels={}
+    parts={}
+    plain=set()
+    def part(key,start):
+        parts[key]=range(start,len(xyz))
+    def frame(p,q):
+        # The four strips leave an actual opening after the pane is removed.
+        for j in range(4):face(trim,p[j-1],p[j],q[j],q[j-1])
     l,w,h=MODELS[name]; W=w/2; L=l/2-.065
     amb=name.startswith('Ambulancia'); cop=name=='CochePolicia'; wreck=name.endswith('Siniestrada')
     van=amb or name=='Furgoneta'
@@ -54,11 +61,38 @@ def model(name):
     back=L-.79 if van else L-.69
     a=-L+(.63 if van else 1.03)
     b=a+(.68 if van else .66)
-    d=L-(.92 if cop else .07)
-    e=d-(.58 if cop else .16)
+    d=L-(.92 if cop else .07 if van else .68)
+    e=d-(.58 if cop else .16 if van else .39)
     # Sills, flared waist, sloping bonnet, pillars and clipped roof corners.
     box(rubber,0,.29,0,L*1.92,.17,w-.24)
-    box(paint,0,(belt+.31)/2,0,L*2,belt-.31,w)
+    if van:box(paint,0,(belt+.31)/2,0,L*2,belt-.31,w)
+    else:
+        box(paint,(d-L)/2,(belt+.31)/2,0,L+d,belt-.31,w)
+        # Recessed load bay, side rails and hinged boot lid.
+        length=L-d
+        mid=(L+d)/2
+        box(paint,mid,.445,0,length,.27,w)
+        for side_ in [-1,1]:box(paint,mid,.722,side_*(W-.15),length,.29,.30)
+        box(paint,L-.045,.722,0,.09,.29,w-.6)
+        start=len(xyz)
+        box(rubber,mid,.59,0,length-.03,.025,w-.59)
+        for side_ in [-1,1]:box(trim,mid,.72,side_*(W-.31),length-.04,.24,.02)
+        box('393940',mid,.695,0,length-.24,.18,w-.72)
+        for rib in range(-5,6):box('4b4b50',mid,.788,rib*.091,length-.25,.009,.022)
+        box(trim,d+.012,.72,0,.022,.24,w-.6)
+        box(trim,L-.105,.72,0,.028,.24,w-.6)
+        box(trim,(a+d)/2,.88,0,d-a,.02,w-.04)
+        for side_ in [-1,1]:
+            for cx in [a+.95,d-.3]:
+                box('323540',cx,1.,side_*.37,.12,.28,.46)
+                box('494955',cx,1.19,side_*.37,.13,.14,.26)
+        plain.update(range(start,len(xyz)))
+        start=len(xyz)
+        box(paint,mid,.879,0,length,.034,w-.52)
+        box(trim,mid,.858,0,length-.05,.01,w-.58)
+        box(steel,L-.015,.886,0,.042,.022,.24)
+        part("Tapa",start)
+        plain.update(parts["Tapa"])
     box(trim,0,.328,0,L*2+.01,.092,w+.018)
     for s in (-1,1):
         box(trim,s*(L+.019),.415,0,.092,.18,w+.04)
@@ -67,13 +101,23 @@ def model(name):
     for x1,x2,y1,y2,w1,w2 in [(-L,a,belt,belt+.054,W,W),(a,b,belt+.054,roof-.045,W,U),
             (b,b+.08,roof-.045,roof,U,U-.04),(b+.08,e,roof,roof,U-.04,U-.04),
             (e,d,roof,belt,U-.04,W),(d,L,belt,belt,W,W)]:
+        if not van and x1 in (a,e,d):continue
         face(paint,(x1,y1,-w1),(x2,y2,-w2),(x2,y2,w2),(x1,y1,w1),k=1.07)
+        if not van and x1!=-L:continue
         for s in [-1,1]:
             face(paint,(x1,belt,s*W),(x1,y1,s*w1),(x2,y2,s*w2),(x2,belt,s*W),k=.89)
     # Glazing on the angled windscreens.
     def wind(start,finish,y0,y1,w0,w1,direction):
         def p(t,z):
             return (start+(finish-start)*t+.009*direction,y0+(y1-y0)*t,z*(w0+(w1-w0)*t))
+        if not van:
+            rim=[p(0,-1),p(0,1),p(1,1),p(1,-1)]
+            pane=[p(.09,-.9),p(.09,.9),p(.91,.9),p(.91,-.9)]
+            frame(rim,pane)
+            start_=len(xyz)
+            face(glass,*pane)
+            part("Luna"+str(4 if direction<0 else 5),start_)
+            return
         for lo,hi,c in [(.05,.94,rubber),(.105,.32,glass),(.32,.73,'2c455d'),(.73,.88,sky)]:
             v=.93 if c==rubber else .89
             offset=0 if c==rubber else .007*direction
@@ -94,12 +138,22 @@ def model(name):
         for left,right,tl,tr in [(a+.05,split,b+.04,split-.015),(split+.025,stop,split+.025,e-.04)]:
             cargo=van and left>split
             low=belt+.065
-            panel(trim if not cargo else '796c61',left,right,tl,tr,low,top,.013)
-            panel(paint if cargo else glass,left+.044,right-.045,tl+.033,tr-.046,low+.037,top-.037,.024)
-            if not cargo:
-                panel(sky,tl+.025,tr-.06,tl+.05,tr-.06,top-.14,top-.055,.029)
-                mid=(tl+tr)/2
-                panel('537792',mid-.17,mid-.08,mid+.04,mid+.12,low+.05,top-.05,.033)
+            if not van:
+                def pt(x,y):return (x,y,s*(W-(y-belt)*(W-U+.04)/(roof-belt)))
+                rim=[pt(a if left<split else split,belt),pt(split if left<split else d,belt),
+                     pt(split if left<split else e,roof),pt(b if left<split else split,roof)]
+                pane=[pt(left+.055,low),pt(right-.055,low),pt(tr-.04,top),pt(tl+.035,top)]
+                frame(rim,pane)
+                start_=len(xyz)
+                face(glass,*pane)
+                part("Luna"+str((0 if s<0 else 2)+int(left>split)),start_)
+            else:
+                panel(trim if not cargo else '796c61',left,right,tl,tr,low,top,.013)
+                panel(paint if cargo else glass,left+.044,right-.045,tl+.033,tr-.046,low+.037,top-.037,.024)
+                if not cargo:
+                    panel(sky,tl+.025,tr-.06,tl+.05,tr-.06,top-.14,top-.055,.029)
+                    mid=(tl+tr)/2
+                    panel('537792',mid-.17,mid-.08,mid+.04,mid+.12,low+.05,top-.05,.033)
             decal(trim,right,.37,.017,belt-.37,.018)
             decal(trim,right-.128,belt-.091,.16,.038,.025)
         decal(trim,a+.08,.38,.015,belt-.38)
@@ -190,7 +244,8 @@ def model(name):
         lateral=axis==2 and abs(Z)>.66*W
         windshield=(a-.04<X<b+.02 or (not van and e-.01<X<d+.03)) and Y>belt
         for x,y,z in (q,u,v):
-            if k in wheels:
+            if k in plain:tex=(4,0)
+            elif k in wheels:
                 cx,cy=fw if wheels[k]==front else bw
                 px=cx+(x-wheels[k])*wr/r*(-1 if amb else 1)
                 py=cy-(y-r)*wr/r
@@ -225,8 +280,8 @@ def model(name):
                 xyz[i]=(x+.46*f,y+.23*f*sin(x*9+y*7),z-.22*f)
                 colors[i]=[v*(1-.83*f) for v in colors[i]]
     if amb:xyz=[(-x,y,-z) for x,y,z in xyz]
-    save(name,uv)
-def save(name,uv):
+    save(name,uv,parts)
+def save(name,uv,parts):
     blob=b'';views=[];access=[]
     for data in [xyz,colors,uv]:
         raw=b''.join(struct.pack('<%df'%len(p),*p) for p in data)
@@ -238,6 +293,19 @@ def save(name,uv):
       meshes=[dict(primitives=[dict(attributes=dict(POSITION=0,COLOR_0=1,TEXCOORD_0=2),material=0)])],
       extensionsUsed=['KHR_materials_unlit'],materials=[dict(doubleSided=True,extensions={'KHR_materials_unlit':{}})],
       buffers=[dict(byteLength=len(blob))],bufferViews=views,accessors=access)
+    if parts:
+        separate={i for indices in parts.values() for i in indices}
+        parts={name:[i for i in range(len(xyz)) if i not in separate],**parts}
+        doc['nodes']=[];doc['meshes']=[]
+        for i,(key,indices) in enumerate(parts.items()):
+            raw=struct.pack('<%dI'%len(indices),*indices)
+            views.append(dict(buffer=0,byteOffset=len(blob),byteLength=len(raw)))
+            access.append(dict(bufferView=len(views)-1,componentType=5125,count=len(indices),type='SCALAR'))
+            blob+=raw
+            doc['nodes'].append(dict(mesh=i,name=key))
+            doc['meshes'].append(dict(primitives=[dict(attributes=dict(POSITION=0,COLOR_0=1,TEXCOORD_0=2),material=0,indices=len(access)-1)]))
+        doc['scenes'][0]['nodes']=list(range(len(parts)))
+        doc['buffers'][0]['byteLength']=len(blob)
     js=json.dumps(doc).encode();js+=b' '*(-len(js)%4)
     data=struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(blob),b'BIN\0')+blob
     (OUT/'modelos'/(name+'.glb')).write_bytes(struct.pack('<4sII',b'glTF',2,len(data)+12)+data)

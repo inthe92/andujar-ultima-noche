@@ -27,7 +27,6 @@ var civilians={}
 var agentes={}
 const Personaje=preload("res://noche/infectados/reparto/personaje.gd")
 const Agente3D=preload("res://noche/infectados/agente_3d.gd")
-var sticks=[]
 var box:Sprite3D
 var pilot=Sprite3D.new()
 var beacons=Node3D.new()
@@ -132,7 +131,6 @@ func setup(g):
    var person=sprite(Assets.POSES[civilians.size()],1.2,m.targets[i])
    civilians[i]=person
    person.flip_h=i==M.RELOJ
- for pt in m.cars:sticks.append(sprite(Assets.FLARE,.84,pt))
  # Mostradores abiertos a ras de las dos fachadas de acceso a la fiesta.
  signs.append(prop(self,preload("res://noche/atrezzo/Feria/BarracaChurros.tscn"),Vector3(42.15,0,-11.65),.702))
  signs.append(prop(self,preload("res://noche/atrezzo/Feria/BarracaDulces.tscn"),Vector3(18,0,-7.76),.635))
@@ -361,9 +359,6 @@ func advance(g,dt):
   var facing=Transform3D(Basis.IDENTITY,eye).looking_at(m.fuse_at)
   g.camera.global_transform=g.camera.global_transform.interpolate_with(facing,u)
 
- for i in sticks.size():
-  sticks[i].visible=m.step_id==M.COCHES and not (m.found&(1<<i))
-  sticks[i].position.y=.53+.06*sin(m.elapsed*3.+i)
  var outage=m.act==2 and m.elapsed_act<2.1
  var flicker=outage and (sin(m.elapsed_act*23.)<-.1 or m.elapsed_act>1.3)
  if failure!=flicker:lighting(m,flicker)
