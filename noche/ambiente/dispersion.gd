@@ -42,6 +42,7 @@ func _ready():
  for item in get_parent().find_children("*","Sprite3D",true,false):
   if item.scene_file_path in [STREET,WALL,FIRE]:
    sources.append(item)
+ sources.append_array(preload("res://noche/centro.gd").farolas_ollerias(get_parent().get_node("Centro")))
  for light in get_parent().find_children("*","OmniLight3D",true,false):
   sources.append(light)
  for span in get_parent().get_node("Centro/Tendidos").get_children():
@@ -82,7 +83,10 @@ func scatter(source,cam: Camera3D,eye: Vector3,reach: float):
  if source.get_script()==VANO or source.is_in_group("vehiculo_centro"):
   urbano(source,cam,eye,reach)
   return
- if source is OmniLight3D:
+ if source.is_in_group("farola_ollerias"):
+  at = source.luz.global_position.move_toward(eye,.30)
+  power *= source.intensidad()
+ elif source is OmniLight3D:
   tint = source.light_color
   power *= maxf(0.,source.light_energy)
   size = Vector2.ONE * source.omni_range
@@ -103,7 +107,7 @@ func scatter(source,cam: Camera3D,eye: Vector3,reach: float):
    power = potencia_fuego
   tint *= source.modulate
   power *= source.modulate.a
- if source.visibility_range_end > 0.:reach = minf(reach,source.visibility_range_end)
+ if source is GeometryInstance3D and source.visibility_range_end > 0.:reach = minf(reach,source.visibility_range_end)
  var d := eye.distance_to(at)
  if power <= 0. or d >= reach or cam.is_position_behind(at):return
  var edge := 1. - smoothstep(reach * inicio_fundido,reach,d)

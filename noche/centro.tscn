@@ -47,6 +47,7 @@
 [ext_resource type="PackedScene" path="res://noche/objetos/Cartuchos.tscn" id="Cartuchos"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Chaleco.tscn" id="Chaleco"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Farola.tscn" id="Farola"]
+[ext_resource type="PackedScene" path="res://noche/objetos/ollerias/FarolaOllerias.tscn" id="FarolaOllerias"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Fuente.tscn" id="Fuente"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Hoguera.tscn" id="Hoguera"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Jacaranda.tscn" id="Jacaranda"]
@@ -1240,11 +1241,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0, 77)
 [node name="Farola_12" parent="Centro/Farolas" unique_id=1378636471 instance=ExtResource("Farola")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 79)
 
-[node name="Farola_14" parent="Centro/Farolas" unique_id=1120935743 instance=ExtResource("Farola")]
-transform = Transform3D(0.65, 0, 0, 0, 1, 0, 0, 0, 0.65, 58, 0, -18)
+[node name="Farola_14" parent="Centro/Farolas" unique_id=1120935743 instance=ExtResource("FarolaOllerias")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58, 0.002, -18)
 
-[node name="Farola_15" parent="Centro/Farolas" unique_id=1157035415 instance=ExtResource("Farola")]
-transform = Transform3D(0.65, 0, 0, 0, 1, 0, 0, 0, 0.65, 80, 0, 4)
+[node name="Farola_15" parent="Centro/Farolas" unique_id=1157035415 instance=ExtResource("FarolaOllerias")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0.002, 4)
 
 [node name="Farola_17" parent="Centro/Farolas" unique_id=1999199294 instance=ExtResource("Farola")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, 39)
@@ -1634,32 +1635,32 @@ pixel_size = 0.013115385
 [node name="Farola_03" parent="." unique_id=2074769605 instance=ExtResource("Farola")]
 transform = Transform3D(0.80482805, 0, 0.59350806, 0, 1, 0, -0.59350806, 0, 0.80482805, -12.770554, 0, 21.250624)
 
-[node name="Farola_06" parent="." unique_id=1910649689 instance=ExtResource("Farola")]
-transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 37.794945, 0, -35.650616)
+[node name="Farola_06" parent="." unique_id=1910649689 instance=ExtResource("FarolaOllerias")]
+transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 37.794945, 0.03, -35.650616)
 
-[node name="Farola_08" parent="." unique_id=82458310 instance=ExtResource("Farola")]
-transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 24.214344, 0, -49.275394)
+[node name="Farola_08" parent="." unique_id=82458310 instance=ExtResource("FarolaOllerias")]
+transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 24.214344, 0.001, -49.275394)
 
-[node name="Farola_09" parent="." unique_id=1863067531 instance=ExtResource("Farola")]
-transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 14.539028, 0, -58.941948)
+[node name="Farola_09" parent="." unique_id=1863067531 instance=ExtResource("FarolaOllerias")]
+transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 14.539028, 0.029, -58.941948)
 
-[node name="Farola_10" parent="." unique_id=2085405974 instance=ExtResource("Farola")]
-transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 16.776571, 0, -66.242905)
+[node name="Farola_10" parent="." unique_id=2085405974 instance=ExtResource("FarolaOllerias")]
+transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 16.776571, -0.024, -66.242905)
 
-[node name="Farola_11" parent="." unique_id=942344199 instance=ExtResource("Farola")]
-transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 6.329587, 0, -69.26776)
+[node name="Farola_11" parent="." unique_id=942344199 instance=ExtResource("FarolaOllerias")]
+transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 6.329587, 0.029, -69.26776)
 
-[node name="Farola_12" parent="." unique_id=1330714219 instance=ExtResource("Farola")]
-transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 8.89887, 0, -75.88982)
+[node name="Farola_12" parent="." unique_id=1330714219 instance=ExtResource("FarolaOllerias")]
+transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, 8.89887, 0.0, -75.88982)
 
-[node name="Farola_13" parent="." unique_id=2083971127 instance=ExtResource("Farola")]
-transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, -1.2541237, 0, -78.66468)
+[node name="Farola_13" parent="." unique_id=2083971127 instance=ExtResource("FarolaOllerias")]
+transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, -1.2541237, 0.029, -78.66468)
 
-[node name="Farola_14" parent="." unique_id=306843265 instance=ExtResource("Farola")]
-transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, -3.1020555, 0, -90.437294)
+[node name="Farola_14" parent="." unique_id=306843265 instance=ExtResource("FarolaOllerias")]
+transform = Transform3D(0.7168869, 0, 0.6971895, 0, 1, 0, -0.6971895, 0, 0.7168869, -3.1020555, 0.0, -90.437294)
 
-[node name="Farola_07" parent="." unique_id=397837091 instance=ExtResource("Farola")]
-transform = Transform3D(0.80482805, 0, 0.59350806, 0, 1, 0, -0.59350806, 0, 0.80482805, 35.547985, 0, -46.1097)
+[node name="Farola_07" parent="." unique_id=397837091 instance=ExtResource("FarolaOllerias")]
+transform = Transform3D(0.80482805, 0, 0.59350806, 0, 1, 0, -0.59350806, 0, 0.80482805, 35.547985, 0.03, -46.1097)
 
 [node name="Farola_05" parent="." unique_id=1472122369 instance=ExtResource("Farola")]
 transform = Transform3D(0.80482805, 0, 0.59350806, 0, 1, 0, -0.59350806, 0, 0.80482805, -1.5543289, 0, 11.024511)
