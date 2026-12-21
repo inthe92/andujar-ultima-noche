@@ -64,7 +64,7 @@ func setup(level):
 		loot_sprites.append(pair)
 	add_child(siren)
 	siren.stream=Mission.SIREN
-	siren.playback_type=AudioServer.PLAYBACK_TYPE_SAMPLE if OS.has_feature("web") else AudioServer.PLAYBACK_TYPE_STREAM
+	siren.playback_type=AudioServer.PLAYBACK_TYPE_STREAM
 	siren.volume_db=0.
 	add_child(car_sign)
 	car_sign.position=m.car.position

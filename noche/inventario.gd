@@ -47,7 +47,6 @@ func sync():
  if not game.map:
   if visible:
    hide()
-   if OS.has_feature("web"):JavaScriptBridge.eval("window.andujarMenu=false")
   return
  # El plano en solitario permanece estático mientras se consulta.
  var now=Time.get_ticks_msec()
@@ -75,7 +74,6 @@ func open(show_phone):
   game.clear_input()
   game.map=true
   show()
-  if OS.has_feature("web"):JavaScriptBridge.eval("window.andujarMenu=true;if(document.pointerLockElement)document.exitPointerLock()")
   Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
  refresh_at=0
  phone=show_phone
@@ -86,7 +84,7 @@ func open(show_phone):
 func close():
  game.clear_input()
  sync()
- if not game.touch and not OS.has_feature("web"):Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+ if not game.touch:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 
 func equip(i):
  if not game.arsenal&(1<<i):return

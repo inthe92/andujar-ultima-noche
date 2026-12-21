@@ -6,16 +6,15 @@ Este documento pasa a otro Codex las instrucciones que ha dado el usuario y el o
 
 **Andújar · Última noche** es un FPS de terror ambientado en una versión ficticia y nocturna de Andújar durante la romería de la Virgen de la Cabeza. La ciudad debe conservar edificios, comercios, monumentos y calles reconocibles, con incendios, contraste nocturno y atmósfera de un FPS de finales de los noventa. El usuario pidió una jugabilidad tipo Doom y dio más peso a Quake para la presentación y los materiales. Doom, Quake y Unreal sirven de referencia de diseño, recorridos, ritmo y espacios de combate. El juego y sus escenarios son propios.
 
-- Reaprovechar el escenario urbano y recomponerlo como un mapa interesante para un FPS. Diseñar rutas alternativas, desniveles, coberturas, suministros y espacios de enfrentamiento. Tener en cuenta desde el diseño el cooperativo. El cooperativo actual se ejecuta en Godot de escritorio. La web es individual.
+- Reaprovechar el escenario urbano y recomponerlo como un mapa interesante para un FPS. Diseñar rutas alternativas, desniveles, coberturas, suministros y espacios de enfrentamiento. Tener en cuenta desde el diseño el cooperativo. El cooperativo actual se ejecuta en Godot de escritorio.
 - Las fachadas tienen que distinguir revoco, piedra, ladrillo, hierro y vidrio, con sombras, juntas y desgaste. Mantener legibles los rótulos y reconocibles los edificios. El usuario rechazó los gráficos planos o con apariencia de Paint.
 - El mapa debe poder verse y editarse directamente en Godot sin ejecutar la partida. El proyecto sigue estando disponible en la copia del Escritorio. La escena `noche/mapa_editable.tscn` contiene la vista editable de la arena. La Travesía sigue el recorrido urbano más largo.
-- La cámara y el apuntado deben funcionar bien en móvil. Mantener controles táctiles y comprobar el juego en horizontal y vertical. Ajustar el coste gráfico para escritorio web, móviles y Android. Priorizar una experiencia de 60 FPS en dispositivos compatibles y medir antes de afirmar una tasa de rendimiento.
+- La cámara y el apuntado deben funcionar bien en móvil. Mantener controles táctiles y comprobar el juego en horizontal y vertical. Ajustar el coste gráfico para escritorio y dispositivos móviles. Priorizar una experiencia de 60 FPS en dispositivos compatibles y medir antes de afirmar una tasa de rendimiento.
 - Los personajes y varios elementos urbanos usan sprites 2D orientados hacia la cámara, inspirados en la técnica de Doom. Cuidar el anclaje, la escala y la oclusión. Los sprites en las fachadas, aceras o bordes no deben invadir la superficie de conducción ni crear obstáculos invisibles.
 
 ## Ciudad y romería
 
 - El protagonista utiliza seis grabaciones de voz facilitadas por el usuario. Deben sonar con moderación, sin solaparse y con pausas largas. Cada jugador escucha sus propias frases.
-
 
 - En el centro histórico, conservar el trazado aprobado. El usuario quiere mobiliario, árboles, farolas, fuentes y objetos como sprites de FPS clásico, orientados a cámara y editables por separado dentro de Godot. Las instancias de `noche/centro.tscn` determinan sus posiciones. No volver a agrupar los elementos en una malla ni trasladar sus coordenadas a listas de código.
 
@@ -52,5 +51,5 @@ Este documento pasa a otro Codex las instrucciones que ha dado el usuario y el o
 
 - Entregar implementación jugable, fuentes editables, recursos y documentación. En la fase de carreras, el usuario pidió además mapa cenital PNG, datos del recorrido, colisiones, herramientas de ampliación y listado de lugares pendientes de referencia.
 - Ejecutar, capturar desde Godot, revisar y corregir. Mostrar avances periódicos. En este FPS se ha comprobado el editor, la web con emulación táctil y el cooperativo local. Una prueba emulada no equivale a una prueba en un teléfono físico.
-- Proporcionar el enlace público siempre que se entregue una versión para probar. El usuario autorizó publicar el código en GitHub y eligió que el repositorio fuera público.
+- Las versiones nuevas se prueban en Godot de escritorio. Se ha retirado la exportación web y la publicación automática. El usuario autorizó publicar el código en GitHub y eligió que el repositorio fuera público.
 - Mantener fuera del repositorio los archivos de caché, los ejecutables y las compilaciones web. No incluir el ZIP original de Brutal Doom ni material de acceso. Los recursos del juego y sus atribuciones sí se conservan.

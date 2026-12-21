@@ -1,0 +1,58 @@
+# Créditos de Andújar · Última noche
+
+## Autoría y diseño del juego
+
+La idea original de Andújar · Última noche es de **Sebastián Peinado** y **Alberto Peinado**. Ambos diseñan las mecánicas, deciden los cambios de jugabilidad y editan a mano los mapas en Godot.
+
+[GitHub · @inthe92](https://github.com/inthe92) · [Repositorio del juego](https://github.com/inthe92/andujar-ultima-noche)
+
+## Uso de IA generativa
+
+Usamos IA generativa como herramienta de apoyo en la programación, las pruebas y la creación de arte. Con Codex escribimos y revisamos código de Godot. También usamos IA para generar algunos recursos gráficos, como los sprites de los civiles agachados y las bengalas.
+
+## Música y grabaciones
+
+En la plaza del Ayuntamiento suena la versión metal de romería aportada por el equipo (YuE2_cover_00003). El tema anterior, «Hierro de abril», se conserva en el proyecto.
+
+Música de fondo · [Rusty Piano Drones](https://suno.com/song/7b2ae93c-80dc-48b4-879f-b6cb9d3a7559) · funkphenom663
+
+Palmas de [Santiago Sánchez Cifuentes](https://commons.wikimedia.org/wiki/File:Palmas_sevillanas_(flamenco_clapping),_220_BPM.ogg) (CC0), recortadas y adaptadas al compás.
+
+[Gunshot Sounds](https://opengameart.org/content/gunshot-sounds) · Tabasco, © 2009 Vincent Sevedge. Se han recortado, ecualizado y mezclado los disparos de la CZ-52 y la escopeta con nuevas capas de percusión y reverberación. [Creative Commons Atribución 3.0](https://creativecommons.org/licenses/by/3.0/).
+
+## Animación de armas
+
+Sprites de pistola y escopeta adaptados de Brutal Doom v22test6, de Sergeant Mark IV y colaboradores. Redibujo por código de los fotogramas, con paleta propia, cambios de agarre, miras y detalles de recarga.
+
+Desbrozadora y vareador de aceituna con ilustraciones originales en pixel art generadas a partir de las fotografías proporcionadas. Los motores y sus sonidos se sintetizaron para el juego.
+
+## Voces de infectados
+
+Recortes, ecualización y mezcla en mono de [Zombie Groan](https://freesound.org/people/ChuckChuckGoof/sounds/559558/) y [Aggressive Imp Snarl](https://freesound.org/people/ChuckChuckGoof/sounds/743299/) de ChuckChuckGoof y [Zombie Groan 0](https://freesound.org/people/OwNathan/sounds/754438/) y [Zombie Groan 3](https://freesound.org/people/OwNathan/sounds/754441/) de OwNathan en Freesound (CC0).
+
+## Ambiente del Centro
+
+Grabaciones de Freesound con licencia [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Mezcla mono, recortes y fundidos para el juego.
+
+- [sirena · TitanKaempfer](https://freesound.org/people/TitanKaempfer/sounds/746302/)
+- [rotor · qubodup](https://freesound.org/people/qubodup/sounds/187678/)
+- [panico · IENBA](https://freesound.org/people/IENBA/sounds/491405/)
+- [fuego · soundofsong](https://freesound.org/people/soundofsong/sounds/650574/)
+- [estallido · SamsterBirdies](https://freesound.org/people/SamsterBirdies/sounds/587886/)
+- [lejano · Opticreep](https://freesound.org/people/Opticreep/sounds/255527/)
+
+## Texturas de la Serpiente del Aljibe
+
+Escamas. [Keeled Scales on skin of Puff Adder IMG 0875](https://commons.wikimedia.org/wiki/File:Keeled_Scales_on_skin_of_Puff_Adder_IMG_0875.JPG), JonRichfield. Recorte, giro y reducción a 128 × 128 en vibora.png. [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+
+Interior de la boca. [Agkistrodon piscivorus piscivorus CDC](https://commons.wikimedia.org/wiki/File:Agkistrodon_piscivorus_piscivorus_CDC.png), CDC, Edward J. Wozniak y John Willson, University of Georgia, Savannah River Ecology Laboratory. Dominio público según la ficha. Pliegues rectificados y muestreados a 96 × 96 en paladar.png.
+
+Colmillos. [Russell’s Viper venom on fang](https://commons.wikimedia.org/wiki/File:Russell%27s_Viper_venom_on_fang_%283972410998%29.jpg), Usman Ahmad. Recorte longitudinal y ajuste a 16 × 64 en marfil.png. [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/).
+
+Lengua. [Snake Fang-Venom](https://commons.wikimedia.org/wiki/File:Snake_Fang-Venom.jpg), Annavou. Recorte y enderezado de la lengua a 24 × 96 en lengua.png. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+## La ofrenda
+
+Recreación artística inspirada en la [ofrenda floral de Andújar](https://www.andujarperegrina.es/ofrenda-de-flores). Los personajes y las hermandades del juego son ficticios.
+
+Cartografía © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright) · PNOA IGN · Dirección General del Catastro.

@@ -20,7 +20,7 @@ var started=false
 func _init(parent):
  player=AudioStreamPlayer.new()
  player.name="VozProtagonista"
- player.playback_type=AudioServer.PLAYBACK_TYPE_SAMPLE if OS.has_feature("web") else AudioServer.PLAYBACK_TYPE_STREAM
+ player.playback_type=AudioServer.PLAYBACK_TYPE_STREAM
  player.volume_db=1.
  parent.add_child(player)
  random.randomize()

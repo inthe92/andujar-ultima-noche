@@ -211,7 +211,7 @@ func setup(g):
  mat.albedo_color=Color("b1e457")
  hazard.material_override=mat
  add_child(hazard)
- # El tema de YuE se decodifica en flujo, sin duplicar la pista en Web Audio.
+ # El tema de YuE se decodifica en flujo.
  music.playback_type=AudioServer.PLAYBACK_TYPE_STREAM
  sound(self,music,preload("res://noche/romeria.ogg"),M.ALTAVOCES,42.,-8.)
  music.max_distance=0.
@@ -367,7 +367,7 @@ func advance(g,dt):
  var outage=m.act==2 and m.elapsed_act<2.1
  var flicker=outage and (sin(m.elapsed_act*23.)<-.1 or m.elapsed_act>1.3)
  if failure!=flicker:lighting(m,flicker)
- # En web, reanudar una muestra incluso si ya suena vuelve a copiar el audio.
+ # Evita reiniciar una muestra que ya está sonando.
  if music.stream_paused==audible:music.stream_paused=not audible
  if m.fiesta_activa():
   var t=m.elapsed_act if m.act==2 else 0.

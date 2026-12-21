@@ -365,7 +365,7 @@ func make_gate():
 
 func begin():
 	state="play"
-	if not touch and not OS.has_feature("web") and not automatic and not screenshots:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+	if not touch and not automatic and not screenshots:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 	say("ABRE LOS TRES SELLOS  ·  LLEGA A PLAZA DE ESPAÑA",3.)
 func say(txt,duration=1.4):
 	notice=txt
@@ -479,12 +479,12 @@ func _input(e):
 				if weapon.get("owned",0)&16:select_weapon(Arms.RIFLE)
 			KEY_M,KEY_TAB:map=not map
 	if e is InputEventMouseMotion and not touch:
-		if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED or e.button_mask&MOUSE_BUTTON_MASK_LEFT or OS.has_feature("web"):
+		if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED or e.button_mask&MOUSE_BUTTON_MASK_LEFT:
 			rotate_aim(e.relative*.00255)
 	if e is InputEventMouseButton and not touch:
 		if e.button_index==MOUSE_BUTTON_LEFT:
 			firing=e.pressed
-			if firing and not OS.has_feature("web") and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+			if firing and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 		if e.pressed and e.button_index in [MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			swap(-1 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1)
 	if e is InputEventScreenTouch:

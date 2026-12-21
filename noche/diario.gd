@@ -57,8 +57,7 @@ func handle(g,e):
      break
    if not selected and (not panel_power or exit_rect(g.hud.size).has_point(e.position)):m.puzzle=false
   if not m.puzzle and not g.touch and not g.automatic:
-   if OS.has_feature("web"):JavaScriptBridge.eval("window.andujarMenu=false")
-   else:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+   Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
   return true
  if m.reading:
   if use or key in [KEY_ESCAPE,KEY_SPACE] or tap or click:m.use(g.sim)
@@ -68,7 +67,6 @@ func handle(g,e):
   g.clear_input()
   m.use(g.sim)
   if m.puzzle and not g.touch and not g.automatic:
-   if OS.has_feature("web"):JavaScriptBridge.eval("window.andujarMenu=true;if(document.pointerLockElement)document.exitPointerLock()")
    Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
   g.reflect()
   return true

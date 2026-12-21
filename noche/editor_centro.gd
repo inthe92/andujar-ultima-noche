@@ -1,6 +1,6 @@
 @tool
 extends Node3D
-# The preview is transient. F6 and the Web game build from the saved markers.
+# The preview is transient. F6 and the game build from the saved markers.
 @export_tool_button("Actualizar vista 3D") var refresh=preview
 @export_tool_button("Seleccionar andamio") var choose_scaffold=select_scaffold
 @export_tool_button("Seleccionar azotea") var choose_roof=select_roof
