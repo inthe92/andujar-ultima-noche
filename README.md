@@ -7,7 +7,11 @@ Survival horror psicológico ambientado en Andújar y Sierra Morena. Una aparici
 
 Abre project.godot con Godot 4.7.2 y pulsa F5. Para editar la ciudad abre noche/centro.tscn. Consulta la [guía de escritorio](docs/escritorio.md) para controles, guardados, exportación y mediciones. La [documentación anterior](docs/legado/README-anterior.md) conserva el historial de los modos clásicos.
 
+También puedes iniciar Historia con `Jugar.bat` en Windows o `Jugar.command` en macOS. El proyecto ya no publica una versión web.
+
 ## Créditos
+
+[Autoría, recursos y licencias](docs/creditos.md)
 
 La idea original de Mountains of the Damned es de Sebastián Peinado y Alberto Peinado. Ambos diseñan las mecánicas, deciden los cambios de jugabilidad y editan a mano los mapas en Godot. [GitHub de Sebastián](https://github.com/inthe92)
 

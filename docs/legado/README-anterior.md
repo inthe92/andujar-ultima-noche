@@ -4,22 +4,23 @@ Juego de acción original en primera persona para Godot 4.7.2. La arena **Las tr
 
 ## Créditos
 
+[Autoría, recursos y licencias](docs/creditos.md)
+
 La idea original de Andújar · Última noche es de Sebastián Peinado y Alberto Peinado. Ambos diseñan las mecánicas, deciden los cambios de jugabilidad y editan a mano los mapas en Godot. [GitHub de Sebastián](https://github.com/inthe92)
 
 Usamos IA generativa como herramienta de apoyo en la programación, las pruebas y la creación de arte. Con Codex escribimos y revisamos código de Godot. También usamos IA para generar algunos recursos gráficos, como los sprites de los civiles agachados y las bengalas.
 
 ## Centro histórico
 
-[Jugar solo o en cooperativo](https://andujar-ultima-noche.pages.dev/) · [Visita libre sin enemigos](https://andujar-ultima-noche.pages.dev/?centro&visita) · [Plano](https://andujar-ultima-noche.inthee123.chatgpt.site/plano-centro.png)
+Usa [los lanzadores de escritorio](#iniciar-el-juego) para jugar. Para visitar la ciudad sin enemigos, ejecuta `.\Jugar.bat -- --centro --solo --visita` en PowerShell o `./Jugar.command -- --centro --solo --visita` en macOS.
 
-**Personajes en la ciudad.** [Fusilero en Ollerías](https://andujar-ultima-noche.pages.dev/?centro&visita=fusilero) · [Peregrino en la plaza de España](https://andujar-ultima-noche.pages.dev/?centro&visita=peregrino). Ambos enlaces abren la visita con las dos figuras estáticas. En Historia aparecen en las misiones 2 a 5, sin ataques ni colisión. Para moverlas edita los dos nodos de `noche/infectados/visitantes/Encuentros.tscn`. Cada acceso sitúa al jugador frente al eje local +Z de la figura. Para revisar el encuadre ejecuta `./Jugar.command --resolution 1152x648 --script tools/prueba_visitantes.gd -- --centro --solo --visita --visita-fusilero` o sustituye el último argumento por `--visita-peregrino`.
-
+**Personajes en la ciudad.** Añade `--visita-fusilero` para empezar en Ollerías o `--visita-peregrino` para ir a la plaza de España. Ambas opciones abren la visita con las dos figuras estáticas. En Historia aparecen en las misiones 2 a 5, sin ataques ni colisión. Para moverlas edita los dos nodos de `noche/infectados/visitantes/Encuentros.tscn`. Cada acceso sitúa al jugador frente al eje local +Z de la figura. Para revisar el encuadre ejecuta `./Jugar.command --resolution 1152x648 --script tools/prueba_visitantes.gd -- --centro --solo --visita --visita-fusilero` o sustituye el último argumento por `--visita-peregrino`.
 
 ### Historia individual · La última noche
 
-Elige **Historia · La última noche** y pulsa **Jugar solo**. En el escritorio, abre `Jugar.command` o `Jugar.bat`. Con Godot usa `-- --centro --solo --historia`. La exploración libre, las salas y Las tres campanas siguen separados de esta campaña.
+Abre `Jugar.command` o `Jugar.bat`. Con Godot usa `-- --centro --solo --historia`. La exploración libre, el cooperativo de escritorio y Las tres campanas siguen separados de esta campaña.
 
-Pulsa **M** para consultar la ruta dorada del móvil y **I** para ver el inventario y las pistas. Usa **E** junto a personas, interruptores, coches o la H. En pantalla táctil pulsa el botón de acción cuando aparezca. Las conversaciones y los puzles detienen la simulación. El punto de control se conserva al morir dentro de la misma partida. Al recargar la página se empieza de nuevo.
+Pulsa **M** para consultar la ruta dorada del móvil y **I** para ver el inventario y las pistas. Usa **E** junto a personas, interruptores, coches o la H. En pantalla táctil pulsa el botón de acción cuando aparezca. Las conversaciones y los puzles detienen la simulación. El punto de control se conserva al morir dentro de la misma partida. Al cerrar y volver a abrir el juego se empieza de nuevo.
 
 | Misión | Qué hacer |
 | --- | --- |
@@ -60,7 +61,7 @@ En **Último vuelo** empiezas con pistola. Para conseguir la escopeta, permanece
 
 La partida guarda un punto de control al empezar los rescates, las bengalas, la defensa, la subida a la azotea y el combate con la serpiente. Al morir, toca la pantalla o pulsa Intro para repetir la fase con la salud llena y el equipo que tenías al empezarla. En cooperativo, cada jugador reaparece por separado mientras quede alguien vivo. Si cae todo el equipo, se recupera el último control compartido. Estos controles duran hasta que se cierra la partida.
 
-La sala web permite elegir un nombre de hasta 16 caracteres por dispositivo y compartir la invitación con WhatsApp o un QR generado localmente. El anfitrión debe mantener la partida abierta. La invitación caduca cuando cierra la sala. El progreso de la misión es compartido. Las armas se conservan al reaparecer y se reinician al comenzar otra partida.
+El anfitrión debe mantener la partida abierta. El progreso de la misión es compartido. Las armas se conservan al reaparecer y se reinician al comenzar otra partida.
 
 En Godot inicia con `./Jugar.command -- --centro --vuelo --solo`. Para jugar por ENet todos deben usar `--centro --vuelo` y añadir `--host` o `--join=IP` según corresponda. La prueba `./Jugar.command --headless --script res://tools/prueba_vuelo.gd -- --vuelo` comprueba los rescates simultáneos, la pausa de la defensa, la entrada tardía y el reinicio.
 
@@ -89,9 +90,9 @@ El protagonista puede decir una de las seis frases aportadas durante la partida.
 
 ### Probar un punto de control
 
-En [la web del juego](https://andujar-ultima-noche.pages.dev/) pulsa **Desarrollador**. En solitario también puedes entrar desde **Pausa → Desarrollador** o con **F8**. Usa las flechas y Entrar o pulsa directamente un destino. Elegir un punto reinicia la partida de prueba sin guardar progreso. El modo de prueba queda fuera del cooperativo y de Deathmatch.
+En solitario puedes entrar desde **Pausa → Desarrollador** o con **F8**. Usa las flechas y Entrar o pulsa directamente un destino. Elegir un punto reinicia la partida de prueba sin guardar progreso. El modo de prueba queda fuera del cooperativo y de Deathmatch.
 
-Elige **Historia** antes de pulsar **Desarrollador** para probar las seis misiones y sus doce puntos de control. Cambia de misión con Tab. En **Exploración libre** hay otros seis puntos de entrada. Puedes empezar en Constitución, Ollerías, Valenciana, Plaza de España, Truco o la azotea del Ayuntamiento.
+Abre **Desarrollador** durante **Historia** para probar las seis misiones y sus doce puntos de control. Cambia de misión con Tab. En **Exploración libre** hay otros seis puntos de entrada. Puedes empezar en Constitución, Ollerías, Valenciana, Plaza de España, Truco o la azotea del Ayuntamiento.
 
 El selector toma los títulos, fases y nombres de los puntos de `TITLES`, `ACTS` y `NOTES` en [historia.gd](noche/historia.gd). Al ampliar la historia añade la preparación del punto en `story_start` de [desarrollador.gd](noche/desarrollador.gd) y compruébalo con `--script res://tools/prueba_desarrollador.gd -- --centro --solo --historia --desarrollador`.
 
@@ -103,7 +104,7 @@ Haz doble clic en el lanzador de tu sistema. La primera vez se importan los recu
 - **macOS** — Abre `Jugar.command`. Coloca `Godot.app` en Aplicaciones o junto al lanzador. Si ha perdido el permiso de ejecución, abre Terminal en la carpeta del juego y ejecuta `chmod +x Jugar.command`.
 
 Ambos lanzadores también buscan `godot` y `godot4` en el PATH.
-Al abrir cualquiera de los lanzadores con doble clic, empieza Historia en solitario. En la web puedes elegir entre solitario y cooperativo.
+Al abrir cualquiera de los lanzadores con doble clic, empieza Historia en solitario.
 
 En la arena, recoge las tres campanas en el orden que prefieras. Hay una en Las Vistillas, otra encima de la galería y otra en Fleming. Sube por el noroeste o por el sureste. Mira el plano para distinguir el nivel superior del pasadizo. Al sonar las tres, atraviesa Correos y toca la campana de extracción frente al Palacio Municipal.
 
@@ -127,21 +128,9 @@ Pulsa **I** para ver el estado y equipar un arma con un clic o con las teclas 1 
 
 El inventario usa Cormorant Garamond e IBM Plex Mono. Sus licencias OFL se incluyen en `noche/tipos`.
 
-## Cooperativo web de 2 a 4 jugadores
-
-[Abrir el menú y elegir Cooperativo](https://andujar-ultima-noche.pages.dev/)
-
-1. El anfitrión abre una sala y pulsa **Copiar enlace**. Envía esa invitación a hasta tres personas de confianza.
-2. Los invitados abren el enlace completo en un navegador con WebGL 2. Esperad a que el contador indique el número de participantes previsto.
-3. El anfitrión pulsa **Iniciar misión** y mantiene la pestaña abierta y activa. El equipo comparte los objetivos y la extracción. Se puede volver a entrar si hay plazas.
-
-El juego usa PeerJS 1.5.5 (licencia MIT en tools/peerjs-LICENSE.txt), PeerServer Cloud para encontrar la sala y STUN de Google para negociar la conexión. Los datos de la partida circulan por WebRTC entre el anfitrión y cada invitado. El anfitrión decide los movimientos, disparos y resultados. Sin retransmisor TURN, algunas redes pueden impedir la conexión directa. El identificador de la sala va tras el signo #. Cualquiera que reciba el enlace puede entrar mientras haya plazas. Si el anfitrión sale, termina la sesión. Las salas web y las partidas ENet de escritorio son independientes.
-
-La rama gh-pages contiene la exportación estática de sitio/dist y un archivo .nojekyll. Para actualizar, exporta con python3 tools/exportar.py, revisa los archivos generados y publica los cambios sobre la rama remota actual.
-
 ## Cooperativo de escritorio
 
-Una persona abre Anfitrion.command. Hasta tres personas más abren Unirse.command y escriben la dirección del anfitrión. Se necesita conectividad directa por UDP 24589. Para ejecutar desde una terminal se admiten `./Jugar.command -- --host` y `./Jugar.command -- --join=127.0.0.1`. Sustituye la dirección local por la del equipo que aloja la partida cuando corresponda. Todos deben usar la misma versión. El objetivo es común y no hay fuego amigo. Las bajas se cuentan individualmente. Tras morir reapareces a los tres segundos. El anfitrión controla el reinicio.
+En Windows usa `.\Jugar.bat -- --host` para alojar o `.\Jugar.bat -- --join=IP` para conectarte. En macOS una persona abre `Anfitrion.command`. Hasta tres personas más abren `Unirse.command` y escriben la dirección del anfitrión. Se necesita conectividad directa por UDP 24589. Para ejecutar desde una terminal se admiten `./Jugar.command -- --host` y `./Jugar.command -- --join=127.0.0.1`. Sustituye la dirección local por la del equipo que aloja la partida cuando corresponda. Todos deben usar la misma versión. El objetivo es común y no hay fuego amigo. Las bajas se cuentan individualmente. Tras morir reapareces a los tres segundos. El anfitrión controla el reinicio.
 
 La simulación de noche/partida.gd corre a 60 pasos por segundo. El anfitrión valida las órdenes y resuelve movimientos, vida, impactos, monstruos, campanas y suministros. En noche/paquete.gd se cuantifican posiciones y se envían estados completos 20 veces por segundo. Los paquetes antiguos se descartan. El cliente presenta el último estado recibido. Faltan interpolación y predicción para latencias elevadas. No hay servidor público, lista de salas, cuentas, autenticación ni retransmisor para NAT. El modo ENet se ha probado con cuatro procesos en el mismo Mac, no entre redes diferentes. Úsalo con participantes de confianza.
 
@@ -189,34 +178,33 @@ sh tools/cuatro.sh
 ./Jugar.command --audio-driver Dummy -- --review
 ./Jugar.command --headless --script res://tools/prueba_centro.gd
 ./Jugar.command --audio-driver Dummy --script res://tools/plano_centro.gd
-python3 tools/exportar.py
 ```
 
-Las pruebas guardan sus informes y capturas en `revision/`. El último comando necesita la plantilla Web de un solo hilo. Los generadores opcionales de sonido y del título requieren NumPy y Pillow respectivamente. El título se ha generado en macOS con Impact. Se incluyen los recursos ya compilados en PNG, WAV y OGG. El proyecto incluye los recursos necesarios para abrirlo en Godot.
+Las pruebas guardan sus informes y capturas en `revision/`. Los generadores opcionales de sonido y del título requieren NumPy y Pillow respectivamente. El título se ha generado en macOS con Impact. Se incluyen los recursos ya compilados en PNG, WAV y OGG. El proyecto incluye los recursos necesarios para abrirlo en Godot.
 
 ## Objetos independientes
 
-[Catálogo y ZIP para Godot](https://andujar-ultima-noche.pages.dev/objetos/index.html?v=37) · [Guía de colocación](noche/atrezzo/README.md). Las 40 escenas de `noche/atrezzo/` se arrastran individualmente. Para comprobar los sprites usa `./Jugar.command --script res://tools/prueba_atrezzo.gd`. El generador `python3 tools/atrezzo.py` reconstruye el catálogo y las escenas a partir de los atlas y sobrescribe las plantillas individuales. No modifica mapas.
+[Catálogo de Godot](noche/atrezzo/Catalogo.tscn) · [Guía de colocación](noche/atrezzo/README.md). Las 40 escenas de `noche/atrezzo/` se arrastran individualmente. Para comprobar los sprites usa `./Jugar.command --script res://tools/prueba_atrezzo.gd`. El generador `python3 tools/atrezzo.py` reconstruye el catálogo y las escenas a partir de los atlas y sobrescribe las plantillas individuales. También genera `revision/objetos-godot.zip`. No modifica mapas.
 
 ## Sonido y combate
 
-- [Partida normal](https://andujar-ultima-noche.pages.dev/) · [Empezar en la plaza](https://andujar-ultima-noche.pages.dev/?plaza) · [Travesía](https://andujar-ultima-noche.pages.dev/?travesia). El acceso es público y la partida web sigue siendo individual. La red ENet requiere el juego nativo y que todos tengan esta versión. Los paquetes anteriores no contienen los tipos de proyectil y de muerte.
+- Para empezar en la plaza usa `--plaza`. Para Travesía usa `--travesia`. La red ENet requiere el juego nativo y que todos tengan esta versión. Los paquetes anteriores no contienen los tipos de proyectil y de muerte.
 - Los 31 enemigos iniciales de la arena se distribuyen en doce tipos. Tres romeros, tres romeras, un caballo, un policía, un voluntario de Protección Civil y tres abanderados de hermandades ficticias. Los estandartes y la indumentaria se inspiran en la foto aportada. El [altar de la ofrenda](https://www.andujarperegrina.es/ofrenda-de-flores) es una interpretación en pixel art de la tradición local. El panel se alinea con la fachada del Palacio Municipal en ambos modos.
 - Los enemigos patrullan recorridos cortos y, al verte, buscan su distancia de ataque. Las romeras lanzan ramos y los romeros y las hermandades lanzan medallas. La policía te encañona desde más lejos y Protección Civil prepara una descarga azul de corto alcance. Los caballos patrullan y golpean cuando te acercas. Las paredes cortan los proyectiles y puedes esquivar si te mueves durante el aviso. Los estandartes quedan fuera de la zona de impacto del cuerpo. La escopeta fragmenta a corta distancia y las muertes por corte de la desbrozadora generan una ráfaga de sangre y más fragmentos. Los impactos en la cabeza tienen una animación distinta. Los cuerpos, los restos y los charcos quedan en el suelo hasta reiniciar el escenario. No bloquean el paso. Al asentarse dejan de simularse y se ocultan a distancia. Las gotas temporales reutilizan 144 sprites. En cooperativo cada cliente conserva los restos de las muertes que ha recibido desde su entrada. Las trayectorias cosméticas de caída se simulan localmente.
 - Durante la partida suena [Rusty Piano Drones](https://suno.com/song/7b2ae93c-80dc-48b4-879f-b6cb9d3a7559) de funkphenom663 en bucle. El volumen baja durante las frases del protagonista y al consultar el móvil o el inventario. En Historia el piano entra después del apagón.
 - En Historia, la versión metal de romería aportada por el equipo (`YuE2_cover_00003.flac`, convertida a `noche/romeria.ogg`) suena en la plaza del Ayuntamiento. En la misión 2 se entrecorta después de «La música sigue sonando… ¿Y la gente?» y se apaga 3 s después de desaparecer la frase. El piano toma el relevo en cualquier calle. La anterior pieza instrumental original «Hierro de abril» dura 72 segundos en bucle y combina cuatro secciones en 3/4, cuerdas sintetizadas, batería y [palmas de Santiago Sánchez Cifuentes](https://commons.wikimedia.org/wiki/File:Palmas_sevillanas_(flamenco_clapping),_220_BPM.ogg) (CC0) recortadas y ajustadas al tempo.
-- [Gunshot Sounds, Tabasco](https://opengameart.org/content/gunshot-sounds), © 2009 Vincent Sevedge. Se conservan las condiciones del archivo original en tools/muestras/creativecommons.txt, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Se han recortado y ecualizado las tomas de CZ-52 y de escopeta, con capas sintéticas de ataque, cola y mecanismo. Los créditos también se publican en [la página de audio](https://andujar-ultima-noche.pages.dev/creditos.html).
+- [Gunshot Sounds, Tabasco](https://opengameart.org/content/gunshot-sounds), © 2009 Vincent Sevedge. Se conservan las condiciones del archivo original en tools/muestras/creativecommons.txt, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Se han recortado y ecualizado las tomas de CZ-52 y de escopeta, con capas sintéticas de ataque, cola y mecanismo.
 - Para reconstruir el audio con Python, instala numpy, scipy y soundfile y ejecuta python tools/sevillanas.py. Si regeneras los sonidos antiguos con tools/sintesis.py, ejecuta sevillanas.py al final. Para comprobar los ataques y la codificación de red ejecuta ./Jugar.command --headless --script res://tools/romeria.gd. El modo --review del juego nativo permite repetir las capturas, incluidas las vistas de los proyectiles y los fragmentos. La vista de proyectiles es una colocación de prueba para comparar las dos texturas.
 
 ## Policía
 
-[Encuentro directo con el policía](https://andujar-ultima-noche.pages.dev/?policia) o `./Jugar.command -- --policia`. [Vídeo del encuentro](https://andujar-ultima-noche.inthee123.chatgpt.site/policia.mp4). Este inicio opcional en solitario acerca a un policía con una bala en el cargador y retrasa tres segundos los ataques de los demás. Deja que dispare para ver la recarga.
+Ejecuta `./Jugar.command -- --policia`. Este inicio opcional en solitario acerca a un policía con una bala en el cargador y retrasa tres segundos los ataques de los demás. Deja que dispare para ver la recarga.
 
 En las partidas normales los policías llevan tres balas por cargador. Levantan la pistola con la mano derecha, apuntan y disparan una vez por ataque. Al agotar la munición se quedan quietos 1,65 segundos para cambiar el cargador. La pose viaja en el mismo paquete de red que el resto del enemigo. Las seis poses se pueden consultar en [el atlas del policía](noche/policia.png). Hay detalles de la animación y de las pruebas en [docs/policia.md](docs/policia.md).
 
 ## Protección Civil
 
-[Encuentro directo con el desfibrilador](https://andujar-ultima-noche.pages.dev/?descarga) o `./Jugar.command -- --descarga`. Al comenzar en solitario se intercambian dos posiciones para que el primer enemigo sea un voluntario. El arranque normal y el cooperativo conservan las posiciones originales.
+Ejecuta `./Jugar.command -- --descarga`. Al comenzar en solitario se intercambian dos posiciones para que el primer enemigo sea un voluntario. El arranque normal y el cooperativo conservan las posiciones originales.
 
 El voluntario sujeta una pala en cada mano. Durante 0,73 segundos se forman arcos entre ellas. El proyectil eléctrico sale a la altura de las placas, con 15 puntos de daño antes de descontar la armadura. Apunta a la posición que ocupabas al empezar la carga. Puedes esquivarlo, buscar cobertura o interrumpir la carga con un disparo. Un destello y un indicador azules identifican el impacto.
 
@@ -240,8 +228,6 @@ El vareador usa seis poses originales de 320 × 176 píxeles en `noche/vareador.
 
 Edita los objetos en `noche/centro.tscn`. Los bancos de forja, la fuente y el arcángel son escenas individuales con colisión. Para regenerar sus mallas ejecuta `./Jugar.command --headless --script res://tools/jardin.gd`. Las dimensiones son aproximadas y la identificación de la estatua queda pendiente de una foto. La torre se genera desde los marcadores del perímetro. Las columnas de humo siguen las hogueras y los destellos azules siguen las ubicaciones guardadas de las patrullas.
 
-El cooperativo web incluye qrcode-generator 1.4.4 de Kazuhiko Arase bajo licencia MIT.
-
 ### La Serpiente del Aljibe
 
 Tras la defensa, acércate al lateral del andamio, mira hacia los peldaños y avanza para trepar. Puedes detenerte o retroceder a mitad de la escalera. Desde la plataforma superior entra en la azotea, elimina a los dos policías y espera dos segundos sobre la H del helipuerto. La serpiente 3D de 22 metros en reposo emerge del aljibe y derriba el helicóptero. Durante los 6,8 segundos de la presentación se suspende el combate.
@@ -256,4 +242,4 @@ La brecha de la plaza conserva los escombros durante la partida. Al abatir a la 
 
 Acércate al banco del Máuser para recoger el fusil o reponer munición. Afuera puedes seleccionarlo con **5**, la rueda o el cambio de arma táctil. La pistola se conserva en **1**. Cada jugador recoge su propio fusil. Al alcanzar la salida al fondo de la galería, cualquier superviviente termina la partida del equipo. Tras el fundido aparecen las bajas sobre los enemigos generados (incluido el jefe), los civiles, los secretos y el tiempo de simulación. El anfitrión puede repetir desde el inicio.
 
-Los tres secretos opcionales son los dos alijos de armas especiales y acercarse al miliciano. Se cuentan una sola vez por equipo. El acceso **Continuar · Refugio** guarda solo el desbloqueo en ese navegador. Al entrar desde ahí se resumen únicamente el secreto del refugio, el fusil personal y el tiempo en la galería. En Godot usa `./Jugar.command -- --centro --solo --vuelo --refugio` para ensayar el final.
+Los tres secretos opcionales son los dos alijos de armas especiales y acercarse al miliciano. Se cuentan una sola vez por equipo. El juego guarda el desbloqueo en `user://refugio.save`. Para retomarlo añade `--continuar` al iniciar la campaña. Al entrar desde ahí se resumen únicamente el secreto del refugio, el fusil personal y el tiempo en la galería. En Godot usa `./Jugar.command -- --centro --solo --vuelo --refugio` para ensayar el final.

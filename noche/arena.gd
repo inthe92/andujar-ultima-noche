@@ -30,8 +30,6 @@ var crates=[]
 var orbs=[]
 var avatars={}
 var inputs={}
-var room
-var room_ids=[]
 var net=false
 var client=false
 var linked=false
@@ -72,7 +70,7 @@ func _ready():
 		hud.free()
 		var destination="res://noche/centro.tscn" if open_centre else "res://noche/noche.tscn"
 		if not sin_npc and open_centre and "--solo" in opts and "--vuelo" in opts and not Array(opts).any(func(arg):
-			return arg in ["--refugio","--visita","--bot","--review","--sin-intro","--desarrollador","--host","--coop"] or arg.begins_with("--join=")):
+			return arg in ["--refugio","--visita","--bot","--review","--sin-intro","--desarrollador","--host"] or arg.begins_with("--join=")):
 			destination="res://noche/intro/intro.tscn"
 		if "--modelos" in opts:destination="res://noche/infectados/Estudio.tscn"
 		get_tree().change_scene_to_file.call_deferred(destination)
@@ -90,7 +88,7 @@ func _ready():
 		facing=district.origin_yaw
 		var joining=Array(opts).any(func(arg):return arg.begins_with("--join="))
 		tour="--visita" in opts and "--host" not in opts and not joining
-		if sin_npc and not tour and not joining and not pvp and "--host" not in opts and "--coop" not in opts and ("--historia" in opts or (opts.is_empty() and get_tree().current_scene==self)):
+		if sin_npc and not tour and not joining and not pvp and "--host" not in opts and ("--historia" in opts or (opts.is_empty() and get_tree().current_scene==self)):
 			story_view=preload("res://noche/relato.gd").new()
 			add_child(story_view)
 		if story_view or (tour and ("--visita-fusilero" in opts or "--visita-peregrino" in opts)):
@@ -102,7 +100,7 @@ func _ready():
 			beacon=preload("res://noche/baliza.gd").new()
 			add_child(beacon)
 			beacon.setup(district)
-		if not tour and not joining and "--host" not in opts and "--coop" not in opts and not pvp and (sin_npc or beacon):
+		if not tour and not joining and "--host" not in opts and not pvp and (sin_npc or beacon):
 			developer=preload("res://noche/desarrollador.gd").new()
 			if story_view:developer.story()
 			elif sin_npc:developer.exploration()
@@ -130,7 +128,6 @@ func _ready():
 			add_child(cajas)
 			cajas.setup(self)
 			sim.cristal=cajas.disparo.bind(self)
-	if (district or pvp) and OS.has_feature("web") and "--coop" in opts:room=JavaScriptBridge.get_interface("equipo")
 	if "--host" in opts:network("")
 	for arg in opts:
 		if arg.begins_with("--join="):network(arg.trim_prefix("--join="))
@@ -150,16 +147,9 @@ func open_developer():
 	if inventory:inventory.sync()
 	developer.opened=true
 	hud.queue_redraw()
-	if OS.has_feature("web"):
-		JavaScriptBridge.eval("window.andujarMenu=true; if(document.pointerLockElement)document.exitPointerLock()")
 
 func close_developer():
 	developer.opened=false
-	if OS.has_feature("web"):
-		JavaScriptBridge.eval("window.andujarMenu=false")
-		if state=="title":
-			JavaScriptBridge.eval("location.reload()")
-			return
 	if state=="title":begin()
 
 func start_preview(point):
@@ -311,7 +301,7 @@ func prepare():
 	sim.online=net
 	inputs.clear()
 	if net and not client:
-		for id in (room_ids if room else multiplayer.get_peers()):sim.spawn(id)
+		for id in multiplayer.get_peers():sim.spawn(id)
 	if previewing():
 		developer.setup(sim)
 		if story_view:story_view.reset_preview(self)
@@ -474,7 +464,6 @@ func _input(event):
 			replay=false
 			begin()
 		return
-	if room and (not net or waiting):return
 	if story_view and not map and story_view.handle(self,event):
 		get_viewport().set_input_as_handled()
 		return
@@ -484,43 +473,8 @@ func _input(event):
 	super._input(event)
 	if portada and state=="pause" and not portada.visible:portada.pausar()
 
-func web_step():
-	var slot=int(room.slot())
-	if slot<=0:return false
-	if not net:
-		net=true
-		sim.online=true
-		me=slot
-		client=me!=1
-		linked=true
-		waiting=client
-		begin()
-	if client:
-		var encoded=room.receive()
-		if encoded!="":snapshot(Marshalls.base64_to_raw(encoded))
-	else:
-		var batch=JSON.parse_string(room.poll())
-		var ids=[]
-		for value in batch[0]:ids.append(int(value))
-		for id in room_ids:
-			if id not in ids:
-				inputs.erase(id)
-				last_reload.erase(id)
-				sim.players.erase(id)
-		for id in ids:
-			if not sim.players.has(id):sim.spawn(id)
-		room_ids=ids
-		for row in batch[1]:
-			var v=row[1]
-			var axes=Vector2(v[0],v[1])
-			var aim=Vector2(v[2],v[3])
-			if axes.is_finite() and aim.is_finite():
-				accept_input(int(row[0]),axes,aim,bool(v[4]),bool(v[5]),bool(v[6]),int(v[7]),int(v[8]))
-	return true
-
 func _physics_process(dt):
 	if cajas and cajas.showing>=0:return
-	if room and not web_step():return
 	if screenshots or (client and waiting):return
 	if sync_test:
 		ticks_test+=1
@@ -550,9 +504,7 @@ func _physics_process(dt):
 		control.axes=Vector2(.33,-.28)
 	jump=false
 	if client:
-		if room:
-			room.input(JSON.stringify([axes.x,axes.y,yaw,pitch,int(control.fire),int(control.jump),int(control.fast),next_gun,reload_seq]))
-		elif linked and multiplayer.multiplayer_peer.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED:controls.rpc_id(1,control.axes,control.dir,control.fire,control.jump,control.fast,control.gun,reload_seq)
+		if linked and multiplayer.multiplayer_peer.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED:controls.rpc_id(1,control.axes,control.dir,control.fire,control.jump,control.fast,control.gun,reload_seq)
 	else:
 		inputs[1]=control
 		for id in inputs.keys():
@@ -561,9 +513,7 @@ func _physics_process(dt):
 		if portada and not previewing():portada.archivo.registrar(sim)
 		for entry in inputs.values():entry.reload=false
 		if net and (sim.tick%3==0 or sim.finished):
-			if room:
-				room.push(Marshalls.raw_to_base64(Packet.write(sim)))
-			elif not multiplayer.get_peers().is_empty():snapshot.rpc(Packet.write(sim))
+			if not multiplayer.get_peers().is_empty():snapshot.rpc(Packet.write(sim))
 		reflect()
 	if sync_test and sim.players.size()>= (4 if "--four" in OS.get_cmdline_user_args() else 2):
 		var id=sim.players.keys().filter(func(k):return k!=1)[0]
@@ -668,11 +618,8 @@ func reflect():
 			if not sim.rescue.resumed:say("SERPIENTE ABATIDA · BAJA AL REFUGIO",3.)
 		if pos.y< -3. and not shelter_saved and not previewing():
 			shelter_saved=true
-			if OS.has_feature("web"):
-				JavaScriptBridge.eval("try{localStorage.setItem('andujar.refugio','1');true}catch(e){false}")
-			else:
-				var save=FileAccess.open("user://refugio.save",FileAccess.WRITE)
-				if save:save.store_line("1")
+			var save=FileAccess.open("user://refugio.save",FileAccess.WRITE)
+			if save:save.store_line("1")
 			say("REFUGIO · ZONA SEGURA",2.)
 	bell_mask=sim.bells
 	stage=Mission.count(bell_mask)
@@ -692,23 +639,11 @@ func reflect():
 			if not avatars.has(id):
 				var actor=Node3D.new()
 				add_child(actor)
-				var slot=id-1 if room or id==1 else sim.players.keys().find(id)
+				var slot=0 if id==1 else sim.players.keys().find(id)
 				actor.add_child(preload("res://noche/equipo.gd").new(slot))
 				avatar_brush(actor)
 				avatar_shaker(actor)
-				if room:
-					var tag=Label3D.new()
-					tag.name="Alias"
-					tag.position.y=2.15
-					tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-					tag.font_size=40
-					tag.pixel_size=.005
-					tag.outline_size=10
-					tag.modulate=RED if pvp else CYAN
-					tag.visibility_range_end=28.
-					actor.add_child(tag)
 				avatars[id]=actor
-			if room:avatars[id].get_node("Alias").text=room.nameFor(id)
 			avatars[id].visible=sim.players[id].hp>0 and pos.distance_squared_to(sim.players[id].p)>(.04 if pvp else 1.21)
 			avatars[id].position=sim.players[id].p
 			avatars[id].rotation.y=-sim.players[id].dir.x
@@ -827,7 +762,7 @@ func _process(dt):
 	if story_view:
 		story_view.advance(self,minf(dt,.08))
 		if sim.rescue.reading or sim.rescue.act not in [2,3,4]:return
-	if ghosts and state=="play" and not map and hp>0 and not waiting and (not room or net):
+	if ghosts and state=="play" and not map and hp>0 and not waiting:
 		ghosts.advance(minf(dt,.08),camera,sim)
 
 func objective():
@@ -940,7 +875,7 @@ func standings(final):
 	for i in 3:txt(["JUGADOR","BAJAS","MUERTES"][i],cx+[-65,52,115][i]*sc,y+88*sc,int(12*sc),GOLD)
 	for i in ids.size():
 		var id=ids[i]
-		var alias=str(room.nameFor(id)) if room else "JUGADOR "+str(sim.players.keys().find(id)+1)
+		var alias="JUGADOR "+str(sim.players.keys().find(id)+1)
 		var baseline=y+(115+i*31)*sc
 		bar(cx-155*sc,baseline-19*sc,310*sc,26*sc,Color("604029") if id==me else Color("1f3240"))
 		for j in 3:txt([alias.left(14),str(sim.players[id].kills),str(sim.duel.deaths[id])][j],cx+[-65,52,115][j]*sc,baseline,int(14*sc),IVORY)

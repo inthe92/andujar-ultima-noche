@@ -117,7 +117,7 @@ func _draw():
 		paint_frame(upcoming, shot+1, 0, smoothstep(0,.42,elapsed-end_time+.42))
 	draw_caption(CAPTIONS[caption][1])
 	if elapsed < 3.0 or hint > 0:
-		if not OS.has_feature("web") and not DisplayServer.is_touchscreen_available():
+		if not DisplayServer.is_touchscreen_available():
 			draw_rect(Rect2(12,12,190,34),Color(0,0,0,.72))
 			draw_string(ThemeDB.fallback_font,Vector2(12,35),"Desarrollador  ·  F8",HORIZONTAL_ALIGNMENT_CENTER,190,16,Color("ffe7bb"))
 		var text := "Toca para saltar" if DisplayServer.is_touchscreen_available() else "Saltar  ·  Espacio"

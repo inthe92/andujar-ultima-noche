@@ -1,16 +1,14 @@
-"""Genera escenas reutilizables, catálogo de Godot y muestrario web. Nunca escribe mapas."""
+"""Genera escenas reutilizables, catálogo de Godot y ZIP local. Nunca escribe mapas."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
-import json
 if __package__:
     from .vehiculos import MODELS
 else:
     from vehiculos import MODELS
-import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "noche/atrezzo"
-WEB = ROOT / "sitio/dist/objetos"
+REVISION = ROOT / "revision"
 # Nombre, familia, modo, ancho real en metros, límites inclusivos del sprite en el atlas.
 # F fijo, M anclaje mural, B billboard vertical, S suelo.
 DATA = """
@@ -193,15 +191,9 @@ horizontal_alignment = 1''')
     (OUT / 'Catalogo.tscn').write_text('\n\n'.join(nodes)+'\n')
 
 
-def web(items):
-    WEB.mkdir(exist_ok=True, parents=True)
-    for vehicle in MODELS:
-        shutil.copy(ROOT/'tools/vistas'/(vehicle+'.png'), WEB)
-    for atlas in ATLASES:
-        shutil.copy(OUT/'atlas'/(atlas+'.png'), WEB)
-    template = (ROOT/'tools/atrezzo.html').read_text(encoding='utf-8')
-    (WEB/'index.html').write_text(template.replace('/*LISTA*/', json.dumps(items, ensure_ascii=False)), encoding='utf-8')
-    with ZipFile(WEB/'objetos-godot.zip', 'w', ZIP_DEFLATED) as z:
+def export_zip():
+    REVISION.mkdir(exist_ok=True)
+    with ZipFile(REVISION/'objetos-godot.zip', 'w', ZIP_DEFLATED) as z:
         for path in sorted(OUT.rglob('*')):
             if path.suffix in ('.tscn', '.png', '.import', '.md', '.gdshader', '.gdshaderinc', '.uid', '.glb', '.gd'):
                 z.write(path, path.relative_to(ROOT))
@@ -210,4 +202,4 @@ def web(items):
 if __name__ == '__main__':
     items = scenes_data(write=True)
     catalog(items)
-    web(items)
+    export_zip()

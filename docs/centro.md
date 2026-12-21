@@ -1,6 +1,6 @@
 # Centro histórico de Andújar
 
-[Jugar](https://andujar-ultima-noche.pages.dev/) · [Visita libre](https://andujar-ultima-noche.pages.dev/?centro&visita) · [Plano PNG](https://andujar-ultima-noche.inthee123.chatgpt.site/plano-centro.png)
+[Cómo jugar en Windows y macOS](../README.md#iniciar-el-juego)
 
 Se sale de la plaza de la Constitución mirando hacia Correos. Al frente se cruza bajo el arco, a la izquierda se puede rodear el edificio. Ambas rutas desembocan en la plaza de España. San Miguel queda en el lado este y el Ayuntamiento cierra el sur. A espaldas del jugador, la calle peatonal conecta con Ollerías. La manzana de Hoyo, Valenciana y Truco permite volver a la plaza por los jardines. Las tres campanas están junto a la ermita, junto a Caldereros y en Valenciana. Se puede llegar a ellas en cualquier orden. La extracción está frente a la ofrenda.
 
@@ -49,9 +49,9 @@ Cada una de las 120 piezas es una instancia de [una escena de objeto](../noche/o
 
 Para repetir un banco o árbol, duplicar la instancia y mover la copia en su carpeta. Para cambiar el tamaño de una sola pieza, ajustar su propiedad Pixel Size. La textura es común. Editar el PNG o la escena de origen afecta a todas sus instancias. Los puntos de recogida y las campanas se leen de la escena guardada en cada equipo. En cooperativo hay que usar la misma revisión de la escena.
 
-## Pruebas y publicación
+## Pruebas
 
-La web es individual. Todos los participantes de una partida de escritorio tienen que seleccionar el mismo mapa. Usar `--centro --host` y `--centro --join=IP` después del separador `--` de Godot. Las pruebas con un anfitrión y tres clientes locales comprueban sincronización básica en un mismo equipo.
+Todos los participantes de una partida de escritorio tienen que seleccionar el mismo mapa. Usar `--centro --host` y `--centro --join=IP` después del separador `--` de Godot. Las pruebas con un anfitrión y tres clientes locales comprueban sincronización básica en un mismo equipo.
 
 ```sh
 ./Jugar.command -- --centro
@@ -60,10 +60,9 @@ La web es individual. Todos los participantes de una partida de escritorio tiene
 sh tools/cuatro.sh --centro
 ./Jugar.command --audio-driver Dummy -- --centro --review
 ./Jugar.command --audio-driver Dummy --script res://tools/plano_centro.gd
-python3 tools/exportar.py
 ```
 
-La prueba recorre los objetivos con entradas de movimiento y disparo, comprueba los cortes, el paso central, las posiciones y la réplica de red. El modo de revisión escribe quince capturas en `revision/`. El plano se genera desde los polígonos, con etiquetas ubicadas manualmente. Exportar después de generarlo para incluirlo en la web.
+La prueba recorre los objetivos con entradas de movimiento y disparo, comprueba los cortes, el paso central, las posiciones y la réplica de red. El modo de revisión escribe quince capturas en `revision/`. El plano se genera desde los polígonos, con etiquetas ubicadas manualmente.
 
 ## Arte de fachadas
 
@@ -111,13 +110,13 @@ En el Centro, dos helicópteros cruzan la plaza al comenzar y vuelven cada 31–
 
 En `noche/ambiente/asedio.gd` se reutilizan seis emisores espaciales. La hoguera y la patrulla más cercanas determinan el origen del fuego y la sirena. El tumulto y las detonaciones se oyen desde distintas direcciones, con intervalos variables. La pausa y el plano detienen el ambiente.
 
-Las seis grabaciones de Freesound se obtuvieron bajo CC0. Los enlaces de origen y autores figuran en `tools/creditos.html`. Las versiones del juego son mono Ogg Vorbis a 24 kHz, con niveles ajustados, fundidos y bucles de fuego y rotor.
+Las seis grabaciones de Freesound se obtuvieron bajo CC0. Los enlaces de origen y autores figuran en [los créditos](creditos.md). Las versiones del juego son mono Ogg Vorbis a 24 kHz, con niveles ajustados, fundidos y bucles de fuego y rotor.
 
 Prueba con `./Jugar.command --script res://tools/prueba_asedio.gd`. Guarda la vista inicial en `revision/aire39.png`.
 
 ## Plaza de España
 
-[Abrir la plaza en visita libre](https://inthe92.github.io/andujar-ultima-noche/?centro&visita&espana). En escritorio usa `./Jugar.command -- --centro --visita --espana`.
+Para abrir la plaza en visita libre usa `./Jugar.command -- --centro --visita --espana`.
 
 En `noche/centro.tscn`, abre `Centro/PlazaEspana` para editar ambas terrazas, las papeleras y los dos accidentes. Mirando hacia el Ayuntamiento, las mesas quedan en los soportales de la derecha y dejan libre el acceso central al colegio Capitán Cortés. Las fotos orientan la composición. El espacio ocupado por las mesas es aproximado y los accidentes son ficticios.
 
