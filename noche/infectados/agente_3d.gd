@@ -1,8 +1,6 @@
 extends Node3D
 # Presentación de los infectados 3D de Historia. La simulación decide el contacto y el daño.
 const Ataque=preload("res://noche/infectados/mordisco.gd")
-const MODELOS=[preload("res://noche/infectados/policia/HombreZombi.glb"),
- preload("res://noche/infectados/policia/MujerZombi.glb")]
 const ROMEROS=[preload("res://noche/infectados/romeria/RomeroZombi.glb"),
  preload("res://noche/infectados/romeria/RomeraZombi.glb")]
 const VESTUARIO={
@@ -40,7 +38,6 @@ static func iluminar(skin,atlas=null,energia=1.1):
  skin.material_override=mat
 
 func preparar(e,g):
- var modelos=ROMEROS if e.mordisco.romero else MODELOS
  if e.mordisco.tamborilero:
   modelo=TAMBORILERO.instantiate()
   tambor=AudioStreamPlayer3D.new()
@@ -51,7 +48,7 @@ func preparar(e,g):
   tambor.position.y=1.
   add_child(tambor)
  else:
-  modelo=modelos[int(e.mordisco.mujer)].instantiate()
+  modelo=ROMEROS[int(e.mordisco.mujer)].instantiate()
  add_child(modelo)
  huesos=modelo.get_node("Skeleton3D")
  for i in huesos.get_bone_count():indices[huesos.get_bone_name(i)]=i

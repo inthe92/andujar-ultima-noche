@@ -37,6 +37,7 @@ func run():
  g.set_process(false)
  g.set_physics_process(false)
  g.begin()
+ if DisplayServer.get_name()=="headless":g.muted=true
  g.touch=true
  s=g.sim
  p=s.players[1]
@@ -49,7 +50,7 @@ func run():
  g.story_view.reset_preview(g)
  m.banner=0.
  var agents=s.enemies.filter(func(k):return k.k==s.Clan.POLICE and k.has("mordisco"))
- check(agents.size()==5 and agents.any(func(k):return k.mordisco.mujer) and agents.any(func(k):return not k.mordisco.mujer),"Dos modelos de patrulla")
+ check(agents.size()==5 and agents.all(func(k):return k.has("reparto")),"Cinco policías con el nuevo modelo")
  p.p=Vector3(54,0,-23)
  p.safe=0.
  e=agents.filter(func(k):return k.home.x>50 and k.home.z<0).front()

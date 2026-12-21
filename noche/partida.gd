@@ -258,6 +258,7 @@ func shoot(p,front,right):
 		var aim=tan(p.dir.y)*d-delta.y
 		var x=delta.dot(right)
 		var height=e.mordisco.altura() if e.has("mordisco") else HEIGHT[e.k]
+		if e.has("reparto") and e.k==Clan.BIRD:height=.40
 		var radius=SIZE[e.k]+minf(.42,.017*d)
 		if not Arms.target_in_range(p.gun,d,x,aim,radius,height):continue
 		if not level.visible(eye,e.p+UP*clampf(aim,.22,height-.05)):continue
@@ -325,7 +326,7 @@ func monsters(dt):
 			if empty_city and rescue:
 				# Historia: patrullas locales y contacto limitado por la niebla.
 				if player.p.distance_squared_to(origen)>18.*18.:continue
-				if corredor and rescue.closed() and rescue.separados(e.p,player.p):continue
+				if (corredor or e.has("reparto")) and rescue.closed() and rescue.separados(e.p,player.p):continue
 				best=minf(best,15.)
 			var distance=e.p.distance_to(player.p)
 			if distance<best and level.visible(e.p+UP*1.12,player.p+UP*1.08):

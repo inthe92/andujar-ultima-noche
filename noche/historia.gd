@@ -84,8 +84,13 @@ const ROMERIA=[
 func infectado(sim,at,kind):
  sim.add_enemy(at,kind)
  var e=sim.enemies.back()
- if kind==sim.Clan.POLICE:
-  e.mordisco=Mordisco.new(e.id%2==0)
+ if kind==sim.Clan.BIRD:
+  e.reparto=true
+ elif kind in [sim.Clan.POLICE,sim.Clan.RESCUE,9,10,11]:
+  e.reparto=true
+  e.mordisco=Mordisco.new(false)
+  if kind==sim.Clan.RESCUE:e.mordisco.preparar_sanitario()
+  if kind in [9,10,11]:e.mordisco.preparar_cofrade()
  elif kind in Mordisco.TRAJES:
   e.mordisco=Mordisco.new(kind in [1,7,8],true)
   e.life=Mordisco.VIDA
@@ -119,6 +124,13 @@ func patrols(sim):
   var musico=sim.enemies.back()
   musico.mordisco.preparar_tambor()
   musico.life=Mordisco.VIDA_TAMBOR
+ # Tres nidos del centro. Se activan al terminar el primer testimonio.
+ for par in [[10,14],[-32,84],[-39,103]]:
+  var origen=Vector3(par[0],0,par[1])
+  var nido=sim.Clan.Fauna.nearby(level,[origen],origen,used)
+  if nido==origen or nido.distance_to(sim.players[1].p)<16.:continue
+  used.append(nido)
+  infectado(sim,nido,sim.Clan.BIRD)
 
 func destinations(p):
  if step_id==COCHES:

@@ -50,14 +50,15 @@ func defender():
  var objetivo=null
  var alcance=13.
  for e in s.enemies:
-  if e.life<=0 or not e.has("mordisco"):continue
+  if e.life<=0 or (not e.has("mordisco") and e.k!=s.Clan.BIRD):continue
   var d=e.p.distance_to(p.p)
-  if d<alcance and s.level.visible(p.p+Vector3.UP*1.48,e.p+Vector3.UP*1.35):
+  if d<alcance and s.level.visible(p.p+Vector3.UP*1.48,e.p+Vector3.UP*(.20 if e.k==s.Clan.BIRD else 1.35)):
    objetivo=e
    alcance=d
  if not objetivo:return false
  var delta=objetivo.p-p.p
- cmd.dir=Vector2(atan2(delta.x,-delta.z),atan2(delta.y+objetivo.mordisco.altura()*.87-1.48,alcance))
+ var altura=.20 if objetivo.k==s.Clan.BIRD else objetivo.mordisco.altura()*.87
+ cmd.dir=Vector2(atan2(delta.x,-delta.z),atan2(delta.y+altura-1.48,Vector2(delta.x,delta.z).length()))
  cmd.axes=Vector2.ZERO
  cmd.fire=true
  tick()

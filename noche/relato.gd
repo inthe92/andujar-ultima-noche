@@ -25,6 +25,7 @@ var pavement=ShaderMaterial.new()
 var floating=[]
 var civilians={}
 var agentes={}
+const Personaje=preload("res://noche/infectados/reparto/personaje.gd")
 const Agente3D=preload("res://noche/infectados/agente_3d.gd")
 var sticks=[]
 var box:Sprite3D
@@ -105,7 +106,13 @@ func setup(g):
    traces.append(item)
 
  for i in [M.VOCES,M.RELOJ,M.TRUCO,M.AGENTE]:
-  if i==M.AGENTE:
+  if i==M.VOCES:
+   var ines=Personaje.new()
+   add_child(ines)
+   ines.preparar(Personaje.INES,g)
+   ines.position=m.targets[i]
+   civilians[i]=ines
+  elif i==M.AGENTE:
    var person=preload("res://noche/infectados/policia/HombreAgente.glb").instantiate()
    add_child(person)
    person.position=m.targets[i]
@@ -301,11 +308,12 @@ func limpiar_agentes():
 
 func patrullas(g):
  for e in g.sim.enemies:
-  if not e.has("mordisco"):continue
+  if not e.has("mordisco") and not e.has("reparto"):continue
   if not agentes.has(e.id):
-   var actor=Agente3D.new()
+   var actor=Personaje.new() if e.has("reparto") else Agente3D.new()
    add_child(actor)
-   actor.preparar(e,g)
+   if e.has("reparto"):actor.preparar(e.k,g)
+   else:actor.preparar(e,g)
    agentes[e.id]={"actor":actor,"enemy":e}
   agentes[e.id].actor.actualizar(g,e)
  for item in agentes.values():
@@ -330,7 +338,10 @@ func advance(g,dt):
   pending.remove_at(i)
  for i in civilians:
   var dist=g.pos.distance_to(civilians[i].position)
-  if i==M.AGENTE:
+  if i==M.VOCES:
+   if dist<35. and m.step_id>=i and m.act<=4:
+    civilians[i].hablar(g,dt if g.state=="play" and not g.map else 0.,m.reading and m.voice.begins_with("INÉS"))
+  elif i==M.AGENTE:
    var dir=g.pos-civilians[i].position
    civilians[i].rotation.y=atan2(dir.x,dir.z)
    civilians[i].get_node("AnimationPlayer").speed_scale=1. if running and dist<22. and m.step_id>=i and m.act<=4 else 0.

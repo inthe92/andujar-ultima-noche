@@ -1,10 +1,13 @@
 extends RefCounted
 # Estado de los infectados 3D de Historia. Los tiempos se
 # consumen en la simulación, nunca en el render ni en el reloj de animación.
-enum { LIBRE, AVISO, EMBESTIDA, AGARRE, MORDISCO, RECUPERAR, HERIDO, REDOBLE, GOLPE }
+enum { LIBRE, AVISO, EMBESTIDA, AGARRE, MORDISCO, RECUPERAR, HERIDO, REDOBLE, GOLPE, DESCARGA, ESTOCADA }
 const DURACION=[0.,.42,.34,.40,.22,1.05,.43]
 const RAPIDO=[0.,.24,.32,.28,.18,.72,.26]
 const TAMBOR=[0.,.48,.33,0.,0.,.95,.28,.66,.29]
+const PALAS=[0.,.66,.47,0.,0.,1.34,.46,0.,0.,.32]
+const BASTON=[0.,.71,0.,0.,0.,1.16,.45,0.,0.,0.,.47]
+const PUNTA=1.84
 const VIDA_TAMBOR=240.
 const TRAJES=[0,1,2,6,7,8]
 const VIDA=200.
@@ -18,6 +21,8 @@ var rumbo=Vector3.BACK
 var mujer=false
 
 var romero=false
+var sanitario=false
+var cofrade=false
 var tamborilero=false
 var espera_redoble=0.
 var acierto=false
@@ -28,6 +33,14 @@ func _init(female,peregrino=false):
  romero=peregrino
  if romero:duraciones=RAPIDO
  mujer=female
+
+func preparar_cofrade():
+ cofrade=true
+ duraciones=BASTON
+
+func preparar_sanitario():
+ sanitario=true
+ duraciones=PALAS
 
 func preparar_tambor():
  tamborilero=true
@@ -77,7 +90,7 @@ func mover(sim,e,p,d,dt):
     if tamborilero and espera_redoble<=0. and d>ALCANCE:
      espera_redoble=14.
      cambiar(REDOBLE)
-    elif d<=ALCANCE and absf(e.p.y-p.p.y)<.48 and rumbo.dot(dir.normalized())>.93:
+    elif d<=(2.65 if sanitario else ALCANCE) and absf(e.p.y-p.p.y)<.48 and rumbo.dot(dir.normalized())>.93:
      if p.safe<=0. and e.delay<=0.:cambiar(AVISO)
     elif d>1.1:
      corriendo=romero
@@ -100,18 +113,37 @@ func mover(sim,e,p,d,dt):
    if tiempo>=duraciones[GOLPE]:cambiar(RECUPERAR)
   AVISO:
    # Fija la dirección para que sea posible esquivar lateralmente.
-   if tiempo>=duraciones[AVISO]:cambiar(EMBESTIDA)
+   if tiempo>=duraciones[AVISO]:
+    acierto=false
+    cambiar(ESTOCADA if cofrade else EMBESTIDA)
+  ESTOCADA:
+   # La punta solo hiere al extenderse. Mismo eje que la vara en pantalla.
+   if tiempo>=.16 and tiempo-dt<.16 and p and absf(p.p.y-e.p.y)<.48:
+    var hacia=p.p-e.p
+    var largo=hacia.dot(rumbo)
+    if largo>.08 and largo<=PUNTA and absf(hacia.dot(rumbo.cross(Vector3.UP)))<.39:
+     var vida=p.hp
+     sim.wound(p,sim.Clan.BITE[e.k],-hacia)
+     acierto=p.hp<vida
+   if tiempo>=duraciones[ESTOCADA]:cambiar(RECUPERAR)
+  DESCARGA:
+   if tiempo>=duraciones[DESCARGA]:cambiar(RECUPERAR)
   EMBESTIDA:
-   if tamborilero and p and d<=1.17 and absf(p.p.y-e.p.y)<.48 and e.p.direction_to(p.p).dot(rumbo)>.58:
+   if sanitario and contacto(p,e):
+    # Sin agarre ni proyectil. El impacto se resuelve una sola vez al tocar.
+    sim.wound(p,sim.Clan.PROJECTILE_DAMAGE[sim.Clan.DESCARGA],e.p-p.p,true)
+    cambiar(DESCARGA)
+   elif tamborilero and p and d<=1.17 and absf(p.p.y-e.p.y)<.48 and e.p.direction_to(p.p).dot(rumbo)>.58:
     acierto=false
     cambiar(GOLPE)
-   elif not tamborilero and contacto(p,e):
+   elif not (tamborilero or sanitario) and contacto(p,e):
     cambiar(AGARRE)
    elif tiempo>=duraciones[EMBESTIDA]:
     cambiar(RECUPERAR)
    else:
     # slide respeta muros, coches y vallas. Nunca se teletransporta al objetivo.
-    e.p=sim.level.slide(e.p,rumbo*dt*(CARRERA if romero else 3.65))
+    var velocidad=4.85 if sanitario else (CARRERA if romero else 3.65)
+    e.p=sim.level.slide(e.p,rumbo*dt*velocidad)
   AGARRE:
    if p:girar(p.p-e.p,dt)
    if not contacto(p,e):
@@ -127,4 +159,4 @@ func mover(sim,e,p,d,dt):
     e.delay=.12 if romero else .35
     cambiar(LIBRE)
  sim.move_enemy(e,walk,dt,CARRERA if corriendo else 0.)
- if romero and sim.rescue.closed():e.p=sim.rescue.limit_move(previo,e.p)
+ if (romero or sanitario or cofrade) and sim.rescue.closed():e.p=sim.rescue.limit_move(previo,e.p)

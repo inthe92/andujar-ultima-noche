@@ -31,6 +31,7 @@ func run():
  g.set_process(false)
  g.set_physics_process(false)
  g.begin()
+ if DisplayServer.get_name()=="headless":g.muted=true
  s=g.sim
  p=s.players[1]
  var m=s.rescue
