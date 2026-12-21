@@ -5,7 +5,7 @@ const Assets=preload("res://noche/baliza.gd")
 const UI=preload("res://noche/diario.gd")
 var encounter=preload("res://noche/aljibe.gd").new(false)
 var chopper=preload("res://noche/ambiente/helicoptero.gd").new()
-const CORTES=[Vector2(1.7,1.88),Vector2(4.5,4.87),Vector2(6.6,7.23),Vector2(9.1,10.15),Vector2(11.25,13.3)]
+const CORTES=[Vector2(2.45,2.61),Vector2(3.43,3.8),Vector2(4.25,4.7)]
 var music=AudioStreamPlayer3D.new()
 var rotor=AudioStreamPlayer3D.new()
 var noise=AudioStreamPlayer3D.new()
@@ -370,7 +370,7 @@ func advance(g,dt):
  # En web, reanudar una muestra incluso si ya suena vuelve a copiar el audio.
  if music.stream_paused==audible:music.stream_paused=not audible
  if m.fiesta_activa():
-  var t=maxf(0.,m.corte_fiesta)
+  var t=m.elapsed_act if m.act==2 else 0.
   # Microcortes de duración creciente. Nunca reiniciar la canción entre cortes.
   var drop=0.
   for interval in CORTES:

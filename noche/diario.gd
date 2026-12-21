@@ -187,7 +187,7 @@ func paint(g):
   g.bar(x-w*.5,y+10,w*maxf(0.,m.boss.life)/m.peak,4,Color("c14a42"))
   if m.warning>0. and g.pos.distance_to(m.venom)<2.7:g.txt("VENENO   ·   MUÉVETE",x,y+39,16,Color("ceef8c"))
   return
- if m.step_id==M.VOCES and m.elapsed_act<2.1 and prompt.is_empty():
+ if m.step_id==M.VOCES and m.elapsed_act<M.FIN_FRASE and prompt.is_empty():
   fit(g,"La música sigue sonando… ¿Y la gente?",x,size.y*.72,19,size.x*.9,PAPER)
   return
  if m.banner<=0 and m.step_id!=M.SALIR:return

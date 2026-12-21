@@ -24,11 +24,11 @@ var cars=[]
 var elapsed_act=0.
 # Altavoces de la plaza de España. El apagón no se reinicia al alejarse.
 const ALTAVOCES=Vector3(-39,4,103)
-const CORTE_MUSICA=16.
-var corte_fiesta=-1.
+const FIN_FRASE=2.1
+const CORTE_MUSICA=FIN_FRASE+3.
 
 func fiesta_activa():
- return act<6 and corte_fiesta<CORTE_MUSICA
+ return act==1 or (act==2 and elapsed_act<CORTE_MUSICA)
 
 var banner=7.
 var voice=""
@@ -334,9 +334,6 @@ func advance(sim,dt):
  if reading or sim.finished:return
  elapsed+=dt
  elapsed_act+=dt
- if corte_fiesta<0. and sim.players[1].p.distance_to(ALTAVOCES)<36.:
-  corte_fiesta=0.
- if corte_fiesta>=0.:corte_fiesta=minf(CORTE_MUSICA,corte_fiesta+dt)
  banner=maxf(0.,banner-dt)
  var p=sim.players[1]
  match step_id:
