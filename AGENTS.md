@@ -15,3 +15,9 @@ El usuario trabaja en español. Este repositorio contiene el FPS independiente e
 - Usa [la plantilla](docs/cambios/PLANTILLA.md) y un nombre único como `AAAA-MM-DD-tema-breve.md`. Si el nombre ya existe, concreta el tema o añade un sufijo. Conserva las notas anteriores.
 - Explica qué cambió y por qué, la rama de origen, los archivos y nodos afectados, cómo probarlo, los resultados reales, las implicaciones para otras ramas y lo pendiente. Si no hiciste pruebas, indícalo. Evita datos privados y rutas locales de usuario.
 - Antes de subir, comprueba con `git diff --cached --name-status` que cada cambio tenga su nota. Al entregar, enlaza las notas nuevas. Una integración que solo incorpora commits ya documentados conserva sus notas.
+
+## Memoria compartida de Sebastián y Alberto
+
+- Al empezar ejecuta `python3 tools/equipo.py inicio` desde la raíz con las rutas previstas como argumentos. En Windows puedes usar `py -3`. Consulta [Estado](docs/memoria/ESTADO.md), [Tareas](docs/memoria/TAREAS.md) y las páginas relacionadas de la [memoria](docs/memoria/). Si falla la red, indica la última revisión conocida y vuelve a comprobarla antes de publicar.
+- Revisa los avisos de coincidencia. Para trabajo simultáneo usa una ficha por tarea con el responsable, la rama, los archivos y los nodos afectados. Conserva los cambios de ambos. Actualiza solo las páginas y fichas que cambien, con su nota.
+- Tras preparar el commit ejecuta `python3 tools/equipo.py comprobar`. Si es necesario define GODOT con la ruta al ejecutable. Revisa las notas manualmente y los resultados de las pruebas. Antes de publicar repite el informe de inicio, integra los avances compatibles de la misma rama sin forzar la subida y mantén la separación de las ramas.
