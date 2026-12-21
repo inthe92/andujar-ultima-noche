@@ -131,7 +131,7 @@ func dibujar():
  var cx=size.x*.5
  var nombres=VISTAS if grupo==2 else ["Pareja","Normal","Zombi"]
  if grupo==TAMBOR:
-  nombres=["Comparar","Original","Blender"]
+  nombres=["Comparar","Original","Pixal3D"]
   if vista==0:
    for i in 2:
     var x=$Camara.unproject_position(actores[i].position+Vector3.UP).x
