@@ -588,7 +588,6 @@ func reflect():
 	var spare_gained=mechanism()
 	hurt=p.hurt
 	elapsed=sim.timer
-	if int(steps/PI)!=int(p.step/PI) and (pos.y<.3 or (beacon and sim.rescue.held>=Mission.HOLD)):audio("paso",-17.)
 	steps=p.step
 	if local_stats[0]<p.shots and Arms.firearm(gun):audio("bomba" if gun in [Arms.SHOTGUN,Arms.RIFLE] else "pistola",-3.,1.22 if gun==Arms.RIFLE else 1.)
 	if local_stats[1]<p.collect:

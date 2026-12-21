@@ -567,9 +567,7 @@ func move_player(dt,v):
 	else:
 		var center=at(s,0)
 		pos=center+(pos-center).limit_length(width)
-	var stride=steps
 	if ground:steps+=previous.distance_to(pos)*Walk.STRIDE
-	if ground and int(stride/PI)!=int(steps/PI):audio("paso",-16.,rng.randf_range(.85,1.1))
 	if s>end-.45 and stage==3:stop("won")
 
 func hurt_player(amount,angle,shocked=false):
