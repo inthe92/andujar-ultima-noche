@@ -121,6 +121,7 @@ async function boot(){
  if(params.has('modelos')&&!args.length){
   window.andujarMenu=true
   args.push('--','--modelos')
+  if(params.get('modelos')==='tamborilero')args.push('--tamborilero')
  }
  const engine=new Engine({args:['--main-pack','index.pck',...args],executable:'index',canvasResizePolicy:configureSurface(),focusCanvas:true,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false})
  await startEngine(engine)
