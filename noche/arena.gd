@@ -255,8 +255,8 @@ func prepare():
 		facing=atan2(-start.global_basis.z.x,start.global_basis.z.z)
 	if story_view:
 		in_reveal=false
-		arsenal=15
-		sim.players[1].owned=arsenal
+		arsenal=0
+		sim.rescue.desarmar(sim.players[1])
 	if beacon and not previewing() and not replay and ("--refugio" in OS.get_cmdline_user_args() or shelter_saved or ("--continuar" in OS.get_cmdline_user_args() and FileAccess.file_exists("user://refugio.save"))):
 		sim.rescue.resume_at_shelter(sim)
 		bell_mask=31
@@ -496,7 +496,7 @@ func _physics_process(dt):
 	if not browsing:yaw+=dt*2.7*(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)))
 	if state!="play" or browsing:axes=Vector2.ZERO
 	var control={"axes":axes.limit_length(1.),"dir":Vector2(yaw,pitch),"fire":not tour and not browsing and state=="play" and (gatillo or firing or pad_input.firing_now() or Input.is_key_pressed(KEY_CTRL)),"jump":jump,"fast":wants_sprint(),"gun":next_gun,"reload":reload_pressed}
-	if story_view and sim.rescue.act==1:control.fire=false
+	if story_view and arsenal==0:control.fire=false
 	if reload_pressed:reload_seq+=1
 	reload_pressed=false
 	if sync_test:
@@ -589,6 +589,7 @@ func reflect():
 	if local_stats[1]<p.collect:
 		audio("recoge",-5.,.85)
 		say("CABEZAL DE REPUESTO +1" if spare_gained else p.msg)
+	if story_view:arsenal=p.owned
 	if (beacon or pvp) and arsenal!=p.owned:
 		if pvp and p.owned==1:next_gun=0
 		var gained=p.owned & ~arsenal
@@ -920,7 +921,7 @@ func paint():
 		if map:
 			bar(0,0,hud.size.x,hud.size.y,Color("05091066") if inventory.phone else Color("07090bed"))
 		else:
-			var armed=not story_view or (sim.rescue.act>1 and not sim.rescue.puzzle)
+			var armed=not story_view or (arsenal!=0 and not sim.rescue.puzzle)
 			if armed:draw_gun(hud.size.x,hud.size.y,hud.size.y)
 			screen_damage.veil(hud,hud.size,hp,clock)
 			if armed and not (story_view and (sim.rescue.reading or sim.rescue.puzzle)):

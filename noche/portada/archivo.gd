@@ -5,12 +5,12 @@ var etiquetas=[]
 const CAMPOS=["botiquines","rotos","abiertos","tomados","kills","step_id","elapsed","elapsed_act","safe_at","ladder","powered","wires","found","held","launched","peak","entrance","boss","evacuation","secrets","retries","ripple","voice","text"]
 var marca=[]
 
-func clave(m):
- return [m.botiquines,m.rotos,m.abiertos,m.tomados,m.step_id,m.ladder,m.found]
+func clave(m,p):
+ return [p.owned,m.botiquines,m.rotos,m.abiertos,m.tomados,m.step_id,m.ladder,m.found]
 
 func registrar(s,forzar=false,manual=false):
  var m=s.rescue
- if not forzar and (m.reading or marca==clave(m) or s.finished or s.players[1].hp<=0):return
+ if not forzar and (m.reading or marca==clave(m,s.players[1]) or s.finished or s.players[1].hp<=0):return
  var ficha={}
  for k in CAMPOS:ficha[k]=m.get(k)
  var patrulla=[]
@@ -28,7 +28,7 @@ func registrar(s,forzar=false,manual=false):
  f.close()
  var dir=DirAccess.open(carpeta)
  if dir.rename(ruta+".tmp",ruta)!=OK:return
- marca=clave(m).duplicate(true)
+ marca=clave(m,s.players[1]).duplicate(true)
  var nombres=listar(manual)
  for i in range(1 if manual else 2,nombres.size()):dir.remove(nombres[i])
 
@@ -77,6 +77,7 @@ func restaurar(g,data):
  m.change(m.step_id)
  m.elapsed_act=data[1].elapsed_act
  s.players[1]=data[2]
+ if m.step_id==m.FIESTA:m.desarmar(s.players[1])
  for r in data[3]:
   m.infectado(s,r[1],r[0])
   var e=s.enemies.back()
@@ -90,4 +91,4 @@ func restaurar(g,data):
  g.next_gun=data[2].gun
  g.local_stats=[data[2].shots,data[2].collect,data[2].leaps,data[2].kills]
  g.reflect()
- marca=clave(m).duplicate(true)
+ marca=clave(m,s.players[1]).duplicate(true)

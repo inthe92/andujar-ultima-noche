@@ -139,6 +139,11 @@ func run():
  # Avanzar desde el fondo de Juego Pelotas sin girar ni usar navegación.
  var start=p.p
  check(start.is_equal_approx(g.get_node("InicioJuegoPelotas").global_position),"Inicio en Juego Pelotas")
+ check(p.owned==0 and p.mag==0 and p.balas==0 and p.ammo==0,"Inicio desarmado")
+ for margen in [-1.2,0.,1.65]:
+  var borde=m.salida.affine_inverse()*Vector3(margen,0,-8.6)
+  check(not s.level.blocked(borde) and m.salida_alcanzada(borde),"Ancho de salida "+str(margen))
+ cmd.fire=true
  cmd.dir=Vector2(g.yaw,0)
  cmd.axes=Vector2.UP
  for i in 600:
@@ -147,8 +152,25 @@ func run():
  cmd.axes=Vector2.ZERO
  print("Juego Pelotas → Ollerías ",start," → ",p.p," · ",start.distance_to(p.p)," m")
  check(start.distance_to(p.p)>6. and start.distance_to(p.p)<16. and p.p.distance_to(m.targets[0])<2.5,"Salida directa al cruce")
- await snap("fiesta",v.signs[0].position+Vector3.UP)
- check(m.act==2 and not v.fires.is_empty() and s.enemies.size()==1 and v.traces[0].visible,"Primera amenaza")
+ cmd.fire=false
+ await snap("fiesta",Vector3(47,0,-30))
+ check(m.act==2 and s.enemies.is_empty() and p.shots==0 and v.traces[0].visible,"Música antes del arma")
+ for paso in [Vector3(45,0,-24.4),Vector3(54.1,0,-28)]:
+  check(m.guiar(p.p,paso,p)==p.p and m.aviso_hasta>m.elapsed,"Desvío al cruce")
+ if not route(Vector3(38,0,-40)):
+  quit(2)
+  return
+ await snap("rastro",m.pistola)
+ if p.p.distance_to(m.pistola)>1.8:walk(m.pistola+Vector3(.65,0,.75))
+ check(m.prompt(s)=="Recoger pistola" and p.owned==0,"Pistola junto al agente")
+ await snap("hallazgo",m.pistola)
+ key(KEY_E)
+ check(g.cajas.showing==4 and p.owned==1 and p.mag==7 and p.balas==0 and p.ammo==0,"Pistola con siete balas")
+ await snap("pistola")
+ g.cajas.update(g,.35)
+ key(KEY_E)
+ key(KEY_E)
+ check(s.enemies.size()==1 and p.mag==7,"Recogida única")
  await snap("02",m.targets[1]+Vector3.UP)
  if not route(Vector3(21,0,-53)):
   quit(2)
@@ -162,7 +184,7 @@ func run():
   cmd.fire=true
   for i in 300:
    var delta=monster.p-p.p
-   cmd.dir=Vector2(atan2(delta.x,-delta.z),atan2(-.45,delta.length()))
+   cmd.dir=Vector2(atan2(delta.x,-delta.z),atan2(monster.mordisco.altura()*.88-1.48,delta.length()))
    tick()
    if monster.life<=0:break
   cmd.fire=false

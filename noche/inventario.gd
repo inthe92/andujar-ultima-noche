@@ -342,6 +342,9 @@ func _draw():
   draw_multiline_string(ThemeDB.fallback_font,hero.position+Vector2(22,75),item[2],HORIZONTAL_ALIGNMENT_LEFT,hero.size.x-44,16 if portrait else 18,-1,BONE)
   if item[3]!="":hit[40]=hero
   return
+ if game.arsenal==0:
+  typeface(SERIF,"Sin armas",x,top+45,31,DIM)
+  return
  typeface(MONO,"EQUIPO",x,top-9,12,GOLD)
  typeface(MONO,"CARGA / RESERVA",x+295,top-9,12,GOLD)
  var row=0
@@ -511,6 +514,7 @@ func draw_touch():
  hud.draw_rect(Rect2(mobile-Vector2(8,13),Vector2(16,26)),white,false,2)
  hud.draw_line(mobile+Vector2(-3,9),mobile+Vector2(3,9),white,2)
  for id in ["map","pause","reload"]:
+  if id=="reload" and game.arsenal==0:continue
   var at=pad.buttons[id].get_center()
   hud.draw_circle(at,24,Color("10131666"))
   if id=="map":
@@ -523,6 +527,7 @@ func draw_touch():
    hud.draw_arc(at,11,-PI*.4,PI*1.25,24,white,2)
    hud.draw_colored_polygon(PackedVector2Array([at+Vector2(0,-14),at+Vector2(10,-11),at+Vector2(3,-5)]),white)
  for id in ["fire","jump","move"]:
+  if id=="fire" and game.arsenal==0:continue
   var p=pad.origin if id=="move" and pad.move_id!=-1 else pad.centers[id]
   var r=pad.radii[id]
   hud.draw_circle(p,r,Color("11182045"))

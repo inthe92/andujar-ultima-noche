@@ -166,7 +166,7 @@ func step(inputs,dt):
 		elif empty_city and level.has_roof:
 			var climb_axis=0. if rescue and rescue.launched else input.axes.y
 			p.p=level.Roof.move(p,p.v*dt,level,not rescue or rescue.held>=rescue.HOLD,climb_axis,dt)
-			if rescue:p.p=rescue.limit_move(previous,p.p)
+			if rescue:p.p=rescue.guiar(previous,rescue.limit_move(previous,p.p),p)
 		elif rescue:
 			p.p=rescue.Roof.move(p,p.v*dt,level,rescue.held>=rescue.HOLD,input.axes.y,dt)
 		else:p.p=level.slide(p.p,p.v*dt)
@@ -186,7 +186,7 @@ func step(inputs,dt):
 		if tour:continue
 		var want=int(input.gun)
 		if want<0 or want>=Arms.COUNT or not p.owned&(1<<want):want=p.gun
-		if Arms.step(p,dt,want,input.fire and p.p.y>=0.,input.get("reload",false)) and p.p.y>=0.:shoot(p,front,right)
+		if p.owned!=0 and Arms.step(p,dt,want,input.fire and p.p.y>=0.,input.get("reload",false)) and p.p.y>=0.:shoot(p,front,right)
 		if p.p.y<0.:continue
 		if duel and finished:return
 		if not empty_city and not rescue and not duel:
@@ -236,7 +236,7 @@ func step(inputs,dt):
 var cristal:Callable
 func shoot(p,front,right):
 	if rescue and rescue.entrance>0.:return
-	if not Arms.consume(p):return
+	if p.owned==0 or not Arms.consume(p):return
 	var rows=[]
 	var eye=p.p+UP*1.48
 	if duel:

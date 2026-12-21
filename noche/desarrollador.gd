@@ -39,6 +39,8 @@ func story_start(sim,step):
 	p.p=m.targets[Story.FIESTA]
 	m.advance(sim,0.)
 	if step==Story.VOCES:return
+	p.p=m.pistola
+	m.use(sim)
 	p.p=m.targets[Story.VOCES]
 	m.use(sim)
 	m.use(sim)

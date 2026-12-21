@@ -1,6 +1,6 @@
 extends Node3D
-const MESH=[preload("Balas.res"),preload("Cartuchos.res"),preload("Botiquin.res"),preload("Bengala.res")]
-const TITLES=["Balas de pistola","Cartuchos de escopeta","Botiquín","Bengala de emergencia"]
+const MESH=[preload("Balas.res"),preload("Cartuchos.res"),preload("Botiquin.res"),preload("Bengala.res"),preload("Pistola.res")]
+const TITLES=["Balas de pistola","Cartuchos de escopeta","Botiquín","Bengala de emergencia","Pistola de servicio"]
 const FONT=preload("res://noche/tipos/cormorantgaramond.ttf")
 var boxes=[]
 var autos=[]
@@ -114,7 +114,7 @@ func show_item(kind):
  viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS
  exhibit.mesh=MESH[kind]
  var rect=exhibit.mesh.get_aabb()
- exhibit.scale=Vector3.ONE*([1.28,.88,1.22,1.48][kind]/rect.size.x)
+ exhibit.scale=Vector3.ONE*([1.28,.88,1.22,1.48,1.25][kind]/rect.size.x)
  exhibit.position=-rect.get_center()*exhibit.scale
  exhibit.rotation.y=-.45
  showing=kind
@@ -178,7 +178,7 @@ func paint(g):
  var y=mid.y+136*scale_
  h.draw_line(Vector2(mid.x-96,y),Vector2(mid.x+96,y),Color("8d5041"))
  h.draw_string(FONT,Vector2(0,y+43),TITLES[showing],HORIZONTAL_ALIGNMENT_CENTER,h.size.x,35,Color("e4ddcb"))
- g.txt("+%d  %s"%[amount,["balas · 9 mm","cartuchos · calibre 12","botiquín · Consumibles","bengala · Objetos clave"][showing]],mid.x,y+73,17,Color("d4b68a"))
+ g.txt("+%d  %s"%[amount,["balas · 9 mm","cartuchos · calibre 12","botiquín · Consumibles","bengala · Objetos clave","balas en el cargador · 9 mm"][showing]],mid.x,y+73,17,Color("d4b68a"))
  g.txt("Continuar",mid.x,y+110,14,Color("a7a5a0"))
 
 func registrar(g,v):

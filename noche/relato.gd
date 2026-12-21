@@ -13,6 +13,7 @@ var gate=Node3D.new()
 var signs=[]
 var lamps=[]
 var traces=[]
+var hallazgo
 var vehicles=[]
 var pending=[]
 var fires=[]
@@ -104,6 +105,8 @@ func setup(g):
   if item.name.begins_with("Caballo") or item.name.begins_with("CharcoSangre") or item.name.begins_with("RastroSangre"):
    traces.append(item)
 
+ hallazgo=M.HALLAZGO.instantiate()
+ add_child(hallazgo)
  for i in [M.VOCES,M.RELOJ,M.TRUCO,M.AGENTE]:
   if i==M.VOCES:
    var ines=Personaje.new()
@@ -269,6 +272,7 @@ func reset_preview(g):
   pair[1].visible=m.act!=1
 
 func apply_step(g,m):
+ hallazgo.visible=m.act>=2
  if previous_act!=m.act:
   g.visitantes.visible=m.act>=2 and m.act<6
   if g.ghosts.active>=0:g.ghosts.finish()
@@ -326,6 +330,9 @@ func advance(g,dt):
  var running=g.state=="play" and not g.map and not m.reading
  var audible=running and not g.muted and DisplayServer.get_name()!="headless"
  if was!=m.step_id:apply_step(g,m)
+ var arma=hallazgo.get_node("Pistola")
+ arma.visible=m.step_id==M.VOCES and g.sim.players[1].owned==0
+ if arma.visible:arma.get_node("Reflejo").modulate=Color(1.7,1.48,1.05,.22+.7*pow(.5+.5*sin(g.clock*2.7),4))
  # Los vehículos cambian fuera del campo visual, incluso si se llega mirando a la patrulla.
  for i in range(pending.size()-1,-1,-1):
   var pair=pending[i]

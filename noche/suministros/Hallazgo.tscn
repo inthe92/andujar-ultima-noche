@@ -1,0 +1,79 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://noche/atrezzo/Restos/CadaverPolicia.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://noche/atrezzo/Suelo/RastroSangre.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://noche/atrezzo/Suelo/CharcoSangre.tscn" id="3"]
+[ext_resource type="ArrayMesh" path="res://noche/suministros/Pistola.res" id="4"]
+[ext_resource type="GradientTexture2D" path="res://noche/suministros/brillo.tres" id="5"]
+
+[node name="Hallazgo" type="Node3D"]
+
+[node name="AgenteCaido" parent="." instance=ExtResource("1")]
+position = Vector3(35.55, 0.012, -41.46)
+
+[node name="Charco" parent="." instance=ExtResource("3")]
+position = Vector3(35.67, -0.024, -41.39)
+rotation = Vector3(0, -0.44, 0)
+
+[node name="Pistola" type="MeshInstance3D" parent="."]
+position = Vector3(36.95, 0.029, -41.27)
+rotation = Vector3(-1.570796, 0.34, 0)
+mesh = ExtResource("4")
+cast_shadow = 0
+
+[node name="Reflejo" type="Sprite3D" parent="Pistola"]
+position = Vector3(0, 0.1, 0.028)
+billboard = 1
+pixel_size = 0.0025
+texture = ExtResource("5")
+cast_shadow = 0
+
+[node name="Arrastre1" parent="." instance=ExtResource("2")]
+position = Vector3(48.55, -0.0300, -30.4)
+rotation = Vector3(0, -0.14, 0)
+scale = Vector3(0.46, 1, 0.391)
+
+[node name="Arrastre2" parent="." instance=ExtResource("2")]
+position = Vector3(47.23, -0.0294, -30.81)
+rotation = Vector3(0, -0.44, 0)
+scale = Vector3(0.59, 1, 0.501)
+
+[node name="Arrastre3" parent="." instance=ExtResource("2")]
+position = Vector3(45.96, -0.0288, -31.68)
+rotation = Vector3(0, -0.72, 0)
+scale = Vector3(0.8, 1, 0.680)
+
+[node name="Arrastre4" parent="." instance=ExtResource("2")]
+position = Vector3(44.7, -0.0282, -32.95)
+rotation = Vector3(0, -0.89, 0)
+scale = Vector3(0.52, 1, 0.442)
+
+[node name="Arrastre5" parent="." instance=ExtResource("2")]
+position = Vector3(43.24, -0.0276, -34.42)
+rotation = Vector3(0, -0.75, 0)
+scale = Vector3(0.88, 1, 0.748)
+
+[node name="Arrastre6" parent="." instance=ExtResource("2")]
+position = Vector3(41.97, -0.0270, -35.77)
+rotation = Vector3(0, -0.94, 0)
+scale = Vector3(0.37, 1, 0.315)
+
+[node name="Arrastre7" parent="." instance=ExtResource("2")]
+position = Vector3(40.72, -0.0264, -37.4)
+rotation = Vector3(0, -0.78, 0)
+scale = Vector3(0.73, 1, 0.620)
+
+[node name="Arrastre8" parent="." instance=ExtResource("2")]
+position = Vector3(39.2, -0.0258, -38.75)
+rotation = Vector3(0, -0.53, 0)
+scale = Vector3(0.95, 1, 0.807)
+
+[node name="Arrastre9" parent="." instance=ExtResource("2")]
+position = Vector3(37.58, -0.0252, -39.81)
+rotation = Vector3(0, -0.76, 0)
+scale = Vector3(0.66, 1, 0.561)
+
+[node name="Arrastre10" parent="." instance=ExtResource("2")]
+position = Vector3(36.55, -0.0246, -40.7)
+rotation = Vector3(0, -0.84, 0)
+scale = Vector3(0.81, 1, 0.689)

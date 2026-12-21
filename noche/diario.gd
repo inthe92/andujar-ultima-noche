@@ -66,7 +66,13 @@ func handle(g,e):
   if tap:g.touch=true
   g.clear_input()
   var before=m.found
+  var sin_arma=g.sim.players[1].owned==0
   m.use(g.sim)
+  if sin_arma and g.sim.players[1].owned==1:
+   g.cajas.amount=M.CARGA_INICIAL
+   g.cajas.show_item(4)
+   g.audio("recoge",-12.,.82)
+   if g.portada and not g.previewing():g.portada.archivo.registrar(g.sim)
   if before!=m.found:
    g.cajas.amount=1
    g.cajas.show_item(3)
@@ -195,11 +201,15 @@ func paint(g):
  if m.step_id==M.VOCES and m.elapsed_act<M.FIN_FRASE and prompt.is_empty():
   fit(g,"La música sigue sonando… ¿Y la gente?",x,size.y*.72,19,size.x*.9,PAPER)
   return
+ if m.step_id==M.VOCES and m.elapsed<m.aviso_hasta and prompt.is_empty():
+  fit(g,m.aviso,x,size.y*.72,19,size.x*.92,PAPER)
+  return
  if m.banner<=0 and m.step_id!=M.SALIR:return
  var top=77. if g.touch else 22.
  var w=minf(size.x-28.,520.)
  var label="MISIÓN %d   /   %s"%[m.act,m.TITLES[m.act-1].to_upper()]
  var hint=m.OBJECTIVES[m.step_id]
+ if m.step_id==M.VOCES and g.arsenal==0:hint="Sigue el rastro de sangre en Ollerías"
  if m.step_id==M.CUADRO and m.ladder!=M.BUSCAR:
   hint="Apoya la escalera bajo el cuadro" if m.ladder==M.LLEVAR else "Sube para conectar la corriente"
  if m.step_id==M.COCHES:hint+="  ·  %d/2"%m.count(m.found)

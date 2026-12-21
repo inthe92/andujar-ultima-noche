@@ -17,9 +17,50 @@ const NOTES=["Ollerías · Fiesta","Ollerías · Voces","Caldereros","Cuadro el�
 const GATE=Vector3(39,0,91.6)
 const NORMAL=Vector3(.947,0,.321)
 const EVAC_TIME=75.
+const CARGA_INICIAL=7
+var salida:Transform3D
+var aviso=""
+var aviso_hasta=0.
+var ultima_desviacion=-10.
+var pistola:Vector3
+const HALLAZGO=preload("res://noche/suministros/Hallazgo.tscn")
+
+func desarmar(p):
+ p.owned=0
+ p.gun=0
+ p.mag=0
+ p.balas=0
+ p.tube=0
+ p.ammo=0
+
+func desvio(mensaje):
+ if elapsed-ultima_desviacion>1.:
+  aviso=mensaje
+  aviso_hasta=elapsed+2.6
+ ultima_desviacion=elapsed
+
+func salida_alcanzada(at):
+ # El marcador mira hacia Ollerías. La sección de paso cubre las dos aceras.
+ var q=salida*at
+ return -q.z>=8.49 and absf(q.x)<2.6
+
+func guiar(anterior,siguiente,p):
+ if step_id!=VOCES:return siguiente
+ # Cortes entre fachadas en las bocas de Constitución y Ollerías sur.
+ # Mantener libre el regreso a Juego Pelotas y la dirección de Inés.
+ # Una partida antigua puede reanudarse fuera del perímetro.
+ if anterior.z>-24.5 or (anterior.x>54. and anterior.z>-31.):return siguiente
+ if siguiente.z>-24.5 or (siguiente.x>54. and siguiente.z>-31.):
+  desvio("Debería investigar la calle Ollerías primero.")
+  return anterior
+ if p.owned==0 and siguiente.x+siguiente.z< -7.5:
+  desvio("Hay algo junto al policía. Debería mirar.")
+  return anterior
+ return siguiente
+
 const ARCHIVOS=[
  ["TELEFÓNICA  ·  LÍNEA RESTABLECIDA","Ya llega corriente a Truco. Para abrir el cierre necesito las tres últimas cifras de la hora que vio Lucía.",CORTE],
- ["INÉS  ·  OLLERÍAS","Estaba bailando con mi hermana. Solté su mano un segundo y ya no había nadie. ¿Tú entiendes algo? Hay una mujer en la esquina de Caldereros. La oí gritar.",RELOJ],
+ ["INÉS  ·  OLLERÍAS","Estaba bailando con mi hermana. Solté su mano un segundo y ya no había nadie. ¿Tú entiendes algo? Hay una mujer en la esquina de Caldereros. La oí gritar. Llévate la munición, la escopeta y las herramientas que dejaron aquí.",RELOJ],
  ["LUCÍA  ·  CALDEREROS","Yo vi salir a todos hacia Truco. El reloj marcaba las 03:17. Toma el fusible. El cuadro está en alto, en Telefónica. Hay una escalera de mano junto a la fachada. El cierre de Truco usa las tres últimas cifras de la hora.",CUADRO],
  ["RAFAEL  ·  TRUCO","Por aquí no salió nadie. Vi las sombras subir por las paredes, solas. Después oí a un policía en los jardines de San Miguel. Decía que algo se mueve bajo la plaza.",AGENTE],
  ["AGENTE RUIZ  ·  SAN MIGUEL","La radio ha vuelto. Para que nos vean desde el aire hacen falta dos bengalas. Toma las llaves de las patrullas de Constitución y Ollerías. Coge una de cada coche y sube a la H del Ayuntamiento.",COCHES],
@@ -88,7 +129,13 @@ func setup(level):
  for vehicle in [level.patrol_car,level.patrol_car.get_parent().get_node("CochePolicia3")]:
   patrullas.append(identificador(vehicle))
   cars.append(vehicle.to_global(Vector3(2.85,0,0)))
- safe_at=layout.get_node("InicioJuegoPelotas").global_position
+ var inicio=layout.get_node("InicioJuegoPelotas")
+ safe_at=inicio.global_position
+ salida=inicio.global_transform.affine_inverse()
+ targets[FIESTA]=inicio.to_global(Vector3(0,0,-8.5))
+ var escena=HALLAZGO.instantiate()
+ pistola=escena.get_node("Pistola").position*Vector3(1,0,1)
+ escena.free()
  Roof.gate.show()
 
 const Mordisco=preload("res://noche/infectados/mordisco.gd")
@@ -151,6 +198,7 @@ func patrols(sim):
   infectado(sim,nido,sim.Clan.BIRD)
 
 func destinations(p):
+ if step_id==VOCES and p.owned==0:return [pistola]
  if step_id==COCHES:
   var left=[]
   for i in cars.size():
@@ -177,6 +225,8 @@ func prompt(sim):
  if reading or entrance>0. or ACTIONS[step_id]=="":return ""
  var p=sim.players[1]
  var point=nearest(p)
+ if step_id==VOCES and p.owned==0:
+  return "Recoger pistola" if occupied(sim,pistola,1.85) else ""
  if step_id>=SENAL:
   if not Roof.on_deck(p.p) or p.p.distance_to(point)>2.8:return ""
  elif step_id==CUADRO:
@@ -209,6 +259,20 @@ func use(sim):
  safe_at=p.p
  match step_id:
   VOCES:
+   if p.owned==0:
+    p.owned=1
+    p.mag=CARGA_INICIAL
+    p.balas=0
+    aviso_hasta=0.
+    banner=4.
+    infectado(sim,nearby(sim.level,Vector3(10,0,-70)),0)
+    return
+   # Después del prólogo se recupera el equipo de la campaña original.
+   if p.owned==1:
+    p.owned=15
+    p.balas+=45
+    p.ammo=16
+    p.tube=8
    talk(ARCHIVOS[1][0],ARCHIVOS[1][1])
    change(RELOJ)
    patrols(sim)
@@ -332,6 +396,12 @@ func retry(sim):
  sim.bolts.clear()
  sim.spawn(1)
  var p=sim.players[1]
+ if p.owned==0:desarmar(p)
+ elif p.owned==1:
+  p.mag=CARGA_INICIAL
+  p.balas=0
+  p.ammo=0
+  p.tube=0
  if step_id<SUBIR:
   p.p=safe_at
   if step_id==FIESTA:
@@ -360,10 +430,9 @@ func advance(sim,dt):
  var p=sim.players[1]
  match step_id:
   FIESTA:
-   if occupied(sim,targets[FIESTA],2.5):
+   if salida_alcanzada(p.p):
     safe_at=targets[FIESTA]
     change(VOCES)
-    infectado(sim,nearby(sim.level,Vector3(10,0,-70)),0)
   SUBIR:
    if ripple<0. and p.p.distance_to(PIT)<32.:ripple=0.
    if ripple>=0.:ripple+=dt

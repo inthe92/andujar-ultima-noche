@@ -36,11 +36,35 @@ func round_part(x,y,z,r,h,r2,c,label=false):
   else:
    face(o+a*r,o+b*r,t+b*r2,t+a*r2,Color(c)*[.64,.88,1.,.51,.49,.79,1.,.64][j],Rect2(258+j*30,2,29,250))
   if j%2==0:face(t,t+a*r2,t+b*r2,t+Vector3(b.x*.707-b.z*.707,0,b.z*.707+b.x*.707)*r2,c)
+func pistola():
+ # Perfil de acero pavonado, cachas estriadas y guardamonte. Medidas en cm.
+ box(-.4,9.,0,19.5,2.95,2.8,"556476")
+ box(-.35,11.88,0,19.3,.28,2.18,"a8b4bc")
+ box(-10.22,10.,0,.45,1.35,1.35,"171920")
+ box(-9.1,12.12,0,.7,.5,.36,"232932")
+ box(7.5,12.12,0,1.35,.55,2.36,"242936")
+ box(0,8.,0,18.5,1.15,2.35,"242a34")
+ box(4.65,7.3,0,5.9,.8,2.54,"445263")
+ box(-1.6,5.45,0,.42,2.75,.85,"465361")
+ box(.55,5.22,0,4.7,.44,.85,"465361")
+ box(.57,6.45,0,.48,1.6,.6,"bab1a1")
+ box(6.,0,0,5.1,.68,3.2,"252939")
+ for i in 9:
+  var x=6.-i*.16
+  box(x,.65+i*.78,0,4.8,.82,3.05,"282934")
+  box(x,.66+i*.78,0,4.05,.59,3.25,"514b46")
+ for i in 7:box(5.2+i*.43,9.3,0,.16,2.15,2.87,"242b36")
+ box(-.4,10.48,0,4.,1.4,2.89,"202833")
+ box(-.45,10.78,0,3.4,.74,2.92,"8d98a3")
+ box(4.9,8.35,0,2.9,.45,2.98,"77818c")
+ for x in [5.9,4.95]:box(x,1.24 if x>5. else 6.29,0,.46,.46,3.36,"9c998c")
+
 func _initialize():
- for kind in 4:
+ for kind in 5:
   st=SurfaceTool.new()
   st.begin(Mesh.PRIMITIVE_TRIANGLES)
-  if kind==3:
+  if kind==4:pistola()
+  elif kind==3:
    # Tubo, etiqueta, tapón de percusión y anilla.
    round_part(0,0,0,2.1,28,2.1,"ec3525")
    round_part(0,6,0,2.15,16,2.15,"ffffff",true)
@@ -100,5 +124,5 @@ func _initialize():
    mesh=ArrayMesh.new()
    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
    mesh.surface_set_material(0,mat)
-  ResourceSaver.save(mesh,"res://noche/suministros/"+["Balas","Cartuchos","Botiquin","Bengala"][kind]+".res")
+  ResourceSaver.save(mesh,"res://noche/suministros/"+["Balas","Cartuchos","Botiquin","Bengala","Pistola"][kind]+".res")
  quit()
