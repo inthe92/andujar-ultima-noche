@@ -12,6 +12,9 @@ Usamos IA generativa como herramienta de apoyo en la programación, las pruebas 
 
 [Jugar solo o en cooperativo](https://andujar-ultima-noche.pages.dev/) · [Visita libre sin enemigos](https://andujar-ultima-noche.pages.dev/?centro&visita) · [Plano](https://andujar-ultima-noche.inthee123.chatgpt.site/plano-centro.png)
 
+**Personajes en la ciudad.** [Fusilero en Ollerías](https://andujar-ultima-noche.pages.dev/?centro&visita=fusilero) · [Peregrino en la plaza de España](https://andujar-ultima-noche.pages.dev/?centro&visita=peregrino). Ambos enlaces abren la visita con las dos figuras estáticas. En Historia aparecen en las misiones 2 a 5, sin ataques ni colisión. Para moverlas edita los dos nodos de `noche/infectados/visitantes/Encuentros.tscn`. Cada acceso sitúa al jugador frente al eje local +Z de la figura. Para revisar el encuadre ejecuta `./Jugar.command --resolution 1152x648 --script tools/prueba_visitantes.gd -- --centro --solo --visita --visita-fusilero` o sustituye el último argumento por `--visita-peregrino`.
+
+
 ### Historia individual · La última noche
 
 Elige **Historia · La última noche** y pulsa **Jugar solo**. En el escritorio, abre `Jugar.command` o `Jugar.bat`. Con Godot usa `-- --centro --solo --historia`. La exploración libre, las salas y Las tres campanas siguen separados de esta campaña.
@@ -149,7 +152,7 @@ La simulación de noche/partida.gd corre a 60 pasos por segundo. El anfitrión v
 
 ## Niebla y farolas del centro
 
-Abre `noche/centro.tscn` y selecciona **Atmosfera**. En **Environment → Fog** se ajustan el color, la densidad y la curva de profundidad entre 1,25 y 15 m. En **Adjustments** están la saturación y el gradiente de corrección. En **Sky → Sky Material → Shader Parameters** se ajustan el azimut, la altura, el radio, el eclipse y la corona de la luna, además del color, las estrellas, el viento y la cobertura de nubes. La luna mantiene su posición al girar la cámara. Para regenerar el atlas de nubes, relieve y estrellas usa `./Jugar.command --headless --script res://tools/atlas_cielo.gd`. El brillo difuso de **Glow** se puede desactivar independientemente.
+Abre `noche/centro.tscn` y selecciona **Atmosfera**. En **Environment → Fog** se ajustan el color, la densidad y la curva de profundidad entre 1,25 y 40 m. En **Adjustments** están la saturación y el gradiente de corrección. En **Sky → Sky Material → Shader Parameters** se ajustan el azimut, la altura, el radio, el eclipse y la corona de la luna, además del color, las estrellas, el viento y la cobertura de nubes. La luna mantiene su posición al girar la cámara. Para regenerar el atlas de nubes, relieve y estrellas usa `./Jugar.command --headless --script res://tools/atlas_cielo.gd`. El brillo difuso de **Glow** se puede desactivar independientemente.
 
 En el mismo nodo, **Dispersión**, **Faroles** y **Hogueras** permiten cambiar el tamaño, el tono, la intensidad y el alcance de los halos. Se desvanecen al alcanzar el límite de la niebla y comparten una textura radial de 128 píxeles. El mapa comprueba la línea de visión y la GPU recorta los halos contra el escenario. Para comprobarlos durante una partida, usa el inspector remoto.
 

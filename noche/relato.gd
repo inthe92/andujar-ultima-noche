@@ -265,6 +265,7 @@ func reset_preview(g):
 
 func apply_step(g,m):
  if previous_act!=m.act:
+  g.visitantes.visible=m.act>=2 and m.act<6
   if g.ghosts.active>=0:g.ghosts.finish()
   if m.act==2:
    g.ghosts.delay=48.

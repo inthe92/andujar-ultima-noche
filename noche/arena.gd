@@ -3,6 +3,8 @@ const Match=preload("res://noche/partida.gd")
 var sim
 @export var encuentros_aislados=true
 var story_view
+var visitantes
+var visita_actor
 var inventory
 var ghosts
 var district
@@ -89,6 +91,11 @@ func _ready():
 		if sin_npc and not tour and not joining and not pvp and "--host" not in opts and "--coop" not in opts and ("--historia" in opts or (opts.is_empty() and get_tree().current_scene==self)):
 			story_view=preload("res://noche/relato.gd").new()
 			add_child(story_view)
+		if story_view or (tour and ("--visita-fusilero" in opts or "--visita-peregrino" in opts)):
+			visitantes=load("res://noche/infectados/visitantes/Encuentros.tscn").instantiate()
+			add_child(visitantes)
+			visitantes.visible=tour
+			if tour:visita_actor=visitantes.get_node("Fusilero" if "--visita-fusilero" in opts else "Peregrino")
 		if not sin_npc and ("--vuelo" in opts or "--solo" in opts or "--host" in opts or joining) and not tour:
 			beacon=preload("res://noche/baliza.gd").new()
 			add_child(beacon)
@@ -111,6 +118,7 @@ func _ready():
 		add_child(bolt)
 		orbs.append(bolt)
 	super._ready()
+	if visitantes:visitantes.preparar(sprites[0][1].mesh)
 	if district and sim.empty_city and not tour:
 		inventory=preload("res://noche/inventario.gd").new()
 		inventory.setup(self)
@@ -257,6 +265,11 @@ func prepare():
 		if "--espana" in OS.get_cmdline_user_args():
 			sim.players[1].p=Vector3(-31,0,72)
 			facing=-2.98
+		if visita_actor:
+			var frente=visita_actor.global_basis.z.normalized()
+			sim.players[1].p=visita_actor.global_position+frente*2.35
+			facing=atan2(-frente.x,frente.z)
+			sim.players[1].dir.y=-.215
 		sim.enemies.clear()
 	if district:
 		sim.players[1].dir.x=facing
@@ -301,7 +314,7 @@ func prepare():
 	if beacon:sim.rescue.save_checkpoint(sim,previewing())
 	next_gun=sync_weapon if sync_weapon>=0 else (0 if beacon or pvp or sin_npc else Arms.SHOTGUN)
 	yaw=PI if beacon and sim.rescue.chapter else facing
-	pitch=0
+	pitch=sim.players[1].dir.y if visita_actor else 0.
 	if previewing():
 		next_gun=sim.players[1].gun
 		yaw=sim.players[1].dir.x

@@ -26,7 +26,9 @@ var contacto_previo=false
 # Como los sprites, el tejido conserva un mínimo de luz. Sigue recibiendo
 # iluminación de farolas, oclusión de muros y la niebla del escenario.
 static func vestir(actor,atlas=null):
- var skin=actor.get_node("Skeleton3D").get_child(0)
+ iluminar(actor.get_node("Skeleton3D").get_child(0),atlas)
+
+static func iluminar(skin,atlas=null,energia=1.1):
  skin.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  var mat=skin.mesh.surface_get_material(0).duplicate()
  if atlas:mat.albedo_texture=atlas
@@ -34,7 +36,7 @@ static func vestir(actor,atlas=null):
  mat.emission_operator=BaseMaterial3D.EMISSION_OP_MULTIPLY
  mat.emission_texture=mat.albedo_texture
  mat.emission=Color(.98,.94,.9)
- mat.emission_energy_multiplier=1.1
+ mat.emission_energy_multiplier=energia
  skin.material_override=mat
 
 func preparar(e,g):

@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://noche/infectados/visitantes/Fusilero.glb" id="1"]
+[ext_resource type="PackedScene" path="res://noche/infectados/visitantes/Peregrino.glb" id="2"]
+
+[ext_resource type="Script" path="res://noche/infectados/visitantes/encuentros.gd" id="3"]
+
+[node name="Encuentros" type="Node3D"]
+script = ExtResource("3")
+
+[node name="Fusilero" parent="." instance=ExtResource("1")]
+position = Vector3(34, 0, -49)
+rotation = Vector3(0, 0.38, 0)
+
+[node name="Peregrino" parent="." instance=ExtResource("2")]
+position = Vector3(-31, 0, 82)
+rotation = Vector3(0, -2.72, 0)

@@ -117,6 +117,7 @@ async function boot(){
  if(window.developerMode)args.push("--desarrollador")
  if(window.equipo)args.push("--coop")
  if(!window.equipo && mode==="centro" && params.has("visita"))args.push("--visita")
+ if(args.includes("--visita") && ["fusilero","peregrino"].includes(params.get("visita")))args.push("--solo","--visita-"+params.get("visita"))
  if(args.includes("--visita") && params.has("espana"))args.push("--espana")
  if(params.has('modelos')&&!args.length){
   window.andujarMenu=true
