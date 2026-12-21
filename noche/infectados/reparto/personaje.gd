@@ -243,5 +243,8 @@ func caer(e,g,fin=false):
   var t=smoothstep(.03,.94,u)
   modelo.rotation.x=-vuelco*t*PI*.5
   modelo.position=Vector3(0,.18*t+.08*sin(PI*t),.78*vuelco*t)*modelo.scale.x
+  if tipo==Clan.POLICE and vuelco>0.:
+   preload("res://noche/suministros/agente_caido.gd").aplicar(huesos,t)
+   modelo.position.y+=.072*t
   sombra.scale=Vector3(.85,1.,1.86)*modelo.scale.x
  caido=u>=1.

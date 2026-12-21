@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://noche/atrezzo/Restos/CadaverPolicia.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://noche/suministros/AgenteCaido.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Suelo/RastroSangre.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Suelo/CharcoSangre.tscn" id="3"]
 [ext_resource type="ArrayMesh" path="res://noche/suministros/Pistola.res" id="4"]
@@ -9,7 +9,8 @@
 [node name="Hallazgo" type="Node3D"]
 
 [node name="AgenteCaido" parent="." instance=ExtResource("1")]
-position = Vector3(35.55, 0.012, -41.46)
+position = Vector3(35.55, 0.008, -41.46)
+rotation = Vector3(0, 1.99, 0)
 
 [node name="Charco" parent="." instance=ExtResource("3")]
 position = Vector3(35.67, -0.024, -41.39)

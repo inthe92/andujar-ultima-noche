@@ -14,6 +14,8 @@ var signs=[]
 var lamps=[]
 var traces=[]
 var hallazgo
+const Cuerpo=preload("res://noche/infectados/cuerpo_caido.gd")
+var cuerpos=[]
 var vehicles=[]
 var pending=[]
 var fires=[]
@@ -304,6 +306,8 @@ func apply_step(g,m):
  was=m.step_id
 
 func limpiar_agentes():
+ cuerpos.clear()
+ if hallazgo:hallazgo.get_node("AgenteCaido").reposar()
  for item in agentes.values():
   item.actor.hide()
   item.actor.queue_free()
@@ -325,12 +329,26 @@ func patrullas(g):
   elif item.enemy.life>0 and g.sim.rescue.step_id>=M.SENAL:
    item.actor.hide()
 
+func mover_cuerpos(g,dt):
+ if cuerpos.is_empty():
+  var agente=hallazgo.get_node("AgenteCaido")
+  cuerpos.append(Cuerpo.new(agente,agente.huesos))
+ for item in agentes.values():
+  var actor=item.actor
+  if not actor.caido or item.has("fisica") or item.enemy.k==Personaje.Clan.BIRD:continue
+  var cuerpo=Cuerpo.new(actor,actor.huesos)
+  cuerpo.asentar()
+  item.fisica=cuerpo
+  cuerpos.append(cuerpo)
+ for cuerpo in cuerpos:cuerpo.avanzar(g.sim.players[1],g.district,dt)
+
 func advance(g,dt):
  patrullas(g)
  var m=g.sim.rescue
  var running=g.state=="play" and not g.map and not m.reading
  var audible=running and not g.muted and DisplayServer.get_name()!="headless"
  if was!=m.step_id:apply_step(g,m)
+ if running and hallazgo.visible:mover_cuerpos(g,dt)
  var arma=hallazgo.get_node("Pistola")
  arma.visible=m.step_id==M.VOCES and g.sim.players[1].owned==0
  if arma.visible:arma.get_node("Reflejo").modulate=Color(1.7,1.48,1.05,.22+.7*pow(.5+.5*sin(g.clock*2.7),4))
