@@ -17,6 +17,8 @@ var arco:Sprite3D
 var ultimo=Vector3.ZERO
 var marcha
 var charla=0.
+var transicion=[]
+var ultimo_t=-1.
 
 func preparar(k,g):
  tipo=k
@@ -123,13 +125,14 @@ func policia(g,e,paso):
  var aviso=alzar if a.estado==Ataque.AVISO else 0.
  var reposo=1.-alzar
  var respiracion=sin(g.sim.timer*2.7+e.id)
- posar("Pecho",-9.*aviso+8.*morder-17.*dolor+2.*respiracion,12.*paso+15.*dolor,-6.*marcha.balanceo-3.*reposo)
- posar("Cabeza",-6.*alzar+14.*morder-18.*dolor+2.*respiracion,-7.*marcha.vaiven,11.*morder+7.*reposo+3.*marcha.balanceo)
+ var correr=marcha.carrera*reposo
+ posar("Pecho",10.*correr-9.*aviso+8.*morder-17.*dolor+2.*respiracion,12.*paso+15.*dolor,-6.*marcha.balanceo-3.*reposo)
+ posar("Cabeza",-11.*correr-6.*alzar+14.*morder-18.*dolor+2.*respiracion,-7.*marcha.vaiven,11.*morder+7.*reposo+3.*marcha.balanceo)
  for s in [-1,1]:
   var lado="D" if s<0 else "I"
   var caida=31. if s<0 else 20.
-  posar("Brazo"+lado,(s*20.*paso+respiracion*3.)*reposo-49.*alzar+12.*morder,-s*23.*alzar,-s*caida*reposo)
-  posar("Antebrazo"+lado,-16.*alzar-17.*morder-8.*absf(paso),-s*14.*alzar,s*8.*reposo)
+  posar("Brazo"+lado,(s*(20.+18.*correr)*paso+respiracion*3.-10.*correr)*reposo-49.*alzar+12.*morder,-s*23.*alzar,-s*caida*reposo)
+  posar("Antebrazo"+lado,-29.*correr-16.*alzar-17.*morder-8.*absf(paso),-s*14.*alzar,s*8.*reposo)
  modelo.position.z=-.18*alzar
 
 func sanitario(e,paso,t):
@@ -217,10 +220,27 @@ func actualizar(g,e):
   return
  var cara=e.mordisco.rumbo
  rotation.y=atan2(cara.x,cara.z)
+ var dt=g.sim.timer-ultimo_t
+ ultimo_t=g.sim.timer
+ var izquierda=marcha.ciclo>=.5
  var paso=marcha.avanzar(self,e,g.sim.timer)
+ if izquierda!=(marcha.ciclo>=.5) and marcha.peso>.45 and dt>0. and dt<.15:
+  g.story_view.voces.pisar(g,e,not izquierda)
  if tipo==Clan.POLICE:policia(g,e,paso)
  elif tipo==Clan.RESCUE:sanitario(e,paso,g.sim.timer)
  else:cofrade(g,e,paso)
+ # Amortiguar cambios de pose, con respuesta rápida al impacto y sin retrasar la punta del bastón.
+ var duracion=.028 if e.mordisco.estado in [Ataque.HERIDO,Ataque.EMBESTIDA,Ataque.MORDISCO] else .055
+ var peso=1. if dt<0. or dt>.18 or tipo in [9,10,11] else 1.-exp(-dt/duracion)
+ if transicion.is_empty():
+  for parte in ["Pecho","Cabeza","BrazoI","BrazoD","AntebrazoI","AntebrazoD"]:
+   var idx=indices[parte]
+   transicion.append([idx,huesos.get_bone_pose_rotation(idx)])
+ for par in transicion:
+  var rot=huesos.get_bone_pose_rotation(par[0])
+  if par[0]==indices.Cabeza:rot=Quaternion(Vector3.UP,deg_to_rad(marcha.giro_cabeza))*rot
+  par[1]=par[1].slerp(rot,peso)
+  huesos.set_bone_pose_rotation(par[0],par[1])
 
 func caer(e,g,fin=false):
  if caido:return
@@ -245,5 +265,4 @@ func caer(e,g,fin=false):
   if tipo==Clan.POLICE and vuelco>0.:
    preload("res://noche/suministros/agente_caido.gd").aplicar(huesos,t)
    modelo.position.y+=.072*t
-  sombra.scale=Vector3(.85,1.,1.86)*modelo.scale.x
  caido=u>=1.

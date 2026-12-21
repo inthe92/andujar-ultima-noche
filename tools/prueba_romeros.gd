@@ -56,35 +56,58 @@ func run():
  var m=s.rescue
  p.p=m.targets[m.FIESTA]
  m.advance(s,DT)
+ p.p=m.pistola
+ m.use(s)
  var primero=s.enemies[0]
- check(primero.mordisco.romero and primero.life==A.VIDA,"Primer encuentro en Ollerías")
+ check(primero.k==s.Clan.POLICE and primero.mordisco.corredor and primero.life==A.VIDA,"Primer encuentro en Ollerías")
  p.p=m.targets[m.VOCES]
  m.use(s)
  m.use(s)
  g.story_view.reset_preview(g)
  m.banner=0.
- var romeros=s.enemies.filter(func(e):return e.has("mordisco") and e.mordisco.romero and not e.mordisco.tamborilero)
- print("Romeros ",romeros.size()," de ",s.enemies.size()," · ",romeros.map(func(e):return [e.k,e.home]))
- check(romeros.size()==12 and s.enemies.size()==27 and s.enemies.filter(func(e):return e.k==s.Clan.BIRD).size()==3,"Población")
- for k in A.TRAJES:
-  check(romeros.filter(func(e):return e.k==k).size()==2,"Dos por traje "+str(k))
- for e in romeros:
+ var nuevos=s.enemies.filter(func(e):return e.puesto in m.RELEVO and e.has("reparto"))
+ print("Relevos ",nuevos.size()," de ",s.enemies.size())
+ check(nuevos.size()==12 and s.enemies.size()==27,"Población")
+ for e in nuevos:
+  check(e.k==m.RELEVO[e.puesto] and e.k not in m.RELEVO,"Tipo de sustituto")
   check(not s.level.blocked(e.p,.6),"Posición libre "+str(e.p))
+ var archivo=preload("res://noche/portada/archivo.gd").new()
+ archivo.carpeta="user://relevo_%s/"%Time.get_ticks_usec()
+ DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(archivo.carpeta))
+ check(archivo.registrar(s,true),"Guardar puestos")
+ var ficha=archivo.leer(s)[0]
+ var antes=s.enemies.map(func(e):return [e.k,e.puesto,e.life,e.has("mordisco") and e.mordisco.tamborilero])
+ g.story_view.limpiar_agentes()
+ s.enemies.clear()
+ archivo.restaurar(g,ficha)
+ p=s.players[1]
+ primero=s.enemies[0]
+ check(antes==s.enemies.map(func(e):return [e.k,e.puesto,e.life,e.has("mordisco") and e.mordisco.tamborilero]),"Puestos al cargar")
+ var dir=DirAccess.open(archivo.carpeta)
+ for file in dir.get_files():dir.remove(file)
+ DirAccess.remove_absolute(ProjectSettings.globalize_path(archivo.carpeta))
  p.p=Vector3(16,0,-62)
  p.safe=0.
  var inicio=primero.p
- for i in 60:s.monsters(DT)
+ g.reflect()
+ for i in 60:
+  s.timer+=DT
+  s.monsters(DT)
+  g.story_view.patrullas(g)
  print("Avance en un segundo ",inicio.distance_to(primero.p))
  check(inicio.distance_to(primero.p)>4.8 and primero.mordisco.corriendo,"Persecución en carrera")
  await foto(primero,"carrera")
- for e in romeros:
+ var sombra=g.story_view.agentes[primero.id].pisada
+ check(sombra.farola!=null and sombra.nodo.visible and sombra.direccion.length()>.1,"Proyección en Ollerías")
+ for e in s.enemies.filter(func(k):return k.puesto in m.RELEVO and k.has("reparto")):
   var actor=g.story_view.agentes[e.id].actor
-  var mat=actor.huesos.get_child(0).material_override
-  check(mat.albedo_texture==mat.emission_texture and actor.modelo.scene_file_path.contains("/romeria/"),"Modelo con atlas")
+  check(actor.modelo.scene_file_path.contains("/reparto/"),"Modelo de relevo")
  for i in 145:
+  s.timer+=DT
   s.monsters(DT)
+  g.story_view.patrullas(g)
   if p.hp<100:break
- check(p.hp==90,"Mordisco al alcanzar al jugador")
+ check(p.hp==88,"Mordisco al alcanzar al jugador")
  p.p=primero.p+Vector3(1.2,0,1.6)
  for valores in [[0,1.55,5],[0,.94,8],[1,1.25,5],[4,1.55,5]]:
   var blanco=primero.duplicate()
@@ -93,5 +116,5 @@ func run():
   impactos(blanco,valores[0],valores[1],valores[2])
  g.queue_free()
  await process_frame
- print("Romeros de Historia · fallos ",errores)
+ print("Relevos de Historia · fallos ",errores)
  quit(int(errores>0))

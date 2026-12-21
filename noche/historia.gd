@@ -160,27 +160,36 @@ func setup(level):
  Roof.gate.show()
 
 const Mordisco=preload("res://noche/infectados/mordisco.gd")
-# Dos por traje contando el primero de Ollerías. Se resuelven en la red transitable.
+# Los códigos de puesto siguen siendo los de la primera versión del guardado.
+# 0 y 1 son agentes en carrera, 6 y 7 sanitarios, 2 y 8 cofrades.
+const CLAN=preload("res://noche/cofradia.gd")
+const RELEVO={0:CLAN.POLICE,1:CLAN.POLICE,6:CLAN.RESCUE,7:CLAN.RESCUE,2:9,8:10}
 const ROMERIA=[
  [Vector3(30,0,-45),1],[Vector3(76,0,-10),6],[Vector3(38,0,-14),7],
  [Vector3(40,0,30),8],[Vector3(49,0,49),2],[Vector3(23,0,72),1],
  [Vector3(57,0,93),0],[Vector3(-12,0,51),2],[Vector3(-31,0,63),7],
  [Vector3(-33,0,96),6],[Vector3(2,0,78),8]]
 
-func infectado(sim,at,kind):
+func infectado(sim,at,puesto,tambor=false):
+ var kind=0 if tambor else RELEVO.get(puesto,puesto)
  sim.add_enemy(at,kind)
  var e=sim.enemies.back()
- if kind==sim.Clan.BIRD:
-  e.reparto=true
- elif kind in [sim.Clan.POLICE,sim.Clan.RESCUE,9,10,11]:
-  e.reparto=true
-  e.mordisco=Mordisco.new(false)
-  if kind==sim.Clan.RESCUE:e.mordisco.preparar_sanitario()
-  if kind in [9,10,11]:e.mordisco.preparar_cofrade()
- elif kind in Mordisco.TRAJES:
-  e.mordisco=Mordisco.new(kind in [1,7,8],true)
+ e.puesto=puesto
+ if tambor:
+  e.mordisco=Mordisco.new(false,true)
+  e.mordisco.preparar_tambor()
+  e.life=Mordisco.VIDA_TAMBOR
+  e.delay=.2
+  return
+ e.reparto=true
+ if kind==CLAN.BIRD:return
+ var rapido=puesto in [0,1]
+ e.mordisco=Mordisco.new(false,rapido)
+ if rapido:
   e.life=Mordisco.VIDA
   e.delay=.2
+ elif kind==CLAN.RESCUE:e.mordisco.preparar_sanitario()
+ elif kind in [9,10,11]:e.mordisco.preparar_cofrade()
 
 # El primer testimonio activa los puestos una sola vez. Las bajas sobreviven al reintento.
 func patrols(sim):
@@ -206,10 +215,7 @@ func patrols(sim):
  var arco=Vector3(-25,0,50)
  var puesto=sim.Clan.Fauna.nearby(level,[arco],arco,used)
  if puesto!=arco and puesto.distance_to(sim.players[1].p)>=16.:
-  infectado(sim,puesto,0)
-  var musico=sim.enemies.back()
-  musico.mordisco.preparar_tambor()
-  musico.life=Mordisco.VIDA_TAMBOR
+  infectado(sim,puesto,0,true)
  # Tres nidos del centro. Se activan al terminar el primer testimonio.
  for par in [[10,14],[-32,84],[-39,103]]:
   var origen=Vector3(par[0],0,par[1])

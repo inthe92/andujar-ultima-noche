@@ -352,10 +352,14 @@ func patrullas(g):
    if e.has("reparto"):actor.preparar(e.k,g)
    else:actor.preparar(e,g)
    agentes[e.id]={"actor":actor,"enemy":e}
-  agentes[e.id].actor.actualizar(g,e)
+   if e.has("mordisco"):agentes[e.id].pisada=preload("res://noche/infectados/pisada.gd").new(actor)
+  var ficha=agentes[e.id]
+  ficha.actor.actualizar(g,e)
+  if ficha.has("pisada"):ficha.pisada.actualizar(ficha.actor,g)
  for item in agentes.values():
   if item.enemy.life<=0 and item.enemy.dead<=0. and not item.actor.caido:
    item.actor.caer(item.enemy,g,true)
+   if item.has("pisada"):item.pisada.actualizar(item.actor,g)
   elif item.enemy.life>0 and g.sim.rescue.step_id>=M.SENAL:
    item.actor.hide()
 

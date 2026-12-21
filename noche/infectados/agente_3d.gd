@@ -1,13 +1,6 @@
 extends Node3D
 # Presentación de los infectados 3D de Historia. La simulación decide el contacto y el daño.
 const Ataque=preload("res://noche/infectados/mordisco.gd")
-const ROMEROS=[preload("res://noche/infectados/romeria/RomeroZombi.glb"),
- preload("res://noche/infectados/romeria/RomeraZombi.glb")]
-const VESTUARIO={
- 2:preload("res://noche/infectados/romeria/RomeroZombiVerde.png"),
- 6:preload("res://noche/infectados/romeria/RomeroZombiBordado.png"),
- 7:preload("res://noche/infectados/romeria/RomeraZombiTurquesa.png"),
- 8:preload("res://noche/infectados/romeria/RomeraZombiManton.png")}
 const TAMBORILERO=preload("res://noche/infectados/romeria/Tamborilero.glb")
 var tambor:AudioStreamPlayer3D
 var golpe_sonado=false
@@ -47,14 +40,12 @@ func preparar(e,g):
   tambor.volume_db=-5.
   tambor.position.y=1.
   add_child(tambor)
- else:
-  modelo=ROMEROS[int(e.mordisco.mujer)].instantiate()
  add_child(modelo)
  huesos=modelo.get_node("Skeleton3D")
  for i in huesos.get_bone_count():indices[huesos.get_bone_name(i)]=i
  player=modelo.get_node("AnimationPlayer")
  player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
- vestir(modelo,VESTUARIO.get(e.k))
+ vestir(modelo)
  sombra=MeshInstance3D.new()
  sombra.mesh=g.sprites[0][1].mesh
  sombra.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -92,7 +83,6 @@ func caer(e,g,fin=false):
   pose("Pierna"+side,7,0,0,t)
  modelo.rotation.x=-vuelco*t*PI*.5
  modelo.position=Vector3(0,.154*t+.08*sin(PI*t),.78*vuelco*t)
- sombra.scale=Vector3(.85,1.,1.86)
  caido=u>=1.
 
 # Zancada más larga que al caminar. El avance real sincroniza pies y brazos.
@@ -166,45 +156,7 @@ func actualizar(g,e):
   else:animar_base("Paso",e.phase*1.42/TAU)
  else:
   animar_base("Acecho",g.sim.timer+e.id*.41)
- if tambor:
-  if a.estado==Ataque.GOLPE and a.acierto and not golpe_sonado:
-   golpe_sonado=true
-   g.audio("impacto",-10.,.76)
-  tocar(a,e.phase)
-  return
- var u=a.fraccion()
- var reach=0.
- var bite=0.
- var pull=0.
- match a.estado:
-  Ataque.AVISO:
-   reach=smoothstep(0.,1.,u)
-   pull=reach
-  Ataque.EMBESTIDA:
-   reach=1.
-   pull=1.-smoothstep(0.,.55,u)
-  Ataque.AGARRE:
-   reach=1.
-   bite=smoothstep(.12,1.,u)
-  Ataque.MORDISCO:
-   reach=1.
-   bite=1.-.25*u
-  Ataque.RECUPERAR:
-   reach=1.-smoothstep(0.,.64,u)
-   bite=.75*(1.-smoothstep(0.,.26,u)) if contacto_previo else 0.
-  Ataque.HERIDO:
-   var recoil=sin(PI*sqrt(u))
-   pose("Pecho",-22,13,5,recoil)
-   pose("Cabeza",-26,-15,-4,recoil)
- # Mantén la cabeza fuera del plano de recorte si el jugador avanza.
- modelo.position.z=bite*clampf(g.pos.distance_to(e.p)-.74,-.22,.12)
- if reach<=0.:return
- pose("Columna",16-19*pull+7*bite,0,0,reach)
- pose("Pecho",10-10*pull+6*bite,0,2*bite,reach)
- pose("Cuello",4+13*bite,0,0,reach)
- pose("Cabeza",-24-6*pull,-12*bite,-17*bite,reach)
- for s in [1,-1]:
-  var side="I" if s==1 else "D"
-  pose("Brazo"+side,-104+14*pull-9*bite+s*5,s*7,-s*(20+8*bite),reach)
-  pose("Antebrazo"+side,-14-21*pull,-s*10,-s*22,reach)
-  pose("Mano"+side,20,0,-12*s,reach)
+ if a.estado==Ataque.GOLPE and a.acierto and not golpe_sonado:
+  golpe_sonado=true
+  g.audio("impacto",-10.,.76)
+ tocar(a,e.phase)

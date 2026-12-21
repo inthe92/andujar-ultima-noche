@@ -44,12 +44,14 @@ func run():
  var m=s.rescue
  p.p=m.targets[m.FIESTA]
  m.advance(s,DT)
+ p.p=m.pistola
+ m.use(s)
  p.p=m.targets[m.VOCES]
  m.use(s)
  m.use(s)
  g.story_view.reset_preview(g)
  m.banner=0.
- var agents=s.enemies.filter(func(k):return k.k==s.Clan.POLICE and k.has("mordisco"))
+ var agents=s.enemies.filter(func(k):return k.puesto==s.Clan.POLICE and k.has("mordisco"))
  check(agents.size()==5 and agents.all(func(k):return k.has("reparto")),"Cinco policías con el nuevo modelo")
  p.p=Vector3(54,0,-23)
  p.safe=0.

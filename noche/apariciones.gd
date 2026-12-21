@@ -2,8 +2,7 @@ extends RefCounted
 # Percepción local. Solo los adversarios reales viajan en la simulación.
 enum {FONDO, CRUCE, FAROL, ESQUINA, MIRADA, TERRAZA}
 const Clan=preload("res://noche/cofradia.gd")
-# Capataz, romera, peregrino, mantón negro, cordobés y cofrade.
-const KINDS=[2,1,6,8,0,9]
+const KINDS=[9,Clan.POLICE,10,Clan.RESCUE,Clan.POLICE,11]
 const MIN_RANGE=[22.,13.,12.,13.,16.,17.]
 const MAX_RANGE=[34.,26.,27.,26.,30.,36.]
 const DURATION=[14.,1.85,4.,5.,12.,8.]

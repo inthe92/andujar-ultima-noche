@@ -10,6 +10,10 @@ const ATAQUE=[preload("res://noche/infectados/voces/ataque.wav"),preload("res://
 const MORDIDA=[preload("res://noche/infectados/voces/mordida.wav"),preload("res://noche/infectados/voces/desgarro.wav")]
 const DOLOR=preload("res://noche/infectados/voces/dolor.wav")
 const FINAL=preload("res://noche/infectados/voces/estertor.wav")
+const BOTAS=[preload("res://noche/infectados/voces/bota0.wav"),preload("res://noche/infectados/voces/bota1.wav"),
+ preload("res://noche/infectados/voces/bota2.wav"),preload("res://noche/infectados/voces/bota3.wav")]
+var pasos=[]
+var habilitado=false
 var canales=[]
 var memoria={}
 var azar=RandomNumberGenerator.new()
@@ -18,6 +22,13 @@ var proxima_alerta=0.
 var revision=0.
 
 func preparar(padre):
+ for i in 2:
+  var pie=AudioStreamPlayer3D.new()
+  pie.unit_size=5.5
+  pie.max_distance=16.
+  pie.max_db=-9.
+  padre.add_child(pie)
+  pasos.append(pie)
  for i in 3:
   var voz=AudioStreamPlayer3D.new()
   voz.name="VozInfectado%d"%i
@@ -27,7 +38,22 @@ func preparar(padre):
   padre.add_child(voz)
   canales.append({"voz":voz,"actor":null,"prioridad":0,"db":0.})
 
+func pisar(g,e,izquierda):
+ if not habilitado or e.p.distance_squared_to(g.pos)>16.*16.:return
+ for pie in pasos:
+  if pie.playing:continue
+  var libre=g.district.visible(g.camera.global_position,e.p+Vector3.UP*.38)
+  pie.global_position=e.p+Vector3.UP*.08
+  pie.stream=BOTAS[azar.randi_range(0,1)*2+int(izquierda)]
+  pie.volume_db=(-7. if e.mordisco.corriendo else -12.)-(0. if libre else 12.)
+  pie.pitch_scale=azar.randf_range(.85,1.02)*(.86 if e.mordisco.cofrade else 1.)
+  pie.play()
+  break
+
 func parar():
+ habilitado=false
+ for pie in pasos:
+  if pie.playing:pie.stop()
  for c in canales:
   if c.actor!=null:c.voz.stop()
   c.actor=null
@@ -75,6 +101,7 @@ func avanzar(g,dt):
  if not m or g.state!="play" or g.map or g.muted or g.automatic or g.screenshots or m.reading or m.step_id<M.VOCES or m.step_id>=M.SENAL or (g.portada and g.portada.visible) or (g.cajas and g.cajas.showing>=0):
   parar()
   return
+ habilitado=true
  silencio-=dt
  proxima_alerta-=dt
  revision-=dt

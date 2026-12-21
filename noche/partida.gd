@@ -273,9 +273,9 @@ func shoot(p,front,right):
 	for h in Arms.trace(rows,p):
 		var e=h[0]
 		# trace agrupa todos los perdigones de un cartucho por blanco.
-		var romero=e.has("mordisco") and e.mordisco.romero
-		e.life-=minf(h[1],e.mordisco.MAX_IMPACTO) if romero else h[1]
-		if romero:
+		var corredor=e.has("mordisco") and e.mordisco.corredor
+		e.life-=minf(h[1],e.mordisco.MAX_IMPACTO) if corredor else h[1]
+		if corredor:
 			e.last_seen=p.p
 			e.memory=4.5
 		e.flash=.24 if p.gun==Arms.SHAKER else .12
@@ -319,7 +319,7 @@ func monsters(dt):
 			if e.dead<=0:enemies.erase(e)
 			continue
 		# Los corredores pueden abandonar su puesto y volver a detectar desde allí.
-		var corredor=e.has("mordisco") and e.mordisco.romero
+		var corredor=e.has("mordisco") and e.mordisco.corredor
 		var origen=e.p if corredor else e.home
 		if empty_city and rescue and not e.awake and players[1].p.distance_squared_to(origen)>32.*32.:
 			continue

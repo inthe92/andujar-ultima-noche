@@ -45,7 +45,7 @@ func snap(tag,aim=Vector3.INF):
  root.get_texture().get_image().save_png("res://revision/historia-"+tag+".png")
 
 # Defiende la ruta con la pistola real. El recorrido a pie sin defenderse
-# ya no sobrevive al regreso de Caldereros con los romeros en carrera.
+# ya no sobrevive al regreso de Caldereros con los agentes en carrera.
 func defender():
  var objetivo=null
  var alcance=13.
@@ -199,8 +199,10 @@ func run():
  tap(v.menu.action_rect(g.hud.size).get_center())
  check(m.act==3 and m.reading and not s.isolated,"Primer testimonio")
  var population=s.next_id
+ var refuerzos=s.enemies.filter(func(e):return e.puesto in m.RELEVO and e.has("reparto"))
+ check(refuerzos.size()>=11 and refuerzos.all(func(e):return e.k==m.RELEVO[e.puesto] and not s.level.blocked(e.home,.6)),"Sustitutos de patrulla")
  for kind in [4,5,9]:
-  var group=s.enemies.filter(func(e):return s.Clan.Fauna.station(e.k)==kind)
+  var group=s.enemies.filter(func(e):return e.puesto==e.k and s.Clan.Fauna.station(e.k)==kind)
   print("Puesto ",kind," · ",group.map(func(e):return e.home))
   check(group.size()==(5 if kind==4 else 3),"Puestos de guardia "+str(kind))
   for e in group:

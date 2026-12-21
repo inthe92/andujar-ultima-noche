@@ -39,6 +39,8 @@ func run():
  comprobar(not vista.civilians[m.VOCES].visible,"Inés antes del apagón")
  p.p=m.targets[m.FIESTA]
  m.advance(s,DT)
+ p.p=m.pistola
+ m.use(s)
  var punto=m.targets[m.VOCES]
  p.p=punto+Vector3(1.44,0,1.92)
  m.banner=0.

@@ -21,7 +21,7 @@ var tiempo=0.
 var rumbo=Vector3.BACK
 var mujer=false
 
-var romero=false
+var corredor=false
 var sanitario=false
 var cofrade=false
 var tamborilero=false
@@ -30,9 +30,9 @@ var acierto=false
 var corriendo=false
 var duraciones=DURACION
 
-func _init(female,peregrino=false):
- romero=peregrino
- if romero:duraciones=RAPIDO
+func _init(female,rapido=false):
+ corredor=rapido
+ if corredor:duraciones=RAPIDO
  mujer=female
 
 func preparar_cofrade():
@@ -80,7 +80,7 @@ func mover(sim,e,p,d,dt):
  if e.flash>0. and estado!=HERIDO:cambiar(HERIDO)
  if p:
   e.last_seen=p.p
-  e.memory=4.5 if romero else 3.
+  e.memory=4.5 if corredor else 3.
   e.awake=true
  var walk=Vector3.ZERO
  var previo=e.p
@@ -95,11 +95,11 @@ func mover(sim,e,p,d,dt):
     elif d<=(2.65 if sanitario else ALCANCE) and absf(e.p.y-p.p.y)<.48 and rumbo.dot(dir.normalized())>.93:
      if p.safe<=0. and e.delay<=0.:cambiar(AVISO)
     elif d>1.1:
-     corriendo=romero
-     walk=sim.seek(e,p.p,dt)*(1. if romero else .56)
+     corriendo=corredor
+     walk=sim.seek(e,p.p,dt)*(1. if corredor else .56)
    elif e.memory>0. and e.p.distance_to(e.last_seen)>.65:
-    corriendo=romero
-    walk=sim.seek(e,e.last_seen,dt)*(.86 if romero else .48)
+    corriendo=corredor
+    walk=sim.seek(e,e.last_seen,dt)*(.86 if corredor else .48)
    else:
     walk=sim.patrol_heading(e,dt)*.53
    if not p:girar(walk,dt)
@@ -144,7 +144,7 @@ func mover(sim,e,p,d,dt):
     cambiar(RECUPERAR)
    else:
     # slide respeta muros, coches y vallas. Nunca se teletransporta al objetivo.
-    var velocidad=4.85 if sanitario else (CARRERA if romero else 3.65)
+    var velocidad=4.85 if sanitario else (CARRERA if corredor else 3.65)
     e.p=sim.level.slide(e.p,rumbo*dt*velocidad)
   AGARRE:
    if p:girar(p.p-e.p,dt)
@@ -158,7 +158,7 @@ func mover(sim,e,p,d,dt):
   RECUPERAR,HERIDO:
    if tiempo<.32:walk=-rumbo*.65
    if tiempo>=duraciones[estado]:
-    e.delay=.12 if romero else .35
+    e.delay=.12 if corredor else .35
     cambiar(LIBRE)
  sim.move_enemy(e,walk,dt,CARRERA if corriendo else 0.)
- if (romero or sanitario or cofrade) and sim.rescue.closed():e.p=sim.rescue.limit_move(previo,e.p)
+ if (corredor or sanitario or cofrade) and sim.rescue.closed():e.p=sim.rescue.limit_move(previo,e.p)

@@ -15,7 +15,7 @@ func registrar(s,forzar=false,manual=false):
  for k in CAMPOS:ficha[k]=m.get(k)
  var patrulla=[]
  for e in s.enemies:
-  if e.life>0:patrulla.append([e.k,e.p,e.life,e.has("mordisco") and e.mordisco.tamborilero])
+  if e.life>0:patrulla.append([e.get("puesto",e.k),e.p,e.life,e.has("mordisco") and e.mordisco.tamborilero])
  var bytes=var_to_bytes([1,ficha,s.players[1],patrulla,s.items.map(func(i):return i.wait)])
  var ruta=carpeta+("manual_" if manual else "historia_")+str(Time.get_unix_time_from_system())+".sav"
  var f=FileAccess.open(ruta+".tmp",FileAccess.WRITE)
@@ -83,10 +83,9 @@ func restaurar(g,data):
  if m.voice==m.ARCHIVOS[1][0] and m.text!="":m.text=m.ARCHIVOS[1][1]
  if m.step_id==m.FIESTA:m.desarmar(s.players[1])
  for r in data[3]:
-  m.infectado(s,r[1],r[0])
+  m.infectado(s,r[1],r[0],r[3])
   var e=s.enemies.back()
   e.life=r[2]
-  if r[3]:e.mordisco.preparar_tambor()
  for i in s.items.size():s.items[i].wait=data[4][i]
  g.story_view.reset_preview(g)
  g.facing=data[2].dir.x

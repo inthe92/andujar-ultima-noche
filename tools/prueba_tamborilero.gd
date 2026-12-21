@@ -37,7 +37,9 @@ func run():
  var m=s.rescue
  p.p=m.targets[m.FIESTA]
  m.advance(s,DT)
- check(s.enemies.size()==1,"Solo el primer romero en Ollerías")
+ p.p=m.pistola
+ m.use(s)
+ check(s.enemies.size()==1,"Solo el primer policía en Ollerías")
  p.p=m.targets[m.VOCES]
  m.use(s)
  m.use(s)
