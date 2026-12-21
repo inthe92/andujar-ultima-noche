@@ -1,10 +1,11 @@
 extends RefCounted
+const UI=preload("res://noche/interfaz.gd")
 # Interfaz contextual. El diario y el teléfono siguen siendo los únicos menús permanentes.
 const M=preload("res://noche/historia.gd")
-const PAPER=Color("f1e9d8")
-const GOLD=Color("efc07a")
-const INK=Color("091019ed")
-const TEAL=Color("97d5ce")
+const PAPER=UI.PAPER
+const GOLD=UI.BRASS
+const INK=UI.INK
+const TEAL=UI.MOSS
 
 func action_rect(size):
  var w=minf(size.x*.55,256.)
@@ -60,7 +61,12 @@ func handle(g,e):
    Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
   return true
  if m.reading:
-  if use or key in [KEY_ESCAPE,KEY_SPACE] or tap or click:m.use(g.sim)
+  if use or key in [KEY_ESCAPE,KEY_SPACE] or tap or click:
+   var entrega=m.step_id==M.RELOJ and m.voice==M.ARCHIVOS[1][0]
+   m.use(g.sim)
+   if entrega:
+    g.cajas.amount=16
+    g.cajas.show_item(5)
   return true
  if (use or (tap and action_rect(g.hud.size).has_point(e.position))) and m.prompt(g.sim)!="":
   if tap:g.touch=true
@@ -85,8 +91,9 @@ func handle(g,e):
 
 func panel(g,rect):
  g.hud.draw_rect(rect,INK)
- g.hud.draw_rect(rect,Color("897458"),false,1.)
- g.hud.draw_rect(Rect2(rect.position.x,rect.position.y,3,rect.size.y),GOLD)
+ for y in [rect.position.y,rect.end.y]:
+  g.hud.draw_line(Vector2(rect.position.x,y),Vector2(rect.end.x,y),UI.RULE)
+ UI.rombo(g.hud,Vector2(rect.get_center().x,rect.position.y),3,GOLD)
 
 func fit(g,line,x,y,px,limit,tint):
  var width=g.hud_font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
@@ -110,7 +117,7 @@ func talk(g,m,size):
  panel(g,Rect2(x-width*.5,y,width,h))
  fit(g,m.voice,x,y+26,15,width-32,GOLD)
  for i in rows.size():g.txt(rows[i],x,y+56+i*(px+5),px,PAPER)
- g.txt("Toca para continuar" if g.touch else "E   ·   Continuar",x,y+h-15,14,TEAL)
+ g.txt("Toca para continuar" if g.touch else ("A" if UI.mando else "E")+"   ·   Continuar",x,y+h-15,14,TEAL)
 
 func exit_rect(size):
  var y=breaker_rect(size,9).end.y+12
@@ -182,13 +189,15 @@ func paint(g):
  if m.reading:
   talk(g,m,size)
   return
+ if g.cajas.showing>=0:return
+ UI.estado(g)
  var prompt=m.prompt(g.sim)
  if m.step_id==M.SUBIR and g.pos.distance_to(m.Roof.BASE)<4.:
   fit(g,"Acércate de frente y avanza para subir",x,size.y*.6,16,size.x*.85,GOLD)
  if prompt!="":
-  var r=action_rect(size)
-  panel(g,r)
-  fit(g,("" if g.touch else "E   ·   ")+prompt,x,r.get_center().y+6,17,r.size.x-12,GOLD)
+  UI.tecla(g)
+  if not prompt.begins_with("Recoger") and not prompt.begins_with("Coger"):
+   fit(g,prompt,x,action_rect(size).get_center().y+clampf(size.y/720.,.88,1.8)*43,15,size.x*.8,PAPER)
  if m.step_id==M.RESISTIR:
   var sec=ceili(m.evacuation)
   var y=89. if g.touch else 29.
@@ -207,17 +216,14 @@ func paint(g):
  if m.banner<=0 and m.step_id!=M.SALIR:return
  var top=77. if g.touch else 22.
  var w=minf(size.x-28.,520.)
- var label="MISIÓN %d   /   %s"%[m.act,m.TITLES[m.act-1].to_upper()]
- var hint=m.OBJECTIVES[m.step_id]
- if m.step_id==M.VOCES and g.arsenal==0:hint="Sigue el rastro de sangre en Ollerías"
- if m.step_id==M.CUADRO and m.ladder!=M.BUSCAR:
-  hint="Apoya la escalera bajo el cuadro" if m.ladder==M.LLEVAR else "Sube para conectar la corriente"
- if m.step_id==M.COCHES:hint+="  ·  %d/2"%m.count(m.found)
+ var label="O B J E T I V O"
+ var hint=m.objetivo(g.sim.players[1])
  var intro=m.step_id==M.FIESTA
- panel(g,Rect2(x-w*.5,top,w,89 if intro else 67))
- fit(g,label,x,top+24,15,w-22,GOLD)
- fit(g,hint,x,top+50,20,w-22,PAPER)
- if intro:fit(g,"Consulta la ruta en el móvil" if g.touch else "M   ·   Ruta en el móvil      I   ·   Inventario",x,top+73,14,w-22,TEAL)
+ UI.texto(g.hud,label,Vector2(x,top+20),13,GOLD)
+ UI.trazo(g.hud,Rect2(x-54,top+22,108,6))
+ var px=minf(26.,(size.x-32.)*26./UI.SERIF.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,26).x)
+ UI.texto(g.hud,hint,Vector2(x,top+54),int(px),PAPER,UI.SERIF)
+ if intro:fit(g,"Consulta la ruta en el móvil" if g.touch else ("Vista   ·   Mapa       Y   ·   Inventario" if UI.mando else "M   ·   Mapa       I   ·   Inventario"),x,top+73,14,w-22,TEAL)
 
 func ending(g):
  var m=g.sim.rescue

@@ -1,4 +1,5 @@
 extends "res://noche/noche.gd"
+const UI=preload("res://noche/interfaz.gd")
 const Match=preload("res://noche/partida.gd")
 var sim
 @export var encuentros_aislados=true
@@ -213,10 +214,10 @@ func prepare():
 	hurt=0.
 	cases.clear()
 	previous_sound=[0,0.,0.]
-	previous_head_left=Arms.BRUSH_LIFE
+	previous_head_left=0 if story_view else Arms.BRUSH_LIFE
 	previous_head_spares=0
 	head_break_fx=0.
-	previous_shaker_battery=Arms.SHAKER_BATTERY
+	previous_shaker_battery=0. if story_view else Arms.SHAKER_BATTERY
 	last_reload.clear()
 	enemy_sounds.clear()
 	var previous=sim
@@ -432,6 +433,7 @@ func request_weapon(desired):
 	next_gun=desired
 
 func _input(event):
+	UI.entrada(event)
 	if portada:
 		if portada.visible:
 			portada.evento(event)
@@ -467,6 +469,7 @@ func _input(event):
 	if story_view and not map and story_view.handle(self,event):
 		get_viewport().set_input_as_handled()
 		return
+	if story_view and event is InputEventKey and event.keycode in [KEY_3,KEY_4,KEY_5]:return
 	if inventory and state=="play" and not automatic and not screenshots and inventory.handle(event):
 		get_viewport().set_input_as_handled()
 		return

@@ -7,3 +7,7 @@
 - El inventario y el móvil concentran la información. Los objetos físicos brillan discretamente y se presentan al recogerlos. El protagonista empieza sin arma ni retícula.
 - La romería lejana se interrumpe tras la frase del cruce. Conservar los silencios, la direccionalidad de las fuentes y el contraste con el ambiente posterior.
 - Validar desde el nivel de los ojos en el motor. Para cambios gráficos comparar capturas del mismo punto. Evitar grabaciones salvo petición expresa. Documentar origen y licencia de recursos nuevos.
+
+## La medalla rota
+
+En Historia, el título se compone sobre terciopelo con fotos y un sobre lacrado. La medalla marca la salud y cuelga en pausa. Marfil, selección en rojo óxido y láminas de objetos realistas. Antes de recoger se muestra solo la tecla. Después, desenfoque de la cámara detrás de la pieza. En el móvil y sobre la calle se muestra «Objetivo» con la tarea, sin numeración. Ver [interfaz](../cambios/2026-12-21-medalla-interfaz.md).

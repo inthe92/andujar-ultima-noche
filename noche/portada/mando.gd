@@ -21,6 +21,7 @@ func evento(g,e):
    return
  if k==KEY_NONE:return
  var key=InputEventKey.new()
+ key.set_meta("mando",true)
  key.keycode=k
  key.pressed=e.pressed
  g._input(key)

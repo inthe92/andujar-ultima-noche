@@ -1,6 +1,7 @@
 extends Node3D
+const UI=preload("res://noche/interfaz.gd")
 const MESH=[preload("Balas.res"),preload("Cartuchos.res"),preload("Botiquin.res"),preload("Bengala.res"),preload("Pistola.res")]
-const TITLES=["Balas de pistola","Cartuchos de escopeta","Botiquín","Bengala de emergencia","Pistola de servicio"]
+const TITLES=["Balas de pistola","Cartuchos de escopeta","Botiquín","Bengala de emergencia","Pistola de servicio","Escopeta"]
 const FONT=preload("res://noche/tipos/cormorantgaramond.ttf")
 var boxes=[]
 var autos=[]
@@ -10,10 +11,16 @@ var near=-1
 var showing=-1
 var amount=0
 var age=0.
-var viewport:SubViewport
-var exhibit:MeshInstance3D
+var desenfoque=ColorRect.new()
 
 func setup(g):
+ desenfoque.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ desenfoque.show_behind_parent=true
+ desenfoque.material=ShaderMaterial.new()
+ desenfoque.material.shader=preload("res://noche/medalla/desenfoque.gdshader")
+ desenfoque.hide()
+ g.hud.add_child(desenfoque)
+ desenfoque.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  audio.stream=preload("cristal.wav")
  add_child(audio)
  var police=0
@@ -62,7 +69,6 @@ func update(g,dt):
  maletero=null
  if showing>=0:
   age+=dt
-  exhibit.rotation.y=.42*sin(age*.95)-.45
   return
  var m=g.sim.rescue
  actualizar_coches(g,m,dt)
@@ -97,26 +103,7 @@ func update(g,dt):
   maletero=null
 
 func show_item(kind):
- if not viewport:
-  viewport=SubViewport.new()
-  viewport.size=Vector2i(512,320)
-  viewport.own_world_3d=true
-  viewport.transparent_bg=true
-  add_child(viewport)
-  var cam=Camera3D.new()
-  viewport.add_child(cam)
-  cam.projection=Camera3D.PROJECTION_ORTHOGONAL
-  cam.size=1.24
-  cam.position=Vector3(0,1.3,2.)
-  cam.look_at(Vector3.ZERO)
-  exhibit=MeshInstance3D.new()
-  viewport.add_child(exhibit)
- viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS
- exhibit.mesh=MESH[kind]
- var rect=exhibit.mesh.get_aabb()
- exhibit.scale=Vector3.ONE*([1.28,.88,1.22,1.48,1.25][kind]/rect.size.x)
- exhibit.position=-rect.get_center()*exhibit.scale
- exhibit.rotation.y=-.45
+ desenfoque.show()
  showing=kind
  age=0.
 
@@ -126,8 +113,8 @@ func handle(g,e):
  var tap=e is InputEventScreenTouch and e.pressed
  if showing>=0:
   if age>.24 and (click or tap or k in [KEY_E,KEY_ENTER,KEY_SPACE,KEY_ESCAPE]):
+   desenfoque.hide()
    showing=-1
-   viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
    near=-1
   return true
  if (near<0 and not maletero) or g.state!="play" or g.map or g.sim.rescue.reading or not (k in [KEY_E,KEY_ENTER] or (tap and g.story_view.menu.action_rect(g.hud.size).has_point(e.position))):return false
@@ -161,25 +148,24 @@ func paint(g):
  if showing<0:
   if maletero and near<0:
    var m=g.sim.rescue
-   var label="Necesitas la llave del policía"
-   if m.llave():label=("A" if Input.get_connected_joypads().size() else "E")+("   Cerrar maletero" if m.abiertos.has(maletero.id) else "   Abrir maletero")
-   g.txt(label,mid.x,h.size.y*.68,16,Color("eddfbc"))
+   if m.llave():UI.tecla(g)
+   else:g.txt("Necesitas la llave del policía",mid.x,h.size.y*.68,16,UI.BRASS)
   if near>=0 and not g.map and not g.sim.rescue.reading:
    var k=boxes[near].get_meta("kind")
    var full=[g.weapon.balas>=90,g.shells>=48,g.sim.rescue.botiquines>=3][k]
-   var label=TITLES[k]+("   ·   "+"Sin espacio" if full else "")
-   var prefix="" if g.touch or full else ("A   " if Input.get_connected_joypads().size() else "E   ")
-   g.txt(prefix+label,mid.x,h.size.y*.68,16,Color("eddfbc"))
+   if full:g.txt("Sin espacio",mid.x,h.size.y*.68,16,UI.ASH)
+   else:UI.tecla(g)
   return
- h.draw_rect(Rect2(Vector2.ZERO,h.size),Color("060708eb"))
  var scale_=minf(h.size.x/640.,h.size.y/550.)
- var area=Vector2(512,320)*scale_
- h.draw_texture_rect(viewport.get_texture(),Rect2(mid-area*.5-Vector2(0,42)*scale_,area),false)
- var y=mid.y+136*scale_
- h.draw_line(Vector2(mid.x-96,y),Vector2(mid.x+96,y),Color("8d5041"))
- h.draw_string(FONT,Vector2(0,y+43),TITLES[showing],HORIZONTAL_ALIGNMENT_CENTER,h.size.x,35,Color("e4ddcb"))
- g.txt("+%d  %s"%[amount,["balas · 9 mm","cartuchos · calibre 12","botiquín · Consumibles","bengala · Objetos clave","balas en el cargador · 9 mm"][showing]],mid.x,y+73,17,Color("d4b68a"))
- g.txt("Continuar",mid.x,y+110,14,Color("a7a5a0"))
+ h.draw_set_transform(mid,0,Vector2.ONE*scale_)
+ var dims=Vector2(459,276)*lerpf(.88,1.,smoothstep(0.,.36,age))
+ UI.pieza(h,[11,12,0,5,9,10][showing],Rect2(Vector2(0,-42)-dims*.5,dims))
+ UI.texto(h,"O B J E T O   A D Q U I R I D O",Vector2(0,-212),14,UI.BRASS)
+ UI.regla(h,Vector2(0,123),161)
+ UI.texto(h,TITLES[showing],Vector2(0,169),39,UI.PAPER,FONT)
+ UI.texto(h,"+%d  %s"%[amount,["balas · 9 mm","cartuchos · calibre 12","botiquín · Consumibles","bengala · Objetos clave","balas en el cargador · 9 mm","cartuchos · calibre 12"][showing]],Vector2(0,198),16,UI.BRASS)
+ UI.texto(h,("A" if UI.mando else "INTRO")+"   Continuar",Vector2(0,244),14,UI.ASH)
+ h.draw_set_transform(Vector2.ZERO)
 
 func registrar(g,v):
  var m=g.sim.rescue

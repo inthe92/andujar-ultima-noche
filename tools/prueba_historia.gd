@@ -206,6 +206,11 @@ func run():
    check(not s.level.blocked(e.home,.6) and s.level.stations[kind].any(func(a):return a.distance_to(e.home)<=11.),"Posición de guardia")
  await snap("ines")
  key(KEY_E)
+ check(p.owned==3 and p.brush_left==0 and p.shaker_battery==0 and p.brush_spares==0,"Equipo de Historia limitado a dos armas")
+ check(g.cajas.showing==5 and g.cajas.desenfoque.visible,"Presentación de escopeta")
+ g.cajas.age=.6
+ key(KEY_ENTER)
+ check(g.cajas.showing<0 and not g.cajas.desenfoque.visible,"Recuperar foco")
  check(m.limit_move(m.GATE-m.NORMAL*.53,m.GATE-m.NORMAL*.43).distance_to(m.GATE)>.47,"Valla sin colisión")
  for k in [m.RELOJ,m.CUADRO,m.CORTE,m.TRUCO,m.AGENTE]:
   check(m.step_id==k,"Secuencia "+str(k))

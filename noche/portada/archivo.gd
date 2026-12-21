@@ -77,6 +77,8 @@ func restaurar(g,data):
  m.change(m.step_id)
  m.elapsed_act=data[1].elapsed_act
  s.players[1]=data[2]
+ m.equipo_actual(s.players[1])
+ if m.voice==m.ARCHIVOS[1][0] and m.text!="":m.text=m.ARCHIVOS[1][1]
  if m.step_id==m.FIESTA:m.desarmar(s.players[1])
  for r in data[3]:
   m.infectado(s,r[1],r[0])

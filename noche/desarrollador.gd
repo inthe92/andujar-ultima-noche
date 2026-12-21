@@ -216,7 +216,7 @@ func draw(g):
 	g.hud.draw_rect(ui.panel,Color("1c1520fa"))
 	g.hud.draw_rect(ui.panel,Color("aa7245"),false,2.)
 	g.txt("DESARROLLADOR",cx,top+39,26,g.GOLD)
-	g.txt("MISIÓN" if not checkpoints.is_empty() else "CAPÍTULO",cx,top+72,15,g.CYAN)
+	g.txt("OBJETIVO" if not checkpoints.is_empty() else "CAPÍTULO",cx,top+72,15,g.CYAN)
 	for i in chapters.size():
 		var tab=ui.tabs[i]
 		g.hud.draw_rect(tab,Color("812f24" if i==chapter else "302532"))

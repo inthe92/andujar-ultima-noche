@@ -116,7 +116,7 @@ static func step(p,dt,want,down,request):
 	if p.ammo<=0 and p.gun==SHOTGUN and want==SHOTGUN and p.cool<=.0001:want=SIDEARM
 	change(p,want)
 	# The battery recovers only after resting, including while another weapon is equipped.
-	if p.shaker_recover<=0. and (p.gun!=SHAKER or not down):
+	if not p.has("balas") and p.shaker_recover<=0. and (p.gun!=SHAKER or not down):
 		p.shaker_battery=minf(SHAKER_BATTERY,p.shaker_battery+SHAKER_RECOVERY*dt)
 	if request and p.stage_r==IDLE and can_load(p):p.queued=true
 	if pressed:p.buffer=.125

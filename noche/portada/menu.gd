@@ -1,4 +1,5 @@
 extends Control
+const UI=preload("res://noche/interfaz.gd")
 const SERIF=preload("res://noche/tipos/cormorantgaramond.ttf")
 const INK=Color("e4ddcb")
 const ASH=Color("aaa9a1")
@@ -53,6 +54,7 @@ func abrir(game):
  tick(0.)
 
 func pausar():
+ g.inventory.sonar(true)
  g.stop("pause")
  pause_menu=true
  page=0
@@ -72,8 +74,10 @@ func reanudar():
  g.hud.queue_redraw()
 
 func tick(dt):
- if pause_menu:return
  elapsed+=dt
+ if pause_menu:
+  queue_redraw()
+  return
  if elapsed>=wind and DisplayServer.get_name()!="headless":
   sounds[0].play()
   wind=elapsed+randf_range(24.,38.)
@@ -83,7 +87,7 @@ func tick(dt):
  g.camera.position=Vector3(-31.+sin(elapsed*.056)*.48,2.1,79.)
  g.camera.look_at(Vector3(-31.,7.5,110.))
  g.camera.fov=49.
- if absf(fmod(elapsed,27.)-16.)<.6:queue_redraw()
+ queue_redraw()
 
 func opciones():
  if page==1:
@@ -216,23 +220,38 @@ func _draw():
  var sc=minf(w/920.,h/540.)
  var cx=w*.265
  var cy=h*.5
- if pause_menu and w<h:
+ if w<h:
   cx=w*.5
   sc=minf(w/466.,h/540.)
  var ui=ThemeDB.fallback_font
 
+ if not pause_menu:
+  var dims=UI.MESA.get_size()
+  var k=maxf(w/dims.x,h/dims.y)
+  draw_texture_rect(UI.MESA,Rect2(Vector2(w-dims.x*k,0),dims*k),false)
+  if w>h:
+   # Copias fotográficas y carta, sin hornear el menú en el fondo.
+   draw_set_transform(Vector2(w*.815,h*.47),.13+sin(elapsed*.28)*.003,Vector2.ONE*sc)
+   UI.pieza(self,8,Rect2(-119,-119,238,238))
+   draw_set_transform(Vector2(w*.707,h*.706),-.11,Vector2.ONE*sc)
+   UI.pieza(self,7,Rect2(-144,-144,288,288))
+   draw_set_transform(Vector2.ZERO)
  draw_texture_rect(tex,Rect2(Vector2.ZERO,size),false)
  var glitch=exp(-pow((fmod(elapsed,27.)-16.)*9.,2.))
  draw_rect(Rect2(Vector2.ZERO,size),Color(.01,.015,.018,.1+glitch*.12))
+ if pause_menu and w>=h:
+  var r=minf(h*.222,w*.15)
+  draw_set_transform(Vector2(w*.75,-4),sin(elapsed*.71)*.016,Vector2.ONE)
+  UI.medalla(self,Vector2(0,2.68*r),r,g.hp if pause_menu else -1)
  draw_set_transform(Vector2(cx,cy),0,Vector2.ONE*sc)
  if pause_menu:
-  draw_rect(Rect2(-w/sc,-h/sc,2*w/sc,2*h/sc),Color("04060892"))
-  line_text("THE LAST PILGRIMAGE",0,-142,15,4,ASH)
+  draw_rect(Rect2(-w/sc,-h/sc,2*w/sc,2*h/sc),Color("04060840"))
+  line_text("THE LAST PILGRIMAGE",0,-164,15,4,ASH)
   line_text(["Pausa","Cargar","","Salir","Guardar"][page],0,-70,67,2,INK)
-  draw_line(Vector2(-152,-45),Vector2(152,-45),RED,1.3)
-  var status=message if message!="" else g.sim.rescue.TITLES[g.sim.rescue.act-1]
+  UI.regla(self,Vector2(0,-42),148)
+  var status=message if message!="" else g.district.district(g.pos)
   if page==3:status="Se perderá el progreso sin guardar."
-  line_text(status,0,192,20,1,ASH)
+  line_text(status,0,192,18,1,INK)
  else:
   titulo()
  lista(cx,cy,sc,ui)
@@ -273,9 +292,8 @@ func lista(cx,cy,sc,ui):
   var pos=Vector2(x,y)
   rows.append(Rect2(Vector2(cx,cy)+(pos-Vector2(30,gap*.75))*sc,Vector2(370,gap)*sc))
   if cursor==i:
-   draw_line(pos+Vector2(-55,-6),pos+Vector2(-13,-6),RED,1.5)
-   draw_set_transform(Vector2(cx,cy)+(pos+Vector2(-18,-6))*sc,PI/4,Vector2.ONE*sc)
-   draw_rect(Rect2(-3,-3,6,6),RED)
-   draw_set_transform(Vector2(cx,cy),0,Vector2.ONE*sc)
-  draw_string(ui,pos,t,HORIZONTAL_ALIGNMENT_LEFT,-1,15 if page in [1,2] else 17,c)
+   UI.trazo(self,Rect2(x-43,y-gap*.82,355,gap*1.14))
+   UI.rombo(self,pos+Vector2(-16,-7),4,INK)
+  var big=page in [0,3,4]
+  draw_string(SERIF if big else ui,pos,t,HORIZONTAL_ALIGNMENT_LEFT,-1,26 if big else 15,c)
  if not pause_menu and page!=2:line_text("Eight centuries of faith. Eight centuries of lies.",0,231,16,1,ASH)

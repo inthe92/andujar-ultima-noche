@@ -25,7 +25,25 @@ var ultima_desviacion=-10.
 var pistola:Vector3
 const HALLAZGO=preload("res://noche/suministros/Hallazgo.tscn")
 
+func equipo_actual(p):
+ p.owned&=3
+ if p.gun>1 or p.swap_from>1 or p.stage_r==5:
+  p.gun=0
+  p.swap_from=0
+  p.stage_r=0
+  p.progress=0.
+  p.swap_time=0.
+  p.shot=0.
+  p.queued=false
+ p.rifle=0
+ p.reserve=0
+ p.brush_left=0
+ p.brush_spares=0
+ p.shaker_battery=0.
+ p.shaker_recover=0.
+
 func desarmar(p):
+ equipo_actual(p)
  p.owned=0
  p.gun=0
  p.mag=0
@@ -60,7 +78,7 @@ func guiar(anterior,siguiente,p):
 
 const ARCHIVOS=[
  ["TELEFÓNICA  ·  LÍNEA RESTABLECIDA","Ya llega corriente a Truco. Para abrir el cierre necesito las tres últimas cifras de la hora que vio Lucía.",CORTE],
- ["INÉS  ·  OLLERÍAS","Estaba bailando con mi hermana. Solté su mano un segundo y ya no había nadie. ¿Tú entiendes algo? Hay una mujer en la esquina de Caldereros. La oí gritar. Llévate la munición, la escopeta y las herramientas que dejaron aquí.",RELOJ],
+ ["INÉS  ·  OLLERÍAS","Estaba bailando con mi hermana. Solté su mano un segundo y ya no había nadie. ¿Tú entiendes algo? Hay una mujer en la esquina de Caldereros. La oí gritar. Llévate la munición y la escopeta que dejaron aquí.",RELOJ],
  ["LUCÍA  ·  CALDEREROS","Yo vi salir a todos hacia Truco. El reloj marcaba las 03:17. Toma el fusible. El cuadro está en alto, en Telefónica. Hay una escalera de mano junto a la fachada. El cierre de Truco usa las tres últimas cifras de la hora.",CUADRO],
  ["RAFAEL  ·  TRUCO","Por aquí no salió nadie. Vi las sombras subir por las paredes, solas. Después oí a un policía en los jardines de San Miguel. Decía que algo se mueve bajo la plaza.",AGENTE],
  ["AGENTE RUIZ  ·  SAN MIGUEL","La radio ha vuelto. Para que nos vean desde el aire hacen falta dos bengalas. Toma las llaves de las patrullas de Constitución y Ollerías. Coge una de cada coche y sube a la H del Ayuntamiento.",COCHES],
@@ -214,6 +232,13 @@ func nearest(p):
  if pts.size()>1 and p.p.distance_to(pts[1])<p.p.distance_to(pts[0]):return pts[1]
  return pts[0]
 
+func objetivo(p):
+ if step_id==VOCES and not p.owned:return "Sigue el rastro de sangre en Ollerías"
+ if step_id==CUADRO and ladder!=BUSCAR:
+  return "Apoya la escalera bajo el cuadro" if ladder==LLEVAR else "Sube para conectar la corriente"
+ if step_id==COCHES:return OBJECTIVES[step_id]+"  ·  %d/2"%count(found)
+ return OBJECTIVES[step_id]
+
 func note():
  if step_id==COCHES:return "Llaves · Bengalas %d/2"%count(found)
  if step_id==CUADRO:return ["Buscar escalera","Llevo escalera","Subir al cuadro"][ladder]+" · 03:17"
@@ -269,7 +294,7 @@ func use(sim):
     return
    # Después del prólogo se recupera el equipo de la campaña original.
    if p.owned==1:
-    p.owned=15
+    p.owned=3
     p.balas+=45
     p.ammo=16
     p.tube=8
@@ -396,6 +421,7 @@ func retry(sim):
  sim.bolts.clear()
  sim.spawn(1)
  var p=sim.players[1]
+ equipo_actual(p)
  if p.owned==0:desarmar(p)
  elif p.owned==1:
   p.mag=CARGA_INICIAL
