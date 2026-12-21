@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://noche/objetos/ollerias/FarolaOllerias.glb" id="modelo"]
+[ext_resource type="Script" path="res://noche/objetos/ollerias/farola.gd" id="poste"]
+
+[node name="FarolaOllerias" type="Node3D" groups=["farola_ollerias"]]
+script = ExtResource("poste")
+
+[node name="Modelo" parent="." instance=ExtResource("modelo")]
+transform = Transform3D(2.28977, 0, 0, 0, 2.28977, 0, 0, 0, 2.28977, 0, 2.18035, 0)
+
+[node name="Luz" type="Marker3D" parent="."]
+position = Vector3(0, 3.78, 0)

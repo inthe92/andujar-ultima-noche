@@ -100,7 +100,8 @@ func setup(g):
    rail.scale=item.scale*1.085
    vehicles.append([rail,item])
   if file=="Hoguera.tscn":fires.append(item)
-  if file=="Farola.tscn" or file=="FarolMural.tscn":lamps.append([item,item.modulate])
+  if file in ["Farola.tscn","FarolMural.tscn"] or item.is_in_group("farola_ollerias"):
+   lamps.append([item,item.modulate])
   if item.name.begins_with("Caballo") or item.name.begins_with("CharcoSangre") or item.name.begins_with("RastroSangre"):
    traces.append(item)
 

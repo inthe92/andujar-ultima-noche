@@ -51,11 +51,14 @@ static func dress(layout,heat):
     if bell:ink.set_shader_parameter("tint",Color(TINT[item.get_meta("objetivo")]))
     materials[key]=ink
    item.material_override=materials[key]
-   if not SHADOW_WIDTH.has(group):continue
+  if not SHADOW_WIDTH.has(group):continue
+  var bases=props
+  if group=="Farolas":bases=props+preload("res://noche/centro.gd").farolas_ollerias(layout)
+  for item in bases:
    var contact=Sprite3D.new()
    contact.texture=tex
    contact.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-   contact.position.y=.045
+   contact.position.y=.012 if item.is_in_group("farola_ollerias") else .045
    contact.rotation.x=-PI*.5
    contact.pixel_size=SHADOW_WIDTH[group]/64.
    contact.visibility_range_end=38.

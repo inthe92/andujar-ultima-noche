@@ -96,6 +96,10 @@ static func fixtures(layout,folder):
  return layout.get_node(folder).get_children().filter(func(node):
   return node is Sprite3D and not node.is_in_group("atrezzo"))
 
+static func farolas_ollerias(layout):
+ var postes=layout.get_node("Farolas").get_children()+layout.get_parent().get_children()
+ return postes.filter(func(node):return node.is_in_group("farola_ollerias"))
+
 static func local_point(item):
  return item.get_parent().transform*item.position
 
@@ -124,8 +128,8 @@ func _init(layout,playing=true):
   var height=tree.pixel_size*tree.region_rect.size.y*tree.scale.y
   trees.append([at,height])
   index_wall(xy(at),xy(at),.16,2.7)
- for lamp in fixtures(layout,"Farolas"):
-  var at=local_point(lamp)
+ for lamp in fixtures(layout,"Farolas")+farolas_ollerias(layout):
+  var at=lamp.position if lamp.get_parent()==layout.get_parent() else local_point(lamp)
   lamps.append(at)
   index_wall(xy(at),xy(at),.14,4.3)
  for fire in fixtures(layout,"Hogueras"):
