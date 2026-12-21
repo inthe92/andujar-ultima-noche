@@ -21,6 +21,9 @@ const CARGA_INICIAL=7
 var salida:Transform3D
 var aviso=""
 var aviso_hasta=0.
+# Instante y posición del primer contacto. El reloj de Historia se detiene al pausar.
+var fallo_ollerias=-1.
+var foco_ollerias=Vector3.ZERO
 var ultima_desviacion=-10.
 var pistola:Vector3
 const HALLAZGO=preload("res://noche/suministros/Hallazgo.tscn")
@@ -459,6 +462,13 @@ func advance(sim,dt):
    if salida_alcanzada(p.p):
     safe_at=targets[FIESTA]
     change(VOCES)
+  VOCES:
+   if fallo_ollerias<0. and p.owned!=0 and elapsed_act>2.1 and not sim.enemies.is_empty():
+    var primero=sim.enemies[0]
+    var d=p.p.distance_squared_to(primero.p)
+    if primero.life>0 and d<=400. and sim.level.visible(p.p+Vector3.UP*1.48,primero.p+Vector3.UP*1.1):
+     fallo_ollerias=elapsed
+     foco_ollerias=primero.p
   SUBIR:
    if ripple<0. and p.p.distance_to(PIT)<32.:ripple=0.
    if ripple>=0.:ripple+=dt

@@ -2,7 +2,7 @@ extends RefCounted
 # Dos generaciones. Se guardan datos, nunca instancias, scripts ni nodos.
 var carpeta="user://"
 var etiquetas=[]
-const CAMPOS=["botiquines","rotos","abiertos","tomados","kills","step_id","elapsed","elapsed_act","safe_at","ladder","powered","wires","found","held","launched","peak","entrance","boss","evacuation","secrets","retries","ripple","voice","text"]
+const CAMPOS=["botiquines","rotos","abiertos","tomados","kills","step_id","elapsed","elapsed_act","safe_at","ladder","powered","wires","found","held","launched","peak","entrance","boss","evacuation","secrets","retries","ripple","voice","text","fallo_ollerias","foco_ollerias"]
 var marca=[]
 
 func clave(m,p):
@@ -54,6 +54,8 @@ func leer(s):
   var m=data[1]
   var p=data[2]
   if not m is Dictionary or not p is Dictionary or not data[3] is Array or not data[4] is Array:continue
+  if not m.has("fallo_ollerias"):m.fallo_ollerias=-1.
+  if not m.has("foco_ollerias"):m.foco_ollerias=Vector3.ZERO
   for k in ["botiquines","rotos","abiertos"]:
    if not m.has(k):m[k]=0 if k=="botiquines" else {}
   if not CAMPOS.all(func(k):return m.has(k) and typeof(m[k])==typeof(s.rescue.get(k))):continue

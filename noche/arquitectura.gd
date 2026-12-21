@@ -25,7 +25,6 @@ func build(level,town):
 func lighting():
  var im=Image.create(768,768,false,Image.FORMAT_RG8)
  for f in l.fires:heat(im,f[0],f[1]*1.55/1.66,1.)
- for pos in l.lamps:heat(im,pos,5.,.53)
  # Luz indirecta sin crear un foco por bombilla.
  if l.patrol_car and l.patrol_car.is_inside_tree():
   var scene=l.patrol_car.get_parent()
@@ -38,9 +37,11 @@ func lighting():
  for row in [[476,434],[509,640],[540,610],[488,498],[502,521],[490,451],[497,462],[567,582],[553,495]]:
   heat(im,l.place(row),10.,.79)
  heat(im,Vector3(2,0,84),4.,.54)
+ l.sin_farolas=im.duplicate()
+ for pos in l.lamps:heat(im,pos,5.,.53)
  c.heat=ImageTexture.create_from_image(im)
 
-func heat(im,p,r,power):
+static func heat(im,p,r,power):
  var bounds=Rect2i(Vector2i.ZERO,im.get_size())
  var width=ceili(r*2.)
  for x in range(-width,width+1):

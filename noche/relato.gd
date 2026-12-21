@@ -36,6 +36,7 @@ var beacons=Node3D.new()
 var hazard=MeshInstance3D.new()
 var was=-1
 var failure=false
+var tramo_fallo=[]
 var pulse=0.
 var ripple_played=false
 var previous_act=0
@@ -103,7 +104,7 @@ func setup(g):
    rail.scale=item.scale*1.085
    vehicles.append([rail,item])
   if file=="Hoguera.tscn":fires.append(item)
-  if file in ["Farola.tscn","FarolMural.tscn"] or item.is_in_group("farola_ollerias"):
+  if file=="FarolMural.tscn" or item.is_in_group("farola_ollerias") or item.is_in_group("aplique_ollerias"):
    lamps.append([item,item.modulate])
   if item.name.begins_with("Caballo") or item.name.begins_with("CharcoSangre") or item.name.begins_with("RastroSangre"):
    traces.append(item)
@@ -250,7 +251,33 @@ func crack(a,b,width):
  add_child(piece)
  return piece
 
+func parpadeo_ollerias(m):
+ var t=m.elapsed-m.fallo_ollerias
+ if m.step_id!=M.VOCES or m.fallo_ollerias<0. or t>=3.6:
+  for row in tramo_fallo:row[0].modulate=row[1]
+  tramo_fallo.clear()
+  return
+ if tramo_fallo.is_empty():
+  # Desde el fondo de Ollerías hacia el jugador. Elegir por posición, nunca por nombre.
+  var eje=(m.pistola-m.foco_ollerias).normalized()
+  for row in lamps:
+   var poste=row[0]
+   if not poste.is_in_group("farola_ollerias"):continue
+   var delta=poste.global_position-m.foco_ollerias
+   var distancia=delta.dot(eje)
+   if distancia< -11. or distancia>18. or (delta-eje*distancia).length()>7.:continue
+   tramo_fallo.append([poste,row[1],(distancia+11.)*.035])
+ for row in tramo_fallo:
+  var s=t-row[2]
+  # Tres caídas irregulares y una recuperación suave, sin destellos por encima del reposo.
+  var caida=smoothstep(.0,.07,s)*(1.-smoothstep(.19,.35,s))
+  caida+=.76*smoothstep(.59,.73,s)*(1.-smoothstep(.85,1.04,s))
+  caida+=.91*smoothstep(1.47,1.55,s)*(1.-smoothstep(1.89,2.47,s))
+  var base=row[1]
+  row[0].modulate=Color(base*(1.-caida),base.a)
+
 func lighting(m,blackout):
+ tramo_fallo.clear()
  failure=blackout
  for i in lamps.size():
   var row=lamps[i]
@@ -388,6 +415,7 @@ func advance(g,dt):
  var outage=m.act==2 and m.elapsed_act<2.1
  var flicker=outage and (sin(m.elapsed_act*23.)<-.1 or m.elapsed_act>1.3)
  if failure!=flicker:lighting(m,flicker)
+ if running and not outage:parpadeo_ollerias(m)
  # Evita reiniciar una muestra que ya está sonando.
  if music.stream_paused==audible:music.stream_paused=not audible
  if m.fiesta_activa():

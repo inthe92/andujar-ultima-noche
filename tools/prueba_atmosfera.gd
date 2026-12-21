@@ -20,16 +20,18 @@ func run():
  g.muted=true
  var fx=g.get_node("Atmosfera")
  var world=fx.environment
- var group=g.get_node("FarolasAgrupadas")
+ var lamps=g.district.farolas_ollerias(g.get_node("Centro"))
  check(world.fog_enabled and world.fog_mode==Environment.FOG_MODE_DEPTH and not world.volumetric_fog_enabled,"Niebla de profundidad")
  check(world.fog_depth_begin<world.fog_depth_end,"Intervalo de niebla")
- check(group.multimesh.mesh.get_faces().size()==12,"Dos planos de dos triángulos")
- var lamps=group.lamps
+ check(lamps.size()==g.district.lamps.size() and not lamps.is_empty(),"Registro de postes 3D")
+ check(g.district.fixtures(g.get_node("Centro"),"Farolas").is_empty(),"Quedan postes de sprites")
  var all_sources=fx.sources.duplicate()
+ var wall=get_nodes_in_group("aplique_ollerias")
+ print("Apliques ",wall.size())
+ for item in lamps+wall:
+  check(item.poste.mesh==lamps[0].poste.mesh and item.poste.material_override==lamps[0].poste.material_override,"Malla y material compartidos")
+  check(fx.sources.count(item)==1 and item.energia_hdr>1.,"Una fuente HDR por linterna")
  for lamp in lamps:
-  var cross=lamp.get_node("Cruz")
-  check(cross.position.is_zero_approx() and absf(cross.basis.x.dot(Vector3.RIGHT))<.001,"Pivote y cruce de "+str(lamp.name))
-  check(fx.sources.count(lamp)==1 and not fx.sources.has(cross),"Registro de "+str(lamp.name))
   check(g.district.inside(g.district.xy(lamp.global_position)),"Pie fuera del mapa")
  print("Farolas ",lamps.size()," · emisores ",fx.sources.size())
  var lamp=g.get_node("Farola_08")
@@ -40,7 +42,11 @@ func run():
  g.update_view()
  await process_frame
  await process_frame
- check(fx.used>0,"Sin halo en Ollerías")
+ check(fx.used==2,"Núcleo y velo en Ollerías")
+ lamp.energia_hdr=0.
+ await process_frame
+ check(fx.used==0,"Halo sin emisión HDR")
+ lamp.energia_hdr=6.5
  lamp.hide()
  await process_frame
  check(fx.used==0,"Halo huérfano")
@@ -64,7 +70,7 @@ func run():
  if DisplayServer.get_name()!="headless":
   if "--medir" in OS.get_cmdline_user_args():await benchmark(g,fx)
   DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://revision"))
-  for row in [["ollerias",538,606,2.38,.16],["sur",534,610,-.76,.18],["constitucion",512,531,-2.49,.08],["correos",497,513,-2.56,.19],["espana",482,474,-2.84,.22],["miguel",471,454,1.63,.40],["hoyo",541,535,2.29,.17],["valenciana",562,510,-2.6,.09],["truco",541,469,-1.24,.15],["jardines",513,476,-2.53,-.01]]:
+  for row in [["apliques",503,509,-2.62,.35],["ollerias",538,606,2.38,.16],["sur",534,610,-.76,.18],["constitucion",512,531,-2.49,.08],["correos",497,513,-2.56,.19],["espana",482,474,-2.84,.22],["miguel",471,454,1.63,.40],["hoyo",541,535,2.29,.17],["valenciana",562,510,-2.6,.09],["truco",541,469,-1.24,.15],["jardines",513,476,-2.53,-.01]]:
    g.pos=g.district.place([row[1],row[2]])
    g.yaw=row[3]
    g.pitch=row[4]

@@ -33,6 +33,7 @@ var rings=[]
 var edges=[]
 var trees=[]
 var lamps=[]
+var sin_farolas:Image
 var fires=[]
 var fountains=[]
 var bells=[]

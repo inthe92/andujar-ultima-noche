@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://noche/objetos/ollerias/FarolaOllerias.glb" id="modelo"]
+[ext_resource type="Script" path="res://noche/objetos/ollerias/farola.gd" id="poste"]
+
+[sub_resource type="StandardMaterial3D" id="Hierro"]
+albedo_color = Color(0.13, 0.14, 0.15, 1)
+metallic = 0.6
+
+[sub_resource type="BoxMesh" id="Brazo"]
+material = SubResource("Hierro")
+size = Vector3(0.86, 0.065, 0.07)
+
+[node name="Aplique" type="Node3D" groups=["aplique_ollerias"]]
+script = ExtResource("poste")
+energia_hdr = 5.5
+
+[node name="Modelo" parent="." instance=ExtResource("modelo")]
+transform = Transform3D(1.54, 0, 0, 0, 1.54, 0, 0, 0, 1.54, 0.68, -1.03, 0)
+
+[node name="Luz" type="Marker3D" parent="."]
+position = Vector3(0.68, 0.046, 0)
+
+[node name="Soporte" type="MeshInstance3D" parent="."]
+position = Vector3(0.3, -0.32, 0)
+mesh = SubResource("Brazo")
+cast_shadow = 0

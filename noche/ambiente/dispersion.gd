@@ -8,14 +8,14 @@ extends WorldEnvironment
 @export_range(.1, .95, .01) var inicio_fundido := .48
 @export_group("Faroles")
 @export_color_no_alpha var ambar := Color("ff9130")
-@export_range(0., 1., .01) var potencia_farol := .56
-@export_range(.5, 10., .1, "suffix:m") var diametro_farol := 5.5
+@export_range(0., 1., .01) var potencia_farol := .82
+@export_range(.5, 10., .1, "suffix:m") var diametro_farol := 7.6
+@export_range(0., 2., .01) var velo_farol := .73
 @export_group("Hogueras")
 @export_color_no_alpha var llama := Color("ff6423")
 @export_range(0., 1., .01) var potencia_fuego := .33
 @export_range(.1, 3., .05) var escala_fuego := 1.35
 
-const STREET = "res://noche/objetos/Farola.tscn"
 const WALL = "res://noche/atrezzo/Calle/FarolMural.tscn"
 const FIRE = "res://noche/objetos/Hoguera.tscn"
 @export_group("Iluminación urbana")
@@ -25,6 +25,9 @@ const VANO=preload("res://noche/ambiente/tendido.gd")
 var sources: Array[Node3D] = []
 var batch := MultiMesh.new()
 var used := 0
+var postes:Array[Node3D]=[]
+var apagadas={}
+var rebote:Image
 
 func _ready():
  process_priority = 10
@@ -40,9 +43,13 @@ func _ready():
  display.name = "Halos"
  add_child(display)
  for item in get_parent().find_children("*","Sprite3D",true,false):
-  if item.scene_file_path in [STREET,WALL,FIRE]:
+  if item.scene_file_path in [WALL,FIRE]:
    sources.append(item)
- sources.append_array(preload("res://noche/centro.gd").farolas_ollerias(get_parent().get_node("Centro")))
+ for group in ["farola_ollerias","aplique_ollerias"]:
+  for item in get_tree().get_nodes_in_group(group):
+   if not get_parent().is_ancestor_of(item):continue
+   sources.append(item)
+   if group=="farola_ollerias":postes.append(item)
  for light in get_parent().find_children("*","OmniLight3D",true,false):
   sources.append(light)
  for span in get_parent().get_node("Centro/Tendidos").get_children():
@@ -59,7 +66,28 @@ func emit_halo(p: Vector3, size: Vector2, tint: Color, strength: float):
  batch.set_instance_custom_data(used,Color(tint,clampf(strength,0.,1.)))
  used += 1
 
+# Solo recomponer al cruzar el umbral. Conservar focos solapados y la textura compartida.
+func actualizar_rebote():
+ var g=get_parent()
+ if not g.district or not g.district.sin_farolas:return
+ var cambio=false
+ for poste in postes:
+  if not is_instance_valid(poste):continue
+  var oscura=not poste.is_visible_in_tree() or poste.energia_hdr*poste.intensidad()<1.6
+  if oscura==apagadas.has(poste):continue
+  cambio=true
+  if oscura:apagadas[poste]=true
+  else:apagadas.erase(poste)
+ if not cambio:return
+ if not rebote:rebote=Image.new()
+ rebote.copy_from(g.district.sin_farolas)
+ for poste in postes:
+  if is_instance_valid(poste) and not apagadas.has(poste):
+   preload("res://noche/arquitectura.gd").heat(rebote,poste.global_position,5.,.53)
+ g.city.heat.update(rebote)
+
 func _process(_delta):
+ actualizar_rebote()
  used = 0
  var cam := get_viewport().get_camera_3d()
  if halos and intensidad > 0. and cam and get_parent().district:
@@ -78,25 +106,21 @@ func scatter(source,cam: Camera3D,eye: Vector3,reach: float):
  var tint := ambar
  var power := potencia_farol
  var size := Vector2.ONE * diametro_farol
- var drop := 0.
- var street: bool = source.scene_file_path == STREET
+ var street: bool = source.is_in_group("farola_ollerias") or source.is_in_group("aplique_ollerias")
  if source.get_script()==VANO or source.is_in_group("vehiculo_centro"):
   urbano(source,cam,eye,reach)
   return
- if source.is_in_group("farola_ollerias"):
-  at = source.luz.global_position.move_toward(eye,.30)
-  power *= source.intensidad()
+ if street:
+  at = source.luz.global_position.move_toward(eye,.38)
+  power *= source.intensidad() * sqrt(source.energia_hdr / 6.5)
+  if source.is_in_group("aplique_ollerias"):size *= .76
  elif source is OmniLight3D:
   tint = source.light_color
   power *= maxf(0.,source.light_energy)
   size = Vector2.ONE * source.omni_range
  else:
   var unit: float = source.pixel_size * source.global_basis.y.length()
-  if street:
-   # Centros de los tres cristales del atlas, incluidos el pivote y el sesgo vertical.
-   at.y += (source.offset.y + 149.) * unit
-   drop = 51. * unit
-  elif source.scene_file_path == WALL:
+  if source.scene_file_path == WALL:
    at = source.to_global(Vector3(180.,12.,0.) * source.pixel_size)
    size *= .82
   else:
@@ -115,15 +139,14 @@ func scatter(source,cam: Camera3D,eye: Vector3,reach: float):
  # Evitar que asome el halo de una luz tapada en una esquina. El último
  # tramo pertenece al propio poste, que también figura en el índice del mapa.
  if not get_parent().district.visible(eye,at.move_toward(eye,.2)):return
- emit_halo(at,size,tint,power)
  if street:
-  at.y -= drop
-  for card in [source,source.get_node("Cruz")]:
-   var arms: Vector3 = card.global_basis.x * (72. * card.pixel_size)
-   for side in [-1,1]:
-    var bulb: Vector3 = at + arms * side
-    if get_parent().district.visible(eye,bulb):
-     emit_halo(bulb,size * .75,tint,power * .55)
+  # Núcleo cálido y velo más pálido, ensanchado por la niebla de profundidad.
+  var fog := 0.
+  if environment and environment.fog_enabled:
+   fog = environment.fog_density * smoothstep(environment.fog_depth_begin,reach,d)
+  emit_halo(at,size*Vector2(.39,.46),tint,power*.50)
+  emit_halo(at,size*Vector2(1.05,1.24),tint.lerp(Color("ffdeb8"),.42),power*velo_farol*(.55+fog))
+ else:emit_halo(at,size,tint,power)
 
 func urbano(n,cam,eye,reach):
  var d=eye.distance_to(n.global_position)

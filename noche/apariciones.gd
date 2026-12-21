@@ -9,7 +9,7 @@ const MAX_RANGE=[34.,26.,27.,26.,30.,36.]
 const DURATION=[14.,1.85,4.,5.,12.,8.]
 var anchors:Array[Vector3]
 var figure=Sprite3D.new()
-var lamp:Sprite3D
+var lamp:Node3D
 var saved_color:Color
 var used=0
 var active=-1
@@ -54,7 +54,7 @@ func consider(cam:Camera3D,sim):
   var point=anchors[i]+Vector3.UP*(1.63 if i==TERRAZA else 1.18)
   var d=point.distance_to(cam.global_position)
   if d<MIN_RANGE[i] or d>MAX_RANGE[i] or not visible_from(cam,point):continue
-  if i==FAROL and (not lamp.is_visible_in_tree() or lamp.modulate.a<=.01):continue
+  if i==FAROL and (not lamp.is_visible_in_tree() or lamp.intensidad()<=.01):continue
   # Una tirada por oportunidad, nunca una por fotograma.
   if random.randf()>.55:
    delay=random.randf_range(22.,38.)

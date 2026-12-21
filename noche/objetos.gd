@@ -31,9 +31,6 @@ static func dress(layout,heat):
   bench.add_child(shadow)
  for group in ["Arbolado","Farolas","Bancos","Fuentes","Surtidores","Suministros","Campanas"]:
   var props=preload("res://noche/centro.gd").fixtures(layout,group)
-  if group=="Farolas":
-   for child in layout.get_parent().get_children():
-    if child.scene_file_path=="res://noche/objetos/Farola.tscn":props.append(child)
   for item in props:
    var bell=group=="Campanas"
    var key=group+str(item.get_meta("objetivo")) if bell else group+str(item.texture.resource_path)

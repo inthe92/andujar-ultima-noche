@@ -193,6 +193,7 @@ func run():
   quit(2)
   return
  check((encountered or reverse_order) and g.ghosts.used&1,"Falta el encuentro o la aparición de Ollerías")
+ check(m.fallo_ollerias>=0.,"Aviso de las farolas en Ollerías")
  check(m.prompt(s)!="","Primera conversación")
  print("Apariciones ",g.ghosts.used)
  tap(v.menu.action_rect(g.hud.size).get_center())
