@@ -94,8 +94,8 @@ func cebra(p:Vector3,u:Vector3,w:float)->bool:
  # Ningún tramo va contra las cajas físicas ni pisa fuentes/hogueras.
  for i in range(-3,4):
   if not libre(p+n*float(i)*.47,.36,1.35):return false
- for j in range(-2,3):
-  plano("detalle_pintura",p+n*float(j)*.61,u,1.42,.34,Color("c4bdab"))
+ for j in range(-3,4):
+  plano("detalle_pintura",p+n*float(j)*.63,u,1.88,.37,Color("c4bdab"))
  sumar("pasos_peatonales",p)
  return true
 
@@ -132,19 +132,23 @@ func construir():
   if d>15. and int(bordillos_por_calle.get(nombre,0))<2:
    for f in [.21,.73,.49]:
     var lado=1. if indice%2==0 else -1.
-    var p=a+u*(d*f)+n*(w*.5-.24)*lado
+    var p=a+u*(d*f)+n*(w*.5+(.08 if nombre in ASFALTO else -.24))*lado
     if libre(p,.50,2.0):
      bordillo(p,u,n*lado)
      bordillos_por_calle[nombre]=int(bordillos_por_calle.get(nombre,0))+1
      break
   # En las calles asfaltadas, no en plazas o mármol peatonal.
   if nombre in ASFALTO:
-   if not cruces.has(nombre) and d>9.:
-    for f in [.16,.79,.38,.60]:
-     var p=a+u*(d*f)
-     if cebra(p,u,w):
-      cruces[nombre]=true
-      break
+   if not cruces.has(nombre):
+    for paso in nivel.aceras.cruces:
+     if paso.nombre!=nombre:continue
+     if Geometry2D.get_closest_point_to_segment(Vector2(paso.p.x,paso.p.z),line[1],line[2]).distance_to(Vector2(paso.p.x,paso.p.z))>.05:continue
+     # El vado ya está validado con los obstáculos del mapa. Pintarlo
+     # incluso si hay un sumidero cercano; no desalinear los rebajes.
+     for j in range(-3,4):plano("detalle_pintura",paso.p+paso.n*float(j)*.63,paso.u,1.88,.37,Color("c4bdab"))
+     sumar("pasos_peatonales",paso.p)
+     cruces[nombre]=true
+     break
    if d>14.:
     var lado=1. if indice%2==0 else -1.
     for f in [.26,.64]:

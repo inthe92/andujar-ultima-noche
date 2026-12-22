@@ -101,8 +101,7 @@ func facade_material(tex):
   mat.set_shader_parameter("limestone",0.82 if tex in ["palacio","capilla","correos","san_miguel"] else 0.0)
  return mat
 
-func quad(tex,a,b,c,d,uv,col=Color.WHITE):
- var centre=(a+c)*0.5
+func lote(tex,centre):
  var key=tex+"_%d_%d"%[floori(centre.x/30),floori(centre.z/30)]
  if not batches.has(key):
   var st=SurfaceTool.new()
@@ -131,7 +130,20 @@ func quad(tex,a,b,c,d,uv,col=Color.WHITE):
     material[tex]=mat
   st.set_material(material[tex])
   batches[key]=st
- var tile=batches[key]
+ return batches[key]
+
+func triangulo_pavimento(tex,ps:PackedVector3Array,uvs:PackedVector2Array,col:Color):
+ var tile=lote(tex,(ps[0]+ps[1]+ps[2])/3.)
+ var normal=(ps[1]-ps[0]).cross(ps[2]-ps[0]).normalized()
+ if normal.y<0.:normal=-normal
+ for i in 3:
+  tile.set_color(col)
+  tile.set_uv(uvs[i])
+  tile.set_normal(normal)
+  tile.add_vertex(ps[i])
+
+func quad(tex,a,b,c,d,uv,col=Color.WHITE):
+ var tile=lote(tex,(a+c)*.5)
  var positions=[a,b,c,d]
  var coords=[uv.position,Vector2(uv.end.x,uv.position.y),uv.end,Vector2(uv.position.x,uv.end.y)]
  for i in [0,1,2,0,2,3]:

@@ -36,6 +36,16 @@ var relieve_fachadas={}
 var servicios_fachada={}
 var detalles_pavimento={}
 var posiciones_pavimento=[]
+var alcorques_urbanos={}
+var posiciones_alcorques=[]
+var senales_trafico={}
+var posiciones_senales=[]
+var papeles_viento=0
+var posiciones_papeles=[]
+var charcos_localizados={}
+var posiciones_charcos=[]
+var detalles_portales={}
+var posiciones_portales=[]
 var posiciones_servicios=[]
 const SOPORTAL_PROFUNDIDAD=2.2
 const SOPORTAL_ALTURA=3.45
@@ -49,9 +59,10 @@ var fountains=[]
 var bells=[]
 var supplies=[]
 var pavimentos=[]
+var aceras=preload("res://noche/aceras.gd").new()
 
 func cota_objeto(p):
- var y=-.02
+ var y=maxf(-.02,aceras.altura(p))
  for row in pavimentos:
   var offset=p-row[0]
   if absf(offset.dot(row[1]))<=row[2] and absf(offset.dot(row[1].cross(Vector3.UP)))<=row[3]:y=maxf(y,row[4])
@@ -170,9 +181,49 @@ func _init(layout,playing=true):
    var bounds=prop.to_world*prop.box
    index_wall(xy(bounds.position),xy(bounds.end),0.,bounds.end.y,prop)
    has_props=true
+ aceras.preparar(self)
+ if playing and not Engine.is_editor_hint():elevar_atrezzo(layout)
  if playing:
   make_nav()
   if layout.is_inside_tree():preload("res://noche/fauna.gd").populate(self,layout)
+
+# La elevación se aplica sólo a instancias de atrezzo al arrancar la partida.
+# La escena editable conserva X/Y/Z originales; las referencias de Historia no se mueven.
+func elevar_atrezzo(layout):
+ var escena=layout.get_parent()
+ if not is_instance_valid(escena):return
+ var omitidos=["Perimetro","Correos","Hoyo_Valenciana_Truco","PersonajesHistoria","Enemigos","Ayuntamiento","Tendidos","VerjaSanMiguel"]
+ for root_node in escena.get_children():
+  if root_node==layout:
+   for folder in layout.get_children():
+    if folder.name in omitidos:continue
+    elevar_rama(folder)
+  elif root_node is Node3D and root_node.scene_file_path!="":elevar_rama(root_node)
+ for row in trees:row[0].y=maxf(row[0].y,aceras.altura(row[0]))
+ for i in lamps.size():lamps[i].y=maxf(lamps[i].y,aceras.altura(lamps[i]))
+ for row in fires:row[0].y=maxf(row[0].y,aceras.altura(row[0]))
+ for i in fountains.size():fountains[i].y=maxf(fountains[i].y,aceras.altura(fountains[i]))
+ # El índice usa cajas cacheadas; refrescar la altura después de elevar.
+ var vistos={}
+ for lista in cells.values():
+  for line in lista:
+   var prop=line[4]
+   if prop==null or vistos.has(prop):continue
+   vistos[prop]=true
+   prop._init(prop.source)
+   line[3]=(prop.to_world*prop.box).end.y
+func elevar_rama(node):
+ if not node is Node3D:return
+ if node.scene_file_path!="":
+  var p:Vector3=node.global_position
+  var base=float(node.get_meta("acera_y_original",p.y))
+  if absf(base)<=.055:
+   var elevacion=aceras.altura(p)
+   if elevacion>.004 or node.has_meta("acera_y_original"):
+    node.set_meta("acera_y_original",base)
+    node.global_position=Vector3(p.x,base+elevacion,p.z)
+  return
+ for ch in node.get_children():elevar_rama(ch)
 
 # La planta baja del soportal se retranquea sin alterar la posición de los
 # marcadores que delimitan el edificio superior. La galería sí es transitable.
@@ -227,7 +278,7 @@ func inside(p):
 
 func surface(x,z,y):
  if y>=Roof.HEIGHT and Roof.on_deck(Vector3(x,y,z)):return Roof.HEIGHT
- var height=0.
+ var height=aceras.altura(Vector3(x,0,z))
  if has_props and y>0.:
   var p=Vector3(x,y,z)
   for line in cells.get(Vector2i((xy(p)/8.).floor()),[]):

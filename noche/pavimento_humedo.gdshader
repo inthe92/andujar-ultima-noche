@@ -5,6 +5,11 @@ render_mode cull_disabled, ambient_light_disabled;
 uniform sampler2D sheet : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D grano : filter_linear_mipmap, repeat_enable;
 uniform float humedad : hint_range(0.,1.) = .70;
+// Máscara discreta del Centro; otros mapas conservan el material anterior.
+uniform sampler2D mascara_charcos : filter_linear, repeat_disable;
+uniform bool charcos_activos = false;
+uniform vec2 origen_charcos = vec2(-64.,-101.);
+uniform vec2 tam_charcos = vec2(168.,225.);
 // xyz: posición mundial de la luminaria; w: intensidad actual de su sustitución local.
 uniform vec4 foco_0 = vec4(0.);
 uniform vec4 foco_1 = vec4(0.);
@@ -25,7 +30,14 @@ void fragment() {
  vec2 p = world.xz;
  float manchas = texture(grano, p * .073).r * .62 + texture(grano, p * .217 + .31).g * .38;
  float poros = texture(grano, p * 1.41).b;
- float mojado = humedad * smoothstep(.25, .60, manchas) * (.74 + .26 * poros);
+ float mojado_base = humedad * smoothstep(.25, .60, manchas) * (.74 + .26 * poros);
+ vec2 agua_uv = (p-origen_charcos)/tam_charcos;
+ float agua = 0.;
+ if (charcos_activos && all(greaterThanEqual(agua_uv,vec2(0.))) && all(lessThanEqual(agua_uv,vec2(1.)))) agua=texture(mascara_charcos,agua_uv).r;
+ // Film húmedo alrededor y agua más lisa en el núcleo.
+ float orilla=smoothstep(.03,.46,agua);
+ float nucleo=smoothstep(.38,.84,agua);
+ float mojado=mix(mojado_base,.98,orilla);
  float relevo = clamp(max(cobertura(foco_0), cobertura(foco_1)), 0., 1.);
  vec3 noche = luz(tinta.rgb, world, CAMERA_POSITION_WORLD, true);
  // Las zonas sin focos conservan íntegramente la iluminación anterior.
@@ -48,18 +60,28 @@ void fragment() {
   vec2 q = vec2(dot(delta, vec2(-eje.y,eje.x))/ancho, dot(delta,eje)/largo);
   float forma = exp(-dot(q,q)*1.5);
   float velo = exp(-dot(q,q)*.36);
-  brillo += vec3(1.,.51,.19) * f.w * (forma*.76+velo*.13) * mojado * (.45+.55*poros);
+  // Mantener el reflejo virtual de la luminaria, más coherente sobre
+  // agua lisa que sobre piedra rugosa. La multiplicación lo recorta al charco.
+  float intensidad=mix((.45+.55*poros),1.52,nucleo);
+  brillo += vec3(1.,.51,.19) * f.w * (forma*.76+velo*.13) * mojado * intensidad;
  }
- EMISSION = noche * (1. - .38 * relevo) * (1. - .11 * mojado) + brillo;
- ALBEDO = tinta.rgb * mix(.83, .67, mojado);
- ROUGHNESS = mix(.94, .19, mojado);
+ // Reflejo frío muy suave del cielo a ras de suelo, exclusivamente en el agua.
+ float rasante=pow(1.-clamp(normalize(ojo-world).y,0.,1.),2.);
+ float borde=max(0.,smoothstep(.06,.38,agua)-smoothstep(.48,.86,agua));
+ vec3 cielo=vec3(.025,.037,.060)*rasante*nucleo;
+ EMISSION = noche * (1. - .38 * relevo) * (1. - .11 * mojado) * (1.-.34*nucleo-.11*borde) + brillo + cielo;
+ ALBEDO = tinta.rgb * mix(.83, .67, mojado) * (1.-.34*nucleo);
+ ROUGHNESS = mix(mix(.94, .19, mojado),.075,nucleo);
  METALLIC = 0.;
  SPECULAR = mix(.13, .80, mojado);
  // Las mallas procedurales del suelo no traían normales. Restituir la normal en
  // espacio de cámara; un ligero relieve rompe el brillo en los adoquines.
  vec2 micro = vec2(texture(grano, p * 1.7 + .13).g, poros) - .5;
- vec3 n = normalize(vec3(micro.x * .11, 1., micro.y * .11));
- NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.)).xyz);
+ // Normal real de las rampas y plano de calzada, con microrelieve.
+ vec3 plano=normalize(cross(dFdx(world),dFdy(world)));
+ if(plano.y<0.)plano=-plano;
+ vec3 n=normalize(plano+vec3(micro.x*.11,0.,micro.y*.11)*(1.-.86*nucleo));
+ NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
 }
 
 void light() {

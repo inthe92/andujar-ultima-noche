@@ -88,3 +88,31 @@ func actualizar():
  if is_instance_valid(limite):
   limite.position=Vector3(bounds.get_center().x*sx,medida.y*.5,bounds.get_center().z*sx)
   limite.shape.size=Vector3(medida.x,medida.y,maxf(.25,bounds.size.z*sx*.94))
+
+# Mallas importadas conservadas: sustituir sólo el material de cada superficie
+# una vez al preparar la partida, usando las texturas originales y su recorte.
+func aplicar_luz(heat:Texture2D,cache:Dictionary):
+ if not is_instance_valid(modelo):return
+ var mallas:Array[Node]=modelo.find_children("*","MeshInstance3D",true,false)
+ if modelo is MeshInstance3D:mallas.push_front(modelo)
+ for m in mallas:
+  if not m.mesh:continue
+  for i in m.mesh.get_surface_count():
+   var original=m.mesh.surface_get_material(i)
+   if not original is StandardMaterial3D or not original.albedo_texture:continue
+   var hojas=original.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+   var key=str(original.albedo_texture.get_instance_id(),":",original.albedo_color,":",hojas,":",original.alpha_scissor_threshold,":",familia==4)
+   if not cache.has(key):
+    var material_luz=ShaderMaterial.new()
+    material_luz.shader=preload("res://noche/objetos/luz_atrezzo_follaje.gdshader") if hojas else preload("res://noche/objetos/luz_atrezzo_solido.gdshader")
+    material_luz.set_shader_parameter("atlas",original.albedo_texture)
+    material_luz.set_shader_parameter("tinta",original.albedo_color)
+    material_luz.set_shader_parameter("recorte",original.alpha_scissor_threshold)
+    material_luz.set_shader_parameter("rugosidad",original.roughness)
+    material_luz.set_shader_parameter("metal",original.metallic)
+    material_luz.set_shader_parameter("follaje",1. if hojas else 0.)
+    material_luz.set_shader_parameter("viento",1. if hojas else 0.)
+    material_luz.set_shader_parameter("tipo_contenedor",1. if familia==4 else 0.)
+    material_luz.set_shader_parameter("heat",heat)
+    cache[key]=material_luz
+   m.set_surface_override_material(i,cache[key])

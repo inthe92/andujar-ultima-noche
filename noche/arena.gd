@@ -836,13 +836,13 @@ func objective():
 	if beacon:
 		var m=sim.rescue
 		if m.held>=Mission.HOLD:
-			if m.chapter and pos.y>.1:
+			if m.chapter and sobre_suelo_calle():
 				if district.Roof.on_deck(pos):return district.Roof.PLATFORM
 				return district.Roof.BASE
 			if not m.chapter and not m.peak:
 				if not district.Roof.on_deck(pos):
 					if pos.y>=district.Roof.HEIGHT-.01:return district.Roof.TOP
-					return district.Roof.BASE-district.Roof.FRAME.basis.x if pos.y>.1 or pos.distance_to(district.Roof.BASE)<1. else district.Roof.BASE
+					return district.Roof.BASE-district.Roof.FRAME.basis.x if sobre_suelo_calle() or pos.distance_to(district.Roof.BASE)<1. else district.Roof.BASE
 				for e in sim.enemies:
 					if e.life>0:return e.p
 				return district.Roof.PAD
@@ -867,6 +867,10 @@ func objective():
 			best=pos.distance_to(bell)
 			q=bell
 	return q
+
+# Distinguir altura del andamio de la cota ordinaria de una acera.
+func sobre_suelo_calle()->bool:
+	return pos.y>(district.aceras.altura(pos) if district else 0.)+.1
 
 func update_view():
 	if in_reveal and sim.rescue.entrance<=0.:
@@ -1060,7 +1064,7 @@ func compass(cx,vertical):
 			if mission.found==15:text="PISA LOS LANZADORES  ·  %d/4"%Mission.count(mission.launched)
 			if mission.held>=Mission.HOLD:
 				text="BUSCA LA ESCALERA LATERAL"
-				if pos.distance_to(district.Roof.BASE)<2. or pos.y>.1:text="AVANZA PARA SUBIR"
+				if pos.distance_to(district.Roof.BASE)<2. or sobre_suelo_calle():text="AVANZA PARA SUBIR"
 				if pos.y>=district.Roof.HEIGHT-.01:text="ENTRA EN LA AZOTEA"
 				if district.Roof.on_deck(pos):
 					var left=sim.enemies.filter(func(e):return e.life>0).size()
@@ -1074,7 +1078,7 @@ func compass(cx,vertical):
 				text=("DEFIENDE LA PLAZA" if mission.defending else "VUELVE AL CÍRCULO")+"  ·  %d:%02d"%[left/60,left%60]
 		if mission.chapter:
 			progress=0.
-			text="BAJA POR LA ESCALERA LATERAL" if pos.y>.1 else "BAJA AL REFUGIO"
+			text="BAJA POR LA ESCALERA LATERAL" if sobre_suelo_calle() else "BAJA AL REFUGIO"
 			if pos.y<0.:text="AVANZA HASTA EL FONDO"
 		if msg_time>0 and (mission.wave==0 or mission.chapter or notice.contains("CONTROL")):text=notice
 		for i in 5:
@@ -1141,7 +1145,7 @@ func arena_map(w,y):
 		hud.draw_arc(exit_pos,Mission.RADIUS*sc,0,TAU,32,CYAN,2.)
 		var label="AZOTEA" if upstairs else "DEFENSA"
 		if sim.rescue.peak:label="SERPIENTE"
-		if sim.rescue.chapter:label="SALIDA" if pos.y<0 else ("ANDAMIO" if pos.y>.1 else "REFUGIO")
+		if sim.rescue.chapter:label="SALIDA" if pos.y<0 else ("ANDAMIO" if sobre_suelo_calle() else "REFUGIO")
 		txt(label,exit_pos.x,exit_pos.y-15,13,CYAN)
 	for id in sim.players:
 		var p=sim.players[id].p

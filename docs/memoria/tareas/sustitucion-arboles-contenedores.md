@@ -6,3 +6,6 @@ Archivos: noche/objetos/NaranjoAlto.tscn, noche/objetos/NaranjoAncho.tscn, noche
 
 ## Entrega
 47 árboles y 4 contenedores en sus posiciones actuales, sin modificar centro.tscn. Prueba específica y ruta hasta Inés correctas. Pendiente comprobar el aspecto desde el editor/partida gráfica. Ver [nota de cambios](../../cambios/2026-12-22-sustitucion-arboles-contenedores.md).
+
+## Integración luminosa
+47 árboles y cuatro contenedores con material nocturno y rebote de las hogueras/farolas del mapa; conservan hojas recortadas y texturas originales. 12 materiales compartidos, 0 fallos en Godot. [Nota](../../cambios/2026-12-22-iluminacion-atrezzo-arboles-contenedores.md).

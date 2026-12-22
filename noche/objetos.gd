@@ -18,6 +18,11 @@ static func dress(layout,heat):
  tex.fill_to=Vector2(.5,0.)
  tex.gradient=gradient
  var materials={}
+ # Los GLB nuevos se importaban con PBR oscuro, sin el rebote del mapa.
+ var materiales_modelos={}
+ for item in layout.get_tree().get_nodes_in_group("modelo_3d_sustituto"):
+  if layout.get_parent().is_ancestor_of(item) and item.has_method("aplicar_luz"):
+   item.aplicar_luz(heat,materiales_modelos)
  for bench in layout.get_node("Bancos").get_children():
   if not bench.is_in_group("banco_3d") or not bench is MeshInstance3D:continue
   if bench.material_override is ShaderMaterial:bench.material_override.set_shader_parameter("heat",heat)
@@ -86,6 +91,10 @@ static func dress(layout,heat):
    materials[key]=ink
   item.material_override=materials[key]
 
+ # Verja de San Miguel: un material de piedra y hierro para todos los tramos.
+ for item in layout.get_tree().get_nodes_in_group("verja_san_miguel_3d"):
+  if layout.get_parent().is_ancestor_of(item) and item.material_override is ShaderMaterial:
+   item.material_override.set_shader_parameter("heat",heat)
  # Modelos reales del mobiliario de Misa de Sie7e: iluminación nocturna.
  for item in layout.get_tree().get_nodes_in_group("misa_terraza_3d"):
   if not layout.get_parent().is_ancestor_of(item):continue

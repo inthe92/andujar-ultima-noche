@@ -12,6 +12,11 @@ var drenajes=preload("res://noche/canalones.gd").new()
 var relieve=preload("res://noche/balcones_3d.gd").new()
 var servicios=preload("res://noche/detalles_servicios.gd").new()
 var pavimentos_detalle=preload("res://noche/detalles_pavimento.gd").new()
+var alcorques=preload("res://noche/alcorques.gd").new()
+var senales=preload("res://noche/senales_trafico.gd").new()
+var papeles=preload("res://noche/ambiente/papeles_viento.gd").new()
+var charcos=preload("res://noche/charcos.gd").new()
+var portales=preload("res://noche/detalles_portales.gd").new()
 
 func point(e,n):
  return l.v(l.pt(e,n))
@@ -27,6 +32,7 @@ func build(level,town):
  drenajes.preparar(c,l)
  relieve.preparar(c,l)
  servicios.preparar(c,l)
+ portales.preparar(c,l)
  pavimentos_detalle.preparar(c,l)
  l.pavimentos.clear()
  ground()
@@ -34,10 +40,25 @@ func build(level,town):
   facade(edge[0],edge[1],edge[2],edge[3],edge[4])
   drenajes.fachada(edge[0],edge[1],edge[2],edge[3],edge[4])
   servicios.fachada(edge[0],edge[1],edge[2],edge[3],edge[4])
+  portales.fachada(edge[0],edge[1],edge[2],edge[3],edge[4])
  arch()
  l.servicios_fachada=servicios.recuento.duplicate()
+ l.aceras.construir(c)
  l.detalles_pavimento=pavimentos_detalle.construir()
  l.posiciones_pavimento=pavimentos_detalle.detalles.duplicate()
+ alcorques.preparar(c,l)
+ l.alcorques_urbanos=alcorques.construir()
+ l.posiciones_alcorques=alcorques.posiciones.duplicate()
+ senales.preparar(c,l,toldos.huellas)
+ l.senales_trafico=senales.construir()
+ l.posiciones_senales=senales.posiciones.duplicate()
+ l.papeles_viento=papeles.construir(c,l)
+ l.posiciones_papeles=papeles.posiciones.duplicate()
+ charcos.preparar(c,l)
+ l.charcos_localizados=charcos.construir()
+ l.posiciones_charcos=charcos.posiciones.duplicate()
+ l.detalles_portales=portales.recuento.duplicate()
+ l.posiciones_portales=portales.detalles.duplicate()
  l.posiciones_servicios=servicios.detalles.duplicate()
 
 func lighting():
@@ -130,9 +151,10 @@ func ground():
   var dir=a.direction_to(b)
   var w=6.5 if line[0]=="OLLERÍAS" else 4.7
   var texture="marmol" if line[0] in ["OLLERÍAS","ARCO DE CORREOS"] else "asfalto"
-  paving(texture,(a+b)*.5,dir,a.distance_to(b)+.7,w,.004+i*.001,"c9bfad")
-  for sign_ in [-1,1]:
-   paving("marmol",(a+b)*.5+dir.cross(UP)*sign_*(w*.5-.24),dir,a.distance_to(b),.14,.033+i*.001,"94867a")
+  paving(texture,(a+b)*.5,dir,a.distance_to(b)+.7,w,l.aceras.CALZADA if texture=="asfalto" else .004+i*.001,"c9bfad")
+  if texture!="asfalto":
+   for sign_ in [-1,1]:
+    paving("marmol",(a+b)*.5+dir.cross(UP)*sign_*(w*.5-.24),dir,a.distance_to(b),.14,.033+i*.001,"94867a")
   i+=1
 
 func facade(a,b,h,skin,title):
