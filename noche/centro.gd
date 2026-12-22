@@ -30,6 +30,16 @@ var stations={4:[],5:[],9:[]}
 var GOALS=[]
 var EXIT
 var rings=[]
+var soportales=[]
+var canalones=[]
+var relieve_fachadas={}
+var servicios_fachada={}
+var detalles_pavimento={}
+var posiciones_pavimento=[]
+var posiciones_servicios=[]
+const SOPORTAL_PROFUNDIDAD=2.2
+const SOPORTAL_ALTURA=3.45
+const SOPORTAL_PILAR=.62
 var edges=[]
 var trees=[]
 var lamps=[]
@@ -121,7 +131,9 @@ func _init(layout,playing=true):
    ring.append(a)
    edges.append([v(a),v(b),marker.position.y,skin,marker.get_meta("rotulo","")])
    if skin=="corte":cuts.append([a,b])
-   index_wall(a,b,0.,Roof.RAIL_TOP if skin=="palacio" else 100.)
+   if skin=="colegio" and marker.get_meta("rotulo","")=="CAPITÁN CORTÉS":
+    preparar_soportal(v(a),v(b),marker)
+   else:index_wall(a,b,0.,Roof.RAIL_TOP if skin=="palacio" else 100.)
   rings.append(ring)
  # Read the saved transforms, including edits to the parent folders.
  for tree in fixtures(layout,"Arbolado"):
@@ -162,12 +174,39 @@ func _init(layout,playing=true):
   make_nav()
   if layout.is_inside_tree():preload("res://noche/fauna.gd").populate(self,layout)
 
+# La planta baja del soportal se retranquea sin alterar la posición de los
+# marcadores que delimitan el edificio superior. La galería sí es transitable.
+func preparar_soportal(a:Vector3,b:Vector3,marker):
+ var u=a.direction_to(b)
+ var n=u.cross(UP)
+ var w=a.distance_to(b)
+ var depth=SOPORTAL_PROFUNDIDAD
+ var back_a=a-n*depth
+ var back_b=b-n*depth
+ var cantidad=maxi(1,roundi((w-.72)/4.))
+ var pilares:Array[Vector3]=[]
+ var lamparas:Array[Vector3]=[]
+ for i in range(cantidad+1):
+  var p=a+u*(.36+(w-.72)*float(i)/cantidad)-n*.055
+  pilares.append(p)
+  # Radio conservador que cubre las esquinas de los pilares cuadrados.
+  index_wall(xy(p),xy(p),maxf(.77,SOPORTAL_PILAR)*.707,SOPORTAL_ALTURA)
+  if i%3==1 and i<cantidad:
+   lamparas.append(a+u*2.12-n*depth*.50+UP*SOPORTAL_ALTURA if i==1 else p+u*1.50-n*(depth*.50-.055)+UP*SOPORTAL_ALTURA)
+ var pol=PackedVector2Array([xy(a),xy(b),xy(back_b),xy(back_a)])
+ soportales.append({"a":a,"b":b,"u":u,"n":n,"w":w,"depth":depth,"pilares":pilares,"lamparas":lamparas,"poligono":pol,"marker":marker})
+ index_wall(xy(back_a),xy(back_b))
+ index_wall(xy(a),xy(back_a))
+ index_wall(xy(b),xy(back_b))
+ # Solo a partir del dintel vuelve a haber pared en el frente original.
+ index_wall(xy(a),xy(b),0.,100.,null,SOPORTAL_ALTURA)
+
 # Spatial index for the outlines and trunk cylinders. Geometry and decoration
 # use the same markers, but never collide with a sprite's transparent pixels.
-func index_wall(a,b,r=0.,h=100.,prop=null):
+func index_wall(a,b,r=0.,h=100.,prop=null,base=-INF):
  var lo=((a.min(b)-Vector2.ONE*(1.+r))/8.).floor()
  var hi=((a.max(b)+Vector2.ONE*(1.+r))/8.).floor()
- var segment=[a,b,r,h,prop]
+ var segment=[a,b,r,h,prop,base]
  for i in range(lo.x,hi.x+1):
   for j in range(lo.y,hi.y+1):
    var key=Vector2i(i,j)
@@ -175,7 +214,13 @@ func index_wall(a,b,r=0.,h=100.,prop=null):
    cells[key].append(segment)
 
 func inside(p):
- if not Geometry2D.is_point_in_polygon(p,rings[0]):return false
+ if not Geometry2D.is_point_in_polygon(p,rings[0]):
+  var galeria=false
+  for s in soportales:
+   if Geometry2D.is_point_in_polygon(p,s.poligono):
+    galeria=true
+    break
+  if not galeria:return false
  for j in range(1,rings.size()):
   if Geometry2D.is_point_in_polygon(p,rings[j]):return false
  return true
@@ -200,7 +245,7 @@ func blocked(p,r=.34):
  var q=xy(p)
  if not BOUNDS.has_point(q):return true
  for line in cells.get(Vector2i((q/8.).floor()),[]):
-  if p.y>line[3]:continue
+  if p.y>line[3] or p.y<line[5]:continue
   var nearest=closest(p,line)
   if nearest.distance_squared_to(q)<(r+line[2])**2:return true
  return not inside(q)
@@ -223,7 +268,8 @@ func visible(a,b,exclude=null):
       if line[4].source!=exclude and line[4].hit(a,b):return false
      elif line[2]>0:
       var near=Geometry2D.get_closest_point_to_segment(line[0],prev,next)
-      if near.distance_squared_to(line[0])<line[2]*line[2] and lerpf(a.y,b.y,start.distance_to(near)/start.distance_to(end))<line[3]:return false
+      var y=lerpf(a.y,b.y,start.distance_to(near)/start.distance_to(end))
+      if near.distance_squared_to(line[0])<line[2]*line[2] and y<line[3] and y>=line[5]:return false
      else:
       var crossing=Geometry2D.segment_intersects_segment(prev,next,line[0],line[1])
       if crossing==null:continue
@@ -231,7 +277,8 @@ func visible(a,b,exclude=null):
       if has_roof and height==Roof.RAIL_TOP:
        var x=(Roof.FRAME.inverse()*v(crossing)).x
        if x>Roof.LEFT and x<Roof.LADDER:height=Roof.HEIGHT
-      if lerpf(a.y,b.y,start.distance_to(crossing)/start.distance_to(end))<height:return false
+      var y=lerpf(a.y,b.y,start.distance_to(crossing)/start.distance_to(end))
+      if y<height and y>=line[5]:return false
   prev=next
  return true
 
@@ -248,7 +295,7 @@ func slide_step(p,delta):
  var q=p+delta
  if not blocked(q):return q
  for line in cells.get(Vector2i((xy(q)/8.).floor()),[]):
-  if q.y>line[3]:continue
+  if q.y>line[3] or q.y<line[5]:continue
   var near=closest(q,line)
   var normal=closest(p,line).direction_to(xy(p)) if line[4]!=null else near.direction_to(xy(p))
   if xy(q).distance_to(near)>.35+line[2] or normal==Vector2.ZERO:continue
@@ -271,6 +318,33 @@ func make_nav():
     var prev=bot_points[j]
     if not blocked(pos.lerp(prev,.5),.69) and visible(pos,prev):nodes.connect_points(j,id)
    grid[Vector2i(x,z)]=id
+
+ # Añadir una línea de navegación bajo la cubierta; el grid de 2 m del
+ # exterior puede saltarse una galería estrecha y oblicua.
+ for s in soportales:
+  var anterior=-1
+  var cantidad=maxi(1,ceili((s.w-2.0)/1.8))
+  for i in range(cantidad+1):
+   var p:Vector3=s.a+s.u*(1.0+(s.w-2.0)*float(i)/cantidad)-s.n*1.38
+   if blocked(p,.64):
+    anterior=-1
+    continue
+   var id=bot_points.size()
+   bot_points.append(p)
+   nodes.add_point(id,p)
+   if anterior>=0 and not blocked(p.lerp(bot_points[anterior],.5),.64) and visible(p,bot_points[anterior]):
+    nodes.connect_points(anterior,id)
+   anterior=id
+   var centro=Vector2i((xy(p)/2.).round())*2
+   for x in range(-4,5,2):
+    for z in range(-4,5,2):
+     var vecino=grid.get(centro+Vector2i(x,z),-1)
+     if vecino<0:continue
+     var q:Vector3=bot_points[vecino]
+     if p.distance_to(q)>3.5:continue
+     if not blocked(p.lerp(q,.5),.64) and visible(p,q):
+      nodes.connect_points(id,vecino)
+
 
 func waypoint(p,q):
  var path=nodes.get_point_path(nodes.get_closest_point(p),nodes.get_closest_point(q))

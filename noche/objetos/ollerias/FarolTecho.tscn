@@ -1,0 +1,49 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://noche/objetos/ollerias/farol_techo.gd" id="1"]
+[ext_resource type="ArrayMesh" path="res://noche/objetos/ollerias/CabezaFarolTecho.res" id="2"]
+
+[sub_resource type="StandardMaterial3D" id="Hierro"]
+albedo_color = Color(0.13, 0.14, 0.15, 1)
+metallic = 0.65
+roughness = 0.68
+
+[sub_resource type="CylinderMesh" id="Vastago"]
+material = SubResource("Hierro")
+top_radius = 0.028
+bottom_radius = 0.029
+height = 0.18
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Roseton"]
+material = SubResource("Hierro")
+top_radius = 0.095
+bottom_radius = 0.078
+height = 0.035
+radial_segments = 12
+rings = 1
+
+[node name="FarolTecho" type="Node3D" groups=["farol_soportal"]]
+script = ExtResource("1")
+energia_hdr = 3.0
+
+[node name="Modelo" type="Node3D" parent="."]
+transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, -1.45, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Modelo"]
+mesh = ExtResource("2")
+cast_shadow = 0
+
+[node name="Luz" type="Marker3D" parent="."]
+position = Vector3(0, -0.505, 0)
+
+[node name="Vastago" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.09, 0)
+mesh = SubResource("Vastago")
+cast_shadow = 0
+
+[node name="Roseton" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.018, 0)
+mesh = SubResource("Roseton")
+cast_shadow = 0

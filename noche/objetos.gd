@@ -19,7 +19,8 @@ static func dress(layout,heat):
  tex.gradient=gradient
  var materials={}
  for bench in layout.get_node("Bancos").get_children():
-  if bench.scene_file_path!="res://noche/objetos/BancoForja.tscn":continue
+  if not bench.is_in_group("banco_3d") or not bench is MeshInstance3D:continue
+  if bench.material_override is ShaderMaterial:bench.material_override.set_shader_parameter("heat",heat)
   var shadow=Sprite3D.new()
   shadow.texture=tex
   shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -85,6 +86,12 @@ static func dress(layout,heat):
    materials[key]=ink
   item.material_override=materials[key]
 
+ # Modelos reales del mobiliario de Misa de Sie7e: iluminación nocturna.
+ for item in layout.get_tree().get_nodes_in_group("misa_terraza_3d"):
+  if not layout.get_parent().is_ancestor_of(item):continue
+  var modelo=item.get_node_or_null("Modelo")
+  if modelo and modelo.material_override is ShaderMaterial:
+   modelo.material_override.set_shader_parameter("heat",heat)
  # Material compartido de los coches: misma textura, pero iluminada por el mapa nocturno.
  for coche in layout.get_tree().get_nodes_in_group("vehiculo_centro"):
   if not layout.get_parent().is_ancestor_of(coche):continue

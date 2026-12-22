@@ -1,0 +1,1631 @@
+[
+  {
+    "atlas": "centro",
+    "tam": [
+      1536,
+      1024
+    ],
+    "huecos": [
+      {
+        "id": 1,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          55,
+          51,
+          97,
+          131
+        ],
+        "intensidad": 185
+      },
+      {
+        "id": 2,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          55,
+          184,
+          97,
+          266
+        ],
+        "intensidad": 185
+      },
+      {
+        "id": 3,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          171,
+          51,
+          214,
+          131
+        ],
+        "intensidad": 185
+      },
+      {
+        "id": 4,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          171,
+          184,
+          214,
+          266
+        ],
+        "intensidad": 185
+      },
+      {
+        "id": 5,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          285,
+          51,
+          329,
+          131
+        ],
+        "intensidad": 185
+      },
+      {
+        "id": 6,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          285,
+          184,
+          329,
+          266
+        ],
+        "intensidad": 185
+      },
+      {
+        "id": 7,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          46,
+          359,
+          96,
+          450
+        ],
+        "intensidad": 170
+      },
+      {
+        "id": 8,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          291,
+          359,
+          341,
+          450
+        ],
+        "intensidad": 170
+      },
+      {
+        "id": 9,
+        "tipo": "postigo_cerrado",
+        "clase": 6,
+        "rect": [
+          447,
+          34,
+          480,
+          71
+        ],
+        "intensidad": 180
+      },
+      {
+        "id": 10,
+        "tipo": "postigo_cerrado",
+        "clase": 6,
+        "rect": [
+          447,
+          148,
+          480,
+          184
+        ],
+        "intensidad": 180
+      },
+      {
+        "id": 11,
+        "tipo": "postigo_cerrado",
+        "clase": 6,
+        "rect": [
+          447,
+          263,
+          480,
+          298
+        ],
+        "intensidad": 180
+      },
+      {
+        "id": 12,
+        "tipo": "postigo_cerrado",
+        "clase": 6,
+        "rect": [
+          559,
+          34,
+          593,
+          71
+        ],
+        "intensidad": 180
+      },
+      {
+        "id": 13,
+        "tipo": "postigo_cerrado",
+        "clase": 6,
+        "rect": [
+          559,
+          148,
+          593,
+          184
+        ],
+        "intensidad": 180
+      },
+      {
+        "id": 14,
+        "tipo": "postigo_cerrado",
+        "clase": 6,
+        "rect": [
+          559,
+          263,
+          593,
+          298
+        ],
+        "intensidad": 180
+      },
+      {
+        "id": 15,
+        "tipo": "postigo_cerrado",
+        "clase": 6,
+        "rect": [
+          672,
+          34,
+          706,
+          71
+        ],
+        "intensidad": 180
+      },
+      {
+        "id": 16,
+        "tipo": "postigo_cerrado",
+        "clase": 6,
+        "rect": [
+          672,
+          148,
+          706,
+          184
+        ],
+        "intensidad": 180
+      },
+      {
+        "id": 17,
+        "tipo": "postigo_cerrado",
+        "clase": 6,
+        "rect": [
+          672,
+          263,
+          706,
+          298
+        ],
+        "intensidad": 180
+      },
+      {
+        "id": 18,
+        "tipo": "comercio",
+        "clase": 1,
+        "rect": [
+          404,
+          400,
+          748,
+          508
+        ],
+        "intensidad": 245
+      },
+      {
+        "id": 19,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          827,
+          53,
+          883,
+          105
+        ],
+        "intensidad": 200
+      },
+      {
+        "id": 20,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          827,
+          166,
+          883,
+          219
+        ],
+        "intensidad": 200
+      },
+      {
+        "id": 21,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          827,
+          280,
+          883,
+          333
+        ],
+        "intensidad": 200
+      },
+      {
+        "id": 22,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          934,
+          53,
+          990,
+          105
+        ],
+        "intensidad": 200
+      },
+      {
+        "id": 23,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          934,
+          166,
+          990,
+          219
+        ],
+        "intensidad": 200
+      },
+      {
+        "id": 24,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          934,
+          280,
+          990,
+          333
+        ],
+        "intensidad": 200
+      },
+      {
+        "id": 25,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          1040,
+          53,
+          1097,
+          105
+        ],
+        "intensidad": 200
+      },
+      {
+        "id": 26,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          1040,
+          166,
+          1097,
+          219
+        ],
+        "intensidad": 200
+      },
+      {
+        "id": 27,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          1040,
+          280,
+          1097,
+          333
+        ],
+        "intensidad": 200
+      },
+      {
+        "id": 28,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          806,
+          392,
+          1121,
+          507
+        ],
+        "intensidad": 245
+      },
+      {
+        "id": 29,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          1209,
+          44,
+          1257,
+          111
+        ],
+        "intensidad": 196
+      },
+      {
+        "id": 30,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          1209,
+          158,
+          1257,
+          226
+        ],
+        "intensidad": 196
+      },
+      {
+        "id": 31,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          1209,
+          271,
+          1257,
+          340
+        ],
+        "intensidad": 196
+      },
+      {
+        "id": 32,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          1323,
+          44,
+          1371,
+          111
+        ],
+        "intensidad": 196
+      },
+      {
+        "id": 33,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          1323,
+          158,
+          1371,
+          226
+        ],
+        "intensidad": 196
+      },
+      {
+        "id": 34,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          1323,
+          271,
+          1371,
+          340
+        ],
+        "intensidad": 196
+      },
+      {
+        "id": 35,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          1435,
+          44,
+          1484,
+          111
+        ],
+        "intensidad": 196
+      },
+      {
+        "id": 36,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          1435,
+          158,
+          1484,
+          226
+        ],
+        "intensidad": 196
+      },
+      {
+        "id": 37,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          1435,
+          271,
+          1484,
+          340
+        ],
+        "intensidad": 196
+      },
+      {
+        "id": 38,
+        "tipo": "cafeteria",
+        "clase": 2,
+        "rect": [
+          1166,
+          417,
+          1522,
+          510
+        ],
+        "intensidad": 245
+      },
+      {
+        "id": 39,
+        "tipo": "postigo_cerrado",
+        "clase": 6,
+        "rect": [
+          56,
+          581,
+          96,
+          661
+        ],
+        "intensidad": 175
+      },
+      {
+        "id": 40,
+        "tipo": "postigo_cerrado",
+        "clase": 6,
+        "rect": [
+          56,
+          715,
+          96,
+          783
+        ],
+        "intensidad": 175
+      },
+      {
+        "id": 41,
+        "tipo": "postigo_cerrado",
+        "clase": 6,
+        "rect": [
+          172,
+          581,
+          211,
+          661
+        ],
+        "intensidad": 175
+      },
+      {
+        "id": 42,
+        "tipo": "postigo_cerrado",
+        "clase": 6,
+        "rect": [
+          172,
+          715,
+          211,
+          783
+        ],
+        "intensidad": 175
+      },
+      {
+        "id": 43,
+        "tipo": "postigo_cerrado",
+        "clase": 6,
+        "rect": [
+          286,
+          581,
+          324,
+          661
+        ],
+        "intensidad": 175
+      },
+      {
+        "id": 44,
+        "tipo": "postigo_cerrado",
+        "clase": 6,
+        "rect": [
+          286,
+          715,
+          324,
+          783
+        ],
+        "intensidad": 175
+      },
+      {
+        "id": 45,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          34,
+          870,
+          118,
+          1016
+        ],
+        "intensidad": 180
+      },
+      {
+        "id": 46,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          148,
+          870,
+          232,
+          1016
+        ],
+        "intensidad": 180
+      },
+      {
+        "id": 47,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          263,
+          870,
+          349,
+          1016
+        ],
+        "intensidad": 180
+      },
+      {
+        "id": 48,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          419,
+          603,
+          467,
+          678
+        ],
+        "intensidad": 178
+      },
+      {
+        "id": 49,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          419,
+          842,
+          467,
+          918
+        ],
+        "intensidad": 178
+      },
+      {
+        "id": 50,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          683,
+          603,
+          733,
+          678
+        ],
+        "intensidad": 178
+      },
+      {
+        "id": 51,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          683,
+          842,
+          733,
+          918
+        ],
+        "intensidad": 178
+      },
+      {
+        "id": 52,
+        "tipo": "vidriera",
+        "clase": 7,
+        "rect": [
+          554,
+          589,
+          598,
+          632
+        ],
+        "intensidad": 132
+      },
+      {
+        "id": 53,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          791,
+          577,
+          896,
+          631
+        ],
+        "intensidad": 224
+      },
+      {
+        "id": 54,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          908,
+          577,
+          1018,
+          631
+        ],
+        "intensidad": 224
+      },
+      {
+        "id": 55,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          1030,
+          577,
+          1131,
+          631
+        ],
+        "intensidad": 224
+      },
+      {
+        "id": 56,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          791,
+          705,
+          896,
+          757
+        ],
+        "intensidad": 224
+      },
+      {
+        "id": 57,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          908,
+          705,
+          1018,
+          757
+        ],
+        "intensidad": 224
+      },
+      {
+        "id": 58,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          1030,
+          705,
+          1131,
+          757
+        ],
+        "intensidad": 224
+      },
+      {
+        "id": 59,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          791,
+          828,
+          896,
+          871
+        ],
+        "intensidad": 224
+      },
+      {
+        "id": 60,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          908,
+          828,
+          1018,
+          871
+        ],
+        "intensidad": 224
+      },
+      {
+        "id": 61,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          1030,
+          828,
+          1131,
+          871
+        ],
+        "intensidad": 224
+      },
+      {
+        "id": 62,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          786,
+          895,
+          1140,
+          1019
+        ],
+        "intensidad": 245
+      },
+      {
+        "id": 63,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          1197,
+          582,
+          1234,
+          667
+        ],
+        "intensidad": 192
+      },
+      {
+        "id": 64,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          1197,
+          719,
+          1234,
+          801
+        ],
+        "intensidad": 192
+      },
+      {
+        "id": 65,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          1455,
+          582,
+          1494,
+          667
+        ],
+        "intensidad": 192
+      },
+      {
+        "id": 66,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          1455,
+          719,
+          1494,
+          801
+        ],
+        "intensidad": 192
+      },
+      {
+        "id": 67,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          1289,
+          581,
+          1397,
+          638
+        ],
+        "intensidad": 200
+      },
+      {
+        "id": 68,
+        "tipo": "vivienda",
+        "clase": 3,
+        "rect": [
+          1289,
+          710,
+          1397,
+          766
+        ],
+        "intensidad": 200
+      },
+      {
+        "id": 69,
+        "tipo": "cafeteria",
+        "clase": 2,
+        "rect": [
+          1166,
+          909,
+          1522,
+          1021
+        ],
+        "intensidad": 245
+      }
+    ]
+  },
+  {
+    "atlas": "correos",
+    "tam": [
+      1024,
+      352
+    ],
+    "huecos": [
+      {
+        "id": 1,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          41,
+          154,
+          81,
+          201
+        ],
+        "intensidad": 185
+      },
+      {
+        "id": 2,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          41,
+          258,
+          81,
+          306
+        ],
+        "intensidad": 185
+      },
+      {
+        "id": 3,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          147,
+          154,
+          187,
+          201
+        ],
+        "intensidad": 185
+      },
+      {
+        "id": 4,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          254,
+          154,
+          294,
+          201
+        ],
+        "intensidad": 185
+      },
+      {
+        "id": 5,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          254,
+          258,
+          294,
+          306
+        ],
+        "intensidad": 185
+      },
+      {
+        "id": 6,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          728,
+          154,
+          768,
+          201
+        ],
+        "intensidad": 185
+      },
+      {
+        "id": 7,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          728,
+          258,
+          768,
+          306
+        ],
+        "intensidad": 185
+      },
+      {
+        "id": 8,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          835,
+          154,
+          875,
+          201
+        ],
+        "intensidad": 185
+      },
+      {
+        "id": 9,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          941,
+          154,
+          981,
+          201
+        ],
+        "intensidad": 185
+      },
+      {
+        "id": 10,
+        "tipo": "oficina",
+        "clase": 4,
+        "rect": [
+          941,
+          258,
+          981,
+          306
+        ],
+        "intensidad": 185
+      }
+    ]
+  },
+  {
+    "atlas": "palacio",
+    "tam": [
+      896,
+      384
+    ],
+    "huecos": [
+      {
+        "id": 1,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          32,
+          118,
+          59,
+          155
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 2,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          32,
+          204,
+          59,
+          241
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 3,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          74,
+          118,
+          101,
+          155
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 4,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          74,
+          204,
+          101,
+          241
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 5,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          116,
+          118,
+          143,
+          155
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 6,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          116,
+          204,
+          143,
+          241
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 7,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          158,
+          118,
+          185,
+          155
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 8,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          158,
+          204,
+          185,
+          241
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 9,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          200,
+          118,
+          227,
+          155
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 10,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          200,
+          204,
+          227,
+          241
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 11,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          242,
+          118,
+          269,
+          155
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 12,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          242,
+          204,
+          269,
+          241
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 13,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          284,
+          118,
+          311,
+          155
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 14,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          284,
+          204,
+          311,
+          241
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 15,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          326,
+          118,
+          353,
+          155
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 16,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          326,
+          204,
+          353,
+          241
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 17,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          537,
+          118,
+          564,
+          155
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 18,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          537,
+          204,
+          564,
+          241
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 19,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          580,
+          118,
+          607,
+          155
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 20,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          580,
+          204,
+          607,
+          241
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 21,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          622,
+          118,
+          649,
+          155
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 22,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          622,
+          204,
+          649,
+          241
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 23,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          664,
+          118,
+          691,
+          155
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 24,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          664,
+          204,
+          691,
+          241
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 25,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          706,
+          118,
+          733,
+          155
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 26,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          706,
+          204,
+          733,
+          241
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 27,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          748,
+          118,
+          775,
+          155
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 28,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          748,
+          204,
+          775,
+          241
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 29,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          790,
+          118,
+          817,
+          155
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 30,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          790,
+          204,
+          817,
+          241
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 31,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          832,
+          118,
+          859,
+          155
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 32,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          832,
+          204,
+          859,
+          241
+        ],
+        "intensidad": 210
+      },
+      {
+        "id": 33,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          32,
+          275,
+          100,
+          358
+        ],
+        "intensidad": 197
+      },
+      {
+        "id": 34,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          115,
+          275,
+          183,
+          358
+        ],
+        "intensidad": 197
+      },
+      {
+        "id": 35,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          199,
+          275,
+          267,
+          358
+        ],
+        "intensidad": 197
+      },
+      {
+        "id": 36,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          282,
+          275,
+          350,
+          358
+        ],
+        "intensidad": 197
+      },
+      {
+        "id": 37,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          543,
+          275,
+          611,
+          358
+        ],
+        "intensidad": 197
+      },
+      {
+        "id": 38,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          627,
+          275,
+          695,
+          358
+        ],
+        "intensidad": 197
+      },
+      {
+        "id": 39,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          711,
+          275,
+          779,
+          358
+        ],
+        "intensidad": 197
+      },
+      {
+        "id": 40,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          795,
+          275,
+          863,
+          358
+        ],
+        "intensidad": 197
+      },
+      {
+        "id": 41,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          426,
+          148,
+          471,
+          219
+        ],
+        "intensidad": 205
+      }
+    ]
+  },
+  {
+    "atlas": "capilla",
+    "tam": [
+      384,
+      480
+    ],
+    "huecos": [
+      {
+        "id": 1,
+        "tipo": "vidriera",
+        "clase": 7,
+        "rect": [
+          39,
+          246,
+          55,
+          345
+        ],
+        "intensidad": 148
+      },
+      {
+        "id": 2,
+        "tipo": "vidriera",
+        "clase": 7,
+        "rect": [
+          61,
+          246,
+          78,
+          345
+        ],
+        "intensidad": 148
+      },
+      {
+        "id": 3,
+        "tipo": "vidriera",
+        "clase": 7,
+        "rect": [
+          303,
+          246,
+          318,
+          345
+        ],
+        "intensidad": 148
+      },
+      {
+        "id": 4,
+        "tipo": "vidriera",
+        "clase": 7,
+        "rect": [
+          325,
+          246,
+          341,
+          345
+        ],
+        "intensidad": 148
+      },
+      {
+        "id": 5,
+        "tipo": "vidriera",
+        "clase": 7,
+        "rect": [
+          167,
+          193,
+          215,
+          240
+        ],
+        "intensidad": 135
+      },
+      {
+        "id": 6,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          166,
+          97,
+          185,
+          137
+        ],
+        "intensidad": 160
+      },
+      {
+        "id": 7,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          197,
+          97,
+          216,
+          137
+        ],
+        "intensidad": 160
+      }
+    ]
+  },
+  {
+    "atlas": "san_miguel",
+    "tam": [
+      464,
+      576
+    ],
+    "huecos": [
+      {
+        "id": 1,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          44,
+          109,
+          67,
+          145
+        ],
+        "intensidad": 175
+      },
+      {
+        "id": 2,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          85,
+          109,
+          105,
+          145
+        ],
+        "intensidad": 175
+      },
+      {
+        "id": 3,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          42,
+          181,
+          65,
+          218
+        ],
+        "intensidad": 175
+      },
+      {
+        "id": 4,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          86,
+          182,
+          107,
+          218
+        ],
+        "intensidad": 175
+      },
+      {
+        "id": 5,
+        "tipo": "hueco_historico",
+        "clase": 5,
+        "rect": [
+          64,
+          281,
+          85,
+          317
+        ],
+        "intensidad": 175
+      }
+    ]
+  }
+]

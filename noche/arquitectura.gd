@@ -6,6 +6,12 @@ const FULL=Rect2(0,0,1,1)
 const SKINS={"casas":0,"comercio":1,"galeria":2,"tienda":3,"colegio":4,"convento":5,"central":6,"cafe":7,"aulas":0,"asilo":0}
 var l
 var c
+var toldos=preload("res://noche/toldos.gd").new()
+var galeria=preload("res://noche/soportales.gd").new()
+var drenajes=preload("res://noche/canalones.gd").new()
+var relieve=preload("res://noche/balcones_3d.gd").new()
+var servicios=preload("res://noche/detalles_servicios.gd").new()
+var pavimentos_detalle=preload("res://noche/detalles_pavimento.gd").new()
 
 func point(e,n):
  return l.v(l.pt(e,n))
@@ -16,11 +22,23 @@ func build(level,town):
  c.atlas["centro"]=preload("res://andujar/atlas/centro.png")
  c.cam.far=156.
  lighting()
+ toldos.preparar(c)
+ galeria.preparar(c,l)
+ drenajes.preparar(c,l)
+ relieve.preparar(c,l)
+ servicios.preparar(c,l)
+ pavimentos_detalle.preparar(c,l)
  l.pavimentos.clear()
  ground()
  for edge in l.edges:
   facade(edge[0],edge[1],edge[2],edge[3],edge[4])
+  drenajes.fachada(edge[0],edge[1],edge[2],edge[3],edge[4])
+  servicios.fachada(edge[0],edge[1],edge[2],edge[3],edge[4])
  arch()
+ l.servicios_fachada=servicios.recuento.duplicate()
+ l.detalles_pavimento=pavimentos_detalle.construir()
+ l.posiciones_pavimento=pavimentos_detalle.detalles.duplicate()
+ l.posiciones_servicios=servicios.detalles.duplicate()
 
 func lighting():
  var im=Image.create(768,768,false,Image.FORMAT_RG8)
@@ -32,11 +50,18 @@ func lighting():
    if span.adorno:heat(im,span.global_position,3.8,span.encendido*.23)
   for car in scene.get_tree().get_nodes_in_group("vehiculo_centro"):
    if scene.is_ancestor_of(car) and car.has_node("Barrera/Limite"):
-    var nose=car.get_node("Barrera/Limite").shape.size.x*.5
-    heat(im,car.to_global(Vector3(-nose-1.6,0,0)),2.,.42)
+    var faros=car.get_node_or_null("Modelo/Faros")
+    if not faros:continue
+    for faro in faros.get_children():
+     if not faro.get_meta("frontal",false) or faro.get_meta("potencia",1.)<=0.:continue
+     var direccion:Vector3=faro.global_basis.z.normalized()
+     var p:Vector3=faro.global_position+direccion*1.5
+     heat(im,p,1.9,.42*float(faro.get_meta("potencia",1.)))
  for row in [[476,434],[509,640],[540,610],[488,498],[502,521],[490,451],[497,462],[567,582],[553,495]]:
   heat(im,l.place(row),7.2,.53)
  heat(im,Vector3(2,0,84),4.,.42)
+ for s in l.soportales:
+  for p in s.lamparas:heat(im,p,2.7,.32)
  l.sin_farolas=im.duplicate()
  for pos in l.lamps:heat(im,pos,4.2,.48)
  c.heat=ImageTexture.create_from_image(im)
@@ -115,6 +140,16 @@ func facade(a,b,h,skin,title):
  var n=u.cross(UP)
  var mid=(a+b)*.5
  var w=a.distance_to(b)
+ if skin=="colegio" and title=="CAPITÁN CORTÉS":
+  for s in l.soportales:
+   if s.a.is_equal_approx(a):
+    galeria.construir(s,h)
+    var cantidad=maxi(1,roundi(w/10.))
+    var ancho=w/cantidad
+    for i in cantidad:relieve.panel(a+u*(i+.5)*ancho,u,n,ancho,h,4)
+    paving("baldosa",mid-n*s.depth*.5,u,w,s.depth,.038,"c1b6a6",1.4)
+    plaque(mid+n*.18+UP*(l.SOPORTAL_ALTURA+.33),u,n,title)
+    return
  match skin:
   "paso","correos":return
   "corte":
@@ -161,22 +196,43 @@ func facade(a,b,h,skin,title):
     var ink=Color("f7e9dc") if i%2==0 else Color("deccbb")
     var uv=Rect2((panel%4)*.25+.001,(panel/4)*.5+.002,.248,.496)
     c.wall("centro",p,u,span+.006,h,uv,ink)
+    toldos.panel(p,u,n,span,h,panel,ink,i,amount,title=="EL BUEN AROMA")
+    relieve.panel(p,u,n,span,h,panel)
     c.wall("caliza",p+UP*(h-.32)+n*.06,u,span,.34,FULL,Color("c9b091"))
-    if panel in [1,2,3,7]:
-     var div=3 if panel==7 else 4
-     for storey in range(1,div):
-      var sill=p+UP*(h*storey/float(div)) + n*.02
-      var depth=.52 if panel==2 else .25
-      c.quad("caliza",sill-u*span*.5,sill+u*span*.5,sill+u*span*.5+n*depth,sill-u*span*.5+n*depth,FULL,Color("b49a7e"))
-      c.wall("caliza",sill+n*depth,u,span,.095,FULL,Color("bcaa90"))
     if skin=="colegio":
      for offset in [-1.,0.,1.]:
       var post=p+n*.095+u*offset*span/3.-u*span/6.
       c.wall("caliza",post,u,.32,3.6,FULL,Color("bc9874"))
       c.wall("caliza",post+UP*2.8,u,.6,.28,FULL)
- if title!="":plaque(mid+n*.15+UP*3.18,u,n,title)
+ if title!="":
+  var placa=mid+n*.15+UP*3.18
+  if title=="EL BUEN AROMA" and skin=="cafe":
+   # Friso de pared por encima del borde superior de los cristales.
+   var borde_cristal=h*(1.-396./512.)
+   placa=mid+n*.085+UP*(borde_cristal+.12+4.0*428./1359.*.5)
+  plaque(placa,u,n,title)
 
 func plaque(p,u,n,title):
+ # El rótulo original de la cafetería se sustituye únicamente en su punto.
+ # Se conserva el identificador de mapa EL BUEN AROMA.
+ if title=="EL BUEN AROMA":
+  var sign:=MeshInstance3D.new()
+  sign.name="RotuloDulceAroma"
+  var tabla:=QuadMesh.new()
+  tabla.size=Vector2(4.0,4.0*428./1359.)
+  var mat:=ShaderMaterial.new()
+  mat.shader=preload("res://noche/rotulo_cafe.gdshader")
+  mat.set_shader_parameter("rotulo",load("res://noche/atrezzo/Calle/RotuloDulceAroma.jpg"))
+  mat.set_shader_parameter("heat",c.heat)
+  mat.set_shader_parameter("noche_cine",1.)
+  tabla.material=mat
+  sign.mesh=tabla
+  sign.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  sign.visibility_range_end=44.
+  sign.position=p+n*.035
+  sign.basis=Basis(u,UP,n)
+  c.add_child(sign)
+  return
  var width=clampf(title.length()*.33+1.1,2.7,7.5)
  var color=Color("124587") if title=="BBVA" else Color("33212a")
  c.wall("caliza",p-UP*.52,u,width+.14,1.03,FULL,Color("d8b576"))

@@ -91,6 +91,13 @@ func facade_material(tex):
  else:
   mat.set_shader_parameter("sheet",atlas[tex])
   mat.set_shader_parameter("relief",load(SURFACES+tex+"_relieve.png"))
+  if pavimento_centro and tex in ["centro","correos","capilla"]:
+   mat.set_shader_parameter("tiene_cristales",true)
+   mat.set_shader_parameter("mascara_cristales",load(SURFACES+tex+"_cristales.png"))
+  if pavimento_centro and tex in ["centro","correos","palacio","capilla","san_miguel"]:
+   mat.set_shader_parameter("tiene_huecos",true)
+   mat.set_shader_parameter("mapa_huecos",load(SURFACES+tex+"_huecos.png"))
+   mat.set_shader_parameter("datos_huecos",load(SURFACES+tex+"_huecos_datos.png"))
   mat.set_shader_parameter("limestone",0.82 if tex in ["palacio","capilla","correos","san_miguel"] else 0.0)
  return mat
 

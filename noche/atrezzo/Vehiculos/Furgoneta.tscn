@@ -14,3 +14,29 @@ size = Vector3(4.4, 2.01, 1.83)
 [node name="Limite" type="CollisionShape3D" parent="Barrera" groups=["obstaculo_centro"]]
 position = Vector3(0, 1.005000, 0)
 shape = SubResource("Box")
+
+[node name="Faros" type="Node3D" parent="Modelo"]
+
+[node name="DelanteroIzq" type="Marker3D" parent="Modelo/Faros"]
+position = Vector3(-2.1530, 0.9094, -0.6279)
+rotation = Vector3(0, -1.57079633, 0)
+metadata/frontal = true
+metadata/potencia = 1.00
+
+[node name="DelanteroDer" type="Marker3D" parent="Modelo/Faros"]
+position = Vector3(-2.1530, 0.9094, 0.6698)
+rotation = Vector3(0, -1.57079633, 0)
+metadata/frontal = true
+metadata/potencia = 1.00
+
+[node name="TraseroIzq" type="Marker3D" parent="Modelo/Faros"]
+position = Vector3(2.1530, 0.8587, 0.8496)
+rotation = Vector3(0, 1.57079633, 0)
+metadata/frontal = false
+metadata/potencia = 1.00
+
+[node name="TraseroDer" type="Marker3D" parent="Modelo/Faros"]
+position = Vector3(2.1530, 0.8587, -0.8615)
+rotation = Vector3(0, 1.57079633, 0)
+metadata/frontal = false
+metadata/potencia = 1.00

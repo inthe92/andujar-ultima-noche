@@ -25,6 +25,15 @@ const FIRE = "res://noche/objetos/Hoguera.tscn"
 @export_range(0.,1.,.01) var humedad_pavimento:=.78
 @export var luces_reales:=true
 @export var sombras_cercanas:=true
+@export_group("Cristales")
+@export_range(0.,1.,.01) var reflejo_cristales:=.68
+@export_range(0.,1.,.01) var interiores_cristales:=.88
+@export_group("Niebla rasante")
+@export var niebla_rasante:=true
+@export_range(0.,.5,.005) var densidad_rasante:=.36
+@export_range(.3,1.8,.05) var altura_rasante:=1.17
+@export_range(0.,1.,.01) var velocidad_rasante:=.34
+var rasante
 var proximas
 const VANO=preload("res://noche/ambiente/tendido.gd")
 var sources: Array[Node3D] = []
@@ -50,7 +59,7 @@ func _ready():
  for item in get_parent().find_children("*","Sprite3D",true,false):
   if item.scene_file_path in [WALL,FIRE]:
    sources.append(item)
- for group in ["farola_ollerias","aplique_ollerias"]:
+ for group in ["farola_ollerias","aplique_ollerias","farol_soportal"]:
   for item in get_tree().get_nodes_in_group(group):
    if not get_parent().is_ancestor_of(item):continue
    sources.append(item)
@@ -67,10 +76,19 @@ func _ready():
 
 func preparar_proximas():
  if not is_instance_valid(get_parent()) or not get_parent().district:return
+ # Faroles procedurales del soportal, instanciados al construir la ciudad.
+ for group in ["aplique_ollerias","farol_soportal"]:
+  for item in get_tree().get_nodes_in_group(group):
+   if get_parent().is_ancestor_of(item) and not sources.has(item):sources.append(item)
+ if batch.instance_count<6*sources.size():
+  batch.visible_instance_count=0
+  batch.instance_count=6*sources.size()
  proximas=preload("res://noche/ambiente/luces_cercanas.gd").new()
  proximas.name="LucesCercanas"
  add_child(proximas)
  proximas.preparar(self)
+ rasante=preload("res://noche/ambiente/niebla_rasante.gd").new()
+ rasante.preparar(self,get_parent().city.cam)
 
 func emit_halo(p: Vector3, size: Vector2, tint: Color, strength: float):
  if strength < .002:return
@@ -104,6 +122,7 @@ func _process(delta):
  used = 0
  var cam := get_viewport().get_camera_3d()
  if is_instance_valid(proximas):proximas.actualizar(delta,cam)
+ if is_instance_valid(rasante):rasante.actualizar()
  if halos and intensidad > 0. and cam and get_parent().district:
   var reach := distancia
   if environment and environment.fog_enabled and environment.fog_mode == Environment.FOG_MODE_DEPTH:
@@ -120,7 +139,7 @@ func scatter(source,cam: Camera3D,eye: Vector3,reach: float):
  var tint := ambar
  var power := potencia_farol
  var size := Vector2.ONE * diametro_farol
- var street: bool = source.is_in_group("farola_ollerias") or source.is_in_group("aplique_ollerias")
+ var street: bool = source.is_in_group("farola_ollerias") or source.is_in_group("aplique_ollerias") or source.is_in_group("farol_soportal")
  if source.get_script()==VANO or source.is_in_group("vehiculo_centro"):
   urbano(source,cam,eye,reach)
   return
@@ -128,6 +147,7 @@ func scatter(source,cam: Camera3D,eye: Vector3,reach: float):
   at = source.luz.global_position.move_toward(eye,.38)
   power *= source.intensidad() * sqrt(source.energia_hdr / 6.5)
   if source.is_in_group("aplique_ollerias"):size *= .76
+  if source.is_in_group("farol_soportal"):size *= .60
  elif source is OmniLight3D:
   tint = source.light_color
   power *= maxf(0.,source.light_energy)
@@ -173,20 +193,23 @@ func urbano(n,cam,eye,reach):
    if not cam.is_position_behind(p) and get_parent().district.visible(eye,p):
     emit_halo(p,Vector2(3.2,2.8),ambar,fade*potencia_adorno*n.encendido)
   return
- var dims=n.get_node("Barrera/Limite").shape.size
- var local=n.to_local(eye)
- var front=local.x<0.
- var sign_x=-1. if front else 1.
- var direction=sign_x*local.x-dims.x*.5
- if direction<0.:return
- var height=.67
- for child in n.get_children():
-  if child.visible and child.scene_file_path.ends_with(".glb"):
-   height*=child.scale.y
- var tint=Color("ffdaa2") if front else Color("ad170d")
- var strength=fade*potencia_faros*smoothstep(0.,.55,direction/maxf(.1,local.length()))
- for side in [-1,1]:
-  var p=n.to_global(Vector3(sign_x*(dims.x*.5+.015),height,side*dims.z*(.339 if front else .381)))
-  if cam.is_position_behind(p) or not get_parent().district.visible(eye,p.move_toward(eye,.13)):continue
-  emit_halo(p,Vector2(.63,.39),tint,strength*1.6)
-  emit_halo(p,Vector2(3.9,3.3) if front else Vector2(2.,1.7),tint,strength*.75)
+ # Los cuatro marcadores están sobre los cristales pintados en el modelo real.
+ # Las ambulancias tienen el frontal hacia +X; los otros coches hacia -X.
+ var faros=n.get_node_or_null("Modelo/Faros")
+ if not faros or not faros.is_visible_in_tree():return
+ var own=n.get_node_or_null("Barrera/Limite")
+ for faro in faros.get_children():
+  var power:float=faro.get_meta("potencia",1.)
+  if power<=0.:continue
+  var front:bool=faro.get_meta("frontal",false)
+  var p:Vector3=faro.global_position
+  var normal:Vector3=faro.global_basis.z.normalized()
+  var direction:=normal.dot((eye-p).normalized())
+  if direction<=.025 or cam.is_position_behind(p):continue
+  if not get_parent().district.visible(eye,p.move_toward(eye,.07),own):continue
+  var tint=Color("ffdaa2") if front else Color("ef3925")
+  var strength=fade*potencia_faros*power*smoothstep(.025,.55,direction)
+  var escala:Vector3=faro.global_basis.get_scale().abs()
+  var size:=Vector2(escala.x,escala.y)
+  emit_halo(p,(Vector2(.44,.30) if front else Vector2(.31,.28))*size,tint,strength*(1.45 if front else 1.15))
+  emit_halo(p,(Vector2(2.8,2.55) if front else Vector2(1.7,1.45))*size,tint,strength*.62)

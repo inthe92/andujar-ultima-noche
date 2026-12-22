@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://noche/atrezzo/Terraza/misa_mobiliario.gd" id="1"]
+
+[node name="SillaMisa3D" type="Node3D" groups=["misa_terraza_3d"]]
+script = ExtResource("1")
+tipo = 1

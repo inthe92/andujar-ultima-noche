@@ -49,6 +49,9 @@ var waiting=false
 var snapshots=0
 var server_receives=0
 var was_pause=false
+var san_miguel_overlay:CanvasLayer
+var san_miguel_music_paused=false
+var san_miguel_process_mode=0
 
 func draw_arena(town):
 	sim.level.render(town)
@@ -432,7 +435,65 @@ func request_weapon(desired):
 		return
 	next_gun=desired
 
+# La primera visita al interior no cambia la simulación de Historia.
+# SubViewport independiente: se conserva la partida exterior al salir.
+func entrada_san_miguel()->Vector3:
+	if not district:return Vector3.INF
+	for e in district.edges:
+		if e[3]=="san_miguel":
+			var a:Vector3=e[0]
+			var b:Vector3=e[1]
+			var u=a.direction_to(b)
+			return a.lerp(b,.555)+u.cross(Vector3.UP)*1.25
+	return Vector3.INF
+func cerca_san_miguel()->bool:
+	return tour and not net and state=="play" and not map and pos.distance_to(entrada_san_miguel())<3.8
+func abrir_san_miguel()->bool:
+	if san_miguel_overlay!=null or not cerca_san_miguel():return false
+	var capa=CanvasLayer.new()
+	capa.name="VisitaSanMiguel"
+	capa.layer=98
+	capa.process_mode=Node.PROCESS_MODE_ALWAYS
+	var cont=SubViewportContainer.new()
+	cont.name="Interior"
+	cont.stretch=true
+	capa.add_child(cont)
+	var vp=SubViewport.new()
+	vp.name="MundoIglesia"
+	vp.own_world_3d=true
+	vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+	cont.add_child(vp)
+	var interior=load("res://noche/iglesia/SanMiguel.tscn").instantiate()
+	interior.modo_embebido=true
+	interior.salir.connect(cerrar_san_miguel.call_deferred)
+	vp.add_child(interior)
+	san_miguel_overlay=capa
+	san_miguel_process_mode=process_mode
+	if music:
+		san_miguel_music_paused=music.stream_paused
+		music.stream_paused=true
+	clear_input()
+	process_mode=Node.PROCESS_MODE_DISABLED
+	get_tree().root.add_child(capa)
+	cont.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return true
+func cerrar_san_miguel():
+	if not is_instance_valid(san_miguel_overlay):return
+	san_miguel_overlay.queue_free()
+	san_miguel_overlay=null
+	process_mode=san_miguel_process_mode
+	if music:music.stream_paused=san_miguel_music_paused
+	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+	clear_input()
+	say("SAN MIGUEL · JARDINES",1.3)
+
 func _input(event):
+	var entrada_tecla=event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_E
+	var entrada_mando=event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_Y
+	if (entrada_tecla or entrada_mando) and cerca_san_miguel() and not automatic:
+		if abrir_san_miguel():
+			get_viewport().set_input_as_handled()
+			return
 	UI.entrada(event)
 	if portada:
 		if portada.visible:
@@ -742,6 +803,7 @@ func _process(dt):
 	if lines and not story_view:lines.advance(dt,state=="play" and not tour and not muted and not map and hp>0)
 	screen_damage.advance(dt)
 	msg_time=maxf(0,msg_time-dt)
+	if not automatic and cerca_san_miguel() and msg_time<.25:say("SAN MIGUEL · E / Y PARA ENTRAR",1.2)
 	if state=="title":
 		yaw=facing+.08*sin(clock*.45)
 		pitch=.01

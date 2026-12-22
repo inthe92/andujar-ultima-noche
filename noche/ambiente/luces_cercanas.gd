@@ -2,6 +2,7 @@ extends Node3D
 ## Dos focos reutilizables para todo el Centro, nunca uno por farola.
 const PAVIMENTO=preload("res://noche/pavimento_humedo.gdshader")
 const FACHADA=preload("res://noche/fachada.gdshader")
+const SOPORTAL=preload("res://noche/soportales.gdshader")
 const RADIO=18.
 const RELEVO=2.5
 var fx
@@ -11,6 +12,7 @@ var focos:Array[SpotLight3D]=[]
 var asignadas:Array[Node3D]=[null,null]
 var nivel:Array[float]=[0.,0.]
 var materiales:Array[ShaderMaterial]=[]
+var cristales:Array[ShaderMaterial]=[]
 var estaticas:Array[MeshInstance3D]=[]
 var activadas:Dictionary={}
 var espera:=0.
@@ -19,6 +21,9 @@ func preparar(ambiente):
  fx=ambiente
  juego=fx.get_parent()
  fuentes.assign(fx.postes)
+ # Reutilizar los mismos dos focos cerca de los faroles del soportal.
+ for item in fx.sources:
+  if item.is_in_group("farol_soportal") and not fuentes.has(item):fuentes.append(item)
  for _i in range(2):
   var foco:=SpotLight3D.new()
   foco.name="FocoProximo"+str(focos.size()+1)
@@ -38,13 +43,15 @@ func preparar(ambiente):
   focos.append(foco)
  for mat in juego.city.material.values():
   if mat is ShaderMaterial and mat.shader==PAVIMENTO:materiales.append(mat)
+  if mat is ShaderMaterial and mat.shader==FACHADA and (mat.get_shader_parameter("tiene_cristales") or mat.get_shader_parameter("tiene_huecos")):cristales.append(mat)
  for mesh in juego.city.find_children("*","MeshInstance3D",true,false):
   if not mesh.mesh:continue
   var mat=mesh.mesh.surface_get_material(0)
-  if mat is ShaderMaterial and mat.shader==FACHADA:estaticas.append(mesh)
- for grupo in ["modelo_3d_sustituto","vehiculo_centro"]:
+  if mat is ShaderMaterial and mat.shader in [FACHADA,SOPORTAL]:estaticas.append(mesh)
+ for grupo in ["modelo_3d_sustituto","vehiculo_centro","misa_terraza_3d","banco_3d"]:
   for item in get_tree().get_nodes_in_group(grupo):
    if not juego.is_ancestor_of(item):continue
+   if item is MeshInstance3D and item.mesh and not estaticas.has(item):estaticas.append(item)
    for mesh in item.find_children("*","MeshInstance3D",true,false):
     if mesh.mesh and not estaticas.has(mesh):estaticas.append(mesh)
 
@@ -81,6 +88,20 @@ func reflejos(cam:Camera3D):
   if datos.size()==6:break
  while datos.size()<6:datos.append(Vector4.ZERO)
  for mat in materiales:mat.set_shader_parameter("reflejos",datos)
+ # Una farola fuera de pantalla también puede verse reflejada en el cristal.
+ var reflejadas:=PackedVector4Array()
+ var candidatas=fx.sources.filter(func(p):return is_instance_valid(p) and (p.is_in_group("farola_ollerias") or p.is_in_group("aplique_ollerias") or p.is_in_group("farol_soportal")) and potencia(p)>.04 and p.global_position.distance_squared_to(ojo)<27.*27.)
+ candidatas.sort_custom(func(a,b):return a.global_position.distance_squared_to(ojo)<b.global_position.distance_squared_to(ojo))
+ for poste in candidatas:
+  var p:Vector3=poste.luz.global_position
+  if not juego.district.visible(ojo,p.move_toward(ojo,.30)):continue
+  reflejadas.append(Vector4(p.x,p.y,p.z,potencia(poste)*(1.-smoothstep(18.,27.,p.distance_to(ojo)))))
+  if reflejadas.size()==6:break
+ while reflejadas.size()<6:reflejadas.append(Vector4.ZERO)
+ for mat in cristales:
+  mat.set_shader_parameter("luces_cristales",reflejadas)
+  mat.set_shader_parameter("reflejo_cristales",fx.reflejo_cristales)
+  mat.set_shader_parameter("interiores",fx.interiores_cristales)
 
 func sombras(ojo:Vector3):
  var candidatas:=estaticas.duplicate()

@@ -56,30 +56,49 @@ void fragment() {
   if (i>=pasos || acumulado.a>.985) break;
   vec3 p=ojo+dir*(inicio+(float(i)+.5)*dt);
   float y=p.y+.5;
-  vec3 ruido_base=p*vec3(3.5,2.4,3.5)+vec3(phase,-t*.58,phase*.63);
-  float grande=texture(turbulencia,ruido_base).r;
-  float detalle=texture(turbulencia,p*vec3(7.5,5.0,7.5)+vec3(0.0,-t*.92,phase)).r;
-  float n=mix(grande,detalle,.32);
-  vec2 giro=vec2(sin(t*2.1+y*7.0),cos(t*1.6+y*9.0))*y*.075;
-  vec2 q=p.xz-giro;
-  q+=(vec2(grande,detalle)-.5)*y*.18;
-  float radio=.36*(1.0-smoothstep(.03,.78,y));
-  float centro=radio-length(q)+(n-.5)*(.19+.26*y);
-  float llama=smoothstep(-.044,.045,centro)*smoothstep(.0,.035,y)*(1.0-smoothstep(.68,.86,y));
-  float caliente=clamp(centro*3.5+(1.0-y)*.17+(detalle-.5)*.24,0.0,1.0);
-  // Incandescent core rather than a uniform orange fog.
-  vec3 color=mix(vec3(.58,.045,.009),vec3(1.3,.28,.018),smoothstep(.0,.32,caliente));
-  color=mix(color,vec3(1.95,.80,.095),smoothstep(.28,.65,caliente));
-  color=mix(color,vec3(2.45,1.7,.64),smoothstep(.60,.97,caliente))*intensidad;
-  vec2 viento=vec2(.13*y*y,(grande-.5)*y*.27);
+  // Advección ascendente: estructuras grandes, pliegues y filamentos.
+  float grande=texture(turbulencia,p*vec3(3.0,2.1,3.0)+vec3(phase,-t*.54,phase*.63)).r;
+  float detalle=texture(turbulencia,p*vec3(7.5,4.2,7.5)+vec3(0.,-t*.96,phase)).r;
+  float fino=texture(turbulencia,p*vec3(13.0,6.8,13.0)+vec3(phase,-t*1.35,0.)).r;
+  // Tres zonas de combustión distintas, cada lengua se estira y se corta
+  // a distinta altura. No es un cono de densidad uniforme.
+  float campo=-2.;
+  for(int j=0;j<3;j++){
+   float k=float(j);
+   float ang=k*2.0944+phase;
+   float pulso=sin(t*3.7+k*2.8+grande*2.0);
+   float alto=.37+.21*pulso+.08*sin(t*5.2+k*4.0);
+   float h=clamp(y/max(alto,.12),0.,1.2);
+   vec2 pie=vec2(cos(ang),sin(ang))*.19;
+   vec2 curva=vec2(sin(t*3.2+h*6.2+k*2.2),cos(t*2.5+h*8.0+k*2.6))*.10*h;
+   vec2 q=p.xz-pie*(1.-.22*h)-curva-(vec2(grande,detalle)-.5)*(.07+.20*h);
+   float radio=(.115+.018*sin(k*7.0))*(1.-smoothstep(.0,1.05,h));
+   float lengua=radio-length(q)+(detalle-.5)*(.075+.13*h)-(fino-.5)*.018;
+   lengua=min(lengua,(alto-y)*.65);
+   campo=max(campo,lengua);
+  }
+  // Una franja de combustión viva, bordes definidos y huecos oscuros.
+  float base=smoothstep(.0,.024,y);
+  float llama=smoothstep(-.014,.016,campo)*base;
+  float corona=smoothstep(-.045,-.008,campo)*(1.-smoothstep(-.004,.032,campo))*base;
+  float caliente=clamp(.24+campo*5.5+(.50-y)*.9+(fino-.5)*.50,0.,1.);
+  vec3 color=mix(vec3(.64,.038,.004),vec3(1.40,.23,.012),smoothstep(.08,.50,caliente));
+  color=mix(color,vec3(2.10,.88,.12),smoothstep(.40,.79,caliente));
+  color=mix(color,vec3(2.6,1.85,.64),smoothstep(.78,.97,caliente))*intensidad;
+  // Humo oscuro, turbulento, disperso hacia arriba; no brillo naranja en la copa.
+  vec2 viento=vec2(.13*y*y,(grande-.5)*y*.32);
   float radio_humo=length(p.xz-viento);
-  float nube=exp(-radio_humo*radio_humo/(.026+.066*y))*smoothstep(.24,.54,y)*(1.0-smoothstep(.79,1.0,y));
-  nube*=humo*smoothstep(.32,.74,n)*.30;
-  float brasa=smoothstep(.81,.94,detalle)*smoothstep(.22,.38,y)*(1.0-smoothstep(.60,.86,y))*(1.0-smoothstep(.11,.34,length(q)))*.40;
-  float borde=1.0-smoothstep(.42,.50,max(abs(p.x),abs(p.z)));
-  float densidad=(llama*7.0+nube*2.8+brasa*4.0)*borde;
-  vec3 hollin=mix(vec3(.055,.058,.068),vec3(.19,.109,.055),(1.0-smoothstep(.38,.82,y))*.72);
-  vec3 emitido=(color*llama*7.0+hollin*nube*2.8+vec3(2.1,.62,.045)*intensidad*brasa*4.0)/max(densidad/max(borde,.001),.001);
+  float nube=exp(-radio_humo*radio_humo/(.021+.075*y))*smoothstep(.14,.43,y)*(1.-smoothstep(.83,1.,y));
+  nube*=humo*smoothstep(.30,.70,grande*.65+detalle*.35)*.95;
+  float brasa=smoothstep(.84,.97,fino)*smoothstep(.12,.25,y)*(1.-smoothstep(.68,.87,y))*(1.-smoothstep(.12,.34,length(p.xz)))*.07;
+  float borde=1.-smoothstep(.40,.50,max(abs(p.x),abs(p.z)));
+  float llama_d=llama*8.5;
+  float corona_d=corona*2.6;
+  float humo_d=nube*3.6;
+  float brasa_d=brasa*2.0;
+  float densidad=(llama_d+corona_d+humo_d+brasa_d)*borde;
+  vec3 hollin=mix(vec3(.076,.077,.086),vec3(.21,.105,.047),(1.-smoothstep(.24,.57,y))*.72);
+  vec3 emitido=(color*llama_d+vec3(.89,.095,.006)*intensidad*corona_d+hollin*humo_d+vec3(2.1,.62,.045)*intensidad*brasa_d)/max(llama_d+corona_d+humo_d+brasa_d,.001);
   float alfa=1.0-exp(-densidad*dt);
   acumulado.rgb+=(1.0-acumulado.a)*emitido*alfa;
   acumulado.a+=(1.0-acumulado.a)*alfa;

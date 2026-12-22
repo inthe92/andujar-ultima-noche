@@ -33,10 +33,10 @@ noise = SubResource("Ruido3D")
 [sub_resource type="ShaderMaterial" id="FlameVolume"]
 shader = ExtResource("1")
 shader_parameter/turbulencia = SubResource("Turbulencia")
-shader_parameter/intensidad = 0.85
-shader_parameter/humo = 0.75
+shader_parameter/intensidad = 0.78
+shader_parameter/humo = 0.85
 shader_parameter/velocidad = 1.0
-shader_parameter/pasos = 16
+shader_parameter/pasos = 20
 
 [sub_resource type="BoxMesh" id="CajaVolumen"]
 material = SubResource("FlameVolume")

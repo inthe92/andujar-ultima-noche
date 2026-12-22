@@ -1,5 +1,8 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
+#include "res://noche/interiores.gdshaderinc"
+#include "res://noche/apliques_misa.gdshaderinc"
+#include "res://noche/relieve_fachada.gdshaderinc"
 
 uniform sampler2D sheet : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D relief : filter_nearest_mipmap, repeat_enable;
@@ -9,6 +12,14 @@ uniform sampler2D heat : filter_linear, repeat_disable;
 // 0 uses the architectural atlas, 1 uses brickwork, 2 uses cut stone.
 uniform int surface_kind;
 uniform bool residencial=false;
+uniform bool tiene_cristales = false;
+uniform bool tiene_huecos = false;
+uniform sampler2D mapa_huecos : filter_nearest, repeat_disable;
+uniform sampler2D datos_huecos : filter_nearest, repeat_disable;
+uniform sampler2D mascara_cristales : filter_linear_mipmap, repeat_disable;
+uniform float interiores : hint_range(0.,1.) = .88;
+uniform float reflejo_cristales : hint_range(0.,1.) = .68;
+uniform vec4 luces_cristales[6];
 uniform float noche_cine : hint_range(0.,1.) = 0.;
 uniform float luz_interior : hint_range(0., 2.) = 0.78;
 uniform bool arenisca = false;
@@ -32,8 +43,33 @@ void fragment() {
 	vec3 tangent = normalize((dp_x * uv_y.y - dp_y * uv_x.y) * uv_direction);
 	vec3 down = normalize((dp_y * uv_x.x - dp_x * uv_y.x) * uv_direction);
 
-	vec4 ink = surface_kind == 2 ? vec4(1.0) : texture(sheet, UV);
-	vec4 surface = surface_kind == 0 ? texture(relief, UV) : vec4(0.5, 0.5, 1.0, 1.0);
+	vec2 muestra=UV;
+	bool sin_toldo=false;
+	if (residencial && noche_cine>0.5) {
+		// Retirar exclusivamente el toldo pintado del atlas. La lona real
+		// reutiliza la textura original en su malla proyectada.
+		vec2 px=UV*vec2(1536.,1024.);
+		vec2 q=mod(px,vec2(384.,512.));
+		float bloque=floor(px.x/384.)+4.*floor(px.y/512.);
+		bool verde=bloque==2. && q.x>33. && q.x<352. && ((q.y>14. && q.y<42.) || (q.y>128. && q.y<156.) || (q.y>242. && q.y<270.));
+		bool azul=bloque==3. && q.x>13. && q.x<373. && q.y>366. && q.y<418.;
+		bool rojo=bloque==7. && q.x>13. && q.x<376. && q.y>332. && q.y<397.;
+		if (verde || azul || rojo) {
+			sin_toldo=true;
+			vec2 origen=floor(px/vec2(384.,512.))*vec2(384.,512.);
+			vec2 base=verde?vec2(6.,49.):(azul?vec2(5.,327.):vec2(5.,302.));
+			muestra=(origen+base+mod(q,vec2(15.,29.)))/vec2(1536.,1024.);
+		}
+	}
+	bool sin_barandilla=false; bool vidrio_repuesto=false;
+	if (residencial && noche_cine>0.5 && !sin_toldo) muestra=quitar_relieve(UV,sin_barandilla,vidrio_repuesto);
+	vec4 ink = surface_kind == 2 ? vec4(1.0) : texture(sheet, muestra);
+	vec4 surface = surface_kind == 0 ? texture(relief, muestra) : vec4(0.5, 0.5, 1.0, 1.0);
+	if (sin_barandilla)surface=vec4(.5,.5,.92,1.);
+	if (sin_toldo) {
+		ink.rgb=mix(ink.rgb,vec3(.36,.29,.23),.83);
+		surface=vec4(.5,.5,.9,1.);
+	}
 	vec2 metres = vec2(dot(world, across), -world.y);
 	vec4 grains = texture(surfaces, metres * 0.39 + vec2(dot(world, face) * 0.12, 0.27));
 	vec4 weather = texture(surfaces, metres * vec2(0.103, 0.199) + vec2(0.39, 0.17));
@@ -87,9 +123,100 @@ void fragment() {
 		+ vec3(0.014, 0.021, 0.032) * (1.0 - reflection * 0.7)) * recess;
 	ALBEDO = ((moon + ember) * bevel + glass) * surface.b + vec3(0.006, 0.009, 0.018);
 
-	// Coordenadas de balcones dentro de las ocho fachadas del Centro.
-	if (residencial && abs(face.y)<.2) {
-		vec2 atlas=UV*vec2(480.,320.);
+ // Identificación por hueco a resolución original del atlas. La tabla
+ // conserva sus límites exactos aunque una ventana tenga varios cuarterones.
+
+ if (tiene_huecos && interiores>.001 && abs(face.y)<.2 && length(eye_ray)<27. && !sin_toldo && (!sin_barandilla || vidrio_repuesto)) {
+  int id=int(round(texture(mapa_huecos,UV).r*255.));
+  if(id==0 && vidrio_repuesto)id=int(round(texture(mapa_huecos,muestra).r*255.));
+  if(id>0){
+   vec3 a=round(texelFetch(datos_huecos,ivec2(id,0),0).rgb*255.);
+   vec3 b=round(texelFetch(datos_huecos,ivec2(id,1),0).rgb*255.);
+   vec3 c=round(texelFetch(datos_huecos,ivec2(id,2),0).rgb*255.);
+   float fuerza=texelFetch(datos_huecos,ivec2(id,3),0).r;
+   vec2 mn=vec2(a.x*256.+a.y,b.y*256.+b.z);
+   vec2 mx=vec2(a.z*256.+b.x,c.x*256.+c.y);
+   vec2 size=vec2(textureSize(mapa_huecos,0));
+   vec2 local=clamp((UV*size-mn)/max(mx-mn,vec2(1.)),vec2(.002),vec2(.998));
+   float det=uv_x.x*uv_y.y-uv_x.y*uv_y.x;
+   float ancho=clamp(length(dp_x*uv_y.y-dp_y*uv_x.y)/max(abs(det),.00000001)*(mx.x-mn.x)/size.x,.34,15.);
+   float altura=clamp(length(dp_y*uv_x.x-dp_x*uv_y.x)/max(abs(det),.00000001)*(mx.y-mn.y)/size.y,.35,5.);
+   vec3 v=normalize(eye_ray);
+   vec3 r=normalize(vec3(dot(-v,tangent),dot(-v,-down),dot(v,face)));
+   float tipo=c.z;
+   float distancia=length(eye_ray);
+   float mezcla=fuerza*interiores*smoothstep(.04,.32,dot(v,face))*(1.-smoothstep(19.,27.,distancia));
+   if(tipo==6.){
+    // Contraventana cerrada: sombra de retranqueo, no una falsa transparencia.
+    vec2 shift=local+r.xy*.045/max(.18,r.z);
+    float marco=smoothstep(.0,.10,min(min(shift.x,1.-shift.x),min(shift.y,1.-shift.y)));
+    ALBEDO*=mix(1.,.48+.38*marco,mezcla);
+   }else{
+    float fondo=tipo==1.?4.15:tipo==2.?5.:tipo==3.?2.7:tipo==4.?3.6:tipo==7.?.85:1.55;
+    vec3 o=vec3(local.x*ancho,(1.-local.y)*altura,.003);
+    vec3 origen=world-tangent*o.x+down*o.y;
+    // La habitación doméstica no termina en el alfeizar. Extenderla
+    // hacia el techo y el suelo deja ver el mobiliario al mirar en oblicuo.
+    if(tipo==3. || tipo==4.){
+     float alfeizar=altura>1.8?.08:.72;
+     o.x+=.34;
+     o.y+=alfeizar;
+     ancho+=.68;
+     altura=max(2.65,altura+alfeizar+.32);
+    }
+    float semilla=hash_interior(floor(origen.xz+.5)+vec2(floor(origen.y+.5)*7.1,float(id)*3.));
+    vec3 cuarto;
+    if(tipo==1. || tipo==2.)cuarto=habitacion_virtual(o,r,vec3(ancho,altura,fondo),tipo==2.?7.:1.,semilla,surfaces);
+    else cuarto=estancia_urbana(o,r,vec3(ancho,altura,fondo),tipo,semilla,surfaces);
+    if(tipo==3. && semilla>.61){
+     // Luz ambiente dentro de la estancia, no pegada al plano del cristal.
+     // Su intensidad se modula por la superficie que ha alcanzado el rayo.
+     cuarto+=vec3(.39,.17,.055)*(.38+clamp(length(cuarto)*2.0,0.,.62));
+    }
+    if(tipo==4. && semilla>.76)cuarto+=vec3(.11,.14,.15)*(.38+clamp(length(cuarto)*2.,0.,.62));
+    // Las cortinas y las vidrieras conservan parte de su dibujo original.
+    float tejido=tipo==7.?.49:tipo==3.?.92:tipo==5.?.82:1.;
+    ALBEDO=mix(ALBEDO,cuarto*.92+ALBEDO*.10,mezcla*tejido);
+   }
+  }
+ }
+
+	// Vidrio dieléctrico: máscara pintada por paño, reflexión aproximada
+	// del cielo y de las luminarias reales (sin un segundo render de la ciudad).
+	if (tiene_cristales && reflejo_cristales > .001 && surface_kind == 0 && (!sin_barandilla || vidrio_repuesto)) {
+		float pane_mask = texture(mascara_cristales, vidrio_repuesto?muestra:UV).r;
+		if (pane_mask > .015) {
+			vec3 v = normalize(eye_ray);
+			float fresnel = .42 + .58 * pow(1.0-max(0.0,dot(face,v)),3.0);
+			vec3 r = reflect(-v, face);
+			float suciedad = mix(.48,.92,weather.r)*mix(.77,1.0,grains.g);
+			float cielo = smoothstep(-.18,.43,r.y);
+			float perfil_cielo = smoothstep(.015,.16,r.y + .045*sin(atan(r.x,r.z)*8.0));
+			vec3 brillo = mix(vec3(.024,.033,.052),vec3(.125,.175,.260),cielo) * mix(.66,1.0,perfil_cielo);
+			// Color difuso de las lámparas y del fuego en la calle reflejada.
+			float calor = texture(heat,(world.xz+r.xz*4.5+vec2(60.5,256.5))/768.0).r;
+			brillo += vec3(.38,.17,.052)*calor*(.5+.5*(1.-cielo));
+			for (int i=0;i<6;i++) {
+				vec4 f = luces_cristales[i];
+				if (f.w<=.001) continue;
+				vec3 d = f.xyz-world;
+				float len = length(d);
+				if (len<.2 || len>22. || dot(d,face)<0.) continue;
+				float alineacion=max(0.,dot(r,d/len));
+				float punto=pow(alineacion,40.0)+.23*pow(alineacion,9.);
+				brillo+=vec3(1.20,.55,.18)*punto*f.w*(1.-smoothstep(8.,22.,len));
+			}
+			float factor=pane_mask*suciedad*reflejo_cristales*fresnel*(1.-smoothstep(32.,50.,length(eye_ray)));
+			ALBEDO=ALBEDO*(1.-.17*factor)+brillo*factor;
+		}
+	}
+
+	// Iluminación pintada sólo como LOD lejano; evitar líneas naranjas
+ // en los bordes de los cuarterones al activar las habitaciones cercanas.
+ float luz_plana=tiene_huecos?1.-smoothstep(.0,.35,interiores)*(1.-smoothstep(19.,27.,length(eye_ray))):1.;
+ // Coordenadas de balcones dentro de las ocho fachadas del Centro.
+	if (residencial && abs(face.y)<.2 && (!sin_barandilla || vidrio_repuesto)) {
+		vec2 atlas=muestra*vec2(480.,320.);
 		float block=floor(atlas.x/120.)+4.*floor(atlas.y/160.);
 		vec2 q=mod(atlas,vec2(120.,160.));
 		vec2 win=(q-vec2(8.,3.))/vec2(34.5,35.);
@@ -100,9 +227,21 @@ void fragment() {
 		float seed=fract(sin(dot(floor(win),vec2(19.2,33.7))+block*3.1+floor(dot(world,face)+.5))*459.87);
 		float light=smoothstep(.58,.85,seed)*(1.-smoothstep(.23,.48,ink.g));
 		float frame=step(.164,abs(pane.x-.5))+step(.215,abs(pane.y-.46));
-		if (win.y>=0. && win.y<(block==0.?2.:3.) && block!=5. && frame<.5) {
+		if (win.y>=0. && win.y<(block==0.?2.:3.) && block!=5. && block!=7. && frame<.5) {
 			float mullion=smoothstep(.014,.032,abs(pane.x-.5)) * smoothstep(.015,.04,abs(pane.y-.43));
-			ALBEDO+=vec3(1.65,.61,.16)*luz_interior*light*mullion*(.58+ink.g*2.);
+			ALBEDO+=vec3(1.65,.61,.16)*luz_interior*light*mullion*(.58+ink.g*2.)*luz_plana;
 		}
+        // El mirador tiene dos plantas altas y ventanas de anchuras distintas;
+        // emplear las máscaras de cada cristal evita iluminación fuera del marco.
+        if(block==7. && tiene_cristales && q.y<91.5){
+            float pane_mask=texture(mascara_cristales,muestra).r;
+            float fila=q.y<49.?0.:1.;
+            float grupo=q.x<32.?0.:(q.x>88.?2.:1.);
+            float v=fract(sin(dot(vec2(grupo,fila),vec2(19.2,33.7))+floor(dot(world,face)+.5)*.8)*459.87);
+            float encendido=smoothstep(.43,.75,v);
+            ALBEDO+=vec3(1.55,.61,.17)*pane_mask*encendido*luz_interior*luz_plana;
+        }
 	}
+
+ ALBEDO+=albedo*luz_apliques_misa(world,face)*.68;
 }

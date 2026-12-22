@@ -1,12 +1,21 @@
 [gd_scene format=3]
 
-[ext_resource type="ArrayMesh" path="res://noche/objetos/BancoForja.res" id="1"]
+[ext_resource type="ArrayMesh" path="res://noche/objetos/BancoForjaDetallado.res" id="1"]
+
+[ext_resource type="Shader" path="res://noche/objetos/banco_forja.gdshader" id="2"]
+[ext_resource type="Texture2D" path="res://andujar/materiales/superficies.png" id="3"]
+
+[sub_resource type="ShaderMaterial" id="material"]
+shader = ExtResource("2")
+shader_parameter/grano = ExtResource("3")
+shader_parameter/noche_cine = 1.0
 
 [sub_resource type="BoxShape3D" id="shape"]
 size = Vector3(1.83, 0.87, 0.56)
 
-[node name="BancoForja" type="MeshInstance3D"]
+[node name="BancoForja" type="MeshInstance3D" groups=["banco_3d"]]
 mesh = ExtResource("1")
+material_override = SubResource("material")
 visibility_range_end = 80.0
 cast_shadow = 0
 
