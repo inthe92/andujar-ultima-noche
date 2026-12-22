@@ -121,3 +121,7 @@ Para abrir la plaza en visita libre usa `./Jugar.command -- --centro --visita --
 En `noche/centro.tscn`, abre `Centro/PlazaEspana` para editar ambas terrazas, las papeleras y los dos accidentes. Mirando hacia el Ayuntamiento, las mesas quedan en los soportales de la derecha y dejan libre el acceso central al colegio Capitán Cortés. Las fotos orientan la composición. El espacio ocupado por las mesas es aproximado y los accidentes son ficticios.
 
 Los naranjos y farolas con sufijo Plaza permanecen en Arbolado y Farolas para usar las colisiones del Centro. RestosPlaza agrupa los vasos, tercios y papeles adicionales en un MultiMesh con densidad ajustable y descarte por distancia.
+
+### Puestos editables de Historia
+
+En `centro.tscn` abre `Centro/Enemigos`. `Prologo` y `PrimerTestimonio` agrupan los marcadores de los dos eventos actuales. Selecciona un marcador y pulsa F: su modelo de referencia es visible solo en el editor. Cambia las propiedades en el Inspector; utiliza `Posición exacta` para un punto deliberado sobre terreno transitable, o conserva la búsqueda de espacio seguro alrededor del puesto. Al duplicar uno, revisa el tipo y el evento. Si no depende de un coche o de la ofrenda, deja la referencia vacía y la condición en `Ninguno`. El jefe y las modalidades anteriores conservan sus propios sistemas.

@@ -10,6 +10,7 @@ var margin=preload("res://andujar/margen.gd").new()
 var shops=[]
 var fires=[]
 var heat
+var pavimento_centro := false
 var atlas={}
 var material={}
 var batches={}
@@ -23,6 +24,7 @@ func xyz(p,h=0.0):
 
 func setup(game):
  route=game.route
+ pavimento_centro=game.has_node("Centro") or game.has_method("preview")
  if not game.has_method("draw_arena"):
   margin.build(route)
   build_heat()
@@ -82,6 +84,7 @@ func facade_material(tex):
  mat.set_shader_parameter("residencial",tex=="centro")
  mat.set_shader_parameter("surfaces",preload("res://andujar/materiales/superficies.png"))
  mat.set_shader_parameter("heat",heat)
+ mat.set_shader_parameter("noche_cine",1. if pavimento_centro else 0.)
  if tex in MASONRY:
   mat.set_shader_parameter("surface_kind",2 if tex=="caliza" else 1)
   mat.set_shader_parameter("limestone",0.0 if tex=="ladrillo" else 1.0)
@@ -100,6 +103,14 @@ func quad(tex,a,b,c,d,uv,col=Color.WHITE):
   if not material.has(tex):
    if tex in FACADES or tex in MASONRY:
     material[tex]=facade_material(tex)
+   elif pavimento_centro and tex in ["asfalto","marmol","baldosa","adoquin"]:
+    var mat=ShaderMaterial.new()
+    mat.shader=preload("res://noche/pavimento_humedo.gdshader")
+    mat.set_shader_parameter("sheet",atlas[tex])
+    mat.set_shader_parameter("heat",heat)
+    mat.set_shader_parameter("noche_cine",1.)
+    mat.set_shader_parameter("grano",preload("res://andujar/materiales/superficies.png"))
+    material[tex]=mat
    else:
     var mat=ShaderMaterial.new()
     mat.shader=preload("res://noche/piedra.gdshader")
@@ -109,6 +120,7 @@ func quad(tex,a,b,c,d,uv,col=Color.WHITE):
     mat.set_shader_parameter("street",tex in ["asfalto","marmol","baldosa","adoquin"] or tex.contains("suelo"))
     if tex not in ["","farol"]:mat.set_shader_parameter("sheet",atlas["fleming" if tex=="banderola" else tex])
     mat.set_shader_parameter("heat",heat)
+    mat.set_shader_parameter("noche_cine",1. if pavimento_centro else 0.)
     material[tex]=mat
   st.set_material(material[tex])
   batches[key]=st
@@ -118,6 +130,7 @@ func quad(tex,a,b,c,d,uv,col=Color.WHITE):
  for i in [0,1,2,0,2,3]:
   tile.set_color(col)
   tile.set_uv(coords[i])
+  if pavimento_centro and tex in ["asfalto","marmol","baldosa","adoquin"]:tile.set_normal(Vector3.UP)
   tile.add_vertex(positions[i])
 
 func billboard(tex,p,h,uv,col):

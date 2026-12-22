@@ -32,6 +32,7 @@ static func dress(layout,heat):
  for group in ["Arbolado","Farolas","Bancos","Fuentes","Surtidores","Suministros","Campanas"]:
   var props=preload("res://noche/centro.gd").fixtures(layout,group)
   for item in props:
+   if item.is_in_group("modelo_3d_sustituto"):continue
    var bell=group=="Campanas"
    var key=group+str(item.get_meta("objetivo")) if bell else group+str(item.texture.resource_path)
    if not materials.has(key):
@@ -39,6 +40,7 @@ static func dress(layout,heat):
     ink.shader=INK
     ink.set_shader_parameter("sheet",item.texture)
     ink.set_shader_parameter("heat",heat)
+    ink.set_shader_parameter("noche_cine",1.)
     ink.set_shader_parameter("lamp",group=="Farolas")
     ink.set_shader_parameter("fixed_plane",group=="Farolas")
     ink.set_shader_parameter("crossed",group=="Farolas")
@@ -66,7 +68,7 @@ static func dress(layout,heat):
    lamps.setup(props)
  # Optional hand-placed props, never tied to a particular map folder.
  for item in layout.get_tree().get_nodes_in_group("atrezzo"):
-  if not layout.get_parent().is_ancestor_of(item) or not item is Sprite3D:continue
+  if not layout.get_parent().is_ancestor_of(item) or not item is Sprite3D or item.is_in_group("modelo_3d_sustituto"):continue
   var fixed=item.billboard==BaseMaterial3D.BILLBOARD_DISABLED
   var glow=item.get_meta("luminoso",false)
   var mask=item.get_meta("mascara",0)
@@ -76,8 +78,18 @@ static func dress(layout,heat):
    ink.shader=INK
    ink.set_shader_parameter("sheet",item.texture)
    ink.set_shader_parameter("heat",heat)
+   ink.set_shader_parameter("noche_cine",1.)
    ink.set_shader_parameter("mascara",mask)
    ink.set_shader_parameter("fixed_plane",fixed)
    ink.set_shader_parameter("lamp",glow)
    materials[key]=ink
   item.material_override=materials[key]
+
+ # Material compartido de los coches: misma textura, pero iluminada por el mapa nocturno.
+ for coche in layout.get_tree().get_nodes_in_group("vehiculo_centro"):
+  if not layout.get_parent().is_ancestor_of(coche):continue
+  for mesh in coche.find_children("*","MeshInstance3D",true,false):
+   var mat=mesh.material_override
+   if mat is ShaderMaterial and mat.shader==preload("res://noche/atrezzo/modelos/chapa.gdshader"):
+    mat.set_shader_parameter("heat",heat)
+    mat.set_shader_parameter("noche_cine",1.)

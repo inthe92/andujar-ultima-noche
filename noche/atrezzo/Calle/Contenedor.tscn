@@ -1,8 +1,20 @@
-[gd_scene format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Texture2D" path="res://noche/atrezzo/atlas/calle.png" id="1"]
 
-[node name="Contenedor" type="Sprite3D" groups=["atrezzo"]]
+[ext_resource type="Script" path="res://noche/objetos/sustituto_atrezzo_3d.gd" id="sustituto"]
+[ext_resource type="Shader" path="res://noche/objetos/anclaje_modelo_3d.gdshader" id="oculto"]
+[ext_resource type="PackedScene" path="res://noche/atrezzo/Contenedores/ContenedorRestos.glb" id="modelo0"]
+[ext_resource type="PackedScene" path="res://noche/atrezzo/Contenedores/ContenedorEnvases.glb" id="modelo1"]
+[ext_resource type="PackedScene" path="res://noche/atrezzo/Contenedores/ContenedorPapel.glb" id="modelo2"]
+[ext_resource type="PackedScene" path="res://noche/atrezzo/Contenedores/ContenedorAbierto.glb" id="modelo3"]
+[ext_resource type="PackedScene" path="res://noche/atrezzo/Contenedores/ContenedorQuemado.glb" id="modelo4"]
+[ext_resource type="PackedScene" path="res://noche/atrezzo/Contenedores/ContenedorDestrozado.glb" id="modelo5"]
+
+[sub_resource type="ShaderMaterial" id="AnclajeInvisible"]
+shader = ExtResource("oculto")
+
+[node name="Contenedor" type="Sprite3D" groups=["atrezzo", "modelo_3d_sustituto"]]
 offset = Vector2(0, 119.0)
 cast_shadow = 0
 visibility_range_end = 95.0
@@ -14,3 +26,7 @@ texture_filter = 2
 texture = ExtResource("1")
 region_enabled = true
 region_rect = Rect2(601, 780, 328, 238)
+material_override = SubResource("AnclajeInvisible")
+script = ExtResource("sustituto")
+familia = 4
+modelos = Array[PackedScene]([ExtResource("modelo0"), ExtResource("modelo1"), ExtResource("modelo2"), ExtResource("modelo3"), ExtResource("modelo4"), ExtResource("modelo5")])

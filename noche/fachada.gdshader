@@ -9,6 +9,7 @@ uniform sampler2D heat : filter_linear, repeat_disable;
 // 0 uses the architectural atlas, 1 uses brickwork, 2 uses cut stone.
 uniform int surface_kind;
 uniform bool residencial=false;
+uniform float noche_cine : hint_range(0.,1.) = 0.;
 uniform float luz_interior : hint_range(0., 2.) = 0.78;
 uniform bool arenisca = false;
 uniform float limestone : hint_range(0.0, 1.0) = 0.0;
@@ -78,8 +79,8 @@ void fragment() {
 	float flicker = 0.91 + 0.079 * sin(TIME * 9.0 + glow.y * 12.0) + 0.039 * cos(TIME * 21.0 + world.x * 0.72);
 	float fire = glow.x * flicker * max(0.26, 1.0 - max(0.0, world.y - 3.0) * 0.103);
 	float fire_response = 0.63 + 0.37 * max(0.0, dot(normal, normalize(face - vec3(0.0, 1.15, 0.0))));
-	float near_fill = (1.0 - smoothstep(0.9, 14.0, length(eye_ray))) * 0.31;
-	vec3 moon = albedo * (vec3(0.30, 0.39, 0.55) * lunar + vec3(0.7, 0.79, 0.88) * near_fill);
+	float near_fill = (1.0 - smoothstep(0.9, 14.0, length(eye_ray))) * mix(0.31,0.09,noche_cine);
+	vec3 moon = albedo * (mix(vec3(0.30,0.39,0.55),vec3(0.145,0.215,0.34),noche_cine) * lunar + vec3(0.7, 0.79, 0.88) * near_fill);
 	vec3 ember = (albedo * 0.92 + vec3(0.025, 0.016, 0.012)) * vec3(1.0, 0.45, 0.22) * fire * fire_response;
 	float reflection = pow(max(0.0, dot(normal, normalize(eye_ray))), 4.0);
 	vec3 glass = (vec3(0.26, 0.105, 0.052) * fire * reflection

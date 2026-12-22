@@ -1,8 +1,16 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Texture2D" path="res://andujar/atlas/arbolado_centro.png" id="1"]
 
-[node name="Platano" type="Sprite3D"]
+[ext_resource type="Script" path="res://noche/objetos/sustituto_atrezzo_3d.gd" id="sustituto"]
+[ext_resource type="Shader" path="res://noche/objetos/anclaje_modelo_3d.gdshader" id="oculto"]
+[ext_resource type="PackedScene" path="res://noche/atrezzo/Arboles3D_Hojas/PlatanoSombra.glb" id="modelo0"]
+[ext_resource type="PackedScene" path="res://noche/atrezzo/Arboles3D_Hojas/PlatanoSombraSeco.glb" id="modelo1"]
+
+[sub_resource type="ShaderMaterial" id="AnclajeInvisible"]
+shader = ExtResource("oculto")
+
+[node name="Platano" type="Sprite3D" groups=["modelo_3d_sustituto"]]
 cast_shadow = 0
 visibility_range_end = 115.0
 offset = Vector2(4, 260)
@@ -14,3 +22,7 @@ texture_filter = 2
 texture = ExtResource("1")
 region_enabled = true
 region_rect = Rect2(7, 482, 494, 520)
+material_override = SubResource("AnclajeInvisible")
+script = ExtResource("sustituto")
+familia = 3
+modelos = Array[PackedScene]([ExtResource("modelo0"), ExtResource("modelo1")])

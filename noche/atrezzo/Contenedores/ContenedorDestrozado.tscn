@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://noche/atrezzo/Contenedores/ContenedorDestrozado.glb" id="1"]
+
+[sub_resource type="BoxShape3D" id="Box"]
+size = Vector3(1.73, 2.10, 1.35)
+
+[node name="ContenedorDestrozado" type="Node3D" groups=["atrezzo"]]
+
+[node name="Modelo" parent="." instance=ExtResource("1")]
+
+[node name="Barrera" type="StaticBody3D" parent="."]
+
+[node name="Limite" type="CollisionShape3D" parent="Barrera" groups=["obstaculo_centro"]]
+position = Vector3(0, 1.05, -0.10)
+shape = SubResource("Box")

@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://noche/atrezzo/Contenedores/ContenedorEnvases.glb" id="1"]
+
+[sub_resource type="BoxShape3D" id="Box"]
+size = Vector3(1.60200, 1.35000, 1.21400)
+
+[node name="ContenedorEnvases" type="Node3D" groups=["atrezzo"]]
+
+[node name="Modelo" parent="." instance=ExtResource("1")]
+
+[node name="Barrera" type="StaticBody3D" parent="."]
+
+[node name="Limite" type="CollisionShape3D" parent="Barrera" groups=["obstaculo_centro"]]
+position = Vector3(0.00000, 0.67500, 0.01950)
+shape = SubResource("Box")

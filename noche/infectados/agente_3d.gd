@@ -21,13 +21,14 @@ static func vestir(actor,atlas=null):
 
 static func iluminar(skin,atlas=null,energia=1.1):
  skin.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ skin.add_to_group("actor_sombra_cercana")
  var mat=skin.mesh.surface_get_material(0).duplicate()
  if atlas:mat.albedo_texture=atlas
  mat.emission_enabled=true
  mat.emission_operator=BaseMaterial3D.EMISSION_OP_MULTIPLY
  mat.emission_texture=mat.albedo_texture
  mat.emission=Color(.98,.94,.9)
- mat.emission_energy_multiplier=energia
+ mat.emission_energy_multiplier=energia*.72
  skin.material_override=mat
 
 func preparar(e,g):

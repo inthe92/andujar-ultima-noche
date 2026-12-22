@@ -1,17 +1,104 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=22 format=3]
 
-[ext_resource type="Shader" path="res://noche/fuego.gdshader" id="1"]
+[ext_resource type="Shader" path="res://noche/objetos/hoguera_viva.gdshader" id="1"]
+[ext_resource type="Script" path="res://noche/objetos/hoguera_volumen.gd" id="2"]
+
+[ext_resource type="Shader" path="res://noche/objetos/hoguera_particula.gdshader" id="3"]
 
 [sub_resource type="GradientTexture2D" id="FlameUV"]
 width = 64
 height = 128
 
-[sub_resource type="ShaderMaterial" id="Flame"]
+[sub_resource type="Shader" id="Oculto"]
+code = "shader_type spatial;
+render_mode unshaded, depth_draw_never, cull_disabled;
+void fragment() { discard; }
+"
+
+[sub_resource type="ShaderMaterial" id="AnclajeInvisible"]
+shader = SubResource("Oculto")
+
+[sub_resource type="FastNoiseLite" id="Ruido3D"]
+seed = 4661
+frequency = 0.14
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture3D" id="Turbulencia"]
+width = 32
+height = 32
+depth = 32
+seamless = true
+noise = SubResource("Ruido3D")
+
+[sub_resource type="ShaderMaterial" id="FlameVolume"]
 shader = ExtResource("1")
-shader_parameter/positioned = true
+shader_parameter/turbulencia = SubResource("Turbulencia")
+shader_parameter/intensidad = 0.85
+shader_parameter/humo = 0.75
+shader_parameter/velocidad = 1.0
+shader_parameter/pasos = 16
+
+[sub_resource type="BoxMesh" id="CajaVolumen"]
+material = SubResource("FlameVolume")
+size = Vector3(1, 1, 1)
+
+[sub_resource type="Gradient" id="RampaLlama"]
+offsets = PackedFloat32Array(0, 0.19, 0.43, 0.72, 1)
+colors = PackedColorArray(2.6, 1.65, 0.48, 0.9, 2.4, 1.03, 0.12, 0.86, 1.9, 0.42, 0.035, 0.76, 0.92, 0.095, 0.014, 0.48, 0.13, 0.016, 0.007, 0)
+
+[sub_resource type="Gradient" id="RampaHumo"]
+offsets = PackedFloat32Array(0, 0.3, 0.72, 1)
+colors = PackedColorArray(0.2, 0.12, 0.07, 0, 0.12, 0.115, 0.12, 0.25, 0.08, 0.085, 0.095, 0.19, 0.085, 0.09, 0.11, 0)
+
+[sub_resource type="Gradient" id="RampaBrasas"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(3.2, 1.7, 0.18, 1, 1.8, 0.6, 0.05, 0.87, 0.55, 0.05, 0.005, 0)
+
+[sub_resource type="ShaderMaterial" id="Particula"]
+shader = ExtResource("3")
+
+[sub_resource type="SphereMesh" id="MallaLlama"]
+material = SubResource("Particula")
+radius = 0.13
+height = 0.37
+radial_segments = 8
+rings = 4
+
+[sub_resource type="SphereMesh" id="MallaHumo"]
+material = SubResource("Particula")
+radius = 0.19
+height = 0.38
+radial_segments = 7
+rings = 3
+
+[sub_resource type="SphereMesh" id="MallaBrasa"]
+material = SubResource("Particula")
+radius = 0.012
+height = 0.041
+radial_segments = 5
+rings = 2
+
+[sub_resource type="Curve" id="TallaLlama"]
+_data = [Vector2(0, 0.32), 0.0, 0.0, 0, 0, Vector2(0.22, 1), 0.0, 0.0, 0, 0, Vector2(0.66, 0.69), -1.0, -1.0, 0, 0, Vector2(1, 0.08), 0.0, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="Curve" id="TallaHumo"]
+_data = [Vector2(0, 0.55), 0.0, 0.0, 0, 0, Vector2(0.65, 1), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="StandardMaterial3D" id="RescoldoMaterial"]
+shading_mode = 0
+albedo_color = Color(1.4, 0.31, 0.026, 1)
+
+[sub_resource type="SphereMesh" id="Rescoldo"]
+material = SubResource("RescoldoMaterial")
+radius = 0.18
+height = 0.046
+radial_segments = 9
+rings = 3
 
 [node name="Hoguera" type="Sprite3D"]
-material_override = SubResource("Flame")
+material_override = SubResource("AnclajeInvisible")
 cast_shadow = 0
 visibility_range_end = 70.0
 offset = Vector2(0, 64)
@@ -21,3 +108,91 @@ alpha_cut = 1
 alpha_scissor_threshold = 0.42
 texture_filter = 2
 texture = SubResource("FlameUV")
+script = ExtResource("2")
+fuego_volumetrico = true
+
+[node name="Volumen" type="MeshInstance3D" parent="."]
+visible = true
+position = Vector3(0,2.5,0)
+scale = Vector3(2.5,5,2.5)
+cast_shadow = 0
+visibility_range_end = 45.0
+mesh = SubResource("CajaVolumen")
+
+[node name="Fuego3D" type="Node3D" parent="."]
+visible = false
+scale = Vector3(2.5, 5, 2.5)
+
+[node name="Rescoldos" type="MeshInstance3D" parent="Fuego3D"]
+position = Vector3(0, 0.015, 0)
+cast_shadow = 0
+visibility_range_end = 42.0
+mesh = SubResource("Rescoldo")
+
+[node name="Llamas" type="CPUParticles3D" parent="Fuego3D"]
+position = Vector3(0, 0.055, 0)
+cast_shadow = 0
+visibility_range_end = 45.0
+emitting = false
+amount = 32
+lifetime = 0.78
+preprocess = 1
+randomness = 0.3
+local_coords = true
+mesh = SubResource("MallaLlama")
+emission_shape = 1
+emission_sphere_radius = 0.13
+direction = Vector3(0, 1, 0)
+spread = 16.0
+gravity = Vector3(0, 0.32, 0)
+initial_velocity_min = 0.46
+initial_velocity_max = 0.89
+scale_amount_min = 0.58
+scale_amount_max = 1.2
+scale_amount_curve = SubResource("TallaLlama")
+color_ramp = SubResource("RampaLlama")
+
+[node name="Humo" type="CPUParticles3D" parent="Fuego3D"]
+position = Vector3(0, 0.3, 0)
+cast_shadow = 0
+visibility_range_end = 37.0
+emitting = false
+amount = 10
+lifetime = 1.9
+preprocess = 2
+randomness = 0.35
+local_coords = true
+mesh = SubResource("MallaHumo")
+emission_shape = 1
+emission_sphere_radius = 0.105
+direction = Vector3(0.26, 1, 0.12)
+spread = 24.0
+gravity = Vector3(0, 0.085, 0)
+initial_velocity_min = 0.23
+initial_velocity_max = 0.34
+scale_amount_min = 0.65
+scale_amount_max = 1.0
+scale_amount_curve = SubResource("TallaHumo")
+color_ramp = SubResource("RampaHumo")
+
+[node name="Brasas" type="CPUParticles3D" parent="Fuego3D"]
+position = Vector3(0, 0.19, 0)
+cast_shadow = 0
+visibility_range_end = 28.0
+emitting = false
+amount = 7
+lifetime = 1.2
+preprocess = 1.2
+randomness = 0.7
+local_coords = true
+mesh = SubResource("MallaBrasa")
+emission_shape = 1
+emission_sphere_radius = 0.1
+direction = Vector3(0, 1, 0)
+spread = 27.0
+gravity = Vector3(0.12, 0.12, 0)
+initial_velocity_min = 0.45
+initial_velocity_max = 0.71
+scale_amount_min = 0.65
+scale_amount_max = 1.2
+color_ramp = SubResource("RampaBrasas")

@@ -135,7 +135,7 @@ func run():
  g.inventory.open(true)
  await snap("movil")
  g.inventory.close()
- check(v.vehicles.size()>0 and v.vehicles.all(func(pair):return not pair[1].visible),"Sin emergencias a la vista")
+ check(v.vallas.all(func(pair):return not pair[1].visible),"Vallas civiles durante la fiesta")
  # Avanzar desde el fondo de Juego Pelotas sin girar ni usar navegación.
  var start=p.p
  check(start.is_equal_approx(g.get_node("InicioJuegoPelotas").global_position),"Inicio en Juego Pelotas")
@@ -261,7 +261,7 @@ func run():
    key(KEY_E)
  check(m.act==4 and m.destinations(p).size()==2,"Dos coches")
  if reverse_order:check(s.enemies.all(func(e):return e.id!=0) and m.kills==p.kills and m.kills>0,"Sin reaparición de bajas")
- check(v.vehicles.all(func(pair):return pair[1].visible),"Vehículos restaurados")
+ check(v.vallas.all(func(pair):return pair[1].visible),"Vallas policiales restauradas")
  print("Luces ",v.lamps.size()," · restos ",v.traces.size()," · civiles ",v.civilians.size())
  for i in ([0,1] if reverse_order else [1,0]):
   if not route(m.cars[i]):

@@ -1,47 +1,59 @@
-[gd_resource type="Environment" format=3]
+[gd_resource type="Environment" format=3 uid="uid://bkbv7cv0rb4xc"]
 
-[ext_resource type="Shader" path="res://noche/ambiente/eclipse.gdshader" id="1_sky"]
+[ext_resource type="Shader" uid="uid://c62l3ux4as5ta" path="res://noche/ambiente/eclipse.gdshader" id="1_sky"]
+[ext_resource type="Texture2D" uid="uid://5kewjjyit27q" path="res://noche/ambiente/firmamento.png" id="Atlas"]
 
-[ext_resource type="Texture2D" path="res://noche/ambiente/firmamento.png" id="Atlas"]
+[sub_resource type="Gradient" id="Curva"]
+offsets = PackedFloat32Array(0, 0.08, 0.25, 0.55, 0.78, 1)
+colors = PackedColorArray(0.006, 0.011, 0.019, 1, 0.026, 0.045, 0.066, 1, 0.088, 0.133, 0.18, 1, 0.305, 0.365, 0.408, 1, 0.91, 0.713, 0.55, 1, 1, 0.955, 0.87, 1)
+
+[sub_resource type="GradientTexture1D" id="Correccion"]
+gradient = SubResource("Curva")
 
 [sub_resource type="ShaderMaterial" id="Nubes"]
 shader = ExtResource("1_sky")
 shader_parameter/atlas = ExtResource("Atlas")
+shader_parameter/horizonte = Color(0.075, 0.11, 0.158, 1)
+shader_parameter/cenit = Color(0.013, 0.025, 0.062, 1)
+shader_parameter/cirros = Color(0.075, 0.115, 0.17, 1)
+shader_parameter/estrellas = 1.32
+shader_parameter/cobertura = 0.78
+shader_parameter/viento = 0.002
+shader_parameter/azimut = -166.0
+shader_parameter/altura = 25.6
+shader_parameter/radio = 6.2
+shader_parameter/luna = Color(1, 0.092, 0.036, 1)
+shader_parameter/halo_lunar = Color(0.71, 0.056, 0.028, 1)
+shader_parameter/eclipse = 0.7
+shader_parameter/corona = 1.0
 
 [sub_resource type="Sky" id="Cielo"]
 sky_material = SubResource("Nubes")
 radiance_size = 0
-
-[sub_resource type="Gradient" id="Curva"]
-offsets = PackedFloat32Array(0, 0.08, 0.25, 0.55, 0.78, 1)
-colors = PackedColorArray(0.018, 0.032, 0.042, 1, 0.045, 0.078, 0.09, 1, 0.135, 0.19, 0.202, 1, 0.368, 0.435, 0.423, 1, 0.947, 0.743, 0.581, 1, 1, 0.948, 0.806, 1)
-
-[sub_resource type="GradientTexture1D" id="Correccion"]
-width = 256
-gradient = SubResource("Curva")
 
 [resource]
 background_mode = 2
 sky = SubResource("Cielo")
 ambient_light_source = 2
 ambient_light_color = Color(0.27, 0.38, 0.41, 1)
-ambient_light_energy = 0.28
 ambient_light_sky_contribution = 0.0
-fog_enabled = true
-fog_mode = 1
-fog_light_color = Color(0.214, 0.26, 0.295, 1)
-fog_light_energy = 1.03
-fog_density = 1.0
-fog_depth_begin = 1.25
-fog_depth_end = 40.0
-fog_depth_curve = 1.18
-fog_sky_affect = 0.15
+ambient_light_energy = 0.14
 glow_enabled = true
-glow_hdr_threshold = 0.53
-glow_intensity = 0.68
+glow_intensity = 0.60
 glow_strength = 1.04
 glow_blend_mode = 0
+glow_hdr_threshold = 0.82
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.065, 0.10, 0.145, 1)
+fog_light_energy = 0.85
+fog_density = 0.93
+fog_sky_affect = 0.15
+fog_depth_curve = 1.18
+fog_depth_begin = 5.0
+fog_depth_end = 48.0
 adjustment_enabled = true
-adjustment_brightness = 0.91
-adjustment_saturation = 0.28
+adjustment_brightness = 0.88
+adjustment_contrast = 1.04
+adjustment_saturation = 0.43
 adjustment_color_correction = SubResource("Correccion")

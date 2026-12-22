@@ -1,10 +1,11 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled;
+#include "res://noche/luz.gdshaderinc"
 uniform sampler2D profile : source_color,filter_nearest,repeat_disable;
 uniform sampler2D ends : source_color,filter_nearest,repeat_disable;
 uniform int kind;
 varying vec3 local;
-void vertex(){local=VERTEX;}
+void vertex(){local=VERTEX;world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 void fragment(){
  vec3 ink=pow(COLOR.rgb,vec3(.4545));
  if(UV.x<1.){
@@ -36,5 +37,11 @@ void fragment(){
    ink+=vec3(.11,.35,.5)*step(.5,fract(cell.z*.23));
   }
  }
- ALBEDO=ink*mix(.68,1.,smoothstep(.0,.68,local.y));
+ vec3 base=ink*mix(.68,1.,smoothstep(.0,.68,local.y));
+ if(noche_cine>.01) {
+  // La carrocería deja de iluminarse como una textura a plena luz del día.
+  vec3 pintura=luz(base,world,CAMERA_POSITION_WORLD,false);
+  base=mix(base,pintura,.88*noche_cine);
+ }
+ ALBEDO=base;
 }

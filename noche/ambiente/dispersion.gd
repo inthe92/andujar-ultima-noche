@@ -21,6 +21,11 @@ const FIRE = "res://noche/objetos/Hoguera.tscn"
 @export_group("Iluminación urbana")
 @export_range(0.,2.,.01) var potencia_adorno:=.88
 @export_range(0.,2.,.01) var potencia_faros:=.85
+@export_group("Pavimento y sombras próximas")
+@export_range(0.,1.,.01) var humedad_pavimento:=.78
+@export var luces_reales:=true
+@export var sombras_cercanas:=true
+var proximas
 const VANO=preload("res://noche/ambiente/tendido.gd")
 var sources: Array[Node3D] = []
 var batch := MultiMesh.new()
@@ -58,6 +63,14 @@ func _ready():
   if get_parent().is_ancestor_of(car) and car.has_node("Barrera/Limite"):sources.append(car)
  batch.instance_count = 6 * sources.size()
  batch.visible_instance_count = 0
+ preparar_proximas.call_deferred()
+
+func preparar_proximas():
+ if not is_instance_valid(get_parent()) or not get_parent().district:return
+ proximas=preload("res://noche/ambiente/luces_cercanas.gd").new()
+ proximas.name="LucesCercanas"
+ add_child(proximas)
+ proximas.preparar(self)
 
 func emit_halo(p: Vector3, size: Vector2, tint: Color, strength: float):
  if strength < .002:return
@@ -83,13 +96,14 @@ func actualizar_rebote():
  rebote.copy_from(g.district.sin_farolas)
  for poste in postes:
   if is_instance_valid(poste) and not apagadas.has(poste):
-   preload("res://noche/arquitectura.gd").heat(rebote,poste.global_position,5.,.53)
+   preload("res://noche/arquitectura.gd").heat(rebote,poste.global_position,4.2,.48)
  g.city.heat.update(rebote)
 
-func _process(_delta):
+func _process(delta):
  actualizar_rebote()
  used = 0
  var cam := get_viewport().get_camera_3d()
+ if is_instance_valid(proximas):proximas.actualizar(delta,cam)
  if halos and intensidad > 0. and cam and get_parent().district:
   var reach := distancia
   if environment and environment.fog_enabled and environment.fog_mode == Environment.FOG_MODE_DEPTH:

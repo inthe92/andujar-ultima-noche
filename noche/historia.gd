@@ -143,9 +143,17 @@ func setup(level):
  for side in [-1,1]:
   var centre=Roof.PAD+Roof.FRAME.basis*Vector3(5.5*side,0,-1.7)
   if Roof.on_deck(centre):barriers.append(centre)
- for point in [Vector3(48,0,-28),level.GOALS[0],Vector3(95,0,6),fuse_at*Vector3(1,0,1)+normal_caja*1.6,
-   GATE-NORMAL*1.7,Vector3(54,0,97),Vector3(-14,0,78)]:
-  targets.append(nearby(level,point))
+ # Los cuatro testimonios son puestos narrativos fijos, no puntos de IA.
+ # Los demás objetivos siguen usando la búsqueda original de suelo transitable.
+ targets.assign([
+  nearby(level,Vector3(48,0,-28)),
+  puesto_historia(level,layout,"Ines",Vector3(-6,0,-88)),
+  puesto_historia(level,layout,"Lucia",Vector3(92,0,8)),
+  nearby(level,fuse_at*Vector3(1,0,1)+normal_caja*1.6),
+  nearby(level,GATE-NORMAL*1.7),
+  puesto_historia(level,layout,"Rafael",Vector3(54,0,96)),
+  puesto_historia(level,layout,"AgenteRuiz",Vector3(-14,0,78))
+ ])
  # Los puntos se resuelven desde los coches editados en Godot.
  for vehicle in [level.patrol_car,level.patrol_car.get_parent().get_node("CochePolicia3")]:
   patrullas.append(identificador(vehicle))
@@ -159,16 +167,21 @@ func setup(level):
  escena.free()
  Roof.gate.show()
 
+# El mapa decide la posición y no se teletransporta el NPC aunque cambie la navegación.
+func puesto_historia(level,layout,nombre:String,alternativa:Vector3)->Vector3:
+ var marcador=layout.get_node_or_null("Centro/PersonajesHistoria/"+nombre) as Marker3D
+ var at=marcador.global_position if marcador else alternativa
+ if level.blocked(at,.34) or not level.reachable.any(func(p):
+  return p.distance_to(at)<2.65 and level.visible(p+Vector3.UP,at+Vector3.UP)):
+  push_warning("Historia: puesto de "+nombre+" bloqueado o sin ruta de interacción. Revisa los obstáculos en Centro/PersonajesHistoria.")
+ return at
+
 const Mordisco=preload("res://noche/infectados/mordisco.gd")
 # Los códigos de puesto siguen siendo los de la primera versión del guardado.
 # 0 y 1 son agentes en carrera, 6 y 7 sanitarios, 2 y 8 cofrades.
 const CLAN=preload("res://noche/cofradia.gd")
 const RELEVO={0:CLAN.POLICE,1:CLAN.POLICE,6:CLAN.RESCUE,7:CLAN.RESCUE,2:9,8:10}
-const ROMERIA=[
- [Vector3(30,0,-45),1],[Vector3(76,0,-10),6],[Vector3(38,0,-14),7],
- [Vector3(40,0,30),8],[Vector3(49,0,49),2],[Vector3(23,0,72),1],
- [Vector3(57,0,93),0],[Vector3(-12,0,51),2],[Vector3(-31,0,63),7],
- [Vector3(-33,0,96),6],[Vector3(2,0,78),8]]
+const PuntoEnemigo=preload("res://noche/punto_enemigo.gd")
 
 func infectado(sim,at,puesto,tambor=false):
  var kind=0 if tambor else RELEVO.get(puesto,puesto)
@@ -191,38 +204,52 @@ func infectado(sim,at,puesto,tambor=false):
  elif kind==CLAN.RESCUE:e.mordisco.preparar_sanitario()
  elif kind in [9,10,11]:e.mordisco.preparar_cofrade()
 
+# Los marcadores son datos del mapa; los eventos siguen perteneciendo a Historia.
+func marcadores(sim,evento):
+ var raiz=sim.level.patrol_car.get_parent()
+ var carpeta=raiz.get_node_or_null("Centro/Enemigos")
+ if not carpeta:return []
+ return carpeta.find_children("*","Marker3D",true,false).filter(func(n):
+  return n is PuntoEnemigo and n.aparicion==evento and n.habilitado)
+
+func crear_desde_marcador(sim,punto,used,distancia_minima):
+ var level=sim.level
+ var raiz=level.patrol_car.get_parent()
+ var ref=raiz.get_node_or_null(punto.referencia) if not punto.referencia.is_empty() else null
+ if punto.condicion==1:
+  if ref==null or not level.stations[sim.Clan.POLICE].any(func(a):return a.is_equal_approx(ref.global_position)):return
+ elif punto.condicion==2 and (ref==null or not ref.is_visible_in_tree()):return
+ var origen=punto.origen(raiz)
+ var at=origen
+ match punto.colocacion:
+  0:
+   at=sim.Clan.Fauna.nearby(level,[origen],origen,used)
+   if at==origen:return
+  1:
+   if level.blocked(at,.76) or not level.reachable.any(func(a):return a.distance_to(at)<2.6):
+    push_warning("Puesto no transitable: "+str(punto.name))
+    return
+   if used.any(func(a):return at.distance_squared_to(a)<8.5):return
+  2:at=nearby(level,origen)
+ if at.distance_to(sim.players[1].p)<distancia_minima:return
+ if punto.tipo!=13:used.append(at)
+ infectado(sim,at,0 if punto.tipo==13 else punto.tipo,punto.tipo==13)
+ if punto.orientar_al_aparecer:
+  var e=sim.enemies.back()
+  if e.has("mordisco"):
+   var frente=punto.global_basis.z
+   frente.y=0.
+   if frente.length_squared()>.001:e.mordisco.rumbo=frente.normalized()
+
 # El primer testimonio activa los puestos una sola vez. Las bajas sobreviven al reintento.
 func patrols(sim):
- var level=sim.level
  var used=targets+cars+[ladder_at,Roof.BASE,sim.players[1].p]
  for e in sim.enemies:used.append(e.home)
- var posts=[]
- for car in level.stations[sim.Clan.POLICE]:posts.append([car,sim.Clan.POLICE])
- var layout=level.patrol_car.get_parent()
- for vehicle in layout.get_tree().get_nodes_in_group("vehiculo_centro"):
-  if layout.is_ancestor_of(vehicle) and vehicle.is_visible_in_tree() and vehicle.scene_file_path.ends_with("/AmbulanciaSiniestrada.tscn"):
-   posts.append([vehicle.global_position,sim.Clan.RESCUE])
- for kind in [9,10,11]:posts.append([level.stations[9][0],kind])
- posts.append_array(ROMERIA)
- for post in posts:
-  var anchor=post[0]
-  var at=sim.Clan.Fauna.nearby(level,[anchor],anchor,used)
-  # nearby devuelve el origen si una futura edición deja el puesto sin espacio.
-  if at==anchor or at.distance_to(sim.players[1].p)<16.:continue
-  used.append(at)
-  infectado(sim,at,post[1])
- # Encuentro único en el Arco de Correos. Conserva los puestos de la romería.
- var arco=Vector3(-25,0,50)
- var puesto=sim.Clan.Fauna.nearby(level,[arco],arco,used)
- if puesto!=arco and puesto.distance_to(sim.players[1].p)>=16.:
-  infectado(sim,puesto,0,true)
- # Tres nidos del centro. Se activan al terminar el primer testimonio.
- for par in [[10,14],[-32,84],[-39,103]]:
-  var origen=Vector3(par[0],0,par[1])
-  var nido=sim.Clan.Fauna.nearby(level,[origen],origen,used)
-  if nido==origen or nido.distance_to(sim.players[1].p)<16.:continue
-  used.append(nido)
-  infectado(sim,nido,sim.Clan.BIRD)
+ for punto in marcadores(sim,1):crear_desde_marcador(sim,punto,used,16.)
+
+func primer_encuentro(sim):
+ var used=[]
+ for punto in marcadores(sim,0):crear_desde_marcador(sim,punto,used,0.)
 
 func destinations(p):
  if step_id==VOCES and p.owned==0:return [pistola]
@@ -299,7 +326,7 @@ func use(sim):
     p.balas=0
     aviso_hasta=0.
     banner=4.
-    infectado(sim,nearby(sim.level,Vector3(10,0,-70)),0)
+    primer_encuentro(sim)
     return
    # Después del prólogo se recupera el equipo de la campaña original.
    if p.owned==1:

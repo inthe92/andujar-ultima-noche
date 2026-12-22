@@ -29,7 +29,7 @@ void fragment() {
  if (water ? art.a<.26 : recortar(art, mascara)) discard;
  vec3 ink = art.rgb;
  vec3 paint = luz(ink, world, CAMERA_POSITION_WORLD, false);
- paint = mix(paint, ink, .24);
+ paint = mix(paint, ink, mix(.24,.075,noche_cine));
  if (lamp) {
   float glass = smoothstep(.5,.92, ink.r) * smoothstep(.18,.50, ink.g);
   vec3 emission = ink * vec3(1.3,1.15,.88);

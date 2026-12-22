@@ -35,10 +35,10 @@ func lighting():
     var nose=car.get_node("Barrera/Limite").shape.size.x*.5
     heat(im,car.to_global(Vector3(-nose-1.6,0,0)),2.,.42)
  for row in [[476,434],[509,640],[540,610],[488,498],[502,521],[490,451],[497,462],[567,582],[553,495]]:
-  heat(im,l.place(row),10.,.79)
- heat(im,Vector3(2,0,84),4.,.54)
+  heat(im,l.place(row),7.2,.53)
+ heat(im,Vector3(2,0,84),4.,.42)
  l.sin_farolas=im.duplicate()
- for pos in l.lamps:heat(im,pos,5.,.53)
+ for pos in l.lamps:heat(im,pos,4.2,.48)
  c.heat=ImageTexture.create_from_image(im)
 
 static func heat(im,p,r,power):

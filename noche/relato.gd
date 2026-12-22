@@ -16,7 +16,7 @@ var traces=[]
 var hallazgo
 const Cuerpo=preload("res://noche/infectados/cuerpo_caido.gd")
 var cuerpos=[]
-var vehicles=[]
+var vallas=[]
 var pending=[]
 var fires=[]
 var ladder:Sprite3D
@@ -89,22 +89,13 @@ func setup(g):
  voces.preparar(self)
  var m=g.sim.rescue
  g.siege.hide()
- # Modelos civiles de la misma huella durante la celebración.
- for vehicle in g.get_tree().get_nodes_in_group("vehiculo_centro"):
-  if not g.is_ancestor_of(vehicle):continue
-  var rescue=vehicle.name.begins_with("Ambulancia")
-  if not rescue and not vehicle.name.begins_with("CochePolicia"):continue
-  var asset=preload("res://noche/atrezzo/modelos/Furgoneta.glb") if rescue else preload("res://noche/atrezzo/modelos/CocheRojo.glb")
-  var model=asset.instantiate()
-  model.scale=Vector3(5.4/4.4,1.15,2.04/1.83) if rescue else Vector3(4.45/3.75,1.05,1.78/1.63)
-  vehicle.add_child(model)
-  vehicles.append([model,vehicle.get_node("Modelo")])
+ # Los vehículos del mapa conservan su modelo original en todos los actos.
  for item in g.find_children("*","Node3D",true,false):
   var file=item.scene_file_path.get_file()
   if file=="VallaPolicia.tscn":
    var rail=prop(item.get_parent(),preload("res://noche/atrezzo/Calle/VallaJardin.tscn"),item.position,item.rotation.y)
    rail.scale=item.scale*1.085
-   vehicles.append([rail,item])
+   vallas.append([rail,item])
   if file=="Hoguera.tscn":fires.append(item)
   if file=="FarolMural.tscn" or item.is_in_group("farola_ollerias") or item.is_in_group("aplique_ollerias"):
    lamps.append([item,item.modulate])
@@ -299,7 +290,7 @@ func reset_preview(g):
  var m=g.sim.rescue
  apply_step(g,m)
  pending.clear()
- for pair in vehicles:
+ for pair in vallas:
   pair[0].visible=m.act==1
   pair[1].visible=m.act!=1
 
@@ -317,11 +308,11 @@ func apply_step(g,m):
   lighting(m,false)
   if m.act==1:
    pending.clear()
-   for pair in vehicles:
+   for pair in vallas:
     pair[0].show()
     pair[1].hide()
   elif m.act==2:
-   pending=vehicles.duplicate()
+   pending=vallas.duplicate()
   for item in traces:item.visible=m.act>=2
   for item in fires:item.visible=m.act>=4
   for i in damage.size():damage[i].visible=m.act>=[2,4,5,5][i]
@@ -386,7 +377,7 @@ func advance(g,dt):
  var arma=hallazgo.get_node("Pistola")
  arma.visible=m.step_id==M.VOCES and g.sim.players[1].owned==0
  if arma.visible:arma.get_node("Reflejo").modulate=Color(1.7,1.48,1.05,.22+.7*pow(.5+.5*sin(g.clock*2.7),4))
- # Los vehículos cambian fuera del campo visual, incluso si se llega mirando a la patrulla.
+ # Las vallas cambian fuera del campo visual; los vehículos nunca cambian.
  for i in range(pending.size()-1,-1,-1):
   var pair=pending[i]
   var at=pair[0].global_position
