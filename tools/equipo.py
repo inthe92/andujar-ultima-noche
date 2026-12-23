@@ -116,6 +116,7 @@ def pruebas():
                              ("arcade_arsenal", "ARCADE ARSENAL · 0 fallos"),
                              ("arcade_pickups", "ARCADE PICKUPS · 0 fallos"),
                              ("arcade_pistola_video", "ARCADE PISTOLA VÍDEO · 0 fallos"),
+                             ("arcade_sierra_encuadre", "ARCADE SIERRA ENCUADRE · 0 fallos"),
                              ("arcade_iglesia", "ARCADE IGLESIA · 0 fallos"),
                              ("arcade_municion", "ARCADE MUNICION · 0 fallos"),
                              ("arcade_demonios", "ARCADE DEMONIOS · 0 fallos"),
@@ -136,7 +137,7 @@ def pruebas():
                 "--centro",
                 *(["--visita"] if test == "arbolado_y_contenedores_3d" else ["--arcade"]),
                 *([] if test in ("arcade_audio", "arbolado_y_contenedores_3d") else ["--solo"]),
-                *(["--tactil"] if test == "arcade_tactil" else []),
+                *(["--tactil"] if test in ("arcade_tactil", "arcade_sierra_encuadre") else []),
             ]
             result = run(godot, "--headless", "--script",
                          f"tools/prueba_{test}.gd", "--", *args, check=False)

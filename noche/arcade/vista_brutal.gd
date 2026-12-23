@@ -107,6 +107,52 @@ func fotograma(p:Dictionary,kind:int,reloj:float)->String:
  var nombre=_elegir(lista,fase)
  return nombre if nombre!="" else _elegir(reposo,0.)
 
+# Encuadre exclusivo de la motosierra propia. Transformación uniforme de la
+# lona original: al inclinar la hoja a la izquierda, el borde del antebrazo
+# entra por debajo del HUD. El icono y las texturas originales no cambian.
+const SIERRA_ANGULO=-37.*PI/180.
+const SIERRA_AUMENTO=1.45
+const SIERRA_PIVOTE=Vector2(160,168)
+const SIERRA_DESPLAZA=Vector2(40,18)
+
+func aplicar_encuadre_sierra(logica:Vector2,origen:Vector2,escala:float)->Vector2:
+ return origen+(SIERRA_PIVOTE+SIERRA_DESPLAZA+(logica-SIERRA_PIVOTE).rotated(SIERRA_ANGULO)*SIERRA_AUMENTO)*escala
+
+# Recorta el cuadrilátero ya girado contra la ventana y el borde superior
+# del HUD, con interpolación UV exacta. No recorta las texturas en disco ni
+# depende de que el color del HUD tape lo que queda por debajo.
+func contorno_sierra(frame:Dictionary,tam:Vector2,origen:Vector2,escala:float,clip:Rect2)->Array:
+ var pol:Array=[]
+ for uv in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]:
+  pol.append({"p":aplicar_encuadre_sierra(Vector2(frame.x,frame.y)+uv*tam,origen,escala),"uv":uv})
+ for borde in 4:
+  var eje:int=borde/2
+  var menor=borde%2==0
+  var limite:float=clip.position[eje] if menor else clip.end[eje]
+  var salida:Array=[]
+  if pol.is_empty():return salida
+  var previo=pol.back()
+  var queda=previo.p[eje]>=limite if menor else previo.p[eje]<=limite
+  for actual in pol:
+   var dentro=actual.p[eje]>=limite if menor else actual.p[eje]<=limite
+   if queda!=dentro:
+    var t=clampf((limite-previo.p[eje])/(actual.p[eje]-previo.p[eje]),0.,1.)
+    salida.append({"p":previo.p.lerp(actual.p,t),"uv":previo.uv.lerp(actual.uv,t)})
+   if dentro:salida.append(actual)
+   previo=actual;queda=dentro
+  pol=salida
+ return pol
+
+func dibujar_sierra(canvas:CanvasItem,tex:Texture2D,frame:Dictionary,origen:Vector2,escala:float,clip:Rect2):
+ var pol=contorno_sierra(frame,Vector2(tex.get_size()),origen,escala,clip)
+ if pol.size()<3:return
+ var puntos=PackedVector2Array()
+ var uv=PackedVector2Array()
+ var colores=PackedColorArray()
+ for v in pol:
+  puntos.append(v.p);uv.append(v.uv);colores.append(Color.WHITE)
+ canvas.draw_polygon(puntos,colores,uv,tex)
+
 func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float,reloj:float,pasos:float,velocidad:float,tactil:bool=false)->bool:
  if p.is_empty():return false
  var kind:int=Arms.displayed(p,gun)
@@ -134,6 +180,9 @@ func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float
  if cambio>0.:y+=sin(PI*clampf(cambio/.21,0.,1.))*minf(w,h)*.18
  if grupo=="accion_patada":y-=sin(PI*p.arcade_kick_fx/.3)*minf(w,h)*.125
  if p.get("arcade_ads",false):y-=minf(w,h)*.015
+ if grupo=="sierra" and grupos_propios.has(grupo):
+  dibujar_sierra(canvas,tex,frame,Vector2(x,y),escala,Rect2(0,0,w,minf(h,bottom+1.)))
+  return true
  var offset=Vector2(float(frame.x),float(frame.y))
  # Respeta los offsets originales grAb. Limita la parte que atravesaría la
  # barra inferior y conserva su alineación entre fotogramas de distinto tamaño.
