@@ -15,6 +15,7 @@ function run(fault,{expireFirst=false,touch=false,safe=false,dpr=3,quality="",bl
  const status={},label={},retry={hidden:true}
  const canvasEvents={},storage=new Map()
  const canvas={style:{},addEventListener(name,fn){canvasEvents[name]=fn}},listeners={}
+ let geometry=null,observador=null
  const elements={status,label,retry,canvas,
   progress:{set value(x){progress.push(x)}}}
  const window={release,playSolo:true,DecompressionStream,innerWidth:393,innerHeight:852,
@@ -28,7 +29,8 @@ function run(fault,{expireFirst=false,touch=false,safe=false,dpr=3,quality="",bl
    async delete(key){return blockCache.delete(typeof key==='string'?key:key.url)}
   }
  }}
- if(safe)elements.surface={getBoundingClientRect:()=>({width:window.innerWidth-(window.innerWidth>window.innerHeight?90:0),height:window.innerHeight})}
+ if(safe)elements.surface={getBoundingClientRect:()=>geometry??({width:window.innerWidth-(window.innerWidth>window.innerHeight?90:0),height:window.innerHeight})}
+ const setGeometry=(width,height,notify=true)=>{geometry={width,height};if(notify)observador?.()}
  class Engine {
   constructor({args,canvasResizePolicy}){
    assert.equal(canvasResizePolicy,touch?0:2)
@@ -55,7 +57,7 @@ function run(fault,{expireFirst=false,touch=false,safe=false,dpr=3,quality="",bl
    return await (fault(name,n,signal)??new Response(read(name)))
   }finally{concurrent--}
  }
- const context={window,Engine,fetch,crypto,URL,URLSearchParams,Response,ReadableStream,requestAnimationFrame:setImmediate,
+ const context={window,Engine,fetch,crypto,URL,URLSearchParams,Response,ReadableStream,requestAnimationFrame:setImmediate,ResizeObserver:class {constructor(fn){observador=fn}observe(){}},
   DecompressionStream,AbortController,document:{getElementById:id=>elements[id]},
   location:{href:'https://arcade.test/',search:quality?'?calidad='+quality:''},clearTimeout,setTimeout(fn,ms){
    if(expireFirst&&ms===45000){
@@ -68,7 +70,7 @@ function run(fault,{expireFirst=false,touch=false,safe=false,dpr=3,quality="",bl
   const timer=setTimeout(()=>reject(Error('Arranque bloqueado')),25000)
   function finish(){
    clearTimeout(timer)
-   resolve({requests,progress,peak,started,label:label.textContent,canvas,window,listeners,canvasEvents,storage})
+   resolve({requests,progress,peak,started,label:label.textContent,canvas,window,listeners,canvasEvents,storage,setGeometry})
   }
   status.remove=finish
   Object.defineProperty(retry,'hidden',{set(value){if(!value)finish()}})
@@ -120,7 +122,7 @@ test('El lienzo táctil respeta la pantalla al girar y al volver desde el histor
  listeners.resize()
  await new Promise(resolve=>setImmediate(resolve))
  assert.deepEqual([canvas.width,canvas.height],[1950,899])
- assert.deepEqual(canvas.style,{width:'852px',height:'393px'})
+ assert.deepEqual(canvas.style,{width:'100%',height:'100%'})
  window.innerWidth=393
  window.innerHeight=659
  listeners.pageshow({persisted:true})
@@ -138,7 +140,7 @@ test('La zona segura del móvil mantiene los controles lejos de la cámara y bor
  listeners.resize()
  await new Promise(resolve=>setImmediate(resolve))
  assert.deepEqual([canvas.width,canvas.height],[1745,900])
- assert.deepEqual(canvas.style,{width:'762px',height:'393px'})
+ assert.deepEqual(canvas.style,{width:'100%',height:'100%'})
 })
 
 test('La resolución alta no supera los píxeles físicos en dispositivos de menor densidad',async()=>{
@@ -166,7 +168,7 @@ test('Evita realocar por reajustes pequeños y registra la pérdida del contexto
  window.innerHeight=395
  listeners.resize();await new Promise(resolve=>setImmediate(resolve))
  assert.deepEqual([canvas.width,canvas.height],before)
- assert.equal(canvas.style.height,'395px')
+ assert.equal(canvas.style.height,'100%')
  canvasEvents.webglcontextlost()
  listeners.pagehide()
  const diag=JSON.parse(storage.get('andujar.arcade.ultima-ejecucion'))
@@ -203,4 +205,34 @@ test('Sin cuota disponible se juega normalmente por red',async()=>{
  assert.equal(result.started,true,result.label)
  assert.equal(saved.size,0)
  assert.equal(result.progress.at(-1),1)
+})
+
+
+test('Giros repetidos con safe-area tardía de Safari, sin segundo evento resize',async()=>{
+ const {window,canvas,listeners,setGeometry,started}=await run(()=>null,{touch:true,safe:true})
+ assert.equal(started,true)
+ const frame=()=>new Promise(resolve=>setImmediate(resolve))
+ for(const [w,h] of [[762,393],[393,852],[755,376],[393,659],[852,393],[393,852]]){
+  // La notificación de giro llega antes de actualizar la geometría CSS.
+  listeners.orientationchange();await frame()
+  setGeometry(w,h,false)
+  // El navegador no repite resize, pero efectivamente cambia el contenedor.
+  setGeometry(w,h,true);await frame()
+  assert.ok(Math.abs((canvas.width/canvas.height)/(w/h)-1)<.003)
+  assert.deepEqual(canvas.style,{width:'100%',height:'100%'})
+  assert.equal(canvas.width>=canvas.height,w>=h)
+ }
+})
+
+test('Un ajuste pequeño que cambia la geometría no deforma la imagen',async()=>{
+ const {canvas,setGeometry}=await run(()=>null,{touch:true,safe:true})
+ setGeometry(762,393);await new Promise(resolve=>setImmediate(resolve))
+ const first=[canvas.width,canvas.height]
+ setGeometry(777,393);await new Promise(resolve=>setImmediate(resolve))
+ assert.notDeepEqual([canvas.width,canvas.height],first)
+ assert.ok(Math.abs(canvas.width/canvas.height/(777/393)-1)<.003)
+ // Safari puede comunicar una superficie temporal 0x0: no rehacer WebGL.
+ const before=[canvas.width,canvas.height]
+ setGeometry(0,0);await new Promise(resolve=>setImmediate(resolve))
+ assert.deepEqual([canvas.width,canvas.height],before)
 })

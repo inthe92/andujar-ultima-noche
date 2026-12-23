@@ -133,21 +133,25 @@ function noteDiagnostic(state,canvas){
 function fitTouchCanvas(canvas){
  const surface=document.getElementById("surface")
  const rect=surface?.getBoundingClientRect?.()
- const w=rect?.width||window.innerWidth,h=rect?.height||window.innerHeight
+ const w=rect?rect.width:window.innerWidth,h=rect?rect.height:window.innerHeight
+ // Mantener CSS relativo al contenedor. iOS puede actualizar su rectángulo
+ // después del evento de giro y no enviar otro resize de window.
+ canvas.style.width='100%'
+ canvas.style.height='100%'
  if(!(w>0 && h>0))return
  // No superar la densidad real; 900p por defecto mantiene un margen de GPU.
  const ratio=Math.min(window.devicePixelRatio||1,maxShort/Math.min(w,h),maxLong/Math.max(w,h))
  const width=Math.max(1,Math.round(w*ratio)),height=Math.max(1,Math.round(h*ratio))
  const currentWidth=canvas.width||0,currentHeight=canvas.height||0
  // No recrear los buffers WebGL por unos pocos píxeles de la barra de Safari.
- const smallChange=currentWidth>0&&currentHeight>0&&Math.abs(width-currentWidth)<=currentWidth*.03&&Math.abs(height-currentHeight)<=currentHeight*.03
+ const aspectError=currentWidth>0&&currentHeight>0?Math.abs((width/height)/(currentWidth/currentHeight)-1):Infinity
+ const sameOrientation=(width>=height)===(currentWidth>=currentHeight)
+ const smallChange=sameOrientation&&aspectError<=.006&&currentWidth>0&&currentHeight>0&&Math.abs(width-currentWidth)<=currentWidth*.03&&Math.abs(height-currentHeight)<=currentHeight*.03
  if(!smallChange){
   if(currentWidth!==width)canvas.width=width
   if(currentHeight!==height)canvas.height=height
   if(sessionStarted&&!contextLost)noteDiagnostic('playing',canvas)
  }
- canvas.style.width=w+'px'
- canvas.style.height=h+'px'
 }
 function configureSurface(){
  const isTouch=!!(window.matchMedia?.('(pointer: coarse)')?.matches||('ontouchstart' in window)||((window.navigator?.maxTouchPoints||0)>0&&window.matchMedia?.('(hover: none)')?.matches))
@@ -162,15 +166,31 @@ function configureSurface(){
  window.addEventListener('pagehide',()=>{
   if(sessionStarted&&!contextLost)noteDiagnostic('pagehide',canvas)
  })
- let frame=0
+ let frame=0,settleTimers=[]
  const resize=()=>{
   if(frame)return
   frame=requestAnimationFrame(()=>{frame=0;fitTouchCanvas(canvas)})
  }
+ // Safari puede notificar orientación antes de resolver safe-area/viewport.
+ // Observar la geometría final, y revalidar de forma acotada si llega tarde.
+ const settle=()=>{
+  resize()
+  for(const timer of settleTimers)clearTimeout(timer)
+  settleTimers=[80,240,600,1000].map(delay=>setTimeout(resize,delay))
+ }
  fitTouchCanvas(canvas)
- window.addEventListener('resize',resize)
- window.addEventListener('pageshow',resize)
- window.visualViewport?.addEventListener('resize',resize)
+ window.addEventListener('resize',settle)
+ window.addEventListener('orientationchange',settle)
+ window.screen?.orientation?.addEventListener?.('change',settle)
+ window.addEventListener('pageshow',settle)
+ window.visualViewport?.addEventListener('resize',settle)
+ window.visualViewport?.addEventListener('scroll',resize)
+ document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)settle()})
+ const surface=document.getElementById('surface')
+ if(surface&&typeof ResizeObserver!=='undefined'){
+  const observer=new ResizeObserver(resize)
+  observer.observe(surface)
+ }
  return 0
 }
 async function boot(){

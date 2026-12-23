@@ -92,6 +92,15 @@ func run():
  await foto("horizontal")
  await resize(Vector2i(486,1053))
  check(g.sim==sim and g.state=="play" and pad.size.y>pad.size.x,"Giro inverso conserva partida")
+ # Four additional turns with narrow safe areas and changed toolbar.
+ for medidas in [Vector2i(1524,786),Vector2i(786,1704),Vector2i(1745,900),Vector2i(900,1950)]:
+  await resize(medidas)
+  # The OS can clamp a native window to its available desktop. Use the actual size.
+  var r=float(root.size.x)/root.size.y
+  var canvas_ratio=pad.size.x/pad.size.y
+  var view_ratio=g.camera.get_viewport().get_visible_rect().size.aspect()
+  check(absf(canvas_ratio/r-1.)<.012 and absf(view_ratio/r-1.)<.012 and g.state=="play" and g.sim==sim,"Relación de aspecto HUD/cámara tras giro "+str(medidas))
+ await resize(Vector2i(486,1053))
  toque(12,pad.centers.move);drag(12,pad.centers.move+Vector2(0,-25));toque(13,pad.centers.fire)
  check(pad.move_id==12 and pad.fire_id==13,"Nuevos dedos tras giro aceptados")
  toque(12,pad.centers.move,false);toque(13,pad.centers.fire,false)
