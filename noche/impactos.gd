@@ -7,6 +7,7 @@ var remains=[]
 var settling=[]
 var seen={}
 var previous={}
+var impactos_previos={}
 var pieces=[]
 var cursor=0
 var seed_fx=RandomNumberGenerator.new()
@@ -44,6 +45,7 @@ func reset():
 	cursor=0
 	seen.clear()
 	previous.clear()
+	impactos_previos.clear()
 	for b in pieces:
 		b.node.visible=false
 		b.life=0.
@@ -98,6 +100,9 @@ func spray(p,amount,base):
 func impact(game,e,p):
 	var id=e.id
 	var hit=e.flash>previous.get(id,0.)+.005
+	if e.has("golpes"):
+		hit=e.golpes>impactos_previos.get(id,0)
+		impactos_previos[id]=e.golpes
 	previous[id]=e.flash
 	var h=Clan.HEIGHT[e.k]
 	var high=e.death==1
@@ -113,7 +118,7 @@ func impact(game,e,p):
 			body.size=body.node.pixel_size
 		return
 	if e.life>0:
-		if hit:spray(p+UP*(h*.68),35 if e.get("cut",false) else 13,floor_y)
+		if hit:spray(e.get("impacto",p+UP*(h*.68)),35 if e.get("cut",false) else 9,floor_y)
 		return
 	if seen.has(id):return
 	seen[id]=true
@@ -123,7 +128,7 @@ func impact(game,e,p):
 	if cut:
 		spray(p+UP*(h*.42),62,floor_y)
 		spray(p+UP*(h*.82),32,floor_y)
-	else:spray(p+UP*(h*(.84 if high else .56)),43 if heavy else 26,floor_y)
+	else:spray(e.get("impacto",p+UP*(h*(.84 if high else .56))),43 if heavy else 26,floor_y)
 	var pool_size=rand(3.35,4.35) if cut else rand(2.35,3.12)
 	emit(pool,p+UP*.057,Vector3.ZERO,floor_y,pool_size,INF,true,true)
 	if e.has("mordisco") or e.has("reparto"):return # El propio modelo cae y permanece en el suelo.

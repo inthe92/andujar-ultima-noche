@@ -97,7 +97,7 @@ func build():
   display=MeshInstance3D.new()
   display.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   display.visibility_range_end=60.
-  display.material_override=preload("res://noche/ambiente/tendido.tres")
+  display.material_override=preload("res://noche/ambiente/tendido.tres").duplicate()
   add_child(display)
  surface=SurfaceTool.new()
  surface.begin(Mesh.PRIMITIVE_TRIANGLES)

@@ -26,6 +26,9 @@ var fallo_ollerias=-1.
 var foco_ollerias=Vector3.ZERO
 var ultima_desviacion=-10.
 var pistola:Vector3
+var cadaver_at:Vector3
+var cadaver_rumbo:=Vector3.BACK
+const PUESTO_CADAVER=14
 const HALLAZGO=preload("res://noche/suministros/Hallazgo.tscn")
 
 func equipo_actual(p):
@@ -81,7 +84,7 @@ func guiar(anterior,siguiente,p):
 
 const ARCHIVOS=[
  ["TELEFÓNICA  ·  LÍNEA RESTABLECIDA","Ya llega corriente a Truco. Para abrir el cierre necesito las tres últimas cifras de la hora que vio Lucía.",CORTE],
- ["INÉS  ·  OLLERÍAS","Estaba bailando con mi hermana. Solté su mano un segundo y ya no había nadie. ¿Tú entiendes algo? Hay una mujer en la esquina de Caldereros. La oí gritar. Llévate la munición y la escopeta que dejaron aquí.",RELOJ],
+ ["INÉS  ·  OLLERÍAS","Estaba bailando con mi hermana. Solté su mano un segundo y ya no había nadie. ¿Tú entiendes algo? Hay una mujer en la esquina de Caldereros. La oí gritar. Dejaron una escopeta, unas balas y cartuchos junto a mí. Recógelos antes de irte.",RELOJ],
  ["LUCÍA  ·  CALDEREROS","Yo vi salir a todos hacia Truco. El reloj marcaba las 03:17. Toma el fusible. El cuadro está en alto, en Telefónica. Hay una escalera de mano junto a la fachada. El cierre de Truco usa las tres últimas cifras de la hora.",CUADRO],
  ["RAFAEL  ·  TRUCO","Por aquí no salió nadie. Vi las sombras subir por las paredes, solas. Después oí a un policía en los jardines de San Miguel. Decía que algo se mueve bajo la plaza.",AGENTE],
  ["AGENTE RUIZ  ·  SAN MIGUEL","La radio ha vuelto. Para que nos vean desde el aire hacen falta dos bengalas. Toma las llaves de las patrullas de Constitución y Ollerías. Coge una de cada coche y sube a la H del Ayuntamiento.",COCHES],
@@ -164,8 +167,44 @@ func setup(level):
  targets[FIESTA]=inicio.to_global(Vector3(0,0,-8.5))
  var escena=HALLAZGO.instantiate()
  pistola=escena.get_node("Pistola").position*Vector3(1,0,1)
+ cadaver_at=escena.get_node("AgenteCaido").position*Vector3(1,0,1)
  escena.free()
+ situar_hallazgo(level,layout)
  Roof.gate.show()
+
+# El agente se apoya en el flanco del coche que ya existe en Ollerías.
+# Si el coche se mueve en Godot, la pistola y el cadáver siguen su carrocería.
+func situar_hallazgo(level,layout):
+ var coche=layout.get_node_or_null("Centro/Arbolado/CocheRojo2")
+ if not coche:return
+ var limite=coche.get_node_or_null("Barrera/Limite")
+ if not limite or not limite.shape is BoxShape3D:return
+ var lado=limite.global_basis.z.normalized()
+ lado.y=0.;lado=lado.normalized()
+ if (pistola-limite.global_position).dot(lado)<0.:lado=-lado
+ var eje=limite.global_basis.x.normalized()
+ for margen in [.70,.82,.96]:
+  for desplazamiento in [0.,-.45,.45,-.9,.9]:
+   var at=limite.global_position+lado*(limite.shape.size.z*.5*limite.global_basis.z.length()+margen)+eje*desplazamiento
+   at.y=level.surface(at.x,at.z,0.)
+   var arma=at+lado*.96+eje*.30
+   arma.y=level.surface(arma.x,arma.z,0.)
+   if level.blocked(at,.58) or level.blocked(arma,.24):continue
+   if not level.reachable.any(func(p):return p.distance_to(arma)<1.9 and level.visible(p+Vector3.UP,arma+Vector3.UP)):continue
+   cadaver_at=at
+   cadaver_rumbo=lado
+   pistola=arma
+   return
+
+func reanimar_cadaver(sim):
+ if sim.enemies.any(func(e):return e.get("puesto",-1)==PUESTO_CADAVER):return
+ infectado(sim,cadaver_at,PUESTO_CADAVER)
+ var e=sim.enemies.back()
+ e.mordisco.rumbo=cadaver_rumbo
+ e.mordisco.cambiar(Mordisco.LEVANTAR)
+ e.awake=true
+ e.memory=4.5
+ e.last_seen=sim.players[1].p
 
 # El mapa decide la posición y no se teletransporta el NPC aunque cambie la navegación.
 func puesto_historia(level,layout,nombre:String,alternativa:Vector3)->Vector3:
@@ -180,7 +219,7 @@ const Mordisco=preload("res://noche/infectados/mordisco.gd")
 # Los códigos de puesto siguen siendo los de la primera versión del guardado.
 # 0 y 1 son agentes en carrera, 6 y 7 sanitarios, 2 y 8 cofrades.
 const CLAN=preload("res://noche/cofradia.gd")
-const RELEVO={0:CLAN.POLICE,1:CLAN.POLICE,6:CLAN.RESCUE,7:CLAN.RESCUE,2:9,8:10}
+const RELEVO={0:CLAN.POLICE,1:CLAN.POLICE,PUESTO_CADAVER:CLAN.POLICE,6:CLAN.RESCUE,7:CLAN.RESCUE,2:9,8:10}
 const PuntoEnemigo=preload("res://noche/punto_enemigo.gd")
 
 func infectado(sim,at,puesto,tambor=false):
@@ -196,13 +235,15 @@ func infectado(sim,at,puesto,tambor=false):
   return
  e.reparto=true
  if kind==CLAN.BIRD:return
- var rapido=puesto in [0,1]
+ var rapido=puesto in [0,1,PUESTO_CADAVER]
  e.mordisco=Mordisco.new(false,rapido)
  if rapido:
   e.life=Mordisco.VIDA
   e.delay=.2
  elif kind==CLAN.RESCUE:e.mordisco.preparar_sanitario()
- elif kind in [9,10,11]:e.mordisco.preparar_cofrade()
+ elif kind in [9,10,11]:
+  e.mordisco.preparar_cofrade()
+  e.life=Mordisco.VIDA_COFRADE
 
 # Los marcadores son datos del mapa; los eventos siguen perteneciendo a Historia.
 func marcadores(sim,evento):
@@ -234,6 +275,7 @@ func crear_desde_marcador(sim,punto,used,distancia_minima):
  if at.distance_to(sim.players[1].p)<distancia_minima:return
  if punto.tipo!=13:used.append(at)
  infectado(sim,at,0 if punto.tipo==13 else punto.tipo,punto.tipo==13)
+ if punto.liberar_parasitos and punto.tipo not in [12,13]:sim.enemies.back().parasitos=true
  if punto.orientar_al_aparecer:
   var e=sim.enemies.back()
   if e.has("mordisco"):
@@ -250,6 +292,14 @@ func patrols(sim):
 func primer_encuentro(sim):
  var used=[]
  for punto in marcadores(sim,0):crear_desde_marcador(sim,punto,used,0.)
+
+# El antiguo puesto queda deshabilitado y sirve únicamente de referencia
+# espacial para que el apagón de Ollerías siga ocurriendo sin un infectado.
+func ancla_aviso_ollerias(sim)->Vector3:
+ var raiz=sim.level.patrol_car.get_parent()
+ var punto=raiz.get_node_or_null("Centro/Enemigos/Prologo/PrimerAgenteOllerias")
+ if not punto:return Vector3.INF
+ return nearby(sim.level,punto.origen(raiz))
 
 func destinations(p):
  if step_id==VOCES and p.owned==0:return [pistola]
@@ -326,14 +376,9 @@ func use(sim):
     p.balas=0
     aviso_hasta=0.
     banner=4.
-    primer_encuentro(sim)
+    reanimar_cadaver(sim)
     return
-   # Después del prólogo se recupera el equipo de la campaña original.
-   if p.owned==1:
-    p.owned=3
-    p.balas+=45
-    p.ammo=16
-    p.tube=8
+   # El equipo se recoge físicamente junto a Inés después del testimonio.
    talk(ARCHIVOS[1][0],ARCHIVOS[1][1])
    change(RELOJ)
    patrols(sim)
@@ -453,17 +498,21 @@ func covered(player):
  return false
 
 func retry(sim):
+ sim.parasitos.limpiar()
  retries+=1
  sim.bolts.clear()
+ var anterior=sim.players[1]
  sim.spawn(1)
  var p=sim.players[1]
  equipo_actual(p)
  if p.owned==0:desarmar(p)
- elif p.owned==1:
-  p.mag=CARGA_INICIAL
-  p.balas=0
-  p.ammo=0
-  p.tube=0
+ else:
+  # Conservar las recogidas consumidas del mapa y no reponer 45 balas.
+  # Un mínimo de cargador evita un punto de control imposible.
+  p.mag=maxi(CARGA_INICIAL,anterior.mag)
+  p.balas=anterior.balas
+  p.ammo=maxi(4,anterior.ammo) if p.owned&2 else anterior.ammo
+  p.tube=mini(sim.Arms.TUBE,p.ammo) if p.owned&2 else 0
  if step_id<SUBIR:
   p.p=safe_at
   if step_id==FIESTA:
@@ -496,17 +545,24 @@ func advance(sim,dt):
     safe_at=targets[FIESTA]
     change(VOCES)
   VOCES:
-   if fallo_ollerias<0. and p.owned!=0 and elapsed_act>2.1 and not sim.enemies.is_empty():
-    var primero=sim.enemies[0]
-    var d=p.p.distance_squared_to(primero.p)
-    if primero.life>0 and d<=400. and sim.level.visible(p.p+Vector3.UP*1.48,primero.p+Vector3.UP*1.1):
+   if fallo_ollerias<0. and p.owned!=0 and elapsed_act>2.1:
+    var foco=Vector3.INF
+    var hay_enemigo=not sim.enemies.is_empty()
+    if hay_enemigo and sim.enemies[0].get("puesto",-1)!=PUESTO_CADAVER:
+     var primero=sim.enemies[0]
+     if primero.life>0:foco=primero.p
+    elif p.p.distance_to(pistola)>2.0:
+     hay_enemigo=false
+     foco=ancla_aviso_ollerias(sim)
+    if foco.is_finite() and p.p.distance_squared_to(foco)<=400. and (not hay_enemigo or sim.level.visible(p.p+Vector3.UP*1.48,foco+Vector3.UP*1.1)):
      fallo_ollerias=elapsed
-     foco_ollerias=primero.p
+     foco_ollerias=foco
   SUBIR:
    if ripple<0. and p.p.distance_to(PIT)<32.:ripple=0.
    if ripple>=0.:ripple+=dt
    if Roof.on_deck(p.p) and p.p.distance_to(Roof.PAD)<2.8:
     sim.enemies.clear()
+    sim.parasitos.limpiar()
     sim.bolts.clear()
     change(SENAL)
   RESISTIR:

@@ -91,8 +91,26 @@ static func dress(layout,heat):
    materials[key]=ink
   item.material_override=materials[key]
 
+ # Los ocho caballos son mallas acostadas, no sprites orientados a cámara.
+ for caballo in layout.get_tree().get_nodes_in_group("caballo_3d"):
+  if not layout.get_parent().is_ancestor_of(caballo):continue
+  if caballo.material_override is ShaderMaterial:caballo.material_override.set_shader_parameter("heat",heat)
+  var sombra=Sprite3D.new()
+  sombra.name="SombraContacto"
+  sombra.texture=tex
+  sombra.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  sombra.position.y=.016
+  sombra.rotation.x=-PI*.5
+  sombra.pixel_size=3.0/64.
+  sombra.scale.y=.57
+  sombra.visibility_range_end=38.
+  caballo.add_child(sombra)
  # Verja de San Miguel: un material de piedra y hierro para todos los tramos.
  for item in layout.get_tree().get_nodes_in_group("verja_san_miguel_3d"):
+  if layout.get_parent().is_ancestor_of(item) and item.material_override is ShaderMaterial:
+   item.material_override.set_shader_parameter("heat",heat)
+ # Dos mallas reutilizadas para las mesas metálicas y sillas monobloc.
+ for item in layout.get_tree().get_nodes_in_group("terraza_3d"):
   if layout.get_parent().is_ancestor_of(item) and item.material_override is ShaderMaterial:
    item.material_override.set_shader_parameter("heat",heat)
  # Modelos reales del mobiliario de Misa de Sie7e: iluminación nocturna.

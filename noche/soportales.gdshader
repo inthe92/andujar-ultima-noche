@@ -69,7 +69,7 @@ void fragment(){
  float orientacion=.68+.32*abs(dot(n,normalize(vec3(.43,.34,.83))));
  if(tipo==0||tipo==4||tipo==5){
   vec2 glow=texture(heat,(world.xz+vec2(60.5,256.5))/768.).rg;
-  float fire=glow.x*(.91+.079*sin(TIME*9.+glow.y*12.))*max(.26,1.-max(0.,world.y-3.)*.103);
+  float fire=glow.x*mix(.91+.079*sin(TIME*9.+glow.y*12.),1.,smoothstep(.98,1.,glow.y))*max(.26,1.-max(0.,world.y-3.)*.103);
   float lunar=.64+.47*abs(dot(n,normalize(vec3(.54,.58,-.61))));
   float near_fill=(1.-smoothstep(.9,14.,distance(CAMERA_POSITION_WORLD,world)))*.09;
   vec3 moon=c*(vec3(.145,.215,.34)*lunar+vec3(.7,.79,.88)*near_fill);

@@ -5,6 +5,8 @@ const Walk=preload("res://noche/marcha.gd")
 var level
 var players={}
 var enemies=[]
+var parasitos=preload("res://noche/infectados/enjambre/parasitos.gd").new()
+var trafico_infectados=preload("res://noche/infectados/trafico.gd").new()
 var items=[]
 const DROP_LIMIT=6
 var drops=[]
@@ -38,6 +40,66 @@ const ENCOUNTERS=[
 ]
 var isolated=false
 var empty_city=false
+# Estado de presentación/control de Historia, no necesita alterar el formato de guardado/red.
+var energia_sprint=1.
+var sprint_agotado=false
+var retroceso_historia=0.
+# Inestabilidad de apuntado exclusivamente del personaje ficticio en Historia.
+var inquietud_apuntado:=.25
+var fase_apuntado:=0.
+var desvio_apuntado:=Vector2.ZERO
+
+func actualizar_apuntado_historia(p,dt:float,en_suelo:bool,giro:float)->void:
+	if not es_historia() or p.owned==0 or not Arms.firearm(p.gun):
+		desvio_apuntado=Vector2.ZERO
+		inquietud_apuntado=.25
+		return
+	fase_apuntado+=dt
+	var marcha=clampf(p.v.length()/Walk.RUN,0.,1.)
+	var fatiga=(1.-energia_sprint)*.60
+	var herida=clampf(float(p.hurt)*1.6,0.,1.)
+	var salud=(1.-clampf(float(p.hp)/100.,0.,1.))*.32
+	var giro_inquieto=clampf(giro/2.5,0.,1.)*.70
+	var objetivo=maxf(maxf(marcha,fatiga),maxf(maxf(herida,salud),giro_inquieto))
+	if not en_suelo:objetivo=1.
+	# La estabilidad se pierde enseguida y tarda más en recuperarse.
+	inquietud_apuntado=move_toward(inquietud_apuntado,objetivo,dt*(3.8 if objetivo>inquietud_apuntado else .62))
+	var amplitud=lerpf(.008,.088,inquietud_apuntado)
+	if p.gun==Arms.SHOTGUN:amplitud*=.82
+	if p.gun==Arms.RIFLE:amplitud*=.72
+	# Deriva continua que se ve en pantalla; no se sortea un fallo aleatorio.
+	desvio_apuntado=Vector2(sin(fase_apuntado*3.1)*.70+sin(fase_apuntado*5.7+.8)*.30,cos(fase_apuntado*2.7+.4)*.68+sin(fase_apuntado*5.1)*.32)*amplitud
+
+func direccion_apuntado_historia(base:Vector2,kind:int)->Vector2:
+	if not es_historia() or not Arms.firearm(kind):return base
+	return Vector2(base.x+desvio_apuntado.x,clampf(base.y+retroceso_historia+desvio_apuntado.y,-1.19,1.19))
+
+func es_historia()->bool:return empty_city and rescue!=null and rescue.has_method("desarmar") and not online
+
+func sprint_historia(input,landed,dt)->bool:
+	var solicita=input.get("fast",false)
+	if not es_historia():return solicita
+	var activo=solicita and landed and input.axes.y<-.12 and not sprint_agotado
+	if activo:
+		energia_sprint=maxf(0.,energia_sprint-dt*.24)
+		if energia_sprint<=0.001:sprint_agotado=true
+	else:
+		energia_sprint=minf(1.,energia_sprint+dt*.19)
+		if not solicita and energia_sprint>=.30:sprint_agotado=false
+	return activo and not sprint_agotado
+
+func oir_disparo(p):
+	if not es_historia():return
+	var radio=22. if p.gun==Arms.SIDEARM else 28.
+	for e in enemies:
+		if e.life<=0 or e.k==Clan.BIRD or not e.has("mordisco"):continue
+		if e.p.distance_squared_to(p.p)>radio*radio:continue
+		if rescue.closed() and rescue.separados(e.p,p.p):continue
+		if not level.visible(e.p+UP*.9,p.p+UP*.9) and e.p.distance_squared_to(p.p)>12.*12.:continue
+		e.last_seen=p.p
+		e.memory=maxf(e.memory,4.2)
+		e.awake=true
+
 
 func _init(district=null,empty=false):
 	empty_city=empty
@@ -101,6 +163,13 @@ func spawn(id):
 	players[id]={"p":at,"v":Vector3.ZERO,"vy":0.,"dir":Vector2.ZERO,"hp":100,"armour":0 if empty_city else 25,"gun":0 if rescue or empty_city else 1,"owned":players[id].owned if players.has(id) else (1 if rescue else 15),"ammo":16,"kills":kills,"cool":0.,"shot":0.,"hurt":0.,"shocked":false,"hit":0.,"angle":0.,"step":0.,"safe":2.,"respawn":3.,"collect":0,"shots":0,"leaps":0,"msg":"","note":0.}
 
 	Arms.init(players[id])
+	if id==1:
+		energia_sprint=1.
+		sprint_agotado=false
+		retroceso_historia=0.
+		inquietud_apuntado=.25
+		fase_apuntado=0.
+		desvio_apuntado=Vector2.ZERO
 	if empty_city and rescue:players[id].balas=45
 	players[id].elevated=false
 	players[id].on_ladder=false
@@ -131,13 +200,14 @@ func step(inputs,dt):
 		var input=inputs.get(id,{})
 		for name_ in ["hurt","hit","safe","note"]:p[name_]=maxf(0,p[name_]-dt)
 		if input.is_empty():continue
+		var dir_previa:Vector2=p.dir
 		p.dir=input.dir
 		var right=Vector3(cos(p.dir.x),0,sin(p.dir.x))
 		var front=Vector3(right.z,0,-right.x)
 		var underground=rescue and rescue.chapter and p.p.y<0.
 		var ground=p.p.y if underground or p.elevated else level.surface(p.p.x,p.p.z,p.p.y)
 		var landed=p.p.y<=ground+.025
-		p.v=Walk.velocity(p.v,input.axes,p.dir.x,landed,dt,input.get("fast",false))
+		p.v=Walk.velocity(p.v,input.axes,p.dir.x,landed,dt,sprint_historia(input,landed,dt))
 		var grabbed=false
 		if empty_city and rescue:
 			for e in enemies:
@@ -151,11 +221,11 @@ func step(inputs,dt):
 				away.y=0.
 				if away.length_squared()<.68*.68 and p.v.dot(away)<0.:
 					var normal=away.normalized()
-					if not e.mordisco.sujeta():
+					if not e.mordisco.sujeta() and e.mordisco.estado!=e.mordisco.LEVANTAR:
 						# Un roce de costado hace que el agente ceda el paso.
 						var side=normal.cross(UP)
 						if side.dot(p.v)>0.:side=-side
-						e.p=level.slide(e.p,(side-normal*.45)*dt*2.35)
+						e.p=desplazar_infectado(e,(side-normal*.45)*dt*2.35)
 					p.v=p.v.slide(normal)
 		if landed and input.jump and not underground and not p.elevated and not grabbed:
 			p.vy=7.65
@@ -186,7 +256,19 @@ func step(inputs,dt):
 		if tour:continue
 		var want=int(input.gun)
 		if want<0 or want>=Arms.COUNT or not p.owned&(1<<want):want=p.gun
-		if p.owned!=0 and Arms.step(p,dt,want,input.fire and p.p.y>=0.,input.get("reload",false)) and p.p.y>=0.:shoot(p,front,right)
+		if es_historia():retroceso_historia=move_toward(retroceso_historia,0.,dt*.38)
+		var preparado=p.owned!=0 and Arms.step(p,dt,want,input.fire and p.p.y>=0.,input.get("reload",false)) and p.p.y>=0.
+		if es_historia():
+			var giro=Vector2(angle_difference(dir_previa.x,p.dir.x),p.dir.y-dir_previa.y).length()/maxf(dt,.001)
+			actualizar_apuntado_historia(p,dt,landed,giro)
+		if preparado:
+			var direccion_base:Vector2=p.dir
+			if es_historia() and Arms.firearm(p.gun):
+				p.dir=direccion_apuntado_historia(direccion_base,p.gun)
+				right=Vector3(cos(p.dir.x),0,sin(p.dir.x))
+				front=Vector3(right.z,0,-right.x)
+			shoot(p,front,right)
+			p.dir=direccion_base
 		if p.p.y<0.:continue
 		if duel and finished:return
 		if not empty_city and not rescue and not duel:
@@ -237,6 +319,9 @@ var cristal:Callable
 func shoot(p,front,right):
 	if rescue and rescue.entrance>0.:return
 	if p.owned==0 or not Arms.consume(p):return
+	if es_historia() and Arms.firearm(p.gun):
+		oir_disparo(p)
+		retroceso_historia=minf(.17,retroceso_historia+(.095 if p.gun==Arms.SHOTGUN else .058))
 	var rows=[]
 	var eye=p.p+UP*1.48
 	if duel:
@@ -255,16 +340,24 @@ func shoot(p,front,right):
 				rows.append([d,x,aim,section[1],section[2],rescue.boss,section[3]])
 	for e in enemies:
 		if e.life<=0:continue
-		var delta=e.p-eye
+		var base:Vector3=e.p
+		if e.has("mordisco") and e.mordisco.estado==e.mordisco.LEVANTAR:
+			# La esfera de contacto sigue el torso que aún está junto a la puerta.
+			base-=e.mordisco.rumbo*lerpf(.39,0.,smoothstep(.14,.91,e.mordisco.fraccion()))
+		elif e.has("mordisco") and e.mordisco.estado==e.mordisco.DERRIBADO:
+			base+=e.mordisco.desplazamiento_caido()
+		var delta=base-eye
 		var d=delta.dot(front)
 		if d<.04 or d>55:continue
 		var aim=tan(p.dir.y)*d-delta.y
 		var x=delta.dot(right)
 		var height=e.mordisco.altura() if e.has("mordisco") else HEIGHT[e.k]
 		if e.has("reparto") and e.k==Clan.BIRD:height=.40
-		var radius=SIZE[e.k]+minf(.42,.017*d)
+		var factor= e.mordisco.ESCALA_COFRADE if es_historia() and e.has("mordisco") and e.mordisco.cofrade else 1.
+		var radius=SIZE[e.k]*factor+minf(.42,.017*d)
+		if e.has("mordisco") and e.mordisco.estado==e.mordisco.DERRIBADO:radius=lerpf(radius,maxf(radius,.76*factor),e.mordisco.caida_viva())
 		if not Arms.target_in_range(p.gun,d,x,aim,radius,height):continue
-		if not level.visible(eye,e.p+UP*clampf(aim,.22,height-.05)):continue
+		if not level.visible(eye,base+UP*clampf(aim,.22,height-.05)):continue
 		rows.append([d,x,aim,radius,height,e])
 	if cristal.is_valid() and Arms.firearm(p.gun):
 		var limit=40.
@@ -274,7 +367,19 @@ func shoot(p,front,right):
 		var e=h[0]
 		# trace agrupa todos los perdigones de un cartucho por blanco.
 		var corredor=e.has("mordisco") and e.mordisco.corredor
-		e.life-=minf(h[1],e.mordisco.MAX_IMPACTO) if corredor else h[1]
+		# El infectado de Historia acusa el impacto completo; no absorbe
+		# arbitrariamente un cartucho de escopeta como si fuera una bala.
+		e.life-=h[1] if es_historia() else (minf(h[1],e.mordisco.MAX_IMPACTO) if corredor else h[1])
+		if es_historia() and e.has("mordisco"):
+			var alto=e.mordisco.altura()
+			var y=clampf(h[5]/maxi(1,h[3]),.08,alto-.04) if h.size()>5 else alto*.63
+			var x=h[6]/maxi(1,h[3]) if h.size()>6 else 0.
+			var origen:Vector3=e.p+e.mordisco.desplazamiento_caido()
+			e.impacto=origen+UP*y+right*x-front*.25
+			e.golpes=e.get("golpes",0)+1
+			if e.life>0:
+				var zona=e.mordisco.zona_contacto(e.impacto,origen) if Arms.firearm(p.gun) else e.mordisco.Zona.TRONCO
+				e.mordisco.reaccionar(h[1],h[2]>0,p.gun==Arms.SHOTGUN,e,zona,front if Arms.firearm(p.gun) else Vector3.ZERO)
 		if corredor:
 			e.last_seen=p.p
 			e.memory=4.5
@@ -284,7 +389,7 @@ func shoot(p,front,right):
 		p.hit=.16
 		if e.life<=0:
 			e.death=Arms.death_kind(p.gun,h)
-			e.dead=.66
+			e.dead=1.15 if es_historia() and e.has("mordisco") else .66
 			p.kills+=1
 			if rescue:
 				rescue.kills+=1
@@ -312,11 +417,17 @@ func wound(p,dmg,dir,shocked=false):
 # Idle enemies follow short local routes. Once alerted, they seek a firing
 # position in sight of a player, or investigate the last visible position.
 func monsters(dt):
+	if es_historia():parasitos.tick(self,dt)
 	for e in enemies.duplicate():
 		Behavior.tick(e,dt)
 		if e.life<=0:
 			e.dead-=dt
-			if e.dead<=0:enemies.erase(e)
+			if e.dead<=0:
+				if e.get("parasitos",false):parasitos.liberar(self,e)
+				enemies.erase(e)
+			continue
+		if e.has("mordisco") and e.mordisco.estado==e.mordisco.LEVANTAR:
+			e.mordisco.mover(self,e,players.get(1),INF,dt)
 			continue
 		# Los corredores pueden abandonar su puesto y volver a detectar desde allí.
 		var corredor=e.has("mordisco") and e.mordisco.corredor
@@ -403,12 +514,26 @@ func patrol_heading(e,dt):
 		return Vector3.ZERO
 	return seek(e,goal,dt)*.61
 
+func buscar_hueco(e,direction,dt):
+	if es_historia() and trafico_infectados.valido(e):
+		return trafico_infectados.direccion(self,e,direction,dt)
+	return direction
+
+func despejado_infectado(e,objetivo):
+	return not es_historia() or not trafico_infectados.valido(e) or trafico_infectados.linea(self,e,objetivo)
+
+func desplazar_infectado(e,delta):
+	if es_historia() and trafico_infectados.valido(e):
+		return trafico_infectados.mover(self,e,delta)
+	return level.slide(e.p,delta)
+
 func seek(e,goal,dt):
 	var flat=goal-e.p
 	flat.y=0.
-	var direct=absf(goal.y-e.p.y)<.64 and not level.blocked(e.p+flat.normalized()*.82,.41)
+	var radio=.61 if es_historia() and e.has("mordisco") and e.mordisco.cofrade else .41
+	var direct=absf(goal.y-e.p.y)<.64 and not level.blocked(e.p+flat.normalized()*.82,radio)
 	direct=direct and level.visible(e.p+UP*.44,goal+UP*.44)
-	if direct:return flat.normalized()
+	if direct:return buscar_hueco(e,flat.normalized(),dt)
 	e.path-=dt
 	if e.path<=0. or e.goal.distance_squared_to(goal)>6.25:
 		e.goal=goal
@@ -416,17 +541,18 @@ func seek(e,goal,dt):
 		e.path=.32+.025*(e.id%5)
 	var waypoint=e.way-e.p
 	waypoint.y=0.
-	return waypoint.normalized()
+	return buscar_hueco(e,waypoint.normalized(),dt)
 
 func move_enemy(e,direction,dt,speed=0.):
 	if direction.length_squared()>.002:
-		for other in enemies:
-			if other.id!=e.id and other.life>0 and e.p.distance_squared_to(other.p)<.71:
-				var away=e.p-other.p
-				away.y=0.
-				direction+=away.normalized()*.52
+		if not (es_historia() and trafico_infectados.valido(e)):
+			for other in enemies:
+				if other.id!=e.id and other.life>0 and e.p.distance_squared_to(other.p)<.71:
+					var away=e.p-other.p
+					away.y=0.
+					direction+=away.normalized()*.52
 		var before=e.p
-		e.p=level.slide(e.p,direction.limit_length(1.)*dt*(speed if speed>0. else Clan.speed(e)))
+		e.p=desplazar_infectado(e,direction.limit_length(1.)*dt*(speed if speed>0. else Clan.speed(e)))
 		Behavior.walk_cycle(e,e.p.distance_to(before))
 	else:
 		Behavior.walk_cycle(e,0.)

@@ -23,10 +23,6 @@
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Residuos/MontonBasura.tscn" id="40_wtt3y"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Calle/Contenedor.tscn" id="41_ba1mr"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Calle/VallaJardin.tscn" id="42_5u4gi"]
-[ext_resource type="PackedScene" path="res://noche/atrezzo/Calle/VerjaSanMiguelDosPilares.tscn" id="VerjaSM3"]
-[ext_resource type="PackedScene" path="res://noche/atrezzo/Calle/VerjaSanMiguelDerecha.tscn" id="VerjaSM2"]
-[ext_resource type="PackedScene" path="res://noche/atrezzo/Calle/VerjaSanMiguelIzquierda.tscn" id="VerjaSM1"]
-[ext_resource type="PackedScene" path="res://noche/atrezzo/Calle/VerjaSanMiguelTramo.tscn" id="VerjaSM0"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Calle/MacetaGeranios.tscn" id="43_p5ruh"]
 [ext_resource type="PackedScene" path="res://noche/objetos/ollerias/Aplique.tscn" id="44_cbqd2"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Restos/CaballoTordo.tscn" id="45_dgvgx"]
@@ -54,6 +50,7 @@
 [ext_resource type="PackedScene" path="res://noche/objetos/Jacaranda.tscn" id="Jacaranda"]
 [ext_resource type="PackedScene" path="res://noche/residuos.tscn" id="LotesCalle"]
 [ext_resource type="Texture2D" uid="uid://vwls6wm6vpq7" path="res://noche/escalera_mano.png" id="Mano"]
+[ext_resource type="PackedScene" path="res://noche/atrezzo/Terraza/MesaMisa3D.tscn" id="MesaMisa3D"]
 [ext_resource type="ArrayMesh" path="res://noche/ayuntamiento/Barrera.res" id="M_Barrera"]
 [ext_resource type="ArrayMesh" path="res://noche/ayuntamiento/Desembarco.res" id="M_Desembarco"]
 [ext_resource type="ArrayMesh" path="res://noche/ayuntamiento/Escalera.res" id="M_Escalera"]
@@ -72,14 +69,17 @@
 [ext_resource type="PackedScene" path="res://noche/objetos/Ofrenda.tscn" id="Ofrenda"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Platano.tscn" id="Platano"]
 [ext_resource type="Script" uid="uid://dyu4awi1l7jbd" path="res://noche/punto_enemigo.gd" id="PuntoEnemigo"]
+[ext_resource type="Script" uid="uid://uymd5c5t5ci5" path="res://noche/punto_terror.gd" id="PuntoTerrorPsicologico"]
 [ext_resource type="PackedScene" path="res://noche/restos_plaza.tscn" id="RestosPlaza"]
+[ext_resource type="PackedScene" path="res://noche/atrezzo/Terraza/SillaMisa3D.tscn" id="SillaMisa3D"]
+[ext_resource type="PackedScene" path="res://noche/atrezzo/Terraza/SombrillaMisa3D.tscn" id="SombrillaMisa3D"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Terraza/Sombrilla.tscn" id="SombrillaPlaza"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Surtidor.tscn" id="Surtidor"]
 [ext_resource type="Script" uid="uid://cydgmj4qv4wg3" path="res://noche/ambiente/tendido.gd" id="Tendido"]
+[ext_resource type="PackedScene" path="res://noche/atrezzo/Calle/VerjaSanMiguelTramo.tscn" id="VerjaSM0"]
+[ext_resource type="PackedScene" path="res://noche/atrezzo/Calle/VerjaSanMiguelIzquierda.tscn" id="VerjaSM1"]
+[ext_resource type="PackedScene" path="res://noche/atrezzo/Calle/VerjaSanMiguelDerecha.tscn" id="VerjaSM2"]
 
-[ext_resource type="PackedScene" path="res://noche/atrezzo/Terraza/MesaMisa3D.tscn" id="MesaMisa3D"]
-[ext_resource type="PackedScene" path="res://noche/atrezzo/Terraza/SillaMisa3D.tscn" id="SillaMisa3D"]
-[ext_resource type="PackedScene" path="res://noche/atrezzo/Terraza/SombrillaMisa3D.tscn" id="SombrillaMisa3D"]
 [sub_resource type="ShaderMaterial" id="Mat_Metal"]
 render_priority = 0
 shader = ExtResource("AzoteaShader")
@@ -87,7 +87,7 @@ shader_parameter/grit = ExtResource("AzoteaGrano")
 shader_parameter/suelo = false
 shader_parameter/helipuerto = Vector2(-6, 4.35)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_ma27j"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_0mjc2"]
 render_priority = 0
 shader = ExtResource("AzoteaShader")
 shader_parameter/grit = ExtResource("AzoteaGrano")
@@ -104,6 +104,53 @@ script = ExtResource("Dispersion")
 [node name="Centro" type="Node3D" parent="." unique_id=2019377412]
 script = ExtResource("2")
 
+[node name="TerrorPsicologico" type="Node3D" parent="Centro" unique_id=1485254779]
+
+[node name="OlleriasSur" type="Marker3D" parent="Centro/TerrorPsicologico" unique_id=2143406224]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, -69)
+script = ExtResource("PuntoTerrorPsicologico")
+radio = 3.5
+
+[node name="OlleriasMedia" type="Marker3D" parent="Centro/TerrorPsicologico" unique_id=302256337]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, -45)
+script = ExtResource("PuntoTerrorPsicologico")
+radio = 3.5
+
+[node name="Caldereros" type="Marker3D" parent="Centro/TerrorPsicologico" unique_id=1478282017]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86, 0, 7)
+script = ExtResource("PuntoTerrorPsicologico")
+ajuste_volumen = -1.0
+
+[node name="ConstitucionSur" type="Marker3D" parent="Centro/TerrorPsicologico" unique_id=74949888]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 0, -10)
+script = ExtResource("PuntoTerrorPsicologico")
+radio = 3.5
+
+[node name="ConstitucionCentro" type="Marker3D" parent="Centro/TerrorPsicologico" unique_id=528498105]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 18)
+script = ExtResource("PuntoTerrorPsicologico")
+radio = 3.5
+ajuste_volumen = -1.0
+
+[node name="ConstitucionNorte" type="Marker3D" parent="Centro/TerrorPsicologico" unique_id=1662833448]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 34)
+script = ExtResource("PuntoTerrorPsicologico")
+
+[node name="Hoyo" type="Marker3D" parent="Centro/TerrorPsicologico" unique_id=1608237143]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, 21)
+script = ExtResource("PuntoTerrorPsicologico")
+ajuste_volumen = -1.0
+
+[node name="Jardines" type="Marker3D" parent="Centro/TerrorPsicologico" unique_id=1151677142]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 73)
+script = ExtResource("PuntoTerrorPsicologico")
+
+[node name="Espana" type="Marker3D" parent="Centro/TerrorPsicologico" unique_id=776417407]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 0, 79)
+script = ExtResource("PuntoTerrorPsicologico")
+radio = 3.5
+ajuste_volumen = -1.0
+
 [node name="Enemigos" type="Node3D" parent="Centro" unique_id=283638478]
 
 [node name="Prologo" type="Node3D" parent="Centro/Enemigos" unique_id=496380426]
@@ -113,6 +160,8 @@ transform = Transform3D(0.9958316, 0, 0.091210544, 0, 1, 0, -0.091210544, 0, 0.9
 script = ExtResource("PuntoEnemigo")
 aparicion = 0
 colocacion = 2
+habilitado = false
+ver_modelo = false
 
 [node name="PrimerTestimonio" type="Node3D" parent="Centro/Enemigos" unique_id=1332440470]
 
@@ -175,6 +224,7 @@ condicion = 2
 [node name="Sanitario_AmbulanciaSiniestradaPlaza01" type="Marker3D" parent="Centro/Enemigos/PrimerTestimonio" unique_id=1154129222]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.4, 0, 89.35)
 script = ExtResource("PuntoEnemigo")
+liberar_parasitos = true
 tipo = 5
 referencia = NodePath("Centro/PlazaEspana/AccidenteFeria/AmbulanciaSiniestradaPlaza01")
 origen_referencia = Vector3(-47.4, 0, 89.35)
@@ -214,6 +264,7 @@ origen_referencia = Vector3(-39.05, 0, 119.024)
 [node name="CofradeOfrenda10" type="Marker3D" parent="Centro/Enemigos/PrimerTestimonio" unique_id=1444334724]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39.05, 0, 119.024)
 script = ExtResource("PuntoEnemigo")
+liberar_parasitos = true
 tipo = 10
 referencia = NodePath("Centro/Ayuntamiento/Ofrenda")
 origen_referencia = Vector3(-39.05, 0, 119.024)
@@ -228,6 +279,7 @@ origen_referencia = Vector3(-39.05, 0, 119.024)
 [node name="Romero01" type="Marker3D" parent="Centro/Enemigos/PrimerTestimonio" unique_id=1345533397]
 transform = Transform3D(-0.5718605, 0, 0.8203509, 0, 1, 0, -0.8203509, 0, -0.5718605, 30.272884, 2.3841858e-07, -45.31369)
 script = ExtResource("PuntoEnemigo")
+liberar_parasitos = true
 tipo = 1
 
 [node name="Romero02" type="Marker3D" parent="Centro/Enemigos/PrimerTestimonio" unique_id=545623356]
@@ -248,6 +300,7 @@ tipo = 7
 [node name="Romero04" type="Marker3D" parent="Centro/Enemigos/PrimerTestimonio" unique_id=1148318496]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 30)
 script = ExtResource("PuntoEnemigo")
+liberar_parasitos = true
 tipo = 8
 
 [node name="Romero05" type="Marker3D" parent="Centro/Enemigos/PrimerTestimonio" unique_id=463332249]
@@ -263,6 +316,7 @@ tipo = 1
 [node name="Romero07" type="Marker3D" parent="Centro/Enemigos/PrimerTestimonio" unique_id=1492831494]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, 0, 93)
 script = ExtResource("PuntoEnemigo")
+liberar_parasitos = true
 
 [node name="Romero08" type="Marker3D" parent="Centro/Enemigos/PrimerTestimonio" unique_id=1195262219]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 51)
@@ -272,6 +326,7 @@ tipo = 2
 [node name="Romero09" type="Marker3D" parent="Centro/Enemigos/PrimerTestimonio" unique_id=117223589]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 0, 63)
 script = ExtResource("PuntoEnemigo")
+liberar_parasitos = true
 tipo = 7
 
 [node name="Romero10" type="Marker3D" parent="Centro/Enemigos/PrimerTestimonio" unique_id=631144457]
@@ -1115,25 +1170,25 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.352114, 0, -6.4202886)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.530886, 0, -7.468801)
 
 [node name="SillaTerraza" parent="Centro/Arbolado" unique_id=1561474023 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.665741, 0, -5.969564)
+transform = Transform3D(0.023689987, 0, 0.9997194, 0, 1, 0, -0.9997194, 0, 0.023689987, 15.665741, 0, -5.969564)
 
 [node name="SillaTerraza2" parent="Centro/Arbolado" unique_id=859247107 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.306969, -2.3841858e-07, -5.5577173)
+transform = Transform3D(-0.15932584, 0, 0.98722607, 0, 1, 0, -0.98722607, 0, -0.15932584, 17.306969, -2.3841858e-07, -5.5577173)
 
 [node name="SillaTerraza3" parent="Centro/Arbolado" unique_id=1356984372 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.357487, 0, -6.931387)
+transform = Transform3D(0.11888827, 0, 0.99290764, 0, 1, 0, -0.99290764, 0, 0.11888827, 17.357487, 0, -6.931387)
 
 [node name="SillaTerraza4" parent="Centro/Arbolado" unique_id=1386627635 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.70606, 0, -7.910804)
+transform = Transform3D(0.35904908, 0, 0.9333187, 0, 1, 0, -0.9333187, 0, 0.35904908, 18.70606, 0, -7.910804)
 
 [node name="SillaTerraza5" parent="Centro/Arbolado" unique_id=1687678518 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.163336, 0, -8.876436)
+transform = Transform3D(0.45858872, 0, 0.8886486, 0, 1, 0, -0.8886486, 0, 0.45858872, 20.163336, 0, -8.876436)
 
 [node name="SillaTerraza6" parent="Centro/Arbolado" unique_id=1441727375 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.81446, -2.3841858e-07, -6.568757)
+transform = Transform3D(0.266179, 0, 0.96392363, 0, 1, 0, -0.96392363, 0, 0.266179, 18.81446, -2.3841858e-07, -6.568757)
 
 [node name="SillaTerraza7" parent="Centro/Arbolado" unique_id=2076441428 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.038506, 0, -7.6654515)
+transform = Transform3D(0.3709004, 0, 0.9286727, 0, 1, 0, -0.9286727, 0, 0.3709004, 20.038506, 0, -7.6654515)
 
 [node name="MesaTerraza8" parent="Centro/Arbolado" unique_id=2130642477 instance=ExtResource("9_dx0s3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.19951, 1.1920929e-07, -12.136186)
@@ -1169,25 +1224,25 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.364326, 1.1920929e-07, -21
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.118774, 1.1920929e-07, -13.657838)
 
 [node name="SillaTerraza8" parent="Centro/Arbolado" unique_id=16182764 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.25363, 1.1920929e-07, -12.158601)
+transform = Transform3D(0.023690859, 0, 0.9997193, 0, 1, 0, -0.9997193, 0, 0.023690859, 24.25363, 1.1920929e-07, -12.158601)
 
 [node name="SillaTerraza9" parent="Centro/Arbolado" unique_id=850699431 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.894857, -1.1920929e-07, -11.746754)
+transform = Transform3D(-0.15932515, 0, 0.9872262, 0, 1, 0, -0.9872262, 0, -0.15932515, 25.894857, -1.1920929e-07, -11.746754)
 
 [node name="SillaTerraza10" parent="Centro/Arbolado" unique_id=1052979731 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.945375, 1.1920929e-07, -13.120423)
+transform = Transform3D(0.11888738, 0, 0.99290776, 0, 1, 0, -0.99290776, 0, 0.11888738, 25.945375, 1.1920929e-07, -13.120423)
 
 [node name="SillaTerraza11" parent="Centro/Arbolado" unique_id=292806659 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.29395, 1.1920929e-07, -14.09984)
+transform = Transform3D(0.3590487, 0, 0.93331885, 0, 1, 0, -0.93331885, 0, 0.3590487, 27.29395, 1.1920929e-07, -14.09984)
 
 [node name="SillaTerraza12" parent="Centro/Arbolado" unique_id=767689447 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.751225, 1.1920929e-07, -15.065473)
+transform = Transform3D(0.45858797, 0, 0.888649, 0, 1, 0, -0.888649, 0, 0.45858797, 28.751225, 1.1920929e-07, -15.065473)
 
 [node name="SillaTerraza13" parent="Centro/Arbolado" unique_id=2064122201 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.40235, -1.1920929e-07, -12.757793)
+transform = Transform3D(0.2661809, 0, 0.9639231, 0, 1, 0, -0.9639231, 0, 0.2661809, 27.40235, -1.1920929e-07, -12.757793)
 
 [node name="SillaTerraza14" parent="Centro/Arbolado" unique_id=905845709 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.626394, 1.1920929e-07, -13.854487)
+transform = Transform3D(0.37089798, 0, 0.9286736, 0, 1, 0, -0.9286736, 0, 0.37089798, 28.626394, 1.1920929e-07, -13.854487)
 
 [node name="MesaTerraza15" parent="Centro/Arbolado" unique_id=325295589 instance=ExtResource("9_dx0s3")]
 transform = Transform3D(0.94285035, 0, 0.3332165, 0, 1, 0, -0.3332165, 0, 0.94285035, 31.721241, 1.1920929e-07, -16.952402)
@@ -1211,25 +1266,25 @@ transform = Transform3D(0.94285035, 0, 0.3332165, 0, 1, 0, -0.3332165, 0, 0.9428
 transform = Transform3D(0.94285035, 0, 0.3332165, 0, 1, 0, -0.3332165, 0, 0.94285035, 34.90948, 1.1920929e-07, -19.693056)
 
 [node name="SillaTerraza15" parent="Centro/Arbolado" unique_id=1326482263 instance=ExtResource("10_u1th7")]
-transform = Transform3D(0.94285035, 0, 0.3332165, 0, 1, 0, -0.3332165, 0, 0.94285035, 30.821949, 1.1920929e-07, -16.658354)
+transform = Transform3D(-0.31078535, 0, 0.9504801, 0, 1, 0, -0.9504801, 0, -0.31078535, 30.821949, 1.1920929e-07, -16.658354)
 
 [node name="SillaTerraza16" parent="Centro/Arbolado" unique_id=490998391 instance=ExtResource("10_u1th7")]
-transform = Transform3D(0.94285035, 0, 0.3332165, 0, 1, 0, -0.3332165, 0, 0.94285035, 32.506615, -1.1920929e-07, -16.816929)
+transform = Transform3D(-0.47917846, 0, 0.8777175, 0, 1, 0, -0.8777175, 0, -0.47917846, 32.506615, -1.1920929e-07, -16.816929)
 
 [node name="SillaTerraza17" parent="Centro/Arbolado" unique_id=1919024597 instance=ExtResource("10_u1th7")]
-transform = Transform3D(0.94285035, 0, 0.3332165, 0, 1, 0, -0.3332165, 0, 0.94285035, 32.096516, 1.1920929e-07, -18.128925)
+transform = Transform3D(-0.21876276, 0, 0.9757781, 0, 1, 0, -0.9757781, 0, -0.21876276, 32.096516, 1.1920929e-07, -18.128925)
 
 [node name="SillaTerraza18" parent="Centro/Arbolado" unique_id=628453807 instance=ExtResource("10_u1th7")]
-transform = Transform3D(0.94285035, 0, 0.3332165, 0, 1, 0, -0.3332165, 0, 0.94285035, 33.041664, 1.1920929e-07, -19.501736)
+transform = Transform3D(0.027534965, 0, 0.99962085, 0, 1, 0, -0.99962085, 0, 0.027534965, 33.041664, 1.1920929e-07, -19.501736)
 
 [node name="SillaTerraza19" parent="Centro/Arbolado" unique_id=881072567 instance=ExtResource("10_u1th7")]
-transform = Transform3D(0.94285035, 0, 0.3332165, 0, 1, 0, -0.3332165, 0, 0.94285035, 34.09389, 1.1920929e-07, -20.897772)
+transform = Transform3D(0.13626827, 0, 0.990672, 0, 1, 0, -0.990672, 0, 0.13626827, 34.09389, 1.1920929e-07, -20.897772)
 
 [node name="SillaTerraza20" parent="Centro/Arbolado" unique_id=713029819 instance=ExtResource("10_u1th7")]
-transform = Transform3D(0.94285035, 0, 0.3332165, 0, 1, 0, -0.3332165, 0, 0.94285035, 33.59106, -1.1920929e-07, -18.272509)
+transform = Transform3D(-0.070223786, 0, 0.9975313, 0, 1, 0, -0.9975313, 0, -0.070223786, 33.59106, -1.1920929e-07, -18.272509)
 
 [node name="SillaTerraza21" parent="Centro/Arbolado" unique_id=1299377647 instance=ExtResource("10_u1th7")]
-transform = Transform3D(0.94285035, 0, 0.3332165, 0, 1, 0, -0.3332165, 0, 0.94285035, 34.379715, 1.1920929e-07, -19.714397)
+transform = Transform3D(0.040251255, 0, 0.9991896, 0, 1, 0, -0.9991896, 0, 0.040251255, 34.379715, 1.1920929e-07, -19.714397)
 
 [node name="MesaTerraza22" parent="Centro/Arbolado" unique_id=1483571657 instance=ExtResource("9_dx0s3")]
 transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 35.913616, 2.3841858e-07, -8.468609)
@@ -1253,25 +1308,25 @@ transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9
 transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 32.7351, 2.3841858e-07, -5.7166843)
 
 [node name="SillaTerraza22" parent="Centro/Arbolado" unique_id=658488148 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 36.81186, 2.3841858e-07, -8.76584)
+transform = Transform3D(0.31414986, 0, -0.9493735, 0, 1, 0, 0.9493735, 0, 0.31414986, 36.81186, 2.3841858e-07, -8.76584)
 
 [node name="SillaTerraza23" parent="Centro/Arbolado" unique_id=1532174062 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 35.127766, 0, -8.601301)
+transform = Transform3D(0.48228395, 0, -0.876015, 0, 1, 0, 0.876015, 0, 0.48228395, 35.127766, 0, -8.601301)
 
 [node name="SillaTerraza24" parent="Centro/Arbolado" unique_id=677422303 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 35.542507, 2.3841858e-07, -7.290765)
+transform = Transform3D(0.22221752, 0, -0.97499716, 0, 1, 0, 0.97499716, 0, 0.22221752, 35.542507, 2.3841858e-07, -7.290765)
 
 [node name="SillaTerraza25" parent="Centro/Arbolado" unique_id=1913926441 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 34.602226, 2.3841858e-07, -5.914616)
+transform = Transform3D(-0.023993772, 0, -0.99971217, 0, 1, 0, 0.99971217, 0, -0.023993772, 34.602226, 2.3841858e-07, -5.914616)
 
 [node name="SillaTerraza26" parent="Centro/Arbolado" unique_id=966733122 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 33.55495, 2.3841858e-07, -4.5148644)
+transform = Transform3D(-0.13275652, 0, -0.9911487, 0, 1, 0, 0.9911487, 0, -0.13275652, 33.55495, 2.3841858e-07, -4.5148644)
 
 [node name="SillaTerraza27" parent="Centro/Arbolado" unique_id=2023619577 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 34.04848, 0, -7.14189)
+transform = Transform3D(0.07375579, 0, -0.99727637, 0, 1, 0, 0.99727637, 0, 0.07375579, 34.04848, 0, -7.14189)
 
 [node name="SillaTerraza28" parent="Centro/Arbolado" unique_id=806473452 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 33.26494, 2.3841858e-07, -5.697217)
+transform = Transform3D(-0.036717072, 0, -0.99932575, 0, 1, 0, 0.99932575, 0, -0.036717072, 33.26494, 2.3841858e-07, -5.697217)
 
 [node name="MesaTerraza29" parent="Centro/Arbolado" unique_id=1440436023 instance=ExtResource("9_dx0s3")]
 transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 35.913616, 2.3841858e-07, -8.468609)
@@ -1295,25 +1350,25 @@ transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9
 transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 32.7351, 2.3841858e-07, -5.7166843)
 
 [node name="SillaTerraza29" parent="Centro/Arbolado" unique_id=861962129 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 36.81186, 2.3841858e-07, -8.76584)
+transform = Transform3D(0.31414986, 0, -0.9493735, 0, 1, 0, 0.9493735, 0, 0.31414986, 36.81186, 2.3841858e-07, -8.76584)
 
 [node name="SillaTerraza30" parent="Centro/Arbolado" unique_id=1593126451 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 35.127766, 0, -8.601301)
+transform = Transform3D(0.48228395, 0, -0.876015, 0, 1, 0, 0.876015, 0, 0.48228395, 35.127766, 0, -8.601301)
 
 [node name="SillaTerraza31" parent="Centro/Arbolado" unique_id=2039007257 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 35.542507, 2.3841858e-07, -7.290765)
+transform = Transform3D(0.22221752, 0, -0.97499716, 0, 1, 0, 0.97499716, 0, 0.22221752, 35.542507, 2.3841858e-07, -7.290765)
 
 [node name="SillaTerraza32" parent="Centro/Arbolado" unique_id=211454466 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 34.602226, 2.3841858e-07, -5.914616)
+transform = Transform3D(-0.023993772, 0, -0.99971217, 0, 1, 0, 0.99971217, 0, -0.023993772, 34.602226, 2.3841858e-07, -5.914616)
 
 [node name="SillaTerraza33" parent="Centro/Arbolado" unique_id=1113908644 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 33.55495, 2.3841858e-07, -4.5148644)
+transform = Transform3D(-0.13275652, 0, -0.9911487, 0, 1, 0, 0.9911487, 0, -0.13275652, 33.55495, 2.3841858e-07, -4.5148644)
 
 [node name="SillaTerraza34" parent="Centro/Arbolado" unique_id=1944874759 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 34.04848, 0, -7.14189)
+transform = Transform3D(0.07375579, 0, -0.99727637, 0, 1, 0, 0.99727637, 0, 0.07375579, 34.04848, 0, -7.14189)
 
 [node name="SillaTerraza35" parent="Centro/Arbolado" unique_id=2063697451 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 33.26494, 2.3841858e-07, -5.697217)
+transform = Transform3D(-0.036717072, 0, -0.99932575, 0, 1, 0, 0.99932575, 0, -0.036717072, 33.26494, 2.3841858e-07, -5.697217)
 
 [node name="MesaTerraza36" parent="Centro/Arbolado" unique_id=1765947194 instance=ExtResource("9_dx0s3")]
 transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 30.876583, 1.1920929e-07, -3.5423665)
@@ -1337,25 +1392,25 @@ transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9
 transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 27.698067, 1.1920929e-07, -0.790442)
 
 [node name="SillaTerraza36" parent="Centro/Arbolado" unique_id=1488271149 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 31.774826, 1.1920929e-07, -3.8395972)
+transform = Transform3D(0.3141499, 0, -0.9493735, 0, 1, 0, 0.9493735, 0, 0.3141499, 31.774826, 1.1920929e-07, -3.8395972)
 
 [node name="SillaTerraza37" parent="Centro/Arbolado" unique_id=428566678 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 30.090733, -1.1920929e-07, -3.6750588)
+transform = Transform3D(0.48228404, 0, -0.87601495, 0, 1, 0, 0.87601495, 0, 0.48228404, 30.090733, -1.1920929e-07, -3.6750588)
 
 [node name="SillaTerraza38" parent="Centro/Arbolado" unique_id=1323824662 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 30.505474, 1.1920929e-07, -2.3645225)
+transform = Transform3D(0.22221713, 0, -0.9749973, 0, 1, 0, 0.9749973, 0, 0.22221713, 30.505474, 1.1920929e-07, -2.3645225)
 
 [node name="SillaTerraza39" parent="Centro/Arbolado" unique_id=1126785891 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 29.565193, 1.1920929e-07, -0.98837376)
+transform = Transform3D(-0.02399365, 0, -0.99971217, 0, 1, 0, 0.99971217, 0, -0.02399365, 29.565193, 1.1920929e-07, -0.98837376)
 
 [node name="SillaTerraza40" parent="Centro/Arbolado" unique_id=350805000 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 28.517918, 1.1920929e-07, 0.4113779)
+transform = Transform3D(-0.13275602, 0, -0.9911488, 0, 1, 0, 0.9911488, 0, -0.13275602, 28.517918, 1.1920929e-07, 0.4113779)
 
 [node name="SillaTerraza41" parent="Centro/Arbolado" unique_id=456000823 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 29.011448, -1.1920929e-07, -2.2156477)
+transform = Transform3D(0.07375584, 0, -0.99727637, 0, 1, 0, 0.99727637, 0, 0.07375584, 29.011448, -1.1920929e-07, -2.2156477)
 
 [node name="SillaTerraza42" parent="Centro/Arbolado" unique_id=1319310012 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 28.227905, 1.1920929e-07, -0.77097464)
+transform = Transform3D(-0.036717325, 0, -0.99932575, 0, 1, 0, 0.99932575, 0, -0.036717325, 28.227905, 1.1920929e-07, -0.77097464)
 
 [node name="MesaTerraza43" parent="Centro/Arbolado" unique_id=884522055 instance=ExtResource("9_dx0s3")]
 transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 25.544004, 2.3841858e-07, 1.3822322)
@@ -1379,34 +1434,34 @@ transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9
 transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 22.365488, 2.3841858e-07, 4.1341567)
 
 [node name="SillaTerraza43" parent="Centro/Arbolado" unique_id=603113665 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 26.442247, 2.3841858e-07, 1.0850015)
+transform = Transform3D(0.3141499, 0, -0.9493735, 0, 1, 0, 0.9493735, 0, 0.3141499, 26.442247, 2.3841858e-07, 1.0850015)
 
 [node name="SillaTerraza44" parent="Centro/Arbolado" unique_id=656609849 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 24.758154, 0, 1.2495399)
+transform = Transform3D(0.48228458, 0, -0.87601465, 0, 1, 0, 0.87601465, 0, 0.48228458, 24.758154, 0, 1.2495399)
 
 [node name="SillaTerraza45" parent="Centro/Arbolado" unique_id=240769044 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 25.172895, 2.3841858e-07, 2.5600762)
+transform = Transform3D(0.22221701, 0, -0.9749973, 0, 1, 0, 0.9749973, 0, 0.22221701, 25.172895, 2.3841858e-07, 2.5600762)
 
 [node name="SillaTerraza46" parent="Centro/Arbolado" unique_id=2052702431 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 24.232615, 2.3841858e-07, 3.936225)
+transform = Transform3D(-0.023993736, 0, -0.99971217, 0, 1, 0, 0.99971217, 0, -0.023993736, 24.232615, 2.3841858e-07, 3.936225)
 
 [node name="SillaTerraza47" parent="Centro/Arbolado" unique_id=360633187 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 23.185339, 2.3841858e-07, 5.3359766)
+transform = Transform3D(-0.13275628, 0, -0.99114877, 0, 1, 0, 0.99114877, 0, -0.13275628, 23.185339, 2.3841858e-07, 5.3359766)
 
 [node name="SillaTerraza48" parent="Centro/Arbolado" unique_id=2103816164 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 23.67887, 0, 2.708951)
+transform = Transform3D(0.073755704, 0, -0.99727637, 0, 1, 0, 0.99727637, 0, 0.073755704, 23.67887, 0, 2.708951)
 
 [node name="SillaTerraza49" parent="Centro/Arbolado" unique_id=332409386 instance=ExtResource("10_u1th7")]
-transform = Transform3D(-0.9416646, 0, -0.33655295, 0, 1, 0, 0.33655295, 0, -0.9416646, 22.895327, 2.3841858e-07, 4.153624)
+transform = Transform3D(-0.036717143, 0, -0.99932575, 0, 1, 0, 0.99932575, 0, -0.036717143, 22.895327, 2.3841858e-07, 4.153624)
 
 [node name="TercioAmbar" parent="Centro/Arbolado" unique_id=245398399 instance=ExtResource("21_lraga")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.11974, 0.655998, -5.718043)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.11974, 0.775, -5.718043)
 
 [node name="TercioAmbar2" parent="Centro/Arbolado" unique_id=2012181299 instance=ExtResource("21_lraga")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.11974, 0.655998, -6.7086983)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.11974, 0.775, -6.7086983)
 
 [node name="VasoCerveza" parent="Centro/Arbolado" unique_id=411181844 instance=ExtResource("12_wignd")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.087292, 0.72882533, -5.6129427)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.087292, 0.775, -5.6129427)
 
 [node name="MotoCaida" parent="Centro/Arbolado" unique_id=244225149 instance=ExtResource("13_xw606")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.06281, 0, -15.2913065)
@@ -1868,7 +1923,7 @@ mesh = ExtResource("M_Barrera")
 
 [node name="Azotea" type="MeshInstance3D" parent="Centro/Ayuntamiento/Cubierta" unique_id=370296177]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14.203125, 0)
-material_override = SubResource("ShaderMaterial_ma27j")
+material_override = SubResource("ShaderMaterial_0mjc2")
 cast_shadow = 0
 mesh = ExtResource("M_Suelo")
 
@@ -1924,27 +1979,25 @@ modulate = Color(0.86, 0.79, 0.73, 1)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.009, 0, 59.88)
 
 [node name="SillaTerrazaPlaza01" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=1120210804 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.669, 0, 59.65)
+transform = Transform3D(0.32907552, 0, 0.94430363, 0, 1, 0, -0.94430363, 0, 0.32907552, -47.669, 0, 59.65)
 
 [node name="SillaTerrazaPlaza02" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=534415482 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.399, 0, 60.18)
-flip_h = true
+transform = Transform3D(-0.44131964, 0, -0.89734995, 0, 1, 0, 0.89734995, 0, -0.44131964, -46.399, 0, 60.18)
 
 [node name="TercioAmbarPlaza01" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=804216410 instance=ExtResource("21_lraga")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.929, 0.68, 59.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.929, 0.775, 59.8)
 
 [node name="MesaTerrazaPlaza02" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=1044033952 instance=ExtResource("9_dx0s3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.529, 0, 62.12)
 
 [node name="SillaTerrazaPlaza03" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=1007494821 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.189, 0, 62.35)
+transform = Transform3D(-0.32907552, 0, 0.94430363, 0, 1, 0, -0.94430363, 0, -0.32907552, -48.189, 0, 62.35)
 
 [node name="SillaTerrazaPlaza04" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=261747768 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.919, 0, 61.82)
-flip_h = true
+transform = Transform3D(0.44131964, 0, -0.89734995, 0, 1, 0, 0.89734995, 0, 0.44131964, -46.919, 0, 61.82)
 
 [node name="VasoCervezaPlaza01" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=744809652 instance=ExtResource("12_wignd")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.449, 0.68, 62.04)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.449, 0.775, 62.04)
 
 [node name="MacetaGeraniosPlaza01" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=577765335 instance=ExtResource("43_p5ruh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.439, 0, 63.28)
@@ -1957,24 +2010,22 @@ modulate = Color(0.86, 0.79, 0.73, 1)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.317, 0, 65.88)
 
 [node name="SillaTerrazaPlaza05" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=616295590 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.977, 0, 65.65)
+transform = Transform3D(0.32907552, 0, 0.94430363, 0, 1, 0, -0.94430363, 0, 0.32907552, -48.977, 0, 65.65)
 
 [node name="SillaTerrazaPlaza06" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=229553343 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.707, 0, 66.18)
-flip_h = true
+transform = Transform3D(-0.44131964, 0, -0.89734995, 0, 1, 0, 0.89734995, 0, -0.44131964, -47.707, 0, 66.18)
 
 [node name="MesaTerrazaPlaza04" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=335781948 instance=ExtResource("9_dx0s3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.837, 0, 68.12)
 
 [node name="SillaTerrazaPlaza07" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=1196442708 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49.497, 0, 68.35)
+transform = Transform3D(-0.32907552, 0, 0.94430363, 0, 1, 0, -0.94430363, 0, -0.32907552, -49.497, 0, 68.35)
 
 [node name="SillaTerrazaPlaza08" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=775753580 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.227, 0, 67.82)
-flip_h = true
+transform = Transform3D(0.44131964, 0, -0.89734995, 0, 1, 0, 0.89734995, 0, 0.44131964, -48.227, 0, 67.82)
 
 [node name="VasoCervezaPlaza02" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=1836082092 instance=ExtResource("12_wignd")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.757, 0.68, 68.04)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.757, 0.775, 68.04)
 
 [node name="MacetaGeraniosPlaza02" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=1915520605 instance=ExtResource("43_p5ruh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.747, 0, 69.28)
@@ -1990,24 +2041,22 @@ modulate = Color(0.86, 0.79, 0.73, 1)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49.581, 0, 71.68)
 
 [node name="SillaTerrazaPlaza09" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=943069444 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50.241, 0, 71.45)
+transform = Transform3D(0.32907552, 0, 0.94430363, 0, 1, 0, -0.94430363, 0, 0.32907552, -50.241, 0, 71.45)
 
 [node name="SillaTerrazaPlaza10" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=1337890724 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.971, 0, 71.98)
-flip_h = true
+transform = Transform3D(-0.44131964, 0, -0.89734995, 0, 1, 0, 0.89734995, 0, -0.44131964, -48.971, 0, 71.98)
 
 [node name="TercioAmbarPlaza02" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=1051366331 instance=ExtResource("21_lraga")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49.501, 0.68, 71.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49.501, 0.775, 71.6)
 
 [node name="MesaTerrazaPlaza06" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=1438135223 instance=ExtResource("9_dx0s3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50.101, 0, 73.92)
 
 [node name="SillaTerrazaPlaza11" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=416727691 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50.761, 0, 74.15)
+transform = Transform3D(-0.32907552, 0, 0.94430363, 0, 1, 0, -0.94430363, 0, -0.32907552, -50.761, 0, 74.15)
 
 [node name="SillaTerrazaPlaza12" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=370674901 instance=ExtResource("10_u1th7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49.491, 0, 73.62)
-flip_h = true
+transform = Transform3D(0.44131964, 0, -0.89734995, 0, 1, 0, 0.89734995, 0, 0.44131964, -49.491, 0, 73.62)
 
 [node name="MacetaGeraniosPlaza03" parent="Centro/PlazaEspana/TerrazaCorreos" unique_id=1307251772 instance=ExtResource("43_p5ruh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49.011, 0, 75.08)
@@ -2015,358 +2064,358 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49.011, 0, 75.08)
 [node name="TerrazaMisaDeSiete" type="Node3D" parent="Centro/PlazaEspana" unique_id=2104669445]
 
 [node name="MesaTerrazaPlaza07" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=156720830 instance=ExtResource("MesaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -59.1395934, 0.0000000, 107.8181294)
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -59.139595, 0, 107.81813)
 
 [node name="SillaTerrazaPlaza13" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1441072266 instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.5403098, 0.0000000, -0.8414661, 0.0000000, 1.0000000, 0.0000000, 0.8414661, 0.0000000, 0.5403098, -58.4832498, 0.0000000, 107.3966877)
+transform = Transform3D(0.5403098, 0, -0.8414661, 0, 1, 0, 0.8414661, 0, 0.5403098, -58.48325, 0, 107.39669)
 
 [node name="SillaTerrazaPlaza14" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1943272465 instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.8414661, 0.0000000, -0.5403098, 0.0000000, 1.0000000, 0.0000000, 0.5403098, 0.0000000, -0.8414661, -58.7181518, 0.0000000, 108.4744730)
+transform = Transform3D(-0.8414661, 0, -0.5403098, 0, 1, 0, 0.5403098, 0, -0.8414661, -58.71815, 0, 108.47447)
 
 [node name="SillaTerrazaPlaza15" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=205987013 instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.5403098, 0.0000000, 0.8414661, 0.0000000, 1.0000000, 0.0000000, -0.8414661, 0.0000000, -0.5403098, -59.7959370, 0.0000000, 108.2395710)
+transform = Transform3D(-0.5403098, 0, 0.8414661, 0, 1, 0, -0.8414661, 0, -0.5403098, -59.795937, 0, 108.23957)
 
 [node name="SillaTerrazaPlaza16" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=98025766 instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -59.5610351, 0.0000000, 107.1617858)
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -59.561035, 0, 107.16179)
 
 [node name="MesaTerrazaPlaza08" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=579171639 instance=ExtResource("MesaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -58.6178668, 0.0000000, 105.4243246)
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -58.617867, 0, 105.424324)
 
 [node name="SillaTerrazaPlaza17" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=438584086 instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.5403098, 0.0000000, -0.8414661, 0.0000000, 1.0000000, 0.0000000, 0.8414661, 0.0000000, 0.5403098, -57.9615232, 0.0000000, 105.0028829)
+transform = Transform3D(0.5403098, 0, -0.8414661, 0, 1, 0, 0.8414661, 0, 0.5403098, -57.961525, 0, 105.002884)
 
 [node name="SillaTerrazaPlaza18" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1346817482 instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.8414661, 0.0000000, -0.5403098, 0.0000000, 1.0000000, 0.0000000, 0.5403098, 0.0000000, -0.8414661, -58.1964251, 0.0000000, 106.0806682)
+transform = Transform3D(-0.8414661, 0, -0.5403098, 0, 1, 0, 0.5403098, 0, -0.8414661, -58.196426, 0, 106.080666)
 
 [node name="SillaTerrazaPlaza19" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1906816883 instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.5403098, 0.0000000, 0.8414661, 0.0000000, 1.0000000, 0.0000000, -0.8414661, 0.0000000, -0.5403098, -59.2742103, 0.0000000, 105.8457663)
+transform = Transform3D(-0.5403098, 0, 0.8414661, 0, 1, 0, -0.8414661, 0, -0.5403098, -59.27421, 0, 105.845764)
 
 [node name="SillaTerrazaPlaza20" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1036406159 instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -59.0393084, 0.0000000, 104.7679810)
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -59.039307, 0, 104.76798)
 
 [node name="MesaTerrazaPlaza09" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=306730813 instance=ExtResource("MesaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -58.0961401, 0.0000000, 103.0305198)
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -58.09614, 0, 103.03052)
 
-[node name="SillaMisaFila1_03_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.5403098, 0.0000000, -0.8414661, 0.0000000, 1.0000000, 0.0000000, 0.8414661, 0.0000000, 0.5403098, -57.4397965, 0.0000000, 102.6090781)
+[node name="SillaMisaFila1_03_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1714213687 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.5403098, 0, -0.8414661, 0, 1, 0, 0.8414661, 0, 0.5403098, -57.439796, 0, 102.60908)
 
-[node name="SillaMisaFila1_03_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.8414661, 0.0000000, -0.5403098, 0.0000000, 1.0000000, 0.0000000, 0.5403098, 0.0000000, -0.8414661, -57.6746984, 0.0000000, 103.6868634)
+[node name="SillaMisaFila1_03_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=472582388 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.8414661, 0, -0.5403098, 0, 1, 0, 0.5403098, 0, -0.8414661, -57.674698, 0, 103.68687)
 
-[node name="SillaMisaFila1_03_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.5403098, 0.0000000, 0.8414661, 0.0000000, 1.0000000, 0.0000000, -0.8414661, 0.0000000, -0.5403098, -58.7524837, 0.0000000, 103.4519615)
+[node name="SillaMisaFila1_03_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=145774888 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.5403098, 0, 0.8414661, 0, 1, 0, -0.8414661, 0, -0.5403098, -58.752483, 0, 103.45196)
 
-[node name="SillaMisaFila1_03_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -58.5175817, 0.0000000, 102.3741762)
+[node name="SillaMisaFila1_03_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=354585776 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -58.517582, 0, 102.374176)
 
 [node name="MesaTerrazaPlaza10" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=2138959876 instance=ExtResource("MesaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -57.5744134, 0.0000000, 100.6367151)
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -57.574413, 0, 100.63672)
 
-[node name="SillaMisaFila1_04_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.5403098, 0.0000000, -0.8414661, 0.0000000, 1.0000000, 0.0000000, 0.8414661, 0.0000000, 0.5403098, -56.9180698, 0.0000000, 100.2152734)
+[node name="SillaMisaFila1_04_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=382546197 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.5403098, 0, -0.8414661, 0, 1, 0, 0.8414661, 0, 0.5403098, -56.918068, 0, 100.21527)
 
-[node name="SillaMisaFila1_04_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.8414661, 0.0000000, -0.5403098, 0.0000000, 1.0000000, 0.0000000, 0.5403098, 0.0000000, -0.8414661, -57.1529717, 0.0000000, 101.2930586)
+[node name="SillaMisaFila1_04_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1027403493 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.8414661, 0, -0.5403098, 0, 1, 0, 0.5403098, 0, -0.8414661, -57.152973, 0, 101.29306)
 
-[node name="SillaMisaFila1_04_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.5403098, 0.0000000, 0.8414661, 0.0000000, 1.0000000, 0.0000000, -0.8414661, 0.0000000, -0.5403098, -58.2307570, 0.0000000, 101.0581567)
+[node name="SillaMisaFila1_04_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1285734404 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.5403098, 0, 0.8414661, 0, 1, 0, -0.8414661, 0, -0.5403098, -58.23076, 0, 101.05816)
 
-[node name="SillaMisaFila1_04_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -57.9958551, 0.0000000, 99.9803715)
+[node name="SillaMisaFila1_04_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1166449247 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -57.995853, 0, 99.98037)
 
-[node name="MesaMisaFila1_05" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("MesaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -57.0526867, 0.0000000, 98.2429103)
+[node name="MesaMisaFila1_05" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=805817158 instance=ExtResource("MesaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -57.05269, 0, 98.24291)
 
-[node name="SillaMisaFila1_05_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.5403098, 0.0000000, -0.8414661, 0.0000000, 1.0000000, 0.0000000, 0.8414661, 0.0000000, 0.5403098, -56.3963431, 0.0000000, 97.8214686)
+[node name="SillaMisaFila1_05_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=416447936 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.5403098, 0, -0.8414661, 0, 1, 0, 0.8414661, 0, 0.5403098, -56.396343, 0, 97.82147)
 
-[node name="SillaMisaFila1_05_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.8414661, 0.0000000, -0.5403098, 0.0000000, 1.0000000, 0.0000000, 0.5403098, 0.0000000, -0.8414661, -56.6312450, 0.0000000, 98.8992539)
+[node name="SillaMisaFila1_05_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1169008730 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.8414661, 0, -0.5403098, 0, 1, 0, 0.5403098, 0, -0.8414661, -56.631245, 0, 98.899254)
 
-[node name="SillaMisaFila1_05_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.5403098, 0.0000000, 0.8414661, 0.0000000, 1.0000000, 0.0000000, -0.8414661, 0.0000000, -0.5403098, -57.7090303, 0.0000000, 98.6643520)
+[node name="SillaMisaFila1_05_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=653271048 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.5403098, 0, 0.8414661, 0, 1, 0, -0.8414661, 0, -0.5403098, -57.70903, 0, 98.66435)
 
-[node name="SillaMisaFila1_05_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -57.4741284, 0.0000000, 97.5865667)
+[node name="SillaMisaFila1_05_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=575727122 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -57.47413, 0, 97.58656)
 
-[node name="MesaMisaFila1_06" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("MesaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -56.5309600, 0.0000000, 95.8491055)
+[node name="MesaMisaFila1_06" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=993434752 instance=ExtResource("MesaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -56.53096, 0, 95.849106)
 
-[node name="SillaMisaFila1_06_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.5403098, 0.0000000, -0.8414661, 0.0000000, 1.0000000, 0.0000000, 0.8414661, 0.0000000, 0.5403098, -55.8746164, 0.0000000, 95.4276638)
+[node name="SillaMisaFila1_06_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=207230398 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.5403098, 0, -0.8414661, 0, 1, 0, 0.8414661, 0, 0.5403098, -55.874615, 0, 95.427666)
 
-[node name="SillaMisaFila1_06_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.8414661, 0.0000000, -0.5403098, 0.0000000, 1.0000000, 0.0000000, 0.5403098, 0.0000000, -0.8414661, -56.1095184, 0.0000000, 96.5054491)
+[node name="SillaMisaFila1_06_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=386472430 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.8414661, 0, -0.5403098, 0, 1, 0, 0.5403098, 0, -0.8414661, -56.10952, 0, 96.50545)
 
-[node name="SillaMisaFila1_06_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.5403098, 0.0000000, 0.8414661, 0.0000000, 1.0000000, 0.0000000, -0.8414661, 0.0000000, -0.5403098, -57.1873036, 0.0000000, 96.2705472)
+[node name="SillaMisaFila1_06_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=160697909 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.5403098, 0, 0.8414661, 0, 1, 0, -0.8414661, 0, -0.5403098, -57.187305, 0, 96.270546)
 
-[node name="SillaMisaFila1_06_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -56.9524017, 0.0000000, 95.1927619)
+[node name="SillaMisaFila1_06_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=834543409 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -56.9524, 0, 95.192764)
 
-[node name="MesaMisaFila1_07" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("MesaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -56.0092334, 0.0000000, 93.4553007)
+[node name="MesaMisaFila1_07" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1268669025 instance=ExtResource("MesaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -56.00923, 0, 93.4553)
 
-[node name="SillaMisaFila1_07_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.5403098, 0.0000000, -0.8414661, 0.0000000, 1.0000000, 0.0000000, 0.8414661, 0.0000000, 0.5403098, -55.3528898, 0.0000000, 93.0338591)
+[node name="SillaMisaFila1_07_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=619286708 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.5403098, 0, -0.8414661, 0, 1, 0, 0.8414661, 0, 0.5403098, -55.35289, 0, 93.03386)
 
-[node name="SillaMisaFila1_07_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.8414661, 0.0000000, -0.5403098, 0.0000000, 1.0000000, 0.0000000, 0.5403098, 0.0000000, -0.8414661, -55.5877917, 0.0000000, 94.1116443)
+[node name="SillaMisaFila1_07_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1662815867 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.8414661, 0, -0.5403098, 0, 1, 0, 0.5403098, 0, -0.8414661, -55.58779, 0, 94.11164)
 
-[node name="SillaMisaFila1_07_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.5403098, 0.0000000, 0.8414661, 0.0000000, 1.0000000, 0.0000000, -0.8414661, 0.0000000, -0.5403098, -56.6655769, 0.0000000, 93.8767424)
+[node name="SillaMisaFila1_07_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1227676069 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.5403098, 0, 0.8414661, 0, 1, 0, -0.8414661, 0, -0.5403098, -56.665577, 0, 93.87674)
 
-[node name="SillaMisaFila1_07_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -56.4306750, 0.0000000, 92.7989571)
+[node name="SillaMisaFila1_07_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1996262922 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -56.430676, 0, 92.79896)
 
-[node name="MesaMisaFila1_08" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("MesaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -55.4875067, 0.0000000, 91.0614960)
+[node name="MesaMisaFila1_08" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=767808680 instance=ExtResource("MesaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -55.487507, 0, 91.06149)
 
-[node name="SillaMisaFila1_08_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.5403098, 0.0000000, -0.8414661, 0.0000000, 1.0000000, 0.0000000, 0.8414661, 0.0000000, 0.5403098, -54.8311631, 0.0000000, 90.6400543)
+[node name="SillaMisaFila1_08_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1769124447 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.5403098, 0, -0.8414661, 0, 1, 0, 0.8414661, 0, 0.5403098, -54.83116, 0, 90.64005)
 
-[node name="SillaMisaFila1_08_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.8414661, 0.0000000, -0.5403098, 0.0000000, 1.0000000, 0.0000000, 0.5403098, 0.0000000, -0.8414661, -55.0660650, 0.0000000, 91.7178396)
+[node name="SillaMisaFila1_08_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=5509834 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.8414661, 0, -0.5403098, 0, 1, 0, 0.5403098, 0, -0.8414661, -55.066067, 0, 91.71784)
 
-[node name="SillaMisaFila1_08_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.5403098, 0.0000000, 0.8414661, 0.0000000, 1.0000000, 0.0000000, -0.8414661, 0.0000000, -0.5403098, -56.1438503, 0.0000000, 91.4829377)
+[node name="SillaMisaFila1_08_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1014357982 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.5403098, 0, 0.8414661, 0, 1, 0, -0.8414661, 0, -0.5403098, -56.14385, 0, 91.48294)
 
-[node name="SillaMisaFila1_08_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -55.9089483, 0.0000000, 90.4051524)
+[node name="SillaMisaFila1_08_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1162739520 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -55.908947, 0, 90.40515)
 
-[node name="MesaMisaFila2_01" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("MesaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -56.6969355, 0.0000000, 108.3505035)
+[node name="MesaMisaFila2_01" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1863998010 instance=ExtResource("MesaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -56.696934, 0, 108.3505)
 
-[node name="SillaMisaFila2_01_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.5403098, 0.0000000, -0.8414661, 0.0000000, 1.0000000, 0.0000000, 0.8414661, 0.0000000, 0.5403098, -56.0405919, 0.0000000, 107.9290618)
+[node name="SillaMisaFila2_01_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=78516407 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.5403098, 0, -0.8414661, 0, 1, 0, 0.8414661, 0, 0.5403098, -56.040592, 0, 107.92906)
 
-[node name="SillaMisaFila2_01_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.8414661, 0.0000000, -0.5403098, 0.0000000, 1.0000000, 0.0000000, 0.5403098, 0.0000000, -0.8414661, -56.2754938, 0.0000000, 109.0068471)
+[node name="SillaMisaFila2_01_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=561539879 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.8414661, 0, -0.5403098, 0, 1, 0, 0.5403098, 0, -0.8414661, -56.275494, 0, 109.00684)
 
-[node name="SillaMisaFila2_01_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.5403098, 0.0000000, 0.8414661, 0.0000000, 1.0000000, 0.0000000, -0.8414661, 0.0000000, -0.5403098, -57.3532791, 0.0000000, 108.7719452)
+[node name="SillaMisaFila2_01_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1501713814 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.5403098, 0, 0.8414661, 0, 1, 0, -0.8414661, 0, -0.5403098, -57.35328, 0, 108.77194)
 
-[node name="SillaMisaFila2_01_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -57.1183772, 0.0000000, 107.6941599)
+[node name="SillaMisaFila2_01_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=2111501180 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -57.118378, 0, 107.69416)
 
-[node name="MesaMisaFila2_02" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("MesaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -56.1752088, 0.0000000, 105.9566988)
+[node name="MesaMisaFila2_02" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1264761864 instance=ExtResource("MesaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -56.17521, 0, 105.956696)
 
-[node name="SillaMisaFila2_02_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.5403098, 0.0000000, -0.8414661, 0.0000000, 1.0000000, 0.0000000, 0.8414661, 0.0000000, 0.5403098, -55.5188652, 0.0000000, 105.5352571)
+[node name="SillaMisaFila2_02_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=2070754228 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.5403098, 0, -0.8414661, 0, 1, 0, 0.8414661, 0, 0.5403098, -55.518864, 0, 105.535255)
 
-[node name="SillaMisaFila2_02_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.8414661, 0.0000000, -0.5403098, 0.0000000, 1.0000000, 0.0000000, 0.5403098, 0.0000000, -0.8414661, -55.7537672, 0.0000000, 106.6130423)
+[node name="SillaMisaFila2_02_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1729563007 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.8414661, 0, -0.5403098, 0, 1, 0, 0.5403098, 0, -0.8414661, -55.75377, 0, 106.613045)
 
-[node name="SillaMisaFila2_02_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.5403098, 0.0000000, 0.8414661, 0.0000000, 1.0000000, 0.0000000, -0.8414661, 0.0000000, -0.5403098, -56.8315524, 0.0000000, 106.3781404)
+[node name="SillaMisaFila2_02_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=149142405 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.5403098, 0, 0.8414661, 0, 1, 0, -0.8414661, 0, -0.5403098, -56.83155, 0, 106.37814)
 
-[node name="SillaMisaFila2_02_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -56.5966505, 0.0000000, 105.3003552)
+[node name="SillaMisaFila2_02_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1245560397 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -56.59665, 0, 105.300354)
 
-[node name="MesaMisaFila2_03" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("MesaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -55.6534821, 0.0000000, 103.5628940)
+[node name="MesaMisaFila2_03" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1981091794 instance=ExtResource("MesaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -55.65348, 0, 103.5629)
 
-[node name="SillaMisaFila2_03_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.5403098, 0.0000000, -0.8414661, 0.0000000, 1.0000000, 0.0000000, 0.8414661, 0.0000000, 0.5403098, -54.9971386, 0.0000000, 103.1414523)
+[node name="SillaMisaFila2_03_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1441027468 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.5403098, 0, -0.8414661, 0, 1, 0, 0.8414661, 0, 0.5403098, -54.99714, 0, 103.14145)
 
-[node name="SillaMisaFila2_03_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.8414661, 0.0000000, -0.5403098, 0.0000000, 1.0000000, 0.0000000, 0.5403098, 0.0000000, -0.8414661, -55.2320405, 0.0000000, 104.2192376)
+[node name="SillaMisaFila2_03_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1870404970 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.8414661, 0, -0.5403098, 0, 1, 0, 0.5403098, 0, -0.8414661, -55.23204, 0, 104.21924)
 
-[node name="SillaMisaFila2_03_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.5403098, 0.0000000, 0.8414661, 0.0000000, 1.0000000, 0.0000000, -0.8414661, 0.0000000, -0.5403098, -56.3098257, 0.0000000, 103.9843357)
+[node name="SillaMisaFila2_03_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=286570970 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.5403098, 0, 0.8414661, 0, 1, 0, -0.8414661, 0, -0.5403098, -56.309826, 0, 103.98434)
 
-[node name="SillaMisaFila2_03_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -56.0749238, 0.0000000, 102.9065504)
+[node name="SillaMisaFila2_03_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1913287539 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -56.074924, 0, 102.90655)
 
-[node name="MesaMisaFila2_04" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("MesaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -55.1317555, 0.0000000, 101.1690892)
+[node name="MesaMisaFila2_04" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1766428872 instance=ExtResource("MesaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -55.131756, 0, 101.16909)
 
-[node name="SillaMisaFila2_04_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.5403098, 0.0000000, -0.8414661, 0.0000000, 1.0000000, 0.0000000, 0.8414661, 0.0000000, 0.5403098, -54.4754119, 0.0000000, 100.7476475)
+[node name="SillaMisaFila2_04_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1806963606 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.5403098, 0, -0.8414661, 0, 1, 0, 0.8414661, 0, 0.5403098, -54.47541, 0, 100.74765)
 
-[node name="SillaMisaFila2_04_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.8414661, 0.0000000, -0.5403098, 0.0000000, 1.0000000, 0.0000000, 0.5403098, 0.0000000, -0.8414661, -54.7103138, 0.0000000, 101.8254328)
+[node name="SillaMisaFila2_04_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1571961324 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.8414661, 0, -0.5403098, 0, 1, 0, 0.5403098, 0, -0.8414661, -54.710316, 0, 101.82543)
 
-[node name="SillaMisaFila2_04_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.5403098, 0.0000000, 0.8414661, 0.0000000, 1.0000000, 0.0000000, -0.8414661, 0.0000000, -0.5403098, -55.7880991, 0.0000000, 101.5905309)
+[node name="SillaMisaFila2_04_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1495970311 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.5403098, 0, 0.8414661, 0, 1, 0, -0.8414661, 0, -0.5403098, -55.788097, 0, 101.59053)
 
-[node name="SillaMisaFila2_04_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -55.5531971, 0.0000000, 100.5127456)
+[node name="SillaMisaFila2_04_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1407049558 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -55.553196, 0, 100.51275)
 
-[node name="MesaMisaFila2_05" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("MesaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -54.6100288, 0.0000000, 98.7752844)
+[node name="MesaMisaFila2_05" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1517285406 instance=ExtResource("MesaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -54.610027, 0, 98.77528)
 
-[node name="SillaMisaFila2_05_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.5403098, 0.0000000, -0.8414661, 0.0000000, 1.0000000, 0.0000000, 0.8414661, 0.0000000, 0.5403098, -53.9536852, 0.0000000, 98.3538428)
+[node name="SillaMisaFila2_05_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1290302848 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.5403098, 0, -0.8414661, 0, 1, 0, 0.8414661, 0, 0.5403098, -53.953686, 0, 98.35384)
 
-[node name="SillaMisaFila2_05_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.8414661, 0.0000000, -0.5403098, 0.0000000, 1.0000000, 0.0000000, 0.5403098, 0.0000000, -0.8414661, -54.1885871, 0.0000000, 99.4316280)
+[node name="SillaMisaFila2_05_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1106288144 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.8414661, 0, -0.5403098, 0, 1, 0, 0.5403098, 0, -0.8414661, -54.188587, 0, 99.431625)
 
-[node name="SillaMisaFila2_05_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.5403098, 0.0000000, 0.8414661, 0.0000000, 1.0000000, 0.0000000, -0.8414661, 0.0000000, -0.5403098, -55.2663724, 0.0000000, 99.1967261)
+[node name="SillaMisaFila2_05_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=2119485984 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.5403098, 0, 0.8414661, 0, 1, 0, -0.8414661, 0, -0.5403098, -55.266373, 0, 99.196724)
 
-[node name="SillaMisaFila2_05_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -55.0314705, 0.0000000, 98.1189409)
+[node name="SillaMisaFila2_05_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1143870931 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -55.03147, 0, 98.11894)
 
-[node name="MesaMisaFila2_06" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("MesaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -54.0883021, 0.0000000, 96.3814797)
+[node name="MesaMisaFila2_06" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=461200831 instance=ExtResource("MesaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -54.088303, 0, 96.38148)
 
-[node name="SillaMisaFila2_06_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.5403098, 0.0000000, -0.8414661, 0.0000000, 1.0000000, 0.0000000, 0.8414661, 0.0000000, 0.5403098, -53.4319585, 0.0000000, 95.9600380)
+[node name="SillaMisaFila2_06_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1896894605 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.5403098, 0, -0.8414661, 0, 1, 0, 0.8414661, 0, 0.5403098, -53.431957, 0, 95.96004)
 
-[node name="SillaMisaFila2_06_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.8414661, 0.0000000, -0.5403098, 0.0000000, 1.0000000, 0.0000000, 0.5403098, 0.0000000, -0.8414661, -53.6668604, 0.0000000, 97.0378233)
+[node name="SillaMisaFila2_06_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1943676024 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.8414661, 0, -0.5403098, 0, 1, 0, 0.5403098, 0, -0.8414661, -53.66686, 0, 97.03783)
 
-[node name="SillaMisaFila2_06_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.5403098, 0.0000000, 0.8414661, 0.0000000, 1.0000000, 0.0000000, -0.8414661, 0.0000000, -0.5403098, -54.7446457, 0.0000000, 96.8029214)
+[node name="SillaMisaFila2_06_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1809205618 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.5403098, 0, 0.8414661, 0, 1, 0, -0.8414661, 0, -0.5403098, -54.744644, 0, 96.802925)
 
-[node name="SillaMisaFila2_06_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -54.5097438, 0.0000000, 95.7251361)
+[node name="SillaMisaFila2_06_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1436650894 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -54.509743, 0, 95.725136)
 
-[node name="MesaMisaFila2_07" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("MesaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -53.5665754, 0.0000000, 93.9876749)
+[node name="MesaMisaFila2_07" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=137658851 instance=ExtResource("MesaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -53.566574, 0, 93.98768)
 
-[node name="SillaMisaFila2_07_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.5403098, 0.0000000, -0.8414661, 0.0000000, 1.0000000, 0.0000000, 0.8414661, 0.0000000, 0.5403098, -52.9102318, 0.0000000, 93.5662332)
+[node name="SillaMisaFila2_07_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1160304702 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.5403098, 0, -0.8414661, 0, 1, 0, 0.8414661, 0, 0.5403098, -52.910233, 0, 93.56623)
 
-[node name="SillaMisaFila2_07_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.8414661, 0.0000000, -0.5403098, 0.0000000, 1.0000000, 0.0000000, 0.5403098, 0.0000000, -0.8414661, -53.1451337, 0.0000000, 94.6440185)
+[node name="SillaMisaFila2_07_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1663777359 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.8414661, 0, -0.5403098, 0, 1, 0, 0.5403098, 0, -0.8414661, -53.145134, 0, 94.64402)
 
-[node name="SillaMisaFila2_07_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.5403098, 0.0000000, 0.8414661, 0.0000000, 1.0000000, 0.0000000, -0.8414661, 0.0000000, -0.5403098, -54.2229190, 0.0000000, 94.4091166)
+[node name="SillaMisaFila2_07_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=390257421 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.5403098, 0, 0.8414661, 0, 1, 0, -0.8414661, 0, -0.5403098, -54.22292, 0, 94.40912)
 
-[node name="SillaMisaFila2_07_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -53.9880171, 0.0000000, 93.3313313)
+[node name="SillaMisaFila2_07_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1312014213 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -53.988018, 0, 93.33133)
 
-[node name="MesaMisaFila2_08" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("MesaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -53.0448487, 0.0000000, 91.5938701)
+[node name="MesaMisaFila2_08" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=314736110 instance=ExtResource("MesaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -53.04485, 0, 91.59387)
 
-[node name="SillaMisaFila2_08_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.5403098, 0.0000000, -0.8414661, 0.0000000, 1.0000000, 0.0000000, 0.8414661, 0.0000000, 0.5403098, -52.3885052, 0.0000000, 91.1724285)
+[node name="SillaMisaFila2_08_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1626540143 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.5403098, 0, -0.8414661, 0, 1, 0, 0.8414661, 0, 0.5403098, -52.388504, 0, 91.17243)
 
-[node name="SillaMisaFila2_08_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.8414661, 0.0000000, -0.5403098, 0.0000000, 1.0000000, 0.0000000, 0.5403098, 0.0000000, -0.8414661, -52.6234071, 0.0000000, 92.2502137)
+[node name="SillaMisaFila2_08_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=668018861 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.8414661, 0, -0.5403098, 0, 1, 0, 0.5403098, 0, -0.8414661, -52.623405, 0, 92.25021)
 
-[node name="SillaMisaFila2_08_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(-0.5403098, 0.0000000, 0.8414661, 0.0000000, 1.0000000, 0.0000000, -0.8414661, 0.0000000, -0.5403098, -53.7011923, 0.0000000, 92.0153118)
+[node name="SillaMisaFila2_08_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1900052894 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(-0.5403098, 0, 0.8414661, 0, 1, 0, -0.8414661, 0, -0.5403098, -53.70119, 0, 92.01531)
 
-[node name="SillaMisaFila2_08_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SillaMisa3D")]
-transform = Transform3D(0.8414661, 0.0000000, 0.5403098, 0.0000000, 1.0000000, 0.0000000, -0.5403098, 0.0000000, 0.8414661, -53.4662904, 0.0000000, 90.9375265)
+[node name="SillaMisaFila2_08_4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1479528646 instance=ExtResource("SillaMisa3D")]
+transform = Transform3D(0.8414661, 0, 0.5403098, 0, 1, 0, -0.5403098, 0, 0.8414661, -53.46629, 0, 90.93752)
 
 [node name="SombrillaPlaza04" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=350391647 instance=ExtResource("SombrillaMisa3D")]
-transform = Transform3D(0.2129497, 0.0000000, 0.9770632, 0.0000000, 1.0000000, 0.0000000, -0.9770632, 0.0000000, 0.2129497, -57.6574011, 0.0000000, 106.8874141)
+transform = Transform3D(0.2129497, 0, 0.9770632, 0, 1, 0, -0.9770632, 0, 0.2129497, -57.657402, 0, 106.88741)
 
 [node name="SombrillaPlaza05" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=248153399 instance=ExtResource("SombrillaMisa3D")]
-transform = Transform3D(0.2129497, 0.0000000, 0.9770632, 0.0000000, 1.0000000, 0.0000000, -0.9770632, 0.0000000, 0.2129497, -56.6139478, 0.0000000, 102.0998045)
+transform = Transform3D(0.2129497, 0, 0.9770632, 0, 1, 0, -0.9770632, 0, 0.2129497, -56.61395, 0, 102.09981)
 
-[node name="SombrillaMisaGrupo3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SombrillaMisa3D")]
-transform = Transform3D(0.2129497, 0.0000000, 0.9770632, 0.0000000, 1.0000000, 0.0000000, -0.9770632, 0.0000000, 0.2129497, -55.5704944, 0.0000000, 97.3121950)
+[node name="SombrillaMisaGrupo3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=147942983 instance=ExtResource("SombrillaMisa3D")]
+transform = Transform3D(0.2129497, 0, 0.9770632, 0, 1, 0, -0.9770632, 0, 0.2129497, -55.570496, 0, 97.312195)
 
-[node name="SombrillaMisaGrupo4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("SombrillaMisa3D")]
-transform = Transform3D(0.2129497, 0.0000000, 0.9770632, 0.0000000, 1.0000000, 0.0000000, -0.9770632, 0.0000000, 0.2129497, -54.5270410, 0.0000000, 92.5245854)
+[node name="SombrillaMisaGrupo4" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=627821097 instance=ExtResource("SombrillaMisa3D")]
+transform = Transform3D(0.2129497, 0, 0.9770632, 0, 1, 0, -0.9770632, 0, 0.2129497, -54.527042, 0, 92.52458)
 
 [node name="TercioAmbarPlaza03" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1109080885 instance=ExtResource("21_lraga")]
-transform = Transform3D(1.0000000, 0.0000000, 0.0000000, 0.0000000, 1.0000000, 0.0000000, -0.0000000, 0.0000000, 1.0000000, -59.0795934, 0.7560000, 107.7581294)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -59.079594, 0.756, 107.75813)
 
 [node name="VasoCervezaPlaza03" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=382362996 instance=ExtResource("12_wignd")]
-transform = Transform3D(1.0000000, 0.0000000, 0.0000000, 0.0000000, 1.0000000, 0.0000000, -0.0000000, 0.0000000, 1.0000000, -56.4709600, 0.7560000, 95.7891055)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -56.47096, 0.756, 95.78911)
 
 [node name="VasoCervezaPlaza04" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=211541500 instance=ExtResource("12_wignd")]
-transform = Transform3D(1.0000000, 0.0000000, 0.0000000, 0.0000000, 1.0000000, 0.0000000, -0.0000000, 0.0000000, 1.0000000, -55.0717555, 0.7560000, 101.1090892)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55.071754, 0.756, 101.10909)
 
 [node name="MacetaGeraniosPlaza04" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=56411937 instance=ExtResource("43_p5ruh")]
-transform = Transform3D(1.0000000, 0.0000000, 0.0000000, 0.0000000, 1.0000000, 0.0000000, -0.0000000, 0.0000000, 1.0000000, -57.0311412, 0.0000000, 109.6491207)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -57.03114, 0, 109.649124)
 
 [node name="MacetaGeraniosPlaza05" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=815878718 instance=ExtResource("43_p5ruh")]
-transform = Transform3D(1.0000000, 0.0000000, 0.0000000, 0.0000000, 1.0000000, 0.0000000, -0.0000000, 0.0000000, 1.0000000, -52.8381623, 0.0000000, 90.4107469)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52.83816, 0, 90.41074)
 
 [node name="CajaTerciosPlaza02" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=2128747199 instance=ExtResource("39_qy6bq")]
-transform = Transform3D(1.0000000, 0.0000000, 0.0000000, 0.0000000, 1.0000000, 0.0000000, -0.0000000, 0.0000000, 1.0000000, -59.4270755, 0.0000000, 109.1371646)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -59.427074, 0, 109.13716)
 
-[node name="VasoCervezaMisa01_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("12_wignd")]
-transform = Transform3D(1.0000000, 0, 0.0000000, 0, 1, 0, -0.0000000, 0, 1.0000000, -59.3558945, 0.756, 107.8144092)
+[node name="VasoCervezaMisa01_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=499553827 instance=ExtResource("12_wignd")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -59.355896, 0.756, 107.81441)
 
-[node name="TercioAmbarMisa02_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("21_lraga")]
-transform = Transform3D(0.4266598, 0, 0.9044122, 0, 1, 0, -0.9044122, 0, 0.4266598, -58.4051973, 0.756, 105.4779127)
+[node name="TercioAmbarMisa02_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1507118886 instance=ExtResource("21_lraga")]
+transform = Transform3D(0.4266598, 0, 0.9044122, 0, 1, 0, -0.9044122, 0, 0.4266598, -58.405197, 0.756, 105.47791)
 
-[node name="TercioAmbarMisa02_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("21_lraga")]
-transform = Transform3D(-0.3043002, 0, 0.9525762, 0, 1, 0, -0.9525762, 0, -0.3043002, -58.6161839, 0.756, 105.6490403)
+[node name="TercioAmbarMisa02_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1788819577 instance=ExtResource("21_lraga")]
+transform = Transform3D(-0.3043002, 0, 0.9525762, 0, 1, 0, -0.9525762, 0, -0.3043002, -58.616184, 0.756, 105.64904)
 
-[node name="VasoCervezaMisa02_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("12_wignd")]
-transform = Transform3D(-0.8719659, 0, 0.4895666, 0, 1, 0, -0.4895666, 0, -0.8719659, -58.5612671, 0.756, 105.1978374)
+[node name="VasoCervezaMisa02_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1044698524 instance=ExtResource("12_wignd")]
+transform = Transform3D(-0.8719659, 0, 0.4895666, 0, 1, 0, -0.4895666, 0, -0.8719659, -58.561268, 0.756, 105.19784)
 
-[node name="VasoCervezaMisa03_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("12_wignd")]
-transform = Transform3D(-0.6359228, 0, 0.7717527, 0, 1, 0, -0.7717527, 0, -0.6359228, -58.0944572, 0.756, 103.2552355)
+[node name="VasoCervezaMisa03_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=487868441 instance=ExtResource("12_wignd")]
+transform = Transform3D(-0.6359228, 0, 0.7717527, 0, 1, 0, -0.7717527, 0, -0.6359228, -58.094456, 0.756, 103.25523)
 
-[node name="TercioAmbarMisa05_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("21_lraga")]
-transform = Transform3D(-0.1912043, 0, -0.9815503, 0, 1, 0, 0.9815503, 0, -0.1912043, -57.2689878, 0.756, 98.2391901)
+[node name="TercioAmbarMisa05_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1489929047 instance=ExtResource("21_lraga")]
+transform = Transform3D(-0.1912043, 0, -0.9815503, 0, 1, 0, 0.9815503, 0, -0.1912043, -57.26899, 0.756, 98.23919)
 
-[node name="VasoCervezaMisa05_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("12_wignd")]
-transform = Transform3D(0.5291606, 0, -0.8485217, 0, 1, 0, 0.8485217, 0, 0.5291606, -56.8400172, 0.756, 98.2964984)
+[node name="VasoCervezaMisa05_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=2084628769 instance=ExtResource("12_wignd")]
+transform = Transform3D(0.5291606, 0, -0.8485217, 0, 1, 0, 0.8485217, 0, 0.5291606, -56.840015, 0.756, 98.2965)
 
-[node name="VasoCervezaMisa05_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("12_wignd")]
-transform = Transform3D(0.9655662, 0, -0.2601575, 0, 1, 0, 0.2601575, 0, 0.9655662, -57.0510038, 0.756, 98.4676260)
+[node name="VasoCervezaMisa05_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=424374325 instance=ExtResource("12_wignd")]
+transform = Transform3D(0.9655662, 0, -0.2601575, 0, 1, 0, 0.2601575, 0, 0.9655662, -57.051003, 0.756, 98.46763)
 
-[node name="VasoCervezaMisa06_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("12_wignd")]
-transform = Transform3D(0.8061468, 0, -0.5917156, 0, 1, 0, 0.5917156, 0, 0.8061468, -56.3182905, 0.756, 95.9026936)
+[node name="VasoCervezaMisa06_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1552311745 instance=ExtResource("12_wignd")]
+transform = Transform3D(0.8061468, 0, -0.5917156, 0, 1, 0, 0.5917156, 0, 0.8061468, -56.31829, 0.756, 95.902695)
 
-[node name="TercioAmbarMisa06_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("21_lraga")]
-transform = Transform3D(0.9931849, 0, 0.1165492, 0, 1, 0, -0.1165492, 0, 0.9931849, -56.5292771, 0.756, 96.0738212)
+[node name="TercioAmbarMisa06_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1266917567 instance=ExtResource("21_lraga")]
+transform = Transform3D(0.9931849, 0, 0.1165492, 0, 1, 0, -0.1165492, 0, 0.9931849, -56.529278, 0.756, 96.07382)
 
-[node name="TercioAmbarMisa07_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("21_lraga")]
-transform = Transform3D(0.8791052, 0, 0.4766277, 0, 1, 0, -0.4766277, 0, 0.8791052, -56.0075505, 0.756, 93.6800164)
+[node name="TercioAmbarMisa07_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=706111253 instance=ExtResource("21_lraga")]
+transform = Transform3D(0.8791052, 0, 0.4766277, 0, 1, 0, -0.4766277, 0, 0.8791052, -56.00755, 0.756, 93.680016)
 
-[node name="VasoCervezaMisa08_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("12_wignd")]
-transform = Transform3D(-0.0559891, 0, 0.9984314, 0, 1, 0, -0.9984314, 0, -0.0559891, -55.4309070, 0.756, 90.8350088)
+[node name="VasoCervezaMisa08_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=459941823 instance=ExtResource("12_wignd")]
+transform = Transform3D(-0.0559891, 0, 0.9984314, 0, 1, 0, -0.9984314, 0, -0.0559891, -55.43091, 0.756, 90.83501)
 
-[node name="VasoCervezaMisa08_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("12_wignd")]
-transform = Transform3D(-0.7215361, 0, 0.6923768, 0, 1, 0, -0.6923768, 0, -0.7215361, -55.7038078, 0.756, 91.0577758)
+[node name="VasoCervezaMisa08_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=2086874869 instance=ExtResource("12_wignd")]
+transform = Transform3D(-0.7215361, 0, 0.6923768, 0, 1, 0, -0.6923768, 0, -0.7215361, -55.703808, 0.756, 91.05778)
 
-[node name="TercioAmbarMisa09_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("21_lraga")]
-transform = Transform3D(-0.9268818, 0, 0.3753533, 0, 1, 0, -0.3753533, 0, -0.9268818, -56.9132366, 0.756, 108.3467833)
+[node name="TercioAmbarMisa09_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1690368900 instance=ExtResource("21_lraga")]
+transform = Transform3D(-0.9268818, 0, 0.3753533, 0, 1, 0, -0.3753533, 0, -0.9268818, -56.913235, 0.756, 108.34679)
 
-[node name="VasoCervezaMisa09_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("12_wignd")]
-transform = Transform3D(-0.9340445, 0, -0.3571567, 0, 1, 0, 0.3571567, 0, -0.9340445, -56.4842660, 0.756, 108.4040916)
+[node name="VasoCervezaMisa09_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=496138193 instance=ExtResource("12_wignd")]
+transform = Transform3D(-0.9340445, 0, -0.3571567, 0, 1, 0, 0.3571567, 0, -0.9340445, -56.484264, 0.756, 108.40409)
 
-[node name="TercioAmbarMisa10_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("21_lraga")]
-transform = Transform3D(-0.7349373, 0, -0.6781350, 0, 1, 0, 0.6781350, 0, -0.7349373, -55.9625393, 0.756, 106.0102869)
+[node name="TercioAmbarMisa10_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=996237459 instance=ExtResource("21_lraga")]
+transform = Transform3D(-0.7349373, 0, -0.678135, 0, 1, 0, 0.678135, 0, -0.7349373, -55.96254, 0.756, 106.010284)
 
-[node name="TercioAmbarMisa10_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("21_lraga")]
-transform = Transform3D(-0.0755024, 0, -0.9971456, 0, 1, 0, 0.9971456, 0, -0.0755024, -56.1735259, 0.756, 106.1814145)
+[node name="TercioAmbarMisa10_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=2055406439 instance=ExtResource("21_lraga")]
+transform = Transform3D(-0.0755024, 0, -0.9971456, 0, 1, 0, 0.9971456, 0, -0.0755024, -56.173527, 0.756, 106.18141)
 
-[node name="VasoCervezaMisa10_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("12_wignd")]
-transform = Transform3D(0.6244489, 0, -0.7810657, 0, 1, 0, 0.7810657, 0, 0.6244489, -56.1186091, 0.756, 105.7302116)
+[node name="VasoCervezaMisa10_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1152973179 instance=ExtResource("12_wignd")]
+transform = Transform3D(0.6244489, 0, -0.7810657, 0, 1, 0, 0.7810657, 0, 0.6244489, -56.11861, 0.756, 105.73021)
 
-[node name="VasoCervezaMisa11_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("12_wignd")]
-transform = Transform3D(0.2997453, 0, -0.9540192, 0, 1, 0, 0.9540192, 0, 0.2997453, -55.6517992, 0.756, 103.7876097)
+[node name="VasoCervezaMisa11_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=591323015 instance=ExtResource("12_wignd")]
+transform = Transform3D(0.2997453, 0, -0.9540192, 0, 1, 0, 0.9540192, 0, 0.2997453, -55.6518, 0.756, 103.78761)
 
-[node name="TercioAmbarMisa12_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("21_lraga")]
-transform = Transform3D(0.9907159, 0, -0.1359483, 0, 1, 0, 0.1359483, 0, 0.9907159, -55.0751558, 0.756, 100.9426020)
+[node name="TercioAmbarMisa12_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=938105980 instance=ExtResource("21_lraga")]
+transform = Transform3D(0.9907159, 0, -0.1359483, 0, 1, 0, 0.1359483, 0, 0.9907159, -55.075157, 0.756, 100.942604)
 
-[node name="VasoCervezaMisa14_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("12_wignd")]
-transform = Transform3D(-0.5251004, 0, 0.8510403, 0, 1, 0, -0.8510403, 0, -0.5251004, -53.8756326, 0.756, 96.4350678)
+[node name="VasoCervezaMisa14_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=340343440 instance=ExtResource("12_wignd")]
+transform = Transform3D(-0.5251004, 0, 0.8510403, 0, 1, 0, -0.8510403, 0, -0.5251004, -53.875633, 0.756, 96.43507)
 
-[node name="TercioAmbarMisa14_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("21_lraga")]
-transform = Transform3D(-0.9643122, 0, 0.2647679, 0, 1, 0, -0.2647679, 0, -0.9643122, -54.0866192, 0.756, 96.6061954)
+[node name="TercioAmbarMisa14_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=431507021 instance=ExtResource("21_lraga")]
+transform = Transform3D(-0.9643122, 0, 0.2647679, 0, 1, 0, -0.2647679, 0, -0.9643122, -54.08662, 0.756, 96.60619)
 
-[node name="VasoCervezaMisa14_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("12_wignd")]
-transform = Transform3D(-0.8860526, 0, -0.4635848, 0, 1, 0, 0.4635848, 0, -0.8860526, -54.0317024, 0.756, 96.1549925)
+[node name="VasoCervezaMisa14_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=284605834 instance=ExtResource("12_wignd")]
+transform = Transform3D(-0.8860526, 0, -0.4635848, 0, 1, 0, 0.4635848, 0, -0.8860526, -54.031704, 0.756, 96.15499)
 
-[node name="TercioAmbarMisa15_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("21_lraga")]
-transform = Transform3D(-0.9937304, 0, -0.1118025, 0, 1, 0, 0.1118025, 0, -0.9937304, -53.5648925, 0.756, 94.2123906)
+[node name="TercioAmbarMisa15_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1115167646 instance=ExtResource("21_lraga")]
+transform = Transform3D(-0.9937304, 0, -0.1118025, 0, 1, 0, 0.1118025, 0, -0.9937304, -53.56489, 0.756, 94.21239)
 
-[node name="TercioAmbarMisa15_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("21_lraga")]
-transform = Transform3D(-0.6508926, 0, -0.7591698, 0, 1, 0, 0.7591698, 0, -0.6508926, -53.5099757, 0.756, 93.7611877)
+[node name="TercioAmbarMisa15_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=557603552 instance=ExtResource("21_lraga")]
+transform = Transform3D(-0.6508926, 0, -0.7591698, 0, 1, 0, 0.7591698, 0, -0.6508926, -53.509975, 0.756, 93.761185)
 
-[node name="TercioAmbarMisa16_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("21_lraga")]
-transform = Transform3D(-0.3228693, 0, -0.9464436, 0, 1, 0, 0.9464436, 0, -0.3228693, -52.9882490, 0.756, 91.3673829)
+[node name="TercioAmbarMisa16_1" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1134871933 instance=ExtResource("21_lraga")]
+transform = Transform3D(-0.3228693, 0, -0.9464436, 0, 1, 0, 0.9464436, 0, -0.3228693, -52.98825, 0.756, 91.367386)
 
-[node name="VasoCervezaMisa16_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("12_wignd")]
-transform = Transform3D(0.4088927, 0, -0.9125824, 0, 1, 0, 0.9125824, 0, 0.4088927, -53.2611498, 0.756, 91.5901499)
+[node name="VasoCervezaMisa16_2" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=1198299891 instance=ExtResource("12_wignd")]
+transform = Transform3D(0.4088927, 0, -0.9125824, 0, 1, 0, 0.9125824, 0, 0.4088927, -53.26115, 0.756, 91.59015)
 
-[node name="VasoCervezaMisa16_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" instance=ExtResource("12_wignd")]
-transform = Transform3D(0.9212338, 0, -0.3890093, 0, 1, 0, 0.3890093, 0, 0.9212338, -52.8321792, 0.756, 91.6474582)
+[node name="VasoCervezaMisa16_3" parent="Centro/PlazaEspana/TerrazaMisaDeSiete" unique_id=2145006818 instance=ExtResource("12_wignd")]
+transform = Transform3D(0.9212338, 0, -0.3890093, 0, 1, 0, 0.3890093, 0, 0.9212338, -52.83218, 0.756, 91.64746)
 
 [node name="Paseo" type="Node3D" parent="Centro/PlazaEspana" unique_id=1628057514]
 
@@ -2718,10 +2767,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.905207, 2.3841858e-07, -2.
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.053623915, 0)
 
 [node name="CochePolicia" parent="." unique_id=15465624 instance=ExtResource("32_j8p30")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.67664, 0, 4.2038155)
+transform = Transform3D(0.15958303, 0, 0.9871845, 0, 1, 0, -0.9871845, 0, 0.15958303, 17.78483, 0, 1.8570948)
 
 [node name="Ambulancia112" parent="." unique_id=149462306 instance=ExtResource("16_wa3oy")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.216893, 0, 13.904832)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.299704, -0.082715034, 11.839293)
 
 [node name="Furgoneta" parent="." unique_id=1237311652 instance=ExtResource("14_gwxlk")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.727787, 0, 6.6746716)
@@ -2730,7 +2779,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.727787, 0, 6.6746716)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.030535, 0, 28.468588)
 
 [node name="AmbulanciaSiniestrada" parent="." unique_id=1850641659 instance=ExtResource("33_qpqfd")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.3703237, 0, 21.696861)
+transform = Transform3D(0.87837994, 0, 0.47796303, 0, 1, 0, -0.47796303, 0, 0.87837994, 12.44298, 0, 14.727287)
 
 [node name="Hoguera" parent="." unique_id=2057539754 instance=ExtResource("Hoguera")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.25486, 1.2038867, 13.331387)
@@ -3062,13 +3111,13 @@ transform = Transform3D(0.57393795, 0, 0.8188988, 0, 1, 0, -0.8188988, 0, 0.5739
 transform = Transform3D(0.42769992, 0, 0.90392077, 0, 1, 0, -0.90392077, 0, 0.42769992, -19.957937, 5.1400948, 50.765423)
 
 [node name="CaballoTordo" parent="." unique_id=1861852706 instance=ExtResource("45_dgvgx")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.603153, 0, 51.375168)
+transform = Transform3D(0.6448265517957532, 0, 0.7643289331820422, 0, 1, 0, -0.7643289331820422, 0, 0.6448265517957532, -24.60315, 0.0, 51.37517)
 
 [node name="CaballoTordo2" parent="." unique_id=1721611384 instance=ExtResource("45_dgvgx")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.917622, 0, 44.841)
+transform = Transform3D(0.917120839923059, 0, -0.39860928862587064, 0, 1, 0, 0.39860928862587064, 0, 0.917120839923059, -31.74262, 0.0, 43.83789)
 
 [node name="CaballoCastano" parent="." unique_id=401016721 instance=ExtResource("46_gh5nw")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.27795, -4.7683716e-07, 49.297516)
+transform = Transform3D(0.9523335873413074, 0, -0.3050585819504781, 0, 1, 0, 0.3050585819504781, 0, 0.9523335873413074, -19.92795, -0.0, 49.29752)
 
 [node name="RastroSangre" parent="." unique_id=1017375156 instance=ExtResource("47_1wvln")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.07037, 0, 49.437477)
@@ -3092,7 +3141,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.537878, 0, 51.46398)
 transform = Transform3D(0.43171713, 0, 0.90200907, 0, 1, 0, -0.90200907, 0, 0.43171713, -28.672472, -0.014083803, 50.367455)
 
 [node name="CocheRojo2" parent="." unique_id=1660122735 instance=ExtResource("15_vu37j")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.404839, 0, 9.676352)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.622267, -9.536743e-07, 9.622325)
 
 [node name="Papelera6" parent="." unique_id=619947865 instance=ExtResource("17_846bg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.46318, 0, 43.670826)
@@ -3350,13 +3399,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.806377, -4.7683716e-07, -4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.933796, -4.7683716e-07, -40.238136)
 
 [node name="CaballoCastano2" parent="." unique_id=962631059 instance=ExtResource("46_gh5nw")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.346467, 0, -69.282455)
+transform = Transform3D(-0.7097924959020561, 0, 0.7044108266921583, 0, 1, 0, -0.7044108266921583, 0, -0.7097924959020561, 12.34647, 0.0, -69.28246)
 
 [node name="CaballoTordo3" parent="." unique_id=1491427925 instance=ExtResource("45_dgvgx")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.369234, 0, -62.332996)
+transform = Transform3D(0.3530193744511413, 0, -0.9356160116533518, 0, 1, 0, 0.9356160116533518, 0, 0.3530193744511413, 16.96923, 0.0, -62.333)
 
 [node name="CaballoCastano3" parent="." unique_id=679282555 instance=ExtResource("46_gh5nw")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.957306, 0, -53.47612)
+transform = Transform3D(-0.16839735864384525, 0, 0.9857191940922, 0, 1, 0, -0.9857191940922, 0, -0.16839735864384525, 20.95731, 0.0, -53.47612)
 
 [node name="CharcoSangre" parent="." unique_id=566035496 instance=ExtResource("52_qy6bq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.061016, 0, -62.765812)
@@ -3404,10 +3453,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.331013, 0, -34.66366)
 transform = Transform3D(0.42528963, -0.0053412216, -0.9050416, -0.0029547138, 0.99996907, -0.007289911, 0.90505254, 0.0057744677, 0.42526072, 52.90577, -0.18788075, -30.66404)
 
 [node name="CaballoCastano4" parent="." unique_id=2140895889 instance=ExtResource("46_gh5nw")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1107326, 2.3841858e-07, -75.04779)
+transform = Transform3D(0.7451744627626294, 0, 0.6668695674915948, 0, 1, 0, -0.6668695674915948, 0, 0.7451744627626294, 0.410733, 0.0, -75.74779)
 
 [node name="CaballoTordo4" parent="." unique_id=104059408 instance=ExtResource("45_dgvgx")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.7914886, 0, -81.07384)
+transform = Transform3D(-0.6587857583938365, 0, 0.7523305952421833, 0, 1, 0, -0.7523305952421833, 0, -0.6587857583938365, 6.791489, 0.0, -81.07384)
 
 [node name="CharcoSangre4" parent="." unique_id=2074150926 instance=ExtResource("52_qy6bq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.470715, 0, -54.10709)

@@ -62,11 +62,7 @@ func handle(g,e):
   return true
  if m.reading:
   if use or key in [KEY_ESCAPE,KEY_SPACE] or tap or click:
-   var entrega=m.step_id==M.RELOJ and m.voice==M.ARCHIVOS[1][0]
    m.use(g.sim)
-   if entrega:
-    g.cajas.amount=16
-    g.cajas.show_item(5)
   return true
  if (use or (tap and action_rect(g.hud.size).has_point(e.position))) and m.prompt(g.sim)!="":
   if tap:g.touch=true

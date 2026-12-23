@@ -11,3 +11,7 @@ Hasta 4 mesas redondas y 8 sillas por cafetería virtual, con tazas y descarte t
 
 ## Extensión al catálogo urbano
 132 huecos de los cinco atlas del Centro (1.223 apariciones de paños clasificadas, incluidas contraventanas opacas). Viviendas, comercios, oficinas, cafés, arcos y vidrieras con profundidad apropiada; sin geometría adicional. Pruebas Godot headless y Metal 0 fallos; pendiente Deck. [Nota](../../cambios/2026-12-22-profundidad-ventanas-centro.md).
+
+## Corrección de perspectiva cercana
+
+Reproducida y corregida la deformación de las tiendas y cafeterías a 38 cm: reconstrucción métrica en texeles y retroceso suave de la cámara virtual. Capturas comparativas en Metal a tres distancias y dos ángulos. [Nota](../../cambios/2026-12-23-perspectiva-cristales-cercanos.md).

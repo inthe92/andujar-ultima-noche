@@ -7,6 +7,8 @@ extends Marker3D
   tipo=value
   actualizar_vista.call_deferred()
 @export var habilitado:bool=true
+## Al morir, este infectado libera parásitos. Solo Historia.
+@export var liberar_parasitos:bool=false
 @export_enum("Puesto original (busca espacio)", "Posición exacta", "Punto transitable más próximo") var colocacion:int=0
 @export var orientar_al_aparecer:bool=false
 ## Ruta desde la raíz de centro.tscn; vacía si no depende de un objeto del mapa.
@@ -41,7 +43,7 @@ func actualizar_vista():
  vista=recurso.instantiate() as Node3D
  if not vista:return
  # Sin owner, sin colisiones ni lógica de NPC: solamente una silueta de referencia.
- if tipo in [2,8,9,10,11]:vista.scale=Vector3.ONE*(2./1.697)
+ if tipo in [2,8,9,10,11]:vista.scale=Vector3.ONE*(preload("res://noche/infectados/mordisco.gd").ALTURA_COFRADE/1.697)
  if tipo==12:vista.position.y=1.55
  add_child(vista,false,Node.INTERNAL_MODE_BACK)
 

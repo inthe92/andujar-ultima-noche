@@ -21,6 +21,13 @@ uniform float interiores : hint_range(0.,1.) = .88;
 uniform float reflejo_cristales : hint_range(0.,1.) = .68;
 uniform vec4 luces_cristales[6];
 uniform float noche_cine : hint_range(0.,1.) = 0.;
+uniform float red_tiempo=0.;
+uniform float red_intensidad=0.;
+float pulso_ventana(vec3 p){
+ float fase=dot(floor(p*1.6),vec3(.91,.67,.73));
+ float onda=.76+.13*sin(red_tiempo*.75+fase)+.09*sin(red_tiempo*1.32+fase*1.93);
+ return mix(1.,onda,red_intensidad);
+}
 uniform float luz_interior : hint_range(0., 2.) = 0.78;
 uniform bool arenisca = false;
 uniform float limestone : hint_range(0.0, 1.0) = 0.0;
@@ -113,6 +120,7 @@ void fragment() {
 	float bevel = 0.75 + 0.25 * dot(normal, face);
 	vec2 glow = texture(heat, (world.xz + vec2(60.5, 256.5)) / 768.0).rg;
 	float flicker = 0.91 + 0.079 * sin(TIME * 9.0 + glow.y * 12.0) + 0.039 * cos(TIME * 21.0 + world.x * 0.72);
+	flicker=mix(flicker,1.,smoothstep(.98,1.,glow.y));
 	float fire = glow.x * flicker * max(0.26, 1.0 - max(0.0, world.y - 3.0) * 0.103);
 	float fire_response = 0.63 + 0.37 * max(0.0, dot(normal, normalize(face - vec3(0.0, 1.15, 0.0))));
 	float near_fill = (1.0 - smoothstep(0.9, 14.0, length(eye_ray))) * mix(0.31,0.09,noche_cine);
@@ -137,12 +145,27 @@ void fragment() {
    vec2 mn=vec2(a.x*256.+a.y,b.y*256.+b.z);
    vec2 mx=vec2(a.z*256.+b.x,c.x*256.+c.y);
    vec2 size=vec2(textureSize(mapa_huecos,0));
-   vec2 local=clamp((UV*size-mn)/max(mx-mn,vec2(1.)),vec2(.002),vec2(.998));
-   float det=uv_x.x*uv_y.y-uv_x.y*uv_y.x;
-   float ancho=clamp(length(dp_x*uv_y.y-dp_y*uv_x.y)/max(abs(det),.00000001)*(mx.x-mn.x)/size.x,.34,15.);
-   float altura=clamp(length(dp_y*uv_x.x-dp_x*uv_y.x)/max(abs(det),.00000001)*(mx.y-mn.y)/size.y,.35,5.);
+   // Trabajar en texeles, no UV normalizadas: el determinante UV de
+   // un cristal a centímetros de la cámara puede ser menor de 1e-8.
+   // Limitarlo a ese valor encogía la habitación de forma distinta en
+   // cada píxel, curvando muebles y juntas del suelo.
+   vec2 px_dx=uv_x*size, px_dy=uv_y*size;
+   float det_px=px_dx.x*px_dy.y-px_dx.y*px_dy.x;
+   float det_safe=max(abs(det_px),1e-12);
+   vec3 por_x=(dp_x*px_dy.y-dp_y*px_dx.y)*sign(det_px)/det_safe;
+   vec3 por_y=(dp_y*px_dx.x-dp_x*px_dy.x)*sign(det_px)/det_safe;
+   vec2 extension=max(mx-mn,vec2(1.));
+   float ancho=max(.01,length(por_x)*extension.x);
+   float altura=max(.01,length(por_y)*extension.y);
+   vec2 local=(UV*size-mn)/extension;
+   // Una sola cámara virtual por plano. El pequeño retroceso evita
+   // exagerar el paralaje a centímetros del vidrio sin deformar la sala.
+   float frente=max(0.,dot(eye_ray,face));
+   float extra=max(0.,1.15-frente);
+   extra*=smoothstep(0.,.28,extra);
    vec3 v=normalize(eye_ray);
-   vec3 r=normalize(vec3(dot(-v,tangent),dot(-v,-down),dot(v,face)));
+   vec3 v_interior=normalize(eye_ray+face*extra);
+   vec3 r=normalize(vec3(dot(-v_interior,tangent),dot(-v_interior,-down),dot(v_interior,face)));
    float tipo=c.z;
    float distancia=length(eye_ray);
    float mezcla=fuerza*interiores*smoothstep(.04,.32,dot(v,face))*(1.-smoothstep(19.,27.,distancia));
@@ -153,11 +176,20 @@ void fragment() {
     ALBEDO*=mix(1.,.48+.38*marco,mezcla);
    }else{
     float fondo=tipo==1.?4.15:tipo==2.?5.:tipo==3.?2.7:tipo==4.?3.6:tipo==7.?.85:1.55;
-    vec3 o=vec3(local.x*ancho,(1.-local.y)*altura,.003);
-    vec3 origen=world-tangent*o.x+down*o.y;
-    // La habitación doméstica no termina en el alfeizar. Extenderla
-    // hacia el techo y el suelo deja ver el mobiliario al mirar en oblicuo.
-    if(tipo==3. || tipo==4.){
+    // Reconstruir el origen de la estancia ANTES de limitar el rayo.
+    // La semilla y las dimensiones no deben variar entre cuarterones.
+    vec3 origen=world-por_x*(UV.x*size.x-mn.x)-por_y*(UV.y*size.y-mx.y);
+    vec3 o=vec3(clamp(local.x,.0002,.9998)*ancho,clamp(1.-local.y,.0002,.9998)*altura,.003);
+    if(tipo==1. || tipo==2.){
+     // El cristal es una abertura, no toda la habitación. El suelo
+     // queda bajo el alféizar y hay margen real para las sillas laterales.
+     float margen=max(.42,(3.3-ancho)*.5);
+     float alfeizar=clamp(origen.y,.06,1.15);
+     o.x+=margen;
+     o.y+=alfeizar;
+     ancho+=2.*margen;
+     altura=max(2.65,altura+alfeizar+.30);
+    }else if(tipo==3. || tipo==4.){
      float alfeizar=altura>1.8?.08:.72;
      o.x+=.34;
      o.y+=alfeizar;
@@ -176,7 +208,7 @@ void fragment() {
     if(tipo==4. && semilla>.76)cuarto+=vec3(.11,.14,.15)*(.38+clamp(length(cuarto)*2.,0.,.62));
     // Las cortinas y las vidrieras conservan parte de su dibujo original.
     float tejido=tipo==7.?.49:tipo==3.?.92:tipo==5.?.82:1.;
-    ALBEDO=mix(ALBEDO,cuarto*.92+ALBEDO*.10,mezcla*tejido);
+    ALBEDO=mix(ALBEDO,cuarto*.92*pulso_ventana(origen)+ALBEDO*.10,mezcla*tejido);
    }
   }
  }
@@ -229,7 +261,7 @@ void fragment() {
 		float frame=step(.164,abs(pane.x-.5))+step(.215,abs(pane.y-.46));
 		if (win.y>=0. && win.y<(block==0.?2.:3.) && block!=5. && block!=7. && frame<.5) {
 			float mullion=smoothstep(.014,.032,abs(pane.x-.5)) * smoothstep(.015,.04,abs(pane.y-.43));
-			ALBEDO+=vec3(1.65,.61,.16)*luz_interior*light*mullion*(.58+ink.g*2.)*luz_plana;
+			ALBEDO+=vec3(1.65,.61,.16)*luz_interior*light*pulso_ventana(vec3(floor(win),seed*13.+block))*mullion*(.58+ink.g*2.)*luz_plana;
 		}
         // El mirador tiene dos plantas altas y ventanas de anchuras distintas;
         // emplear las máscaras de cada cristal evita iluminación fuera del marco.
@@ -239,7 +271,7 @@ void fragment() {
             float grupo=q.x<32.?0.:(q.x>88.?2.:1.);
             float v=fract(sin(dot(vec2(grupo,fila),vec2(19.2,33.7))+floor(dot(world,face)+.5)*.8)*459.87);
             float encendido=smoothstep(.43,.75,v);
-            ALBEDO+=vec3(1.55,.61,.17)*pane_mask*encendido*luz_interior*luz_plana;
+            ALBEDO+=vec3(1.55,.61,.17)*pane_mask*encendido*luz_interior*pulso_ventana(vec3(grupo,fila,v*13.+block))*luz_plana;
         }
 	}
 

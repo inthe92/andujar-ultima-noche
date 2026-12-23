@@ -277,7 +277,7 @@ func titulo():
 
 func lista(cx,cy,sc,ui):
  var choices=opciones()
- var gap=24 if page==2 else 37
+ var gap=22 if page==2 else 37
  var first=-3 if page==2 or pause_menu else 25
  rows.clear()
  if page==1 and saves.is_empty():line_text("No hay partidas guardadas",0,4,14,0,ASH,ui)

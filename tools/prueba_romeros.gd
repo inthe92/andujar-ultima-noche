@@ -56,8 +56,11 @@ func run():
  var m=s.rescue
  p.p=m.targets[m.FIESTA]
  m.advance(s,DT)
+ g.get_node("Centro/Enemigos/Prologo/PrimerAgenteOllerias").habilitado=true # fixture aislada para probar infectados
  p.p=m.pistola
  m.use(s)
+ s.enemies.clear()
+ m.primer_encuentro(s) # fixture de batalla, no reanimación en esta prueba
  var primero=s.enemies[0]
  check(primero.k==s.Clan.POLICE and primero.mordisco.corredor and primero.life==A.VIDA,"Primer encuentro en Ollerías")
  p.p=m.targets[m.VOCES]

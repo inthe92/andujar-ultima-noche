@@ -20,6 +20,8 @@ func run():
  var p=s.players[1]
  var m=s.rescue
  var v=g.story_view
+ g.get_node("Atmosfera").oscilacion_red=0.
+ if g.get_node("Atmosfera").red:g.get_node("Atmosfera").red.avanzar(0.)
  p.p=m.targets[0]
  m.advance(s,.1)
  m.elapsed_act=8.
@@ -27,13 +29,14 @@ func run():
  m.use(s)
  m.advance(s,.1)
  comprobar(m.fallo_ollerias<0.,"No anticipar al recoger la pistola")
- var e=s.enemies[0]
- var dir=e.p.direction_to(m.pistola)
+ comprobar(s.enemies.size()==1 and s.enemies[0].puesto==m.PUESTO_CADAVER,"Solo el cadáver de la pistola")
+ var foco=m.ancla_aviso_ollerias(s)
+ var dir=foco.direction_to(m.pistola)
  for i in 45:
-  p.p=e.p+dir*(23.-i*.2)
+  p.p=foco+dir*(23.-i*.2)
   m.advance(s,.033)
   if m.fallo_ollerias>=0.:break
- comprobar(m.fallo_ollerias>=0. and p.p.distance_to(e.p)>15.,"Aviso antes de la detección")
+ comprobar(m.fallo_ollerias>=0. and p.p.distance_to(foco)>15.,"Aviso antes de la detección")
  var cuando=m.fallo_ollerias
  g.yaw=atan2(-dir.x,dir.z)
  g.pitch=.1
@@ -41,7 +44,7 @@ func run():
  g.update_view()
  m.banner=0.
  v.advance(g,.016)
- print("Primer contacto a ",p.p.distance_to(e.p)," m · postes ",v.tramo_fallo.size())
+ print("Primer contacto a ",p.p.distance_to(foco)," m · postes ",v.tramo_fallo.size())
  comprobar(v.tramo_fallo.size()>=2,"Faltan postes")
  var tenues={}
  var otra=g.get_node("Centro/Farolas/FarolaPlaza02")
@@ -59,7 +62,7 @@ func run():
  comprobar(tenues.keys().all(func(n):return n.intensidad()==1.),"Luz sin recuperar")
  p.p=m.pistola
  m.advance(s,.1)
- p.p=e.p+dir*16.
+ p.p=foco+dir*16.
  m.advance(s,.1)
  comprobar(m.fallo_ollerias==cuando,"Se repite al regresar")
  print("Parpadeo · fallos ",errores)

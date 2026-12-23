@@ -100,5 +100,19 @@ func run():
    fx.proximas.reflejos(g.city.cam)
    for i in 6:await RenderingServer.frame_post_draw
    root.get_texture().get_image().save_png("/tmp/hueco-detalle-"+tipo+("-a" if lado<0. else "-b")+".png")
+ # Regresión: cámara pegada a los escaparates, frontal y oblicua.
+ # Con UV normalizadas el determinante de los píxeles cercanos queda
+ # por debajo del antiguo suelo 1e-8, falseando las medidas del local.
+ for tipo in ["comercio","cafeteria"]:
+  check(candidatos.has(tipo),"Escaparate cercano "+tipo)
+  if not candidatos.has(tipo):continue
+  var centro:Vector3=candidatos[tipo][0];var n:Vector3=candidatos[tipo][1];var u:Vector3=candidatos[tipo][2]
+  for distancia in [2.7,1.0,.38]:
+   for lado in [0.,.65]:
+    g.city.cam.global_position=centro+n*distancia+u*lado+Vector3.UP*.15
+    g.city.cam.look_at(centro,Vector3.UP)
+    fx.proximas.reflejos(g.city.cam)
+    for i in 6:await RenderingServer.frame_post_draw
+    check(root.get_texture().get_image().save_png("/tmp/hueco-cerca-"+tipo+"-"+str(distancia)+"-"+str(lado)+".png")==OK,"Captura cercana "+tipo)
  print("PROFUNDIDAD · ",errores," fallos")
  quit(errores)

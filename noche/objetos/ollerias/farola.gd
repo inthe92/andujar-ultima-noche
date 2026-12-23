@@ -18,8 +18,14 @@ var modulate := Color.WHITE:
   if is_instance_valid(poste):
    poste.set_instance_shader_parameter("encendida", intensidad())
 
+# El controlador de la red sólo multiplica el estado de Historia, no lo pisa.
+var pulso_red:=1.:
+ set(v):
+  pulso_red=v
+  if is_instance_valid(poste):poste.set_instance_shader_parameter("encendida",intensidad())
+
 func intensidad() -> float:
- return smoothstep(.03, 1., modulate.r) * modulate.a
+ return smoothstep(.03, 1., modulate.r) * modulate.a * pulso_red
 
 func _ready():
  if not material:

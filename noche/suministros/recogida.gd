@@ -55,6 +55,57 @@ func setup(g):
    brillo(box,[.066,.14,.19][kind])
    break
 
+ preparar_entrega_ines(g)
+
+# Al final de boxes para no cambiar índices de suministros anteriores en
+# partidas guardadas. Se resuelve a partir del puesto editable de Inés.
+func preparar_entrega_ines(g):
+ var m=g.sim.rescue
+ var origen=m.targets[m.VOCES]
+ var hacia=origen.direction_to(m.targets[m.RELOJ])
+ var lado=hacia.cross(Vector3.UP)
+ var usados:Array[Vector3]=[]
+ for fila in [[5,4,origen+hacia*1.6+lado*.5],[0,15,origen+hacia*2.7+lado*.7],[1,6,origen+hacia*3.8+lado*.9]]:
+  var preferido:Vector3=fila[2]
+  var at=Vector3.INF
+  var best=INF
+  for p in g.district.reachable:
+   var distancia=p.distance_to(origen)
+   if distancia<1.6 or distancia>5.5 or g.district.blocked(p,.32):continue
+   if usados.any(func(otro):return p.distance_to(otro)<1.15):continue
+   if boxes.any(func(b):return p.distance_to(b.position)<1.1):continue
+   if not g.district.visible(origen+Vector3.UP,p+Vector3.UP*.1):continue
+   var score=p.distance_squared_to(preferido)
+   if score<best:
+    at=p;best=score
+  if not at.is_finite():continue
+  usados.append(at)
+  var box=MeshInstance3D.new()
+  box.name=["BalasInes","CartuchosInes","Botiquin","Bengala","Pistola","EscopetaInes"][fila[0]]
+  box.mesh=MESH[1 if fila[0]==5 else fila[0]]
+  box.set_meta("kind",fila[0])
+  box.set_meta("cantidad",fila[1])
+  box.set_meta("entrega_ines",true)
+  box.position=Vector3(at.x,g.district.cota_objeto(at),at.z)
+  box.rotation.y=atan2(hacia.x,hacia.z)+.31
+  box.visibility_range_end=26.
+  box.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  add_child(box)
+  boxes.append(box)
+  brillo(box,.18 if fila[0]==5 else .10)
+  if fila[0]==5:
+   # Reutilizar el nuevo modelo puramente visual de escopeta, sin manos
+   # ni colisiones, sobre los cartuchos. Capa de mundo (no viewmodel).
+   var arma=preload("res://noche/viewmodel/modelos.gd").arma(1)
+   arma.name="EscopetaVisible"
+   arma.position=Vector3(0,.14,.12)
+   arma.rotation=Vector3(0.,.70,PI*.5)
+   for pieza in arma.find_children("*","MeshInstance3D",true,false):
+    pieza.layers=1
+    pieza.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+   box.add_child(arma)
+
+
 func brillo(box,height):
  var spark=Sprite3D.new()
  spark.texture=preload("brillo.tres")
@@ -76,6 +127,9 @@ func update(g,dt):
  for i in boxes.size():
   var b=boxes[i]
   b.visible=not (m.tomados & (1<<i))
+  if b.get_meta("entrega_ines",false):
+   b.visible=b.visible and m.step_id>=m.RELOJ
+   if b.get_meta("kind")==5 and g.sim.players[1].owned&2:b.visible=false
   if not b.visible:continue
   var d=b.position.distance_to(g.pos)
   var interior=b.has_meta("auto")
@@ -127,12 +181,19 @@ func handle(g,e):
   return true
  var kind=boxes[near].get_meta("kind")
  var p=g.sim.players[1]
- amount=mini([15,9,1][kind],[90-p.balas,48-p.ammo,3-m.botiquines][kind])
- if amount<=0:return true
- match kind:
-  0:p.balas+=amount
-  1:p.ammo+=amount
-  2:m.botiquines+=amount
+ if kind==5:
+  if p.owned&2:return true
+  amount=int(boxes[near].get_meta("cantidad",4))
+  p.owned|=2
+  p.ammo=mini(48,p.ammo+amount)
+  p.tube=mini(8,p.ammo)
+ else:
+  amount=mini(int(boxes[near].get_meta("cantidad",[15,9,1][kind])),[90-p.balas,48-p.ammo,3-m.botiquines][kind])
+  if amount<=0:return true
+  match kind:
+   0:p.balas+=amount
+   1:p.ammo+=amount
+   2:m.botiquines+=amount
  g.sim.rescue.tomados|=1<<near
  boxes[near].hide()
  g.clear_input()
@@ -152,7 +213,7 @@ func paint(g):
    else:g.txt("Necesitas la llave del policía",mid.x,h.size.y*.68,16,UI.BRASS)
   if near>=0 and not g.map and not g.sim.rescue.reading:
    var k=boxes[near].get_meta("kind")
-   var full=[g.weapon.balas>=90,g.shells>=48,g.sim.rescue.botiquines>=3][k]
+   var full=bool(g.weapon.owned&2) if k==5 else [g.weapon.balas>=90,g.shells>=48,g.sim.rescue.botiquines>=3][k]
    if full:g.txt("Sin espacio",mid.x,h.size.y*.68,16,UI.ASH)
    else:UI.tecla(g)
   return

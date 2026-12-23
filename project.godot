@@ -10,9 +10,9 @@ config_version=5
 
 [application]
 
-config/name="MOUNTAINS OF THE DAMNED: THE LAST PILGRIMAGE"
+config/name="ANDÚJAR ARCADE: LA ÚLTIMA RESACA"
 config/use_custom_user_dir=true
-config/custom_user_dir_name="Godot/app_userdata/Andújar · Última noche"
+config/custom_user_dir_name="Godot/app_userdata/Andujar Arcade"
 run/main_scene="res://noche/portada/inicio.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 run/max_fps=60

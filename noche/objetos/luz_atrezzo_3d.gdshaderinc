@@ -31,6 +31,7 @@ vec3 rebote_atrezzo(vec3 ink,vec3 ojo){
  float alrededor=max(max(texture(heat,huv+vec2(2.,0.)/768.).r,texture(heat,huv-vec2(2.,0.)/768.).r),
                     max(texture(heat,huv+vec2(0.,2.)/768.).r,texture(heat,huv-vec2(0.,2.)/768.).r));
  float v=.9+.094*sin(TIME*9.+em.y*12.)+.045*cos(21.*TIME+world.x*.72);
+ v=mix(v,1.,smoothstep(.98,1.,em.y));
  float warm=max(em.x,alrededor*.48)*v*max(.30,1.-max(0.,world.y-2.8)*.10);
  vec3 n=normalize(normal_world);
  float lunar=mix(max(0.,dot(n,normalize(vec3(.47,.67,-.57)))),abs(dot(n,normalize(vec3(.47,.67,-.57)))),follaje);

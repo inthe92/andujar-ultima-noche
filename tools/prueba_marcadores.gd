@@ -22,14 +22,19 @@ func run():
   return
  var uno=m.marcadores(sim,0)
  var resto=m.marcadores(sim,1)
- comprobar(uno.size()==1 and resto.size()==29,"30 marcadores del mapa local repartidos en 2 eventos")
+ comprobar(uno.is_empty() and not resto.is_empty(),"Prólogo desactivado; puestos de primer testimonio conservados")
+ print("Puestos activos de testimonio: ",resto.size())
  comprobar(sim.enemies.is_empty(),"Las vistas de edición no generan enemigos al iniciar")
  for punto in uno+resto:
   comprobar(punto.get_child_count(true)==0,"Sin malla de previsualización en ejecución: "+str(punto.name))
   var modelo=load(punto.modelo_ruta()) as PackedScene
   comprobar(modelo!=null,"Modelo de previsualización disponible "+str(punto.name))
- var prologo=uno[0]
- var pos_anterior=m.nearby(sim.level,Vector3(10,0,-70))
+ var prologo=juego.get_node("Centro/Enemigos/Prologo/PrimerAgenteOllerias")
+ comprobar(not prologo.habilitado and not prologo.ver_modelo,"Puesto del prólogo eliminado de la partida y de la vista")
+ m.primer_encuentro(sim)
+ comprobar(sim.enemies.is_empty(),"El evento no genera infectados")
+ prologo.habilitado=true # sólo fixture de editor en la prueba
+ var pos_anterior=m.nearby(sim.level,prologo.origen(juego))
  m.primer_encuentro(sim)
  comprobar(sim.enemies.size()==1 and sim.enemies[0].home.is_equal_approx(pos_anterior),"Primer encuentro conserva la posición original")
  prologo.habilitado=false

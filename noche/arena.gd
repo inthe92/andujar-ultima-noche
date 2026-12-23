@@ -49,6 +49,7 @@ var waiting=false
 var snapshots=0
 var server_receives=0
 var was_pause=false
+var terror_psicologico
 var san_miguel_overlay:CanvasLayer
 var san_miguel_music_paused=false
 var san_miguel_process_mode=0
@@ -81,6 +82,10 @@ func _ready():
 		return
 	if has_node("Centro"):
 		district=preload("res://noche/centro.gd").new($Centro)
+		terror_psicologico=preload("res://noche/terror_psicologico.gd").new()
+		terror_psicologico.name="TerrorPsicologicoLocal"
+		add_child(terror_psicologico)
+		terror_psicologico.preparar(self)
 		siege=preload("res://noche/ambiente/asedio.gd").new()
 		add_child(siege)
 		siege.setup(district)
@@ -209,6 +214,7 @@ func build_arena_items():
 	for item in sim.items:crates.append(cache_box(item.kind))
 
 func prepare():
+	if terror_psicologico:terror_psicologico.reiniciar()
 	if story_view:story_view.limpiar_agentes()
 	if siege:siege.reset()
 	if lines:lines.reset()
@@ -468,6 +474,7 @@ func abrir_san_miguel()->bool:
 	interior.salir.connect(cerrar_san_miguel.call_deferred)
 	vp.add_child(interior)
 	san_miguel_overlay=capa
+	if terror_psicologico:terror_psicologico.interrumpir()
 	san_miguel_process_mode=process_mode
 	if music:
 		san_miguel_music_paused=music.stream_paused
@@ -784,6 +791,7 @@ func animate_avatar_shaker(tool,p):
 			comb.get_node("Varilla"+str(rod)).mesh.material.albedo_color=tint
 
 func _process(dt):
+	if terror_psicologico:terror_psicologico.avanzar(self,dt)
 	if story_view:story_view.voces.avanzar(self,dt)
 	if portada and portada.visible:
 		portada.tick(dt)

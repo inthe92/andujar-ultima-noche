@@ -1,9 +1,9 @@
 extends RefCounted
 const FILE="user://escritorio.cfg"
 const RES=[Vector2i(960,540),Vector2i(1280,720),Vector2i(1280,800),Vector2i(1600,900),Vector2i(1920,1080),Vector2i(2560,1440)]
-const LABEL=["Perfil","Pantalla","Resolución","Escala 3D","Sombras","Resplandor","Niebla volumétrica","Sincronización","Volumen","Sensibilidad"]
-const OPTIONS=[["Ahorro","Equilibrado","Alto"],["Ventana","Sin bordes","Completa"],["960 × 540","1280 × 720","1280 × 800","1600 × 900","1920 × 1080","2560 × 1440"],["50 %","67 %","80 %","100 %"],["Bajas","Medias","Altas"],["No","Sí"],["No","Sí"],["No","Sí"],["0","10","20","30","40","50","60","70","80","90","100"],["60 %","80 %","100 %","120 %","150 %"]]
-var v=[1,0,1,2,1,1,0,1,8,2]
+const LABEL=["Perfil","Pantalla","Resolución","Escala 3D","Sombras","Resplandor","Niebla volumétrica","Sincronización","Volumen","Sensibilidad","Postprocesado"]
+const OPTIONS=[["Ahorro","Equilibrado","Alto"],["Ventana","Sin bordes","Completa"],["960 × 540","1280 × 720","1280 × 800","1600 × 900","1920 × 1080","2560 × 1440"],["50 %","67 %","80 %","100 %"],["Bajas","Medias","Altas"],["No","Sí"],["No","Sí"],["No","Sí"],["0","10","20","30","40","50","60","70","80","90","100"],["60 %","80 %","100 %","120 %","150 %"],["No","Cine","PS1"]]
+var v=[1,0,1,2,1,1,0,1,8,2,1]
 func _init():
  var cfg=ConfigFile.new()
  if cfg.load(FILE)==OK:
@@ -33,7 +33,9 @@ func aplicar(g,ventana):
  w.positional_shadow_atlas_size=[512,1024,2048][v[4]]
  w.mesh_lod_threshold=[3.,1.5,1.][v[4]]
  DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if v[7] else DisplayServer.VSYNC_DISABLED)
- var env=g.get_node("Atmosfera").environment
+ var atmosfera=g.get_node("Atmosfera")
+ var env=atmosfera.environment
+ if atmosfera.has_method("aplicar_postprocesado"):atmosfera.aplicar_postprocesado(v[10],v[0]==0)
  env.glow_enabled=v[5]==1
  if RenderingServer.get_current_rendering_method()=="forward_plus":
   env.volumetric_fog_enabled=v[6]==1

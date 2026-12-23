@@ -65,3 +65,7 @@ Grabaciones de Freesound adaptadas para el juego. Se han recortado y convertido 
 - LittleRobotSoundFactory, [Zombie_60.wav](https://freesound.org/people/LittleRobotSoundFactory/sounds/316255/) y [Zombie_75.wav](https://freesound.org/people/LittleRobotSoundFactory/sounds/316253/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Bufido y estertor.
 - PaulMorek, [SZ_Zombies_01.wav](https://freesound.org/people/PaulMorek/sounds/196721/) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Quejido.
 - SecureSubset, [Footsteps - Stone, Rock, Concrete, Cement](https://freesound.org/people/SecureSubset/sounds/813622/) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Cuatro pisadas recortadas y normalizadas a partir de la versión HQ.
+
+### Caballos caídos de romería
+
+- Modelo original [Horse Rigged(Game Ready)](https://sketchfab.com/3d-models/horse-riggedgame-ready-bc64f4ff7966474ca9bacd42fa73a754) por [abhayexe](https://sketchfab.com/abhayexe), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Copia pública con licencia original en [QtMeshEditor-motion-corpus](https://huggingface.co/datasets/fernandotonon/QtMeshEditor-motion-corpus/tree/main/raw/sketchfab/Horse_Rigged_Game_Ready__bc64f4ff). Adaptación: pose de caída horneada, escala, texturas reducidas, variante torda, arreos y material nocturno. Crédito original conservado en `noche/atrezzo/Restos/externos/abhayexe/LICENSE.txt`.

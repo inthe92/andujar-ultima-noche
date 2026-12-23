@@ -9,15 +9,15 @@
 [node name="Hallazgo" type="Node3D"]
 
 [node name="AgenteCaido" parent="." instance=ExtResource("1")]
-position = Vector3(35.55, 0.008, -41.46)
-rotation = Vector3(0, 1.99, 0)
+position = Vector3(32.0472, 0, -42.9221)
+rotation = Vector3(0, 1.66134, 0)
 
 [node name="Charco" parent="." instance=ExtResource("3")]
-position = Vector3(35.67, -0.024, -41.39)
+position = Vector3(32.0472, 0.009, -42.9221)
 rotation = Vector3(0, -0.44, 0)
 
 [node name="Pistola" type="MeshInstance3D" parent="."]
-position = Vector3(36.95, 0.029, -41.27)
+position = Vector3(33.03043, 0.029, -42.71012)
 rotation = Vector3(-1.570796, 0.34, 0)
 mesh = ExtResource("4")
 cast_shadow = 0

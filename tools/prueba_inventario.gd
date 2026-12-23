@@ -31,13 +31,13 @@ func run():
  root.add_child(g)
  g.begin()
  g.update_music(.1)
- check(g.music.playing and g.music.stream.loop and g.music.stream.get_length()>125.,"Música de fondo en bucle")
+ check(not g.music.playing and g.music.stream!=null and g.music.stream.loop and g.music.stream.get_length()>125.,"Música de fondo desactivada, recurso conservado")
  key(KEY_N)
  g.update_music(.1)
- check(g.music.stream_paused and AudioServer.is_bus_mute(0),"Silencio con N")
+ check(not g.music.playing and AudioServer.is_bus_mute(0),"Silencio con N")
  key(KEY_N)
  g.update_music(.1)
- check(not g.music.stream_paused and not AudioServer.is_bus_mute(0),"Restaurar sonido")
+ check(not g.music.playing and not AudioServer.is_bus_mute(0),"Restaurar sonido sin reactivar la música")
  g.muted=true
  inv=g.inventory
  var p=g.sim.players[1]

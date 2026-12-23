@@ -33,6 +33,21 @@ const FIRE = "res://noche/objetos/Hoguera.tscn"
 @export_range(0.,.5,.005) var densidad_rasante:=.36
 @export_range(.3,1.8,.05) var altura_rasante:=1.17
 @export_range(0.,1.,.01) var velocidad_rasante:=.34
+@export_group("Red eléctrica inestable")
+@export_range(0.,1.,.05) var oscilacion_red:=.72
+@export_group("Postprocesado cinematográfico")
+@export_enum("Desactivado","Cine","PS1") var postprocesado:int=1:
+ set(value):
+  postprocesado=value
+  actualizar_post()
+@export_range(0.,.20,.005) var vineta:=.12
+@export_range(0.,.035,.001) var grano_cine:=.018
+@export_range(0.,1.,.05) var fuerza_post:=1.
+@export var oclusion_ambiental:=true
+var post_rect:ColorRect
+var post_material:ShaderMaterial
+var post_ahorro:=false
+var red
 var rasante
 var proximas
 const VANO=preload("res://noche/ambiente/tendido.gd")
@@ -40,11 +55,10 @@ var sources: Array[Node3D] = []
 var batch := MultiMesh.new()
 var used := 0
 var postes:Array[Node3D]=[]
-var apagadas={}
-var rebote:Image
 
 func _ready():
  process_priority = 10
+ if not Engine.is_editor_hint():preparar_post()
  var plane := QuadMesh.new()
  plane.size = Vector2.ONE
  plane.material = preload("res://noche/ambiente/dispersion.tres")
@@ -74,6 +88,45 @@ func _ready():
  batch.visible_instance_count = 0
  preparar_proximas.call_deferred()
 
+func preparar_post():
+ var capa=CanvasLayer.new()
+ capa.name="PostprocesadoCine"
+ # El HUD original vive en CanvasLayer 1. El filtro afecta solo a la imagen
+ # 3D, no a textos, inventario, mapa ni menús.
+ capa.layer=0
+ add_child(capa)
+ post_rect=ColorRect.new()
+ post_rect.name="Acabado"
+ post_rect.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ capa.add_child(post_rect)
+ post_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ post_material=ShaderMaterial.new()
+ post_material.shader=preload("res://noche/ambiente/post_cine.gdshader")
+ post_rect.material=post_material
+ actualizar_post()
+
+func aplicar_postprocesado(modo:int,ahorro:bool=false):
+ post_ahorro=ahorro
+ postprocesado=modo
+
+func actualizar_post():
+ if post_material:
+  post_rect.visible=postprocesado!=0
+  post_material.set_shader_parameter("intensidad",fuerza_post)
+  post_material.set_shader_parameter("vineta",vineta)
+  post_material.set_shader_parameter("grano",grano_cine)
+  post_material.set_shader_parameter("dither_ps1",.80 if postprocesado==2 else 0.)
+ if environment:
+  environment.ssao_enabled=postprocesado!=0 and oclusion_ambiental and not post_ahorro and RenderingServer.get_current_rendering_method()=="forward_plus"
+  environment.ssao_radius=.72
+  environment.ssao_intensity=1.16
+  environment.ssao_power=1.10
+  environment.ssao_detail=.37
+  environment.ssao_horizon=.08
+  environment.ssao_sharpness=.95
+  environment.ssao_light_affect=.16
+  environment.ssao_ao_channel_affect=.15
+
 func preparar_proximas():
  if not is_instance_valid(get_parent()) or not get_parent().district:return
  # Faroles procedurales del soportal, instanciados al construir la ciudad.
@@ -89,6 +142,8 @@ func preparar_proximas():
  proximas.preparar(self)
  rasante=preload("res://noche/ambiente/niebla_rasante.gd").new()
  rasante.preparar(self,get_parent().city.cam)
+ red=preload("res://noche/ambiente/red_electrica.gd").new()
+ red.preparar(self)
 
 func emit_halo(p: Vector3, size: Vector2, tint: Color, strength: float):
  if strength < .002:return
@@ -97,28 +152,8 @@ func emit_halo(p: Vector3, size: Vector2, tint: Color, strength: float):
  batch.set_instance_custom_data(used,Color(tint,clampf(strength,0.,1.)))
  used += 1
 
-# Solo recomponer al cruzar el umbral. Conservar focos solapados y la textura compartida.
-func actualizar_rebote():
- var g=get_parent()
- if not g.district or not g.district.sin_farolas:return
- var cambio=false
- for poste in postes:
-  if not is_instance_valid(poste):continue
-  var oscura=not poste.is_visible_in_tree() or poste.energia_hdr*poste.intensidad()<1.6
-  if oscura==apagadas.has(poste):continue
-  cambio=true
-  if oscura:apagadas[poste]=true
-  else:apagadas.erase(poste)
- if not cambio:return
- if not rebote:rebote=Image.new()
- rebote.copy_from(g.district.sin_farolas)
- for poste in postes:
-  if is_instance_valid(poste) and not apagadas.has(poste):
-   preload("res://noche/arquitectura.gd").heat(rebote,poste.global_position,4.2,.48)
- g.city.heat.update(rebote)
-
 func _process(delta):
- actualizar_rebote()
+ if red:red.avanzar(delta)
  used = 0
  var cam := get_viewport().get_camera_3d()
  if is_instance_valid(proximas):proximas.actualizar(delta,cam)
@@ -165,6 +200,7 @@ func scatter(source,cam: Camera3D,eye: Vector3,reach: float):
    power = potencia_fuego
   tint *= source.modulate
   power *= source.modulate.a
+  if source.scene_file_path == WALL and red:power*=red.pulso(source.global_position)
  if source is GeometryInstance3D and source.visibility_range_end > 0.:reach = minf(reach,source.visibility_range_end)
  var d := eye.distance_to(at)
  if power <= 0. or d >= reach or cam.is_position_behind(at):return
@@ -191,7 +227,7 @@ func urbano(n,cam,eye,reach):
   for x in [-2.4,-.78,0.,.78,2.4]:
    var p=n.to_global(Vector3(x,.26 if absf(x)>1. else -.25,0))
    if not cam.is_position_behind(p) and get_parent().district.visible(eye,p):
-    emit_halo(p,Vector2(3.2,2.8),ambar,fade*potencia_adorno*n.encendido)
+    emit_halo(p,Vector2(3.2,2.8),ambar,fade*potencia_adorno*n.encendido*(red.pulso(n.global_position) if red else 1.))
   return
  # Los cuatro marcadores están sobre los cristales pintados en el modelo real.
  # Las ambulancias tienen el frontal hacia +X; los otros coches hacia -X.
@@ -208,7 +244,7 @@ func urbano(n,cam,eye,reach):
   if direction<=.025 or cam.is_position_behind(p):continue
   if not get_parent().district.visible(eye,p.move_toward(eye,.07),own):continue
   var tint=Color("ffdaa2") if front else Color("ef3925")
-  var strength=fade*potencia_faros*power*smoothstep(.025,.55,direction)
+  var strength=fade*potencia_faros*power*(red.pulso(n.global_position) if red else 1.)*smoothstep(.025,.55,direction)
   var escala:Vector3=faro.global_basis.get_scale().abs()
   var size:=Vector2(escala.x,escala.y)
   emit_halo(p,(Vector2(.44,.30) if front else Vector2(.31,.28))*size,tint,strength*(1.45 if front else 1.15))

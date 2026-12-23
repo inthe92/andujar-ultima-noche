@@ -28,7 +28,7 @@ func run():
  if not is_instance_valid(pool):quit(1);return
  comprobar(pool.focos.size()==2,"Dos focos reutilizables")
  comprobar(pool.materiales.size()==4,"Asfalto, mármol, baldosa y adoquín")
- comprobar(pool.fuentes.size()==31,"31 postes registrados")
+ comprobar(pool.fuentes.filter(func(p):return p.is_in_group("farola_ollerias")).size()==31 and pool.fuentes.filter(func(p):return p.is_in_group("farol_soportal")).size()==5,"31 postes y cinco faroles de soportal registrados")
  var poste=pool.fuentes[0]
  var puntos=g.district.reachable.filter(func(p):return p.distance_to(poste.global_position)>4. and p.distance_to(poste.global_position)<8. and g.district.visible(p+Vector3.UP*1.6,poste.luz.global_position))
  if puntos.is_empty():puntos=g.district.reachable

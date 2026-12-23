@@ -11,6 +11,8 @@ const COUNT=5
 const CLIP=5
 const NAMES=["PISTOLA","ESCOPETA","DESBROZADORA","VAREADOR","MÁUSER 1893"]
 const RATE=[.18333,.70,.16,.14,.95]
+# Pausa de asentamiento de la pistola en el survival horror individual.
+const RATE_PISTOLA_HISTORIA=.42
 const BRUSH_REACH=2.2
 const BRUSH_DAMAGE=20.
 const BRUSH_LIFE=10
@@ -163,11 +165,17 @@ static func step(p,dt,want,down,request):
 			p.progress=0.
 			p.stop_load=false
 			return false
+	# Historia: la pistola sólo dispara al pulsar, no al mantener el gatillo.
+	# La cola breve conserva las pulsaciones durante la recuperación.
+	if p.gun==SIDEARM and p.has("balas"):return p.buffer>0. and loaded(p)>0
 	return (down or p.buffer>0.) and loaded(p)>0
+
+static func cadencia(p,gun):
+	return RATE_PISTOLA_HISTORIA if gun==SIDEARM and p.has("balas") else RATE[gun]
 
 static func consume(p):
 	if loaded(p)<=0 or p.stage_r!=IDLE or p.cool>.0001:return false
-	p.cool=RATE[p.gun]
+	p.cool=cadencia(p,p.gun)
 	p.shot=.115 if firearm(p.gun) else RATE[p.gun]+.025
 	p.buffer=0.
 	p.shots+=1
@@ -224,7 +232,11 @@ static func frame(p,gun,clock=-1.):
 		name_=prefix+seq[i]
 	elif p.cool>.0001 and p.swap_time<=0 and p.shots>0:
 		var seq=FIRE[gun]
-		var i=clampi(int(seq.length()*(1.-p.cool/RATE[gun])),0,seq.length()-1)
+		# Los fotogramas de disparo empiezan de inmediato y terminan
+		# en reposo antes del siguiente tiro; la espera extra no alarga
+		# el destello ni congela el primer fotograma de la animación.
+		var transcurrido=maxf(0.,cadencia(p,gun)-p.cool)
+		var i=clampi(int(seq.length()*transcurrido/RATE[gun]),0,seq.length()-1)
 		name_=(("SHTA" if i<6 else "SHTN") if gun==SHOTGUN else "PIST")+seq[i]
 	return Frames.NAMES.find(name_)
 
@@ -273,10 +285,12 @@ static func trace(rows,p):
 			if offset>row[3] or aim<0 or aim>row[4]:continue
 			var e=row[5]
 			var head=row[6] if row.size()>6 else (aim>row[4]*.79 and offset<row[3]*.76)
-			if not result.has(e.id):result[e.id]=[e,0.,0,0,d]
+			if not result.has(e.id):result[e.id]=[e,0.,0,0,d,0.,0.]
 			var hit=result[e.id]
 			hit[1]+=(10. if p.gun==SHOTGUN else (105. if p.gun==RIFLE else 25.))*(1.85 if head else 1.)
 			hit[2]+=int(head)
 			hit[3]+=1
+			hit[5]+=aim
+			hit[6]+=ray.x*d-row[1]
 			break
 	return result.values()

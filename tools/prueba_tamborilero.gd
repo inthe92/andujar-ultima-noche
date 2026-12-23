@@ -39,7 +39,7 @@ func run():
  m.advance(s,DT)
  p.p=m.pistola
  m.use(s)
- check(s.enemies.size()==1,"Solo el primer policía en Ollerías")
+ check(s.enemies.size()==1 and s.enemies[0].puesto==m.PUESTO_CADAVER,"Solo el cadáver de la pistola")
  p.p=m.targets[m.VOCES]
  m.use(s)
  m.use(s)

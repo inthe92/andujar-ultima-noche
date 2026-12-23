@@ -6,6 +6,7 @@ const Behavior=preload("res://noche/conducta.gd")
 var carnage=preload("res://noche/impactos.gd").new()
 const Arms=preload("res://noche/armas.gd")
 var hands:Texture2D
+var vista_armas:Node3D
 const BRUSH_HANDS=preload("res://noche/desbrozadora.png")
 const SHAKER_HANDS=preload("res://noche/vareador.png")
 const HEAD_ITEM=preload("res://noche/cabezal_repuesto.png")
@@ -112,6 +113,9 @@ func _ready():
 	city.setup(self)
 	camera=city.cam
 	camera.fov=71
+	vista_armas=preload("res://noche/viewmodel/vista.gd").new()
+	camera.add_child(vista_armas)
+	vista_armas.preparar(self)
 	if not has_node("Centro"):
 		fire_mesh.size=Vector2(1,1)
 		for i in 9:
@@ -767,11 +771,16 @@ func update_view():
 		# Keep the reticle aligned with the shot. Recoil animates the weapon only.
 		camera.fov=96 if vert else 68
 		camera.position=pos+Vector3.UP*(1.48+rise)
-		camera.rotation=Vector3(pitch,-yaw,0)
+		var partida=get("sim")
+		var retro=partida.retroceso_historia if partida and partida.es_historia() else 0.
+		camera.rotation=Vector3(pitch+retro,-yaw,0)
 	else:
 		camera.fov=86 if vert else 68
 		camera.position=pos+Vector3.UP*(1.48+rise+.019*sin(steps*2.)*minf(1.,speed.length()/Walk.FORWARD))
-		camera.rotation=Vector3(pitch+(flash*.33 if Arms.firearm(gun) else 0.),-yaw,0.)
+		var retro=flash*.33 if Arms.firearm(gun) else 0.
+		var partida=get("sim")
+		if partida and partida.es_historia():retro=partida.retroceso_historia
+		camera.rotation=Vector3(pitch+retro,-yaw,0.)
 	var n=0
 	for item in city.fires:
 		if item[0].distance_squared_to(pos)>60*60:continue
@@ -1008,6 +1017,12 @@ func draw_pad():
 		txt(fire_label if key=="fire" else "SALTO",p.x,p.y+5,15)
 
 func update_music(dt,other_music=false,reading=false):
+	# Dirección sonora sin banda sonora. No tocar el bus Master, que
+	# comparten las voces, los efectos y las fuentes de ambiente.
+	if not preload("res://noche/ambiente/config_audio.gd").MUSICA:
+		if music.playing:music.stop()
+		music.stream_paused=false
+		return
 	if other_music:
 		if music.playing:music.stop()
 		music.volume_db=-36.
@@ -1132,6 +1147,8 @@ func draw_mauser(w,h,y):
 	hud.draw_set_transform(Vector2.ZERO)
 
 func draw_gun(w,h,y):
+	# La representación del equipo es una malla 3D junto a la cámara.
+	if is_instance_valid(vista_armas):return
 	if pos.y<-.01 and has_node("Centro"):
 		draw_lighter(w,h,y)
 		return
@@ -1242,9 +1259,24 @@ func draw_shaker_gauge(x,gw,y):
 		var fraction=clampf((charge-i*10.)/10.,0.,1.)
 		if fraction>0.:bar(x+11+i*step_,y+55,(step_-1)*fraction,4,color)
 
+func centro_reticula_historia()->Vector2:
+	var centro=hud.size*.5
+	var partida=get("sim")
+	if not partida or not partida.es_historia() or not Arms.firearm(gun) or not is_instance_valid(camera):return centro
+	var dir:Vector2=partida.direccion_apuntado_historia(Vector2(yaw,pitch),gun)
+	var eje=Vector3(sin(dir.x)*cos(dir.y),sin(dir.y),-cos(dir.x)*cos(dir.y))
+	var coordenada=camera.unproject_position(camera.global_position+eje*10.)
+	var pantalla=camera.get_viewport().get_visible_rect().size
+	return coordenada*hud.size/pantalla if pantalla.x>0. and pantalla.y>0. else centro
+
+func mostrar_reticula()->bool:
+	var partida=get("sim")
+	# Historia no muestra cruceta ni marcador de impacto: el jugador se guía por la vista 3D.
+	if partida and partida.es_historia():return false
+	return state=="play" and not map and not tour and hp>0 and not (pos.y<-.01 and has_node("Centro"))
+
 func draw_reticle():
-	if state!="play" or map or tour or hp<=0 or (pos.y<-.01 and has_node("Centro")):return
-	# El disparo sigue el eje de visión, independientemente de la posición del arma.
+	if not mostrar_reticula():return
 	var center=(hud.size*.5).round()
 	var spread=5.+(flash*(62. if gun==Arms.SHOTGUN else 29.) if Arms.firearm(gun) else 0.)
 	for i in 4:

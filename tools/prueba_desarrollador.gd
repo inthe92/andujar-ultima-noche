@@ -53,7 +53,8 @@ func test_story():
 				check(g.state=="play" and m.act==i+1 and m.step_id==step and not m.reading,name_)
 				check(not g.district.blocked(p.p),"Posición "+name_)
 				check(p.elevated==(step>=m.SENAL),"Cubierta "+name_)
-				check(g.music.playing==(m.act==6),"Música "+name_)
+				check(not g.music.playing,"Sin banda sonora "+name_)
+				if m.act>=3:check(not g.story_view.music.playing,"Sin canción en acto tardío "+name_)
 				if step in [m.RESISTIR,m.SALIR]:
 					check(m.launched==3 and m.found==3 and (m.boss.life>0)==(step==m.RESISTIR),"Final "+name_)
 				if step==m.SALIR:check(m.prompt(g.sim)=="Embarcar","Salida")

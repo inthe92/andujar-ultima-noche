@@ -4,6 +4,7 @@ varying vec3 world;
 vec3 luz(vec3 c,vec3 p,vec3 eye,bool floor_tile){
  vec2 em=texture(heat,(p.xz+vec2(60.5,256.5))/768.).rg;
  float v=.9+.094*sin(TIME*9.+em.y*12.)+.045*cos(21.*TIME+p.x*.72);
+ v=mix(v,1.,smoothstep(.98,1.,em.y));
  float warm=em.x*v*max(.35,1.-max(0.,p.y-4.)*.073);
  vec3 noct=c*mix(vec3(.21,.31,.52),vec3(.105,.18,.31),noche_cine)+mix(vec3(.005,.008,.024),vec3(.003,.005,.014),noche_cine);
  float d=distance(eye,p);

@@ -1,16 +1,17 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://noche/atrezzo/atlas/verbena.png" id="1"]
+[ext_resource type="ArrayMesh" path="res://noche/atrezzo/Terraza/MesaRedonda3D.res" id="1"]
+[ext_resource type="Shader" path="res://noche/atrezzo/Terraza/terraza_redonda.gdshader" id="2"]
+[ext_resource type="Texture2D" path="res://andujar/materiales/superficies.png" id="3"]
 
-[node name="MesaTerraza" type="Sprite3D" groups=["atrezzo"]]
-offset = Vector2(0, 139.5)
+[sub_resource type="ShaderMaterial" id="Material_mesa"]
+shader = ExtResource("2")
+shader_parameter/noche_cine = 1.0
+shader_parameter/grano = ExtResource("3")
+shader_parameter/metal = true
+
+[node name="MesaTerraza" type="MeshInstance3D" groups=["atrezzo","terraza_3d","mesa_redonda_3d"]]
+mesh = ExtResource("1")
+material_override = SubResource("Material_mesa")
 cast_shadow = 0
 visibility_range_end = 48.0
-pixel_size = 0.0029368030
-billboard = 2
-alpha_cut = 1
-alpha_scissor_threshold = 0.47
-texture_filter = 2
-texture = ExtResource("1")
-region_enabled = true
-region_rect = Rect2(963, 644, 269, 279)

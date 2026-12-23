@@ -48,7 +48,7 @@ func preparar(ambiente):
   if not mesh.mesh:continue
   var mat=mesh.mesh.surface_get_material(0)
   if mat is ShaderMaterial and mat.shader in [FACHADA,SOPORTAL]:estaticas.append(mesh)
- for grupo in ["modelo_3d_sustituto","vehiculo_centro","misa_terraza_3d","banco_3d","verja_san_miguel_3d"]:
+ for grupo in ["modelo_3d_sustituto","vehiculo_centro","misa_terraza_3d","terraza_3d","banco_3d","verja_san_miguel_3d","caballo_3d"]:
   for item in get_tree().get_nodes_in_group(grupo):
    if not juego.is_ancestor_of(item):continue
    if item is MeshInstance3D and item.mesh and not estaticas.has(item):estaticas.append(item)

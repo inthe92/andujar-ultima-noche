@@ -19,14 +19,12 @@ fill_to = Vector2(0.5, 0)
 script = ExtResource("pose")
 
 [node name="Modelo" parent="." instance=ExtResource("modelo")]
-position = Vector3(-0.08, 0.24, 0.914)
-rotation = Vector3(-1.570796, 0, 0)
-scale = Vector3(0.95, 0.95, 0.95)
+position = Vector3(0, 0, 0)
 
 [node name="Contacto" type="Sprite3D" parent="."]
 position = Vector3(0, 0.008, 0)
 rotation = Vector3(-1.570796, 0, 0)
-scale = Vector3(0.61, 1, 1)
+scale = Vector3(0.48, 0.57, 1)
 pixel_size = 0.038
 texture = SubResource("contacto")
 cast_shadow = 0

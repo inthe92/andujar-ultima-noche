@@ -8,7 +8,6 @@ var failures=0
 var cmd={"axes":Vector2.ZERO,"dir":Vector2.ZERO,"fire":false,"jump":false,"gun":0,"fast":false,"reload":false}
 var rendered=false
 var reverse_order=false
-var encountered=false
 
 func check(ok,label):
  if not ok:
@@ -19,7 +18,6 @@ func _initialize():run.call_deferred()
 
 func tick():
  s.step({1:cmd},1./60.)
- if s.enemies.size()==1 and s.enemies[0].awake:encountered=true
 
 func key(code):
  var e=InputEventKey.new()
@@ -47,6 +45,7 @@ func snap(tag,aim=Vector3.INF):
 # Defiende la ruta con la pistola real. El recorrido a pie sin defenderse
 # ya no sobrevive al regreso de Caldereros con los agentes en carrera.
 func defender():
+ if p.mag+p.balas+p.ammo==0:return false # sin munición, evitar al enemigo
  var objetivo=null
  var alcance=13.
  for e in s.enemies:
@@ -64,6 +63,7 @@ func defender():
  cmd.fire=true
  tick()
  cmd.fire=false
+ tick() # soltar entre pulsaciones: la pistola de Historia es semiautomática
  return true
 
 func walk(point):
@@ -170,29 +170,17 @@ func run():
  g.cajas.update(g,.35)
  key(KEY_E)
  key(KEY_E)
- check(s.enemies.size()==1 and p.mag==7,"Recogida única")
+ check(s.enemies.size()==1 and s.enemies[0].puesto==m.PUESTO_CADAVER and p.mag==7,"Recogida única; se reanima el cadáver del arma")
  await snap("02",m.targets[1]+Vector3.UP)
  if not route(Vector3(21,0,-53)):
   quit(2)
   return
  await snap("surco",m.targets[1]+Vector3.UP)
- if reverse_order:
-  var monster=s.enemies[0]
-  var aim=monster.p-p.p
-  cmd.axes=Vector2.ZERO
-  cmd.dir=Vector2(atan2(aim.x,-aim.z),0.)
-  cmd.fire=true
-  for i in 300:
-   var delta=monster.p-p.p
-   cmd.dir=Vector2(atan2(delta.x,-delta.z),atan2(monster.mordisco.altura()*.88-1.48,delta.length()))
-   tick()
-   if monster.life<=0:break
-  cmd.fire=false
-  check(monster.life<=0,"Aciertos con pistola")
  if not route(m.targets[1]):
   quit(2)
   return
- check((encountered or reverse_order) and g.ghosts.used&1,"Falta el encuentro o la aparición de Ollerías")
+ check(s.enemies.all(func(e):return e.get("puesto",-1)==m.PUESTO_CADAVER),"Sin otros infectados de prólogo")
+ check(g.ghosts.used&1,"Falta la aparición ambiental de Ollerías")
  check(m.fallo_ollerias>=0.,"Aviso de las farolas en Ollerías")
  check(m.prompt(s)!="","Primera conversación")
  print("Apariciones ",g.ghosts.used)
@@ -209,10 +197,20 @@ func run():
    check(not s.level.blocked(e.home,.6) and s.level.stations[kind].any(func(a):return a.distance_to(e.home)<=11.),"Posición de guardia")
  await snap("ines")
  key(KEY_E)
- check(p.owned==3 and p.brush_left==0 and p.shaker_battery==0 and p.brush_spares==0,"Equipo de Historia limitado a dos armas")
- check(g.cajas.showing==5 and g.cajas.desenfoque.visible,"Presentación de escopeta")
- g.cajas.age=.6
- key(KEY_ENTER)
+ check(p.owned==1 and p.balas==0 and p.ammo==0,"El testimonio no regala equipamiento")
+ var entrega=g.cajas.boxes.filter(func(b):return b.get_meta("entrega_ines",false))
+ check(entrega.size()==3,"Tres recogidas físicas junto a Inés")
+ for b in entrega:
+  if not route(b.position):
+   quit(2)
+   return
+  g.reflect()
+  g.cajas.update(g,.016)
+  if b.visible and g.cajas.near>=0:key(KEY_E)
+  if g.cajas.showing>=0:
+   g.cajas.age=.6
+   key(KEY_ENTER)
+ check(p.owned==3 and p.brush_left==0 and p.shaker_battery==0 and p.brush_spares==0,"Equipo de Historia limitado a dos armas tras recogerlo")
  check(g.cajas.showing<0 and not g.cajas.desenfoque.visible,"Recuperar foco")
  check(m.limit_move(m.GATE-m.NORMAL*.53,m.GATE-m.NORMAL*.43).distance_to(m.GATE)>.47,"Valla sin colisión")
  for k in [m.RELOJ,m.CUADRO,m.CORTE,m.TRUCO,m.AGENTE]:

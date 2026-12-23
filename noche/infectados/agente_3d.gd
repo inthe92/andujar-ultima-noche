@@ -10,6 +10,8 @@ var player:AnimationPlayer
 var indices={}
 var estado_previo=-1
 var caido=false
+var ragdoll
+const Ragdoll=preload("res://noche/infectados/ragdoll.gd")
 var sombra:MeshInstance3D
 var vuelco=1.
 var contacto_previo=false
@@ -66,25 +68,12 @@ func animar_base(clip,segundos):
 func caer(e,g,fin=false):
  if caido:return
  visible=true
- var u=1. if fin else clampf(1.-e.dead/.66,0.,1.)
- if estado_previo!=-2:
-  estado_previo=-2
-  # Si hay una pared justo detrás, cae de frente.
-  if g.district.blocked(e.p-e.mordisco.rumbo*.88,.24):vuelco=-1.
- animar_base("Acecho",0.)
- var t=smoothstep(.04,.91,u)
- pose("Columna",0,0,0,t)
- pose("Pecho",0,0,0,t)
- pose("Cabeza",0,18,0,t)
- for sign_ in [1,-1]:
-  var side="I" if sign_==1 else "D"
-  pose("Brazo"+side,-4,0,(-9 if tambor else 23)*sign_,t)
-  pose("Antebrazo"+side,-13,0,-12*sign_,t)
-  pose("Muslo"+side,-6,0,4*sign_,t)
-  pose("Pierna"+side,7,0,0,t)
- modelo.rotation.x=-vuelco*t*PI*.5
- modelo.position=Vector3(0,.154*t+.08*sin(PI*t),.78*vuelco*t)
- caido=u>=1.
+ if ragdoll==null:
+  player.pause()
+  if tambor:tambor.stop()
+  ragdoll=Ragdoll.new(self,huesos,g.sim.timer,e,g.district)
+  if not fin:ragdoll.avanzar(g.district,1)
+ caido=ragdoll.actualizar(g,e,fin)
 
 # Zancada más larga que al caminar. El avance real sincroniza pies y brazos.
 func correr(fase):
@@ -136,6 +125,7 @@ func tocar(a,fase):
   pose("Pecho",6+20*bajar,8*elevar-12*bajar,0,peso)
 
 func actualizar(g,e):
+ if caido:return
  position=e.p
  var a=e.mordisco
  if tambor and tambor.playing and (g.muted or e.life<=0 or a.estado==Ataque.HERIDO):

@@ -15,7 +15,13 @@ func registrar(s,forzar=false,manual=false):
  for k in CAMPOS:ficha[k]=m.get(k)
  var patrulla=[]
  for e in s.enemies:
-  if e.life>0:patrulla.append([e.get("puesto",e.k),e.p,e.life,e.has("mordisco") and e.mordisco.tamborilero])
+  if e.life<=0:continue
+  var fila=[e.get("puesto",e.k),e.p,e.life,e.has("mordisco") and e.mordisco.tamborilero]
+  if e.get("puesto",-1)==m.PUESTO_CADAVER and e.mordisco.estado==e.mordisco.LEVANTAR:fila.append(e.mordisco.tiempo)
+  if e.get("parasitos",false):
+   if fila.size()==4:fila.append(-1.)
+   fila.append(true)
+  patrulla.append(fila)
  var bytes=var_to_bytes([1,ficha,s.players[1],patrulla,s.items.map(func(i):return i.wait)])
  var ruta=carpeta+("manual_" if manual else "historia_")+str(Time.get_unix_time_from_system())+".sav"
  var f=FileAccess.open(ruta+".tmp",FileAccess.WRITE)
@@ -65,7 +71,7 @@ func leer(s):
   if data[4].size()==17 and s.items.size()==7:
    data[4].resize(s.items.size())
   if data[4].size()!=s.items.size() or m.wires.size()!=9 or not m.boss.has_all(["life","p","flash","id"]):continue
-  if not data[3].all(func(r):return r is Array and r.size()==4 and r[0] is int and r[0] in range(13) and r[1] is Vector3 and typeof(r[2]) in [TYPE_FLOAT,TYPE_INT] and r[3] is bool):continue
+  if not data[3].all(func(r):return r is Array and r.size() in [4,5,6] and r[0] is int and (r[0] in range(13) or r[0]==s.rescue.PUESTO_CADAVER) and r[1] is Vector3 and typeof(r[2]) in [TYPE_FLOAT,TYPE_INT] and r[3] is bool and (r.size()==4 or typeof(r[4]) in [TYPE_FLOAT,TYPE_INT]) and (r.size()<6 or r[5] is bool)):continue
   var stamp=Time.get_datetime_string_from_unix_time(int(n.get_slice("_",1).to_float())+Time.get_time_zone_from_system().bias*60,true)
   etiquetas.append(("Manual" if n.begins_with("manual_") else "Auto")+"   "+stamp.substr(5,11))
   result.append(data)
@@ -86,6 +92,12 @@ func restaurar(g,data):
   m.infectado(s,r[1],r[0],r[3])
   var e=s.enemies.back()
   e.life=r[2]
+  if r.size()==6 and r[5]:e.parasitos=true
+  if r[0]==m.PUESTO_CADAVER and r.size()>=5 and r[4]>=0. and r[4]<e.mordisco.TIEMPO_LEVANTAR:
+   e.mordisco.cambiar(e.mordisco.LEVANTAR)
+   e.mordisco.tiempo=r[4]
+   e.mordisco.rumbo=m.cadaver_rumbo
+   e.awake=true
  for i in s.items.size():s.items[i].wait=data[4][i]
  g.story_view.reset_preview(g)
  g.facing=data[2].dir.x

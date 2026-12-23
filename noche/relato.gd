@@ -7,6 +7,9 @@ var encounter=preload("res://noche/aljibe.gd").new(false)
 var chopper=preload("res://noche/ambiente/helicoptero.gd").new()
 const CORTES=[Vector2(2.45,2.61),Vector2(3.43,3.8),Vector2(4.25,4.7)]
 var music=AudioStreamPlayer3D.new()
+# Tiempo absoluto de Historia al pasar de la celebración al silencio.
+var inicio_romeria=-1.
+const ConfigAudio=preload("res://noche/ambiente/config_audio.gd")
 var rotor=AudioStreamPlayer3D.new()
 var noise=AudioStreamPlayer3D.new()
 var gate=Node3D.new()
@@ -28,6 +31,8 @@ var pavement=ShaderMaterial.new()
 var floating=[]
 var civilians={}
 var agentes={}
+var pieles_parasitos={}
+const PielParasitos=preload("res://noche/infectados/enjambre/piel_historia.gd")
 var voces=preload("res://noche/infectados/voces.gd").new()
 const Personaje=preload("res://noche/infectados/reparto/personaje.gd")
 const Agente3D=preload("res://noche/infectados/agente_3d.gd")
@@ -104,6 +109,20 @@ func setup(g):
 
  hallazgo=M.HALLAZGO.instantiate()
  add_child(hallazgo)
+ var sentado=hallazgo.get_node("AgenteCaido")
+ sentado.position=m.cadaver_at
+ sentado.rotation.y=atan2(m.cadaver_rumbo.x,m.cadaver_rumbo.z)
+ sentado.inicial=sentado.transform
+ sentado.reposar()
+ hallazgo.get_node("Pistola").position=m.pistola+Vector3.UP*.029
+ hallazgo.get_node("Charco").position=m.cadaver_at+Vector3.UP*.009
+ var rastro_inicio=hallazgo.get_node("Arrastre7").position
+ for i in range(8,11):
+  var marca=hallazgo.get_node("Arrastre"+str(i))
+  var at=rastro_inicio.lerp(m.cadaver_at,float(i-7)/3.)
+  marca.position=Vector3(at.x,.012,at.z)
+  var d=m.cadaver_at-rastro_inicio
+  marca.rotation.y=atan2(d.x,d.z)
  for i in [M.VOCES,M.RELOJ,M.TRUCO,M.AGENTE]:
   if i==M.VOCES:
    var ines=Personaje.new()
@@ -131,9 +150,9 @@ func setup(g):
    var person=sprite(Assets.POSES[civilians.size()],1.2,m.targets[i])
    civilians[i]=person
    person.flip_h=i==M.RELOJ
- # Mostradores abiertos a ras de las dos fachadas de acceso a la fiesta.
+ # Mostrador abierto en el acceso a la fiesta.
  signs.append(prop(self,preload("res://noche/atrezzo/Feria/BarracaChurros.tscn"),Vector3(42.15,0,-11.65),.702))
- signs.append(prop(self,preload("res://noche/atrezzo/Feria/BarracaDulces.tscn"),Vector3(18,0,-7.76),.635))
+ # La fachada y terraza de El Dulce Aroma quedan despejadas.
  for stall in signs:
   var bulb=OmniLight3D.new()
   stall.add_child(bulb)
@@ -326,6 +345,8 @@ func apply_step(g,m):
  was=m.step_id
 
 func limpiar_agentes():
+ for piel in pieles_parasitos.values():piel.hide();piel.queue_free()
+ pieles_parasitos.clear()
  voces.reiniciar()
  cuerpos.clear()
  if hallazgo:hallazgo.get_node("AgenteCaido").reposar()
@@ -334,7 +355,25 @@ func limpiar_agentes():
   item.actor.queue_free()
  agentes.clear()
 
+func visualizar_parasitos(g):
+ var activos={}
+ for grupo in g.sim.parasitos.grupos:
+  activos[grupo.id]=true
+  if not pieles_parasitos.has(grupo.id):
+   var piel=PielParasitos.new()
+   add_child(piel);piel.preparar(grupo)
+   pieles_parasitos[grupo.id]=piel
+  var piel=pieles_parasitos[grupo.id]
+  piel.visible=g.pos.distance_to(grupo.origen)<25.
+  if piel.visible:piel.actualizar(grupo)
+ for id in pieles_parasitos.keys():
+  if activos.has(id):continue
+  pieles_parasitos[id].hide()
+  pieles_parasitos[id].queue_free()
+  pieles_parasitos.erase(id)
+
 func patrullas(g):
+ visualizar_parasitos(g)
  for e in g.sim.enemies:
   if not e.has("mordisco") and not e.has("reparto"):continue
   if not agentes.has(e.id):
@@ -355,14 +394,12 @@ func patrullas(g):
    item.actor.hide()
 
 func mover_cuerpos(g,dt):
- if cuerpos.is_empty():
-  var agente=hallazgo.get_node("AgenteCaido")
-  cuerpos.append(Cuerpo.new(agente,agente.huesos))
+ # El cadáver apoyado no se arrastra; se convierte en el mismo enemigo al coger el arma.
  for item in agentes.values():
   var actor=item.actor
   if not actor.caido or item.has("fisica") or item.enemy.k==Personaje.Clan.BIRD:continue
   var cuerpo=Cuerpo.new(actor,actor.huesos)
-  cuerpo.asentar()
+  if actor.ragdoll==null:cuerpo.asentar()
   item.fisica=cuerpo
   cuerpos.append(cuerpo)
  for cuerpo in cuerpos:cuerpo.avanzar(g.sim.players[1],g.district,dt)
@@ -376,6 +413,7 @@ func advance(g,dt):
  if running and hallazgo.visible:mover_cuerpos(g,dt)
  var arma=hallazgo.get_node("Pistola")
  arma.visible=m.step_id==M.VOCES and g.sim.players[1].owned==0
+ hallazgo.get_node("AgenteCaido").visible=arma.visible
  if arma.visible:arma.get_node("Reflejo").modulate=Color(1.7,1.48,1.05,.22+.7*pow(.5+.5*sin(g.clock*2.7),4))
  # Las vallas cambian fuera del campo visual; los vehículos nunca cambian.
  for i in range(pending.size()-1,-1,-1):
@@ -414,21 +452,7 @@ func advance(g,dt):
  var flicker=outage and (sin(m.elapsed_act*23.)<-.1 or m.elapsed_act>1.3)
  if failure!=flicker:lighting(m,flicker)
  if running and not outage:parpadeo_ollerias(m)
- # Evita reiniciar una muestra que ya está sonando.
- if music.stream_paused==audible:music.stream_paused=not audible
- if m.fiesta_activa():
-  var t=m.elapsed_act if m.act==2 else 0.
-  # Microcortes de duración creciente. Nunca reiniciar la canción entre cortes.
-  var drop=0.
-  for interval in CORTES:
-   drop=maxf(drop,smoothstep(interval.x,interval.x+.09,t)*(1.-smoothstep(interval.y,interval.y+.24,t)))
-  var fade=1.-smoothstep(3.,M.CORTE_MUSICA,t)
-  var gain=fade*(1.-drop*.998)
-  # Compensar la ganancia de proximidad para mantener el fundido junto al foco.
-  var near=clampf(g.camera.global_position.distance_to(M.ALTAVOCES)/music.unit_size,.01,1.)
-  music.volume_db=-8.+linear_to_db(maxf(.0001,gain*near))
-  if audible and not music.playing:music.play()
- elif music.playing:music.stop()
+ actualizar_romeria(g,m,audible)
  if noise.stream_paused==audible:noise.stream_paused=not audible
  coil.visible=m.act==5 and m.ripple>=0. and m.ripple<5.5
  if running and m.act in [2,3,4,5]:
@@ -478,3 +502,47 @@ func advance(g,dt):
   chopper.spin(m.elapsed)
   if audible and not rotor.playing:rotor.play()
  elif rotor.playing:rotor.stop()
+
+# La canción pertenece a un altavoz del mundo. El fundido continúa aunque
+# termine pronto la conversación de Ollerías o se recoja el arma.
+func actualizar_romeria(g,m,audible):
+ if not ConfigAudio.ROMERIA:
+  if music.playing:music.stop()
+  return
+ var t=0.
+ if m.act==1:
+  inicio_romeria=-1.
+ elif m.act==2:
+  inicio_romeria=m.elapsed-m.elapsed_act
+  t=m.elapsed_act
+ elif inicio_romeria>=0. and music.playing:
+  # No volver a arrancar al cargar un acto tardío: reset_preview detiene
+  # la fuente, y sólo una reproducción ya viva puede completar esta cola.
+  t=maxf(0.,m.elapsed-inicio_romeria)
+ else:
+  if music.playing:music.stop()
+  return
+ if t>=ConfigAudio.ROMERIA_FADE_HASTA:
+  if music.playing:music.stop()
+  return
+ var drop=0.
+ for interval in CORTES:
+  drop=maxf(drop,smoothstep(interval.x,interval.x+.09,t)*(1.-smoothstep(interval.y,interval.y+.24,t)))
+ # Pequeños fallos eléctricos, y después una pérdida progresiva de
+ # potencia y agudos durante 19 segundos, nunca un corte al cambiar de acto.
+ var apagado=smoothstep(ConfigAudio.ROMERIA_FADE_DESDE,ConfigAudio.ROMERIA_FADE_HASTA,t)
+ var gain=(1.-apagado)*(1.-drop*.65)
+ var near=clampf(g.camera.global_position.distance_to(M.ALTAVOCES)/music.unit_size,.01,1.)
+ music.volume_db=-8.+linear_to_db(maxf(.0001,gain*near))
+ music.attenuation_filter_cutoff_hz=lerpf(2800.,850.,apagado)
+ if not audible:
+  if music.playing:music.stream_paused=true
+  return
+ if music.playing:
+  music.stream_paused=false
+ elif m.act<=2:
+  # Si se carga un punto temprano, recuperar la posición aproximada
+  # según el reloj guardado, sin reiniciar arbitrariamente desde el principio.
+  music.stream_paused=false
+  var duracion=music.stream.get_length()
+  music.play(fposmod(m.elapsed,duracion) if duracion>0. else 0.)

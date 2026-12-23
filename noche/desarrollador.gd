@@ -44,6 +44,11 @@ func story_start(sim,step):
 	p.p=m.targets[Story.VOCES]
 	m.use(sim)
 	m.use(sim)
+	# Las vistas de desarrollo saltan la recogida física de equipo.
+	p.owned|=2
+	p.balas=15
+	p.ammo=10
+	p.tube=4
 	if step>=Story.CORTE:
 		m.powered=true
 		m.ladder=Story.APOYADA

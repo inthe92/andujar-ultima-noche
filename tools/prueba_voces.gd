@@ -32,8 +32,11 @@ func run():
  p.p=m.targets[0]
  m.advance(s,.1)
  m.elapsed_act=8.
+ g.get_node("Centro/Enemigos/Prologo/PrimerAgenteOllerias").habilitado=true # fixture aislada para probar infectados
  p.p=m.pistola
  m.use(s)
+ s.enemies.clear()
+ m.primer_encuentro(s) # fixture de batalla, no reanimación en esta prueba
  m.advance(s,.1)
  var e=s.enemies[0]
  p.p=e.p+e.p.direction_to(m.pistola)*12.
