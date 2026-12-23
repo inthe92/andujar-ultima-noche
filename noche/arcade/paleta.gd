@@ -1,9 +1,9 @@
 extends RefCounted
 # Paleta de lectura del arcade, sin filtro de pantalla ni luces adicionales.
 # Los materiales originales no se modifican: importa si se vuelve a Historia.
-const NORMAL=Color(1.50,1.43,1.35)
-const JEFE=Color(1.60,1.37,1.18)
-const IMPACTO=Color(1.90,1.42,1.18)
+const NORMAL=Color(1.19,1.10,1.02)
+const JEFE=Color(1.29,1.03,.86)
+const IMPACTO=Color(1.60,1.10,.91)
 var materiales:Array[ShaderMaterial]=[]
 var ambiente:Environment
 var color_original:Color
