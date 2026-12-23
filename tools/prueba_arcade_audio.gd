@@ -5,6 +5,9 @@ func check(ok:bool,desc:String):
  print("OK " if ok else "FALLO ",desc)
  if not ok:errores+=1
 func run():
+ var inicio=load("res://noche/portada/inicio.tscn").instantiate()
+ check(inicio.text.is_empty(),"Pantalla de carga sin el antiguo título Mountains")
+ inicio.free()
  var g=load("res://noche/centro.tscn").instantiate()
  root.add_child(g);g.set_process(false);g.set_physics_process(false)
  await process_frame
