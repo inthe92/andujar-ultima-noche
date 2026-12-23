@@ -22,3 +22,5 @@ Godot 4.7.2, Mac M3: tres ejecuciones, cero fallos. Capturas del mismo encuadre 
 ## Al integrar
 
 No cambia las fuentes, sprites, mapas, colisiones, armas ni jugabilidad. Se ajustan 59 materiales existentes una vez; no añade luces, partículas, texturas, nodos, draw calls, pases de posprocesado ni lecturas de pantalla. Unas pocas operaciones aritméticas en shader ajustan la paleta, manteniendo el presupuesto de Arcade. El modo Historia usa el uniforme neutro y no ejecuta el ajuste de ambiente ni de enemigos. Reimportar shaders antes de exportar.
+
+Segundo ajuste solicitado: eleva únicamente el multiplicador RGB de los sprites de demonios aproximadamente un 25–32%; jefe e impacto quedan diferenciados. Entorno, sombras, luces y efectos permanecen iguales.
