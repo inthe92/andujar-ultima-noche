@@ -81,15 +81,24 @@ func dibujar(g,d,w:float,h:float,y:float):
  g.txt("%d%%"%g.hp,w*.3175,y+alto*.61,grande,ROJO if g.hp<30 else VIVO)
  medidor(g,w*.225,y+alto*.75,w*.185,7.,float(g.hp)/100.,VERDE if g.hp>=30 else ROJO)
  # Retrato del romero, marco arqueado original de la referencia.
- var ph=alto+15.
- var pw=minf(w*.13-8.,ph*252./317.)
  if retrato:
-  var region=Rect2(898,835,252,317)
-  var aspect=pw/252.
-  var real_h=317.*aspect
-  var dest=Rect2(w*.5-pw*.5,h-real_h-3.,pw,real_h)
-  g.hud.draw_texture_rect_region(retrato,dest,region)
-  if g.hp<30:g.hud.draw_rect(dest,Color(1.,.04,.02,.15))
+  # Contorno calcado de la moldura en el atlas original (píxeles). El
+  # cielo/camino de la referencia no debe aparecer sobre el HUD.
+  var silueta=[
+   Vector2(898,865),Vector2(951,865),Vector2(960,858),Vector2(971,852),
+   Vector2(982,847),Vector2(991,844),Vector2(1000,842),Vector2(1000,837),
+   Vector2(1002,835),Vector2(1045,835),Vector2(1047,837),Vector2(1047,842),
+   Vector2(1057,845),Vector2(1068,849),Vector2(1079,855),Vector2(1096,865),
+   Vector2(1150,865),Vector2(1150,1152),Vector2(898,1152)]
+  var escala=minf((w*.13-8.)/252.,alto/287.)
+  var origen=Vector2(w*.5-252.*escala*.5,h-320.*escala)
+  var vertices=PackedVector2Array()
+  var uv=PackedVector2Array()
+  for pt in silueta:
+   vertices.append(origen+(pt-Vector2(898,832))*escala)
+   uv.append(pt/retrato.get_size())
+  var tint=Color(1.,.79,.79) if g.hp<30 else Color.WHITE
+  g.hud.draw_polygon(vertices,PackedColorArray([tint]),uv,retrato)
  else:
   g.txt("ROMERO",w*.5,y+alto*.6,clampi(int(w/65.),12,20),ORO)
  placa(g,w*.565,y+11,w*.225,"ARMAS",f)
