@@ -2,7 +2,12 @@ extends RefCounted
 # Pickups de mapa (independientes de las cajas temporales de los enemigos).
 const Arms=preload("res://noche/armas.gd")
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
-const TEX="res://noche/arcade/recursos_propios/pickups_armas.png"
+const TEX="res://noche/arcade/recursos_propios/pickups_armas_giro.png"
+const GIRO_COLS=8
+const GIRO_FILAS=6
+const GIRO_PERIODO=1.8
+const FILA_ARMA={Arms.DOBLE:0,Arms.SHOTGUN:1,Arms.RIFLE:2,Arms.BRUSH:3,Arms.DESBROZADORA:4,Arms.LANZACOHETES:5}
+const TAM_ARMA={Arms.DOBLE:1.45,Arms.SHOTGUN:1.45,Arms.RIFLE:1.60,Arms.BRUSH:1.15,Arms.DESBROZADORA:1.65,Arms.LANZACOHETES:1.55}
 const MAX_ARMAS=6
 const MAX_SUMINISTROS=31
 const SECRETOS=[Vector3(-19,0,-58),Vector3(53,0,-35),Vector3(-24,0,20),Vector3(55,0,67),Vector3(-45,0,86)]
@@ -94,10 +99,21 @@ func actualizar(sim,p,botin,dt):
   if recogido:
    d.t=d.espera if d.espera>0. else -1.
    p.collect+=1;p.note=2.;p.msg=mensaje
+# Cada frame es una vista real distinta; el reloj de simulación también
+# respeta la pausa de la oleada y las visitas a San Miguel.
+static func celda_arma(gun:int,reloj:float)->int:
+ if not FILA_ARMA.has(gun):return -1
+ var fila:int=FILA_ARMA[gun]
+ var fase=floori(fposmod(reloj+fila*.13,GIRO_PERIODO)*GIRO_COLS/GIRO_PERIODO)
+ return fila*GIRO_COLS+clampi(fase,0,GIRO_COLS-1)
+static func tam_arma(gun:int)->float:return TAM_ARMA.get(gun,1.35)
+static func ancla_arma(base:Vector3,gun:int)->Vector3:
+ # Celdas cuadradas y ancla inferior común; no sobrevolar las calles.
+ return base+Vector3.UP*(tam_arma(gun)*(120.-64.)/128.+.025)
 func montar(parent:Node3D):
  if parent.has_node("PickupsMapa"):parent.get_node("PickupsMapa").free()
  vista=Node3D.new();vista.name="PickupsMapa";parent.add_child(vista)
- armas=Arte.lote(vista,TEX,3,3,MAX_ARMAS)
+ armas=Arte.lote(vista,TEX,GIRO_COLS,GIRO_FILAS,MAX_ARMAS)
  suministros=Arte.lote(vista,Arte.OBJETOS,Arte.COLS,Arte.FILAS,MAX_SUMINISTROS)
 func render():
  if not is_instance_valid(vista):return
@@ -107,7 +123,10 @@ func render():
   if d.t!=0.:continue
   var at:Vector3=d.p+Vector3.UP*(.40+.085*sin(tiempo*2.+d.p.x))
   if d.gun>=0 and armas:
-   Arte.poner(armas,ai,2 if d.gun==Arms.DESBROZADORA else (4 if d.gun==Arms.LANZACOHETES else d.gun-1),at,Vector2(1.25,1.25),cam);ai+=1
+   var celda=celda_arma(d.gun,tiempo)
+   if celda<0:continue
+   var tam=tam_arma(d.gun)
+   Arte.poner(armas,ai,celda,ancla_arma(d.p,d.gun),Vector2(tam,tam),cam);ai+=1
   elif d.gun<0 and suministros:
    var celda:int=Arte.CHALECO if d.k==Arte.MEDALLA else d.k
    if d.k==Arte.BOTIQUIN and int(absf(d.p.x))%2==0:celda=Arte.CALIZ

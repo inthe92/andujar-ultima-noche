@@ -75,9 +75,12 @@ func _initialize():
     if not (load(propios+str(frame.file)) is Texture2D):
      print("No se pudo cargar sprite propio "+alias);quit(8);return
   print("MONSTRUOS PROPIOS OK")
-  for atlas in ["objetos_romeros.png","barriles_romeros.png","NaranjoIncendio.png","pickups_armas.png"]:
+  for atlas in ["objetos_romeros.png","barriles_romeros.png","NaranjoIncendio.png","pickups_armas_giro.png"]:
    if not (load(propios+atlas) is Texture2D):
     print("Falta el atlas propio "+atlas);quit(8);return
+  var giro=load(propios+"pickups_armas_giro.png")
+  if giro.get_size()!=Vector2(1024,768):
+   print("Atlas de giro de armas incorrecto");quit(8);return
   for shader in [propios+"atlas_sprite.gdshader","res://noche/arcade/naranjo_incendio.gdshader"]:
    if not (load(shader) is Shader):
     print("Falta el shader de atlas propio "+shader);quit(8);return

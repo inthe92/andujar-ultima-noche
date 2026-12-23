@@ -13,6 +13,31 @@ func run():
  var sim=g.sim;var d=sim.arcade;var pick=d.pickups;var p=sim.players[1]
  check(p.owned==1 and p.mag==Arms.PISTOL,"Pistola inicial")
  check(pick.objetos.size()==37 and pick.objetos.filter(func(q):return q.gun>=0).size()==6,"6 armas, 26 suministros fijos y 5 secretos")
+ var giro=Arte.textura(pick.TEX)
+ check(giro!=null and giro.get_size()==Vector2(1024,768),"Atlas de seis armas × ocho vistas de 128px")
+ if giro==null or pick.armas==null:quit(1);return
+ var imagen=giro.get_image()
+ var esperado=[Arms.DOBLE,Arms.SHOTGUN,Arms.RIFLE,Arms.BRUSH,Arms.DESBROZADORA,Arms.LANZACOHETES]
+ for fila in esperado.size():
+  var gun=esperado[fila]
+  var celdas=[];var hashes=[]
+  for fase in 8:
+   var tiempo=(fase+.5)*pick.GIRO_PERIODO/8.-fila*.13
+   var celda=pick.celda_arma(gun,tiempo)
+   celdas.append(celda)
+   if imagen:
+    var region=imagen.get_region(Rect2i(fase*128,fila*128,128,128))
+    hashes.append(hash(region.get_data()))
+  check(celdas==range(fila*8,fila*8+8) and hashes.size()==8 and Array(hashes).all(func(h):return hashes.count(h)==1),"Ocho vistas distintas de "+Arms.ARCADE_NAMES[gun])
+  var obj=pick.objetos.filter(func(q):return q.gun==gun)[0]
+  check(is_equal_approx(pick.ancla_arma(obj.p,gun).y-pick.tam_arma(gun)*(120.-64.)/128.,obj.p.y+.025),"Base del sprite próxima al suelo: "+Arms.ARCADE_NAMES[gun])
+ pick.render()
+ check(pick.armas!=null and pick.armas.multimesh.visible_instance_count==6,"Las seis armas giratorias comparten un lote")
+ if DisplayServer.get_name()!="headless":
+  for i in 6:
+   var obj=pick.objetos[i]
+   var cell=roundi(pick.armas.multimesh.get_instance_custom_data(i).r*255.)
+   check(cell==pick.celda_arma(obj.gun,pick.tiempo) and pick.armas.multimesh.get_instance_transform(i).origin.is_equal_approx(pick.ancla_arma(obj.p,obj.gun)),"Instancia real del atlas y ancla correcta")
  var inicial=p.p
  var validos=true
  for q in pick.objetos:
@@ -27,10 +52,14 @@ func run():
   if not candidatos.is_empty():
    p.p=candidatos[0]
    var delta=a.p-p.p
-   g.yaw=atan2(delta.x,-delta.z);g.pitch=atan2(.45-1.48,Vector2(delta.x,delta.z).length())
+   g.yaw=atan2(delta.x,-delta.z)+.30;g.pitch=atan2(.30-1.48,Vector2(delta.x,delta.z).length())
+   var reloj_original=pick.tiempo
+   pick.tiempo=(2.5)*pick.GIRO_PERIODO/8.-.13 # perfil lateral de escopeta
+   g.arcade_hud.mostrar_fps=false
    g.reflect();g.update_view();pick.render();g.hud.queue_redraw()
    for i in 12:await RenderingServer.frame_post_draw
-   root.get_texture().get_image().save_png("/tmp/arcade-escopeta-pickup.png")
+   root.get_texture().get_image().save_png("/tmp/arcade-escopeta-giro-suelo.png")
+   pick.tiempo=reloj_original
    p.p=inicial
 
  p.p=a.p+Vector3.UP*2.;pick.actualizar(sim,p,d.botin,.2)
@@ -72,6 +101,9 @@ func run():
    p.p=cerca[0]
    var delta=q.p-p.p
    g.yaw=atan2(delta.x,-delta.z)+.26;g.pitch=atan2(.45-1.48,Vector2(delta.x,delta.z).length())
+   var reloj_original=pick.tiempo
+   pick.tiempo=(2.5)*pick.GIRO_PERIODO/8.-.13 # perfil lateral de escopeta
+   g.arcade_hud.mostrar_fps=false
    g.reflect();g.update_view();pick.render();g.hud.queue_redraw()
    for n in 10:await RenderingServer.frame_post_draw
    root.get_texture().get_image().save_png("/tmp/arcade-secreto-%s.png"%q.secreto)
