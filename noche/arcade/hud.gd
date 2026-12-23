@@ -67,7 +67,7 @@ func dibujar(g):
    g.bar(cx-ancho*.5,base+15.,ancho*clampf(float(boss.life)/float(boss.jefe_vida),0.,1.),7.,RED)
    g.txt("%s · %d / %d"%[boss.jefe_nombre,maxi(0,ceili(boss.life)),boss.jefe_vida],cx,base+12.,clampi(int(w/83.),10,15),GOLD)
   var ruta="SAN MIGUEL · OLEADA EN PAUSA" if g.sim.visita_iglesia else "SAN MIGUEL · "+("SUPERVIVENCIA INFINITA" if d.victoria else "ÚLTIMA MISA") if d.iglesia else g.sim.level.district(g.sim.players[1].p)+" · CIUDAD ABIERTA"
-  g.txt(ruta,cx,y-29.,clampi(int(w/55.),10,16),GOLD)
+  g.txt(ruta,cx,banner+90. if boss!=null else banner+47.,clampi(int(w/55.),10,16),GOLD)
   if g.weapon.get("impulso_aire",false):
    g.txt("¡IMPULSO!",cx,h*.67,20,Color("#48ebff"))
   decor.dibujar(g,d,w,h,y)
@@ -86,7 +86,7 @@ func dibujar(g):
     else:
      var region=preload("res://noche/cofradia.gd").region(retenido.k,false)
      if retenido.k<3:g.hud.draw_texture_rect_region(preload("res://noche/romeros.png"),Rect2(w*.1,y-w*.15,w*.15,w*.15),region)
-  g.txt(status,minf(w*.2,175.),y-12.,clampi(int(w/100.),9,13),GOLD)
+  g.txt(status,minf(w*.33,320.),banner+25.,clampi(int(w/100.),9,13),GOLD)
   if p.get("arcade_kick_fx",0.)>0.:g.txt("¡PATADA!",cx,h*.67,20,RED)
   if g.weapon.get("note",0.)>0. and ["MUNICIÓN","ESCUDO:","DUAL:","CARGADOR"].any(func(pre):return str(g.weapon.get("msg","")).begins_with(pre)):
    g.txt(g.weapon.msg,cx,h*.68,clampi(int(w/55.),12,19),GOLD)
@@ -168,11 +168,10 @@ func pie_tactil(g,d,w:float,h:float,y:float):
   var salud_r=Rect2(safe,y,izq,estado_h)
   var blindaje_r=Rect2(der,y,izq*.64,estado_h)
   var bajas_r=Rect2(der+izq*.64,y,izq*.36,estado_h)
-  for data in [[salud_r,"SALUD %d%%"%g.hp,salud,float(g.hp)/100.],[blindaje_r,"BLIND. %d%%"%g.armour,blindaje,float(g.armour)/100.],[bajas_r,"BAJAS %d"%g.killed,GOLD,-1.]]:
-   var rect:Rect2=data[0]
-   decor.marco_fino(g,rect.position.x,rect.position.y,rect.size.x,rect.size.y)
-   decor.texto_fino(g,data[1],rect.get_center().x,rect.position.y+25.,rect.size.x,15,data[2])
-   if data[3]>=0.:decor.medidor(g,rect.position.x+10.,rect.end.y-8.,rect.size.x-20.,3.,data[3],data[2])
+  decor.celda_tactil(g,salud_r,"VIDA",str(g.hp),salud,null,float(g.hp)/100.)
+  decor.celda_tactil(g,blindaje_r,"ARMADURA",str(g.armour),blindaje,null,float(g.armour)/100.)
+  decor.marco_fino(g,bajas_r.position.x,bajas_r.position.y,bajas_r.size.x,bajas_r.size.y)
+  decor.texto_fino(g,"BAJAS %d"%g.killed,bajas_r.get_center().x,bajas_r.position.y+25.,bajas_r.size.x,13,GOLD)
   decor.celda_tactil(g,recarga,"MUNICIÓN",ammo,WHITE,municion)
   decor.celda_tactil(g,cambiar,"ARMA",Arms.ARCADE_NAMES[g.gun],WHITE,arma)
   decor.retrato_tactil(g,portrait,4.)

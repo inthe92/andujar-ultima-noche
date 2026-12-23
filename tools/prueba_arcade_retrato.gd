@@ -7,6 +7,8 @@ func check(ok:bool,detalle:String):
 func _initialize():
  var hud=Hud.new()
  check(hud.face.get_size()==Vector2(1600,1050),"Doce recortes originales de 400×350")
+ var layout=hud.plantilla.get_image()
+ check(layout.get_size()==Vector2i(2048,1152) and layout.get_pixel(1024,500).a<.01 and layout.get_pixel(120,995).a>.95,"Composición original transparente y paneles conservados")
  var im=hud.face.get_image()
  for i in 12:
   var o=Vector2i((i%4)*400,(i/4)*350)

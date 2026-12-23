@@ -9,3 +9,5 @@ El HUD sigue la referencia del jugador: placas oblicuas de tinta negra, papel cr
 Sólo Arcade. El menú táctil permanece directo, sin selector ni acciones extra. La referencia de imagen no se distribuye; se mantiene el retrato propio.
 
 Se integra también la hoja original de doce expresiones del romero. Retrato transparente de resolución nativa 400×350 por celda, no ampliado. Cambios por vida, daño reciente, disparo, baja, mirada, potenciadores y derrota.
+
+Corrección solicitada: se recortan y usan literalmente las placas, la brújula, las explosiones gráficas y la franja de la imagen entregada, con fondo transparente y valores impresos sustituidos por datos reales. Las tarjetas inexistentes se retiran. Los retratos expresivos propios sustituyen al soldado de ejemplo. En táctil se reubican los recortes para no invadir los controles ni bloquear el cambio directo.
