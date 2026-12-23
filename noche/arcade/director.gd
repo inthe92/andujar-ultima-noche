@@ -23,6 +23,7 @@ var elite_pendiente:=false
 var anuncio:=""
 var aviso:=0.
 var rng:=RandomNumberGenerator.new()
+var botin=preload("res://noche/arcade/botin_municion.gd").new()
 var resaca=preload("res://noche/arcade/resaca.gd").new()
 var zonas=preload("res://noche/arcade/zonas.gd").new()
 var natal:Vector3
@@ -60,12 +61,13 @@ func equipar(p):
  p.p=natal
  p.owned=1
  p.gun=Arms.SIDEARM
- p.arcade_cargas=Arms.ARCADE_CARGA.duplicate()
- p.ammo=64
- p.tube=Arms.TUBE
+ p.arcade_cargas=[0,0,0,0,0,0,0,0,0,0]
+ p.arcade_reserva=[0,0,0,0,0,0,0,0,0,0]
+ p.ammo=0
+ p.tube=0
  p.mag=Arms.PISTOL
- p.rifle=30
- p.reserve=180
+ p.rifle=0
+ p.reserve=0
  p.armour=45
  p.brush_spares=2
  p.safe=2.
@@ -88,8 +90,6 @@ func empezar(p):
  if ronda>1:
   p.hp=mini(100,p.hp+15)
   p.armour=mini(100,p.armour+8)
-  p.ammo=mini(120,p.ammo+18)
-  p.reserve=mini(360,p.reserve+50)
   p.brush_spares=mini(2,p.brush_spares+1)
  anuncio="OLEADA %02d · %s"%[ronda,NOMBRES[(ronda-1)%NOMBRES.size()]]
  if ronda%5==0:anuncio="OLEADA %02d · ¡NOCHE DE LOCURA!"%ronda
@@ -128,6 +128,7 @@ func actualizar(sim,dt):
  aviso=maxf(0.,aviso-dt)
  caos_tiempo=maxf(0.,caos_tiempo-dt)
  p.arcade_caos=caos_tiempo>0.
+ botin.actualizar(sim,p,dt)
  resaca.actualizar(sim,self,p,dt)
  if resaca.pendiente():return
  combo_tiempo=maxf(0.,combo_tiempo-dt)
@@ -163,7 +164,7 @@ func actualizar(sim,dt):
   if elite:
    e.elite_arcade=true
    e.life*=4
-   anuncio="¡EL REY DE LA ROMERÍA! +500 CR Y CRISTAL GIGANTE"
+   anuncio="¡EL REY DE LA ROMERÍA! +500 CR Y XP EXTRA"
    aviso=3.
   e.delay=.6+rng.randf()*.7
   e.last_seen=p.p
@@ -177,18 +178,12 @@ func baja(p,e):
  combo_tiempo=3.7
  mejor_combo=maxi(mejor_combo,combo)
  puntuacion+=(100*mini(6,1+int(combo/4))+(50 if e.k in [2,3,4,5,9,10,11] else 0))*(2 if caos_tiempo>0. else 1)
- # Recompensa frecuente para mantener el tiroteo; no se necesita inventario.
- p.ammo=mini(120,p.ammo+2)
- p.reserve=mini(360,p.reserve+5)
+ # Munición física: ni las bajas ni las oleadas reponen cargadores.
+ botin.baja(p,e)
  if combo%8==0 and caos_tiempo<=0.:
   caos_activaciones+=1
   caos_tiempo=8.
   p.arcade_caos=true
-  p.mag=Arms.PISTOL
-  p.tube=Arms.TUBE
-  p.ammo=maxi(p.ammo,Arms.TUBE)
-  p.rifle=30
-  p.arcade_cargas=Arms.ARCADE_CARGA.duplicate()
   p.armour=mini(100,p.armour+8)
   anuncio="¡CAOS!  MUNICIÓN GRATIS · PUNTOS ×2"
   aviso=2.8

@@ -3,9 +3,11 @@ const Arms=preload("res://noche/armas.gd")
 const GOLD=Color("#ffce57")
 const WHITE=Color("#fff2db")
 const RED=Color("#ff5a37")
-const DARK=Color("#170c17ee")
+const DARK=Color("#25221ded")
 const GUNS=Arms.ARCADE_NAMES
 const RECORD="user://arcade-record.txt"
+var decor=preload("res://noche/arcade/hud_romero.gd").new()
+var mostrar_fps:=true
 var record:=0
 func _init():
  if FileAccess.file_exists(RECORD):record=maxi(0,int(FileAccess.get_file_as_string(RECORD)))
@@ -32,7 +34,7 @@ func dibujar(g):
   g.txt("INTRO / CLIC / A PARA JUGAR",cx,h*.83,clampi(int(w/37.),13,19),WHITE)
   g.txt("MÚSICA: DAVID KBD · CC BY 4.0",cx,h*.96,12,Color("#a69c96"))
   return
- var pad=72.
+ var pad=decor.altura(w,h)
  var y=h-pad
  if g.state=="play":
   g.draw_gun(w,h,y)
@@ -44,7 +46,7 @@ func dibujar(g):
   g.txt("%07d PTS"%d.puntuacion,cx,45.,19,WHITE)
   g.txt("%d CR"%d.zonas.creditos,minf(w*.18,114.),25.,18,GOLD)
   var fps=Engine.get_frames_per_second()
-  g.txt("%d FPS"%fps,w-52.,20.,12,Color("#8df5a4") if fps>=120 else GOLD)
+  if mostrar_fps:g.txt("%d FPS"%fps,w-52.,20.,12,Color("#8df5a4") if fps>=120 else GOLD)
   if d.combo>1 and d.combo_tiempo>0.:
    g.txt("RACHA ×%d"%d.combo,cx,82.,28,RED)
    g.bar(cx-64,87,128.*d.combo_tiempo/3.7,4.,GOLD)
@@ -58,28 +60,16 @@ func dibujar(g):
   var ruta="%d/5 · %s"%[z.zona+1,z.NOMBRES[z.zona]]
   if not z.final_abierto():ruta+="  →  %s · %d CR"%[z.siguiente(),z.precio()]
   else:ruta+=" · "+("SUPERVIVENCIA INFINITA" if d.victoria else "SUPERA LA OLA 20 EN LA PLAZA")
-  g.txt(ruta,cx,y-15.,clampi(int(w/55.),10,16),GOLD)
+  g.txt(ruta,cx,y-29.,clampi(int(w/55.),10,16),GOLD)
   if z.cerca(g.sim.players[1].p):
    var prompt="E / Y · ABRIR POR %d CR"%z.precio() if z.creditos>=z.precio() else "FALTAN %d CR"% (z.precio()-z.creditos)
    if d.superadas<z.requisito():prompt="SUPERA LA OLA %d"%z.requisito()
    g.txt(prompt,cx,h*.58,clampi(int(w/32.),14,23),WHITE)
   if g.weapon.get("impulso_aire",false):
    g.txt("¡IMPULSO!",cx,h*.67,20,Color("#48ebff"))
-  g.bar(0,y,w,pad,DARK)
-  g.bar(0,y,w,3.,RED)
-  var p=g.weapon
-  var municion="∞"
-  match g.gun:
-   Arms.SHOTGUN:municion="%d / %d"%[p.tube,maxi(0,p.ammo-p.tube)]
-   Arms.RIFLE:municion="%d / %d"%[p.rifle,p.reserve]
-   Arms.SIDEARM:municion="%d / ∞"%p.mag
-   Arms.BRUSH:municion="∞"
-   Arms.SHAKER:municion="∞"
-  if g.gun>=Arms.COUNT:municion="%d / ∞"%Arms.loaded(p)
-  for i in 4:
-   var at=w*(float(i)+.5)/4.
-   g.txt(["VIDA","ARMADURA",GUNS[g.gun],"BAJAS"][i],at,y+22,13,GOLD)
-   g.txt([str(g.hp),str(g.armour),municion,str(g.killed)][i],at,y+51,25,RED if i==0 and g.hp<30 else WHITE)
+  decor.dibujar(g,d,w,h,y)
+  if g.weapon.get("note",0.)>0. and str(g.weapon.get("msg","")).begins_with("MUNICIÓN"):
+   g.txt(g.weapon.msg,cx,h*.68,clampi(int(w/55.),12,19),GOLD)
   if d.caos_tiempo>0.:
    g.bar(0,y-3,w,3.,GOLD)
   var r=d.resaca
@@ -106,7 +96,7 @@ func dibujar(g):
  g.txt("E / Y: INFINITO · INTRO / A: NUEVA PARTIDA" if g.state=="won" else "INTRO / A PARA "+("CONTINUAR" if g.state=="pause" else "OTRA RONDA"),cx,h*.78,17,WHITE)
 
 func dibujar_ofertas(g,r,w:float,h:float):
- g.bar(0,0,w,h,Color("#0c0819f2"))
+ g.bar(0,0,w,h,Color("#14110df2"))
  g.txt("¡SUBES DE NIVEL!",w*.5,h*.14,clampi(int(w/24.),24,48),GOLD)
  g.txt("NIVEL %d · ELIGE TU PRÓXIMA LOCURA"%r.nivel,w*.5,h*.24,clampi(int(w/40.),13,23),WHITE)
  for i in r.ofertas.size():
@@ -114,8 +104,8 @@ func dibujar_ofertas(g,r,w:float,h:float):
   var left=w*(float(i)/3.+.025);var cw=w*.283
   var centre=left+cw*.5;var top=h*.32;var height=h*.43
   var col=r.color(id)
-  g.bar(left-3,top-3,cw+6,height+6,col if i==r.seleccion else Color("#63566b"))
-  g.bar(left,top,cw,height,Color("#1c1729"))
+  g.bar(left-3,top-3,cw+6,height+6,col if i==r.seleccion else Color("#887044"))
+  g.bar(left,top,cw,height,Color("#343326"))
   g.txt(str(i+1),centre,top+height*.19,clampi(int(w/27.),21,40),col)
   g.txt(r.titulo(id),centre,top+height*.43,clampi(int(w/68.),11,19),col)
   g.txt(r.rango_texto(id),centre,top+height*.57,clampi(int(w/62.),12,20),WHITE)

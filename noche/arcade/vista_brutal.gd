@@ -118,3 +118,8 @@ func sonido(nombre:String)->AudioStream:
  elif rel.ends_with(".wav"):stream=AudioStreamWAV.load_from_file(ruta)
  if stream!=null:cache_sonidos[nombre]=stream
  return stream
+
+func icono(kind:int)->Texture2D:
+ if not disponible(kind):return null
+ var grupo=ALIAS[kind]
+ return _textura(grupo,str(manifest.sets[grupo].states.idle[0]))

@@ -306,6 +306,7 @@ func step(inputs,dt):
 						if loc.distance_to(p.p)>8:summon(loc,kind)
 			if bells==7 and p.p.distance_to(level.EXIT)<2.4:finished=true
 		for item in items if drops.is_empty() else items+drops:
+			if arcade and item.kind==1:continue
 			if empty_city and rescue and item.kind in [0,1]:continue
 			if item.wait>0 or item.p.distance_to(p.p)>1.35:continue
 			if item.kind==0:

@@ -252,6 +252,7 @@ func prepare():
 		if city.is_inside_tree():
 			sim.arcade.zonas.montar(city)
 			sim.arcade.resaca.montar(city)
+			sim.arcade.botin.montar(city)
 		facing=2.46
 	if district and sim.empty_city and (encuentros_aislados or story_view) and not tour:
 		if story_view:
@@ -797,7 +798,7 @@ func reflect():
 	for i in crystals.size():
 		crystals[i].visible=sim.duel.cooldown[i]<=0. if pvp else not arcade_mode and not sim.empty_city and not beacon and not tour and ((not bool(bell_mask&(1<<i))) if i<3 else stage==3)
 	for i in crates.size():
-		crates[i].visible=not (story_view and sim.items[i].kind in [0,1]) and not tour and not (sim.empty_city and sim.items[i].kind==2) and sim.items[i].wait<=0
+		crates[i].visible=not (arcade_mode and sim.items[i].kind==1) and not (story_view and sim.items[i].kind in [0,1]) and not tour and not (sim.empty_city and sim.items[i].kind==2) and sim.items[i].wait<=0
 		if not district:crates[i].position=sim.items[i].p+Vector3.UP*.38
 	for j in orbs.size():
 		orbs[j].visible=j<sim.bolts.size()
@@ -933,7 +934,9 @@ func _process(dt):
 					time_since_cry=0
 					break
 	var fiesta=story_view and sim.rescue.fiesta_activa()
-	if arcade_mode and sim.players.has(1):sim.arcade.resaca.render(sim.players[1])
+	if arcade_mode and sim.players.has(1):
+		sim.arcade.resaca.render(sim.players[1])
+		sim.arcade.botin.render()
 	if musica_arcade:musica_arcade.avanzar(self,dt)
 	else:update_music(dt,fiesta,story_view and sim.rescue.reading)
 	update_tool_motors(dt)

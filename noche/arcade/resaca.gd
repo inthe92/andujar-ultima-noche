@@ -113,6 +113,13 @@ func desbloquear_armas(p):
  for i in Arms.ARCADE_COUNT:
   if nivel<Arms.ARCADE_NIVELES[i] or p.owned&(1<<i):continue
   p.owned|=1<<i
+  match i:
+   Arms.SHOTGUN:p.tube=Arms.TUBE;p.ammo=mini(96,p.ammo+16)
+   Arms.RIFLE:p.rifle=30;p.reserve=mini(210,p.reserve+35)
+   _:
+    if i>=Arms.COUNT:
+     p.arcade_cargas[i]=Arms.ARCADE_CARGA[i]
+     p.arcade_reserva[i]=mini(Arms.ARCADE_RES_MAX[i],p.arcade_reserva[i]+Arms.ARCADE_RES_INI[i])
   aviso="¡ARMA DESBLOQUEADA: %s!"%Arms.ARCADE_NAMES[i]
   aviso_t=4.
 func impacto_arma(sim,d,p,e):

@@ -18,6 +18,8 @@ const BFG=9
 const ARCADE_NAMES=["PISTOLA","ESCOPETA","MOTOSIERRA","HACHA","FUSIL","REVÓLVER","ESCOPETA DOBLE","MINIGUN","PLASMA","BFG"]
 const ARCADE_NIVELES=[1,2,4,5,6,8,10,12,15,18]
 const ARCADE_CARGA=[0,0,0,0,0,6,2,40,25,3]
+const ARCADE_RES_MAX=[0,0,0,0,0,36,28,150,90,9]
+const ARCADE_RES_INI=[0,0,0,0,0,12,8,50,24,3]
 const ARCADE_CAD=[.19,.44,.12,.50,.105,.36,.83,.075,.16,1.35]
 const ARCADE_DANO_EXTRA=[0,0,0,0,0,65,125,23,52,180]
 const ARCADE_ALCANCE=[30.,22.,2.2,3.35,45.,32.,24.,35.,38.,48.]
@@ -84,7 +86,7 @@ static func loaded(p):
 		_:return p.mag
 
 static func can_load(p):
-	if p.get("arcade",false) and p.gun>=COUNT:return p.arcade_cargas[p.gun]<ARCADE_CARGA[p.gun]
+	if p.get("arcade",false) and p.gun>=COUNT:return p.arcade_cargas[p.gun]<ARCADE_CARGA[p.gun] and p.arcade_reserva[p.gun]>0
 	match p.gun:
 		RIFLE:return p.rifle<(30 if p.get("arcade",false) else CLIP) and p.reserve>0
 		SHOTGUN:return p.tube<mini(TUBE,p.ammo)
@@ -145,7 +147,9 @@ static func step(p,dt,want,down,request):
 		p.progress+=dt*(1.7*p.get("arcade_recarga",1.) if p.get("arcade",false) and stage!=HEAD_SWAP else 1.)
 		if stage==MAG and old<.64 and p.progress>=.64:
 			if p.get("arcade",false) and p.gun>=COUNT:
-				p.arcade_cargas[p.gun]=ARCADE_CARGA[p.gun]
+				var take=mini(ARCADE_CARGA[p.gun]-p.arcade_cargas[p.gun],p.arcade_reserva[p.gun])
+				p.arcade_cargas[p.gun]+=take
+				p.arcade_reserva[p.gun]-=take
 			elif p.gun==RIFLE:
 				var take=mini((30 if p.get("arcade",false) else CLIP)-p.rifle,p.reserve)
 				p.rifle+=take
@@ -320,7 +324,7 @@ static func trace(rows,p):
 			var head=row[6] if row.size()>6 else (aim>row[4]*.79 and offset<row[3]*.76)
 			if not result.has(e.id):result[e.id]=[e,0.,0,0,d,0.,0.]
 			var hit=result[e.id]
-			hit[1]+=(10. if p.gun==SHOTGUN else ((27. if p.get("arcade",false) else 105.) if p.gun==RIFLE else 25.))*(1.85 if head else 1.)
+			hit[1]+=(10. if p.gun==SHOTGUN else ((27. if p.get("arcade",false) else 105.) if p.gun==RIFLE else (12. if p.get("arcade",false) else 25.)))*(1.85 if head else 1.)
 			hit[2]+=int(head)
 			hit[3]+=1
 			hit[5]+=aim

@@ -1,0 +1,85 @@
+extends RefCounted
+const Arms=preload("res://noche/armas.gd")
+const MAX_CAJAS=36
+const NOMBRES=["CARTUCHOS","BALAS","CÉLULAS"]
+const COLORES=[Color("#b43d29"),Color("#e2b950"),Color("#6fdbad")]
+var cajas:Array=[]
+var bajas:=0
+var recogidas:=0
+var reloj:=0.
+var acumulado:=0.
+var vista:Node3D
+var cuerpo:MultiMeshInstance3D
+var cinta:MultiMeshInstance3D
+var rng=RandomNumberGenerator.new()
+func _init():rng.randomize()
+func tipo(gun:int)->int:
+ if gun in [Arms.SHOTGUN,Arms.DOBLE]:return 0
+ if gun in [Arms.RIFLE,Arms.REVOLVER,Arms.MINIGUN]:return 1
+ if gun in [Arms.PLASMA,Arms.BFG]:return 2
+ return -1
+func baja(p,e):
+ bajas+=1
+ if bajas%2!=1 and not e.get("elite_arcade",false):return
+ var k=tipo(p.gun)
+ var disponible=2 if p.owned&(1<<Arms.PLASMA) else 1
+ if k<0 or rng.randf()<.35:k=rng.randi_range(0,disponible)
+ var at:Vector3=e.get("p",p.p)
+ caja(at,k)
+ if e.get("elite_arcade",false):caja(at+Vector3(.55,0,.3),rng.randi_range(0,disponible))
+func caja(at:Vector3,k:int):
+ if cajas.size()>=MAX_CAJAS:cajas.pop_front()
+ cajas.append({"p":at,"k":k,"t":70.})
+func reponer(p,k:int)->bool:
+ var cambio=false
+ match k:
+  0:
+   var previo:int=p.ammo
+   p.ammo=mini(96,p.ammo+8)
+   cambio=p.ammo>previo
+   cambio=extra(p,Arms.DOBLE,4) or cambio
+  1:
+   var previo:int=p.reserve
+   p.reserve=mini(210,p.reserve+22)
+   cambio=p.reserve>previo
+   cambio=extra(p,Arms.REVOLVER,6) or cambio
+   cambio=extra(p,Arms.MINIGUN,30) or cambio
+  2:
+   cambio=extra(p,Arms.PLASMA,15)
+   cambio=extra(p,Arms.BFG,1) or cambio
+ return cambio
+func extra(p,gun:int,cuanto:int)->bool:
+ var previo:int=p.arcade_reserva[gun]
+ p.arcade_reserva[gun]=mini(Arms.ARCADE_RES_MAX[gun],previo+cuanto)
+ return p.arcade_reserva[gun]>previo
+func actualizar(sim,p,dt):
+ reloj+=dt;acumulado+=dt
+ if acumulado<.1:return
+ var paso=acumulado;acumulado=0.
+ for c in cajas.duplicate():
+  c.t-=paso
+  if c.t<=0.:cajas.erase(c);continue
+  if c.p.distance_squared_to(p.p)<1.55*1.55 and sim.level.visible(p.p+Vector3.UP*.35,c.p+Vector3.UP*.35) and reponer(p,c.k):
+   cajas.erase(c);recogidas+=1;p.collect+=1;p.note=1.6;p.msg="MUNICIÓN · "+NOMBRES[c.k]
+func lote(parent:Node3D,size_:Vector3,col:Color,variar:bool)->MultiMeshInstance3D:
+ var mesh=BoxMesh.new();mesh.size=size_
+ var mat=StandardMaterial3D.new();mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;mat.albedo_color=col;mat.vertex_color_use_as_albedo=variar
+ mesh.material=mat
+ var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=variar;mm.mesh=mesh;mm.instance_count=MAX_CAJAS;mm.visible_instance_count=0
+ var inst=MultiMeshInstance3D.new();inst.multimesh=mm;inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;parent.add_child(inst)
+ return inst
+func montar(parent:Node3D):
+ if parent.has_node("BotinMunicion"):parent.get_node("BotinMunicion").free()
+ vista=Node3D.new();vista.name="BotinMunicion";parent.add_child(vista)
+ cuerpo=lote(vista,Vector3(.45,.24,.31),Color.WHITE,true)
+ cinta=lote(vista,Vector3(.12,.25,.32),Color("#25232a"),false)
+func render():
+ if not is_instance_valid(vista):return
+ cuerpo.multimesh.visible_instance_count=cajas.size()
+ cinta.multimesh.visible_instance_count=cajas.size()
+ for i in cajas.size():
+  var c=cajas[i]
+  var at:Vector3=c.p+Vector3.UP*(.20+.075*sin(reloj*2.+i))
+  var t=Transform3D(Basis(Vector3.UP,reloj*.85+i),at)
+  cuerpo.multimesh.set_instance_transform(i,t);cuerpo.multimesh.set_instance_color(i,COLORES[c.k])
+  cinta.multimesh.set_instance_transform(i,t)

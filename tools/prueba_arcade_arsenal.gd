@@ -34,8 +34,9 @@ func run():
   sim.shoot(p,front,right)
   check(e.life<10000. and Arms.loaded(p)==Arms.ARCADE_CARGA[k]-1,"Ataque real y munición de "+Arms.ARCADE_NAMES[k])
   p.cool=0.;p.arcade_cargas[k]=0
+  var esperado=mini(Arms.ARCADE_CARGA[k],p.arcade_reserva[k])
   for i in 120:Arms.step(p,1./60.,k,false,true)
-  check(Arms.loaded(p)==Arms.ARCADE_CARGA[k],"Recarga arcade de "+Arms.ARCADE_NAMES[k])
+  check(Arms.loaded(p)==esperado,"Recarga arcade de "+Arms.ARCADE_NAMES[k])
   if g.vista_brutal.cargar():check(g.vista_brutal.disponible(k),"Arte local "+Arms.ARCADE_NAMES[k])
  # Los dos tipos de ofrenda vuelven como proyectiles de enemigos.
  sim.bolts.clear()
