@@ -8,6 +8,9 @@ from pathlib import Path
 from collections import deque
 import json
 import argparse
+import struct
+import subprocess
+import tempfile
 from importar_romera_infernal import read_rgb, png
 
 ROOT=Path(__file__).resolve().parents[1]/'noche/arcade/recursos_propios'
@@ -25,10 +28,12 @@ SPEC={
  'sierra':(['reposo','comienza','chispas','contacto1','contacto2','chispas2','recobra','reposo2'],
     {'idle':['reposo','reposo2'],'fire':['comienza','chispas','contacto1','contacto2','chispas2','recobra'],'select':['recobra','reposo']}),
  'fusil':(['reposo','destello1','destello2','recobra','carga1','carga2','carga3','lista'],
-    {'idle':['reposo'],'fire':['destello1','destello2','recobra','lista'],'reload':['carga1','carga2','carga3','lista'],'select':['lista','reposo']})
+    {'idle':['reposo'],'fire':['destello1','destello2','recobra','lista'],'reload':['carga1','carga2','carga3','lista'],'select':['lista','reposo']}),
+ 'doble':(['reposo','destello','retroceso','recobra','abre','inserta','cierra','lista'],
+    {'idle':['reposo'],'fire':['destello','retroceso','recobra'],'open':['abre'],'insert':['inserta'],'close':['cierra','lista'],'reload':['abre','inserta','cierra','lista'],'select':['lista','reposo']})
 }
 # Fuegos dibujados: se mantiene el núcleo luminoso sin blanco de fondo.
-PROTECT={('pistola','destello'):(688,535,28,25),('escopeta','destello'):(603,517,35,28),('fusil','destello1'):(338,527,40,37),('fusil','destello2'):(589,528,36,33)}
+PROTECT={('pistola','destello'):(688,535,28,25),('escopeta','destello'):(603,517,35,28),('fusil','destello1'):(338,527,40,37),('fusil','destello2'):(589,528,36,33),('doble','destello'):(106,157,13,9)}
 # Humo de la celda siguiente en el margen superior izquierdo de su vecino.
 IGNORE={('escopeta','destello'):[(750,350,768,439)]}
 # Rectángulos ya instalados, para mantener los offsets y dimensiones exactos
@@ -41,9 +46,9 @@ FIJOS={('pistola','destello'):(118,35,84,133),('escopeta','destello'):(106,16,10
        ('sierra','recobra'):(107,39,106,129),('sierra','reposo2'):(107,41,101,127)}
 
 
-def cut_view(img, bounds, protect=None, ignore=(), anchorx=None, smoke_edge=False):
+def cut_view(img, bounds, protect=None, ignore=(), anchorx=None, smoke_edge=False, scale=SCALE):
     W,H,source=img;x0,y0,x1,y1=bounds
-    w,h=round((x1-x0)*SCALE),round((y1-y0)*SCALE)
+    w,h=round((x1-x0)*scale),round((y1-y0)*scale)
     rgb=[];protected=[];coords=[]
     for y in range(h):
         sy=min(y1-1,y0+int((y+.5)*(y1-y0)/h))
@@ -51,12 +56,22 @@ def cut_view(img, bounds, protect=None, ignore=(), anchorx=None, smoke_edge=Fals
             sx=min(x1-1,x0+int((x+.5)*(x1-x0)/w));i=(sy*W+sx)*3
             rgb.append((255,255,255) if any(a<=sx<c and b<=sy<d for a,b,c,d in ignore) else tuple(source[i:i+3]))
             coords.append((sx,sy))
-            protected.append(protect is not None and ((sx-protect[0])/protect[2])**2+((sy-protect[1])/protect[3])**2<=1.)
+            core=protect is not None and ((sx-protect[0])/protect[2])**2+((sy-protect[1])/protect[3])**2<=1.
+            if scale>1 and protect is not None:
+                # Miniatura dither: el núcleo marfil dibujado se prolonga
+                # hasta las puntas internas. Esta región sólo sigue el fuego
+                # interior de la imagen fuente, nunca el papel exterior.
+                poly=((91,146),(101,150),(112,151),(120,148),(116,157),(113,164),(105,165),(97,169),(94,174),(93,164),(89,157),(95,155))
+                inside=False
+                for a,b in zip(poly,poly[1:]+poly[:1]):
+                    if (a[1]>sy)!=(b[1]>sy) and sx<(b[0]-a[0])*(sy-a[1])/(b[1]-a[1])+a[0]:inside=not inside
+                core|=inside
+            protected.append(core)
     # El blanco brillante del fogonazo no es fondo. Recuperar las islas
     # luminosas encerradas dentro del fuego que rodea el núcleo protegido.
     # Nunca se conserva un componente que alcanza el borde de la celda.
     if protect is not None:
-        blanco={i for i,c in enumerate(rgb) if not protected[i] and min(c)>=240 and max(c)-min(c)<=20}
+        blanco={i for i,c in enumerate(rgb) if not protected[i] and min(c)>=(222 if scale>1 else 240) and max(c)-min(c)<=(35 if scale>1 else 20)}
         while blanco:
             start=blanco.pop();region=[start];todo=[start];borde=False
             while todo:
@@ -65,7 +80,7 @@ def cut_view(img, bounds, protect=None, ignore=(), anchorx=None, smoke_edge=Fals
                 for j in (i-1 if x else -1,i+1 if x<w-1 else -1,i-w if y else -1,i+w if y<h-1 else -1):
                     if j in blanco:blanco.remove(j);todo.append(j);region.append(j)
             if borde or len(region)>180:continue
-            if not all(abs(coords[i][0]-protect[0])<=58 and abs(coords[i][1]-protect[1])<=59 for i in region):continue
+            if not all(abs(coords[i][0]-protect[0])<=58*SCALE/scale and abs(coords[i][1]-protect[1])<=59*SCALE/scale for i in region):continue
             # Componente luminoso pequeño y encerrado cerca del destello real.
             # Protección exacta de estos píxeles, sin rellenar la sombra ni
             # modificar los colores del dibujo original.
@@ -83,7 +98,7 @@ def cut_view(img, bounds, protect=None, ignore=(), anchorx=None, smoke_edge=Fals
             if j>=0 and light[j] and not exterior[j]:exterior[j]=1;todo.append(j)
     # Blanco neutro desconectado = hueco (p. ej. entre brazos o empuñadura).
     # En el núcleo del fogonazo se conserva el blanco pintado.
-    background=[not protected[i] and min(c)>=240 and max(c)-min(c)<=20 for i,c in enumerate(rgb)]
+    background=[not protected[i] and min(c)>=(222 if scale>1 else 240) and max(c)-min(c)<=(35 if scale>1 else 20) for i,c in enumerate(rgb)]
     rgba=bytearray(w*h*4)
     for i,c in enumerate(rgb):
         if background[i]:continue
@@ -100,13 +115,27 @@ def cut_view(img, bounds, protect=None, ignore=(), anchorx=None, smoke_edge=Fals
             # Descontaminar el blanco usando alfa variable. El humo conserva
             # translucidez real en CanvasItem, no una caja blanca opaca.
             alpha=max(0.,min(1.,(255-min(c))/126.))
-            if alpha<.035:continue
+            if alpha<(.12 if scale>1 else .035):continue
             c=tuple(max(0,min(255,round(255-(255-v)/alpha))) for v in c)
             # Un borde de celda de humo no debe verse como una tira cortada.
             if exterior[i]:alpha*=min(1.,(x+1)/4.,(w-x)/4.)
             if humo_borde:
                 f=max(0.,min(1.,(w-x-1)/13.));alpha*=f*f*(3.-2.*f)
         rgba[i*4:i*4+4]=bytes((*c,round(255*alpha)))
+    if scale>1:
+        # La miniatura tiene puntos de compresión/difusión dispersos por el
+        # papel blanco. Eliminar únicamente grupos diminutos aislados.
+        remaining={i for i in range(w*h) if rgba[i*4+3]>=10}
+        while remaining:
+            start=remaining.pop();region=[start];todo=[start]
+            while todo:
+                i=todo.pop();x=i%w;y=i//w
+                for yy in range(max(0,y-1),min(h,y+2)):
+                    for xx in range(max(0,x-1),min(w,x+2)):
+                        j=yy*w+xx
+                        if j in remaining:remaining.remove(j);todo.append(j);region.append(j)
+            if len(region)<=5:
+                for i in region:rgba[i*4:i*4+4]=bytes(4)
     visible=[i for i in range(w*h) if rgba[i*4+3]>=10]
     if not visible:raise ValueError(f'Celda vacía {bounds}')
     l=max(0,min(i%w for i in visible)-1);r=min(w,max(i%w for i in visible)+2)
@@ -133,6 +162,34 @@ def conservar_lona(frame,layout):
     return W,H,X,Y,bytes(out)
 
 
+def read_source_png(path):
+    # sips emite BMP BGRA de 32 bits para el PNG aportado. Mantener el
+    # original sin recompresión JPEG ni interpolación previa al recorte.
+    try:
+        from PIL import Image
+        im=Image.open(path).convert('RGBA')
+        white=Image.new('RGBA',im.size,(255,255,255,255))
+        white.alpha_composite(im)
+        return *im.size,white.convert('RGB').tobytes()
+    except ImportError:
+        with tempfile.TemporaryDirectory() as temp:
+            bmp=Path(temp)/'source.bmp'
+            subprocess.run(['sips','-s','format','bmp',str(path),'--out',str(bmp)],check=True,stdout=subprocess.DEVNULL)
+            b=bmp.read_bytes()
+            offset=struct.unpack_from('<I',b,10)[0]
+            _,w,h,_,bpp,comp=struct.unpack_from('<IiiHHI',b,14)
+            if bpp==24 and comp==0:
+                return read_rgb(path)
+            assert bpp==32 and comp==3 and struct.unpack_from('<4I',b,54)==(0x00ff0000,0x0000ff00,0x000000ff,0xff000000)
+            rgb=bytearray()
+            for y in range(abs(h)):
+                p=offset+(y if h<0 else abs(h)-1-y)*w*4
+                for x in range(w):
+                    blue,green,red,a=b[p+x*4:p+x*4+4]
+                    rgb.extend(round(255+(c-255)*a/255) for c in (red,green,blue))
+            return w,abs(h),bytes(rgb)
+
+
 def build(only=None):
     OUT.mkdir(parents=True,exist_ok=True)
     path=ROOT/'armas_propias.json'
@@ -142,12 +199,20 @@ def build(only=None):
     captures={}
     for alias,(names,states) in SPEC.items():
         if only is not None and alias not in only:continue
-        img=read_rgb(SRC/f'arma-{alias}.jpg');assert img[:2]==(2048,1152)
+        if alias=='doble':
+            img=read_source_png(SRC/'arma-doble.png');assert img[:2]==(640,360)
+            top,base,scale=119,244,SCALE*2048/640
+        else:
+            img=read_rgb(SRC/f'arma-{alias}.jpg');assert img[:2]==(2048,1152)
+            top,base,scale=TOP,BASE,SCALE
         frames={};captures[alias]=[]
         for i,name in enumerate(names):
-            x0=round(2048*i/len(names));x1=round(2048*(i+1)/len(names));anchor=(x0+x1)/2
+            x0=round(img[0]*i/len(names));x1=round(img[0]*(i+1)/len(names));anchor=(x0+x1)/2
+            if alias=='doble':
+                edges=(0,76,157,239,320,402,484,568,640)
+                x0,x1=edges[i:i+2]
             if alias=='escopeta' and name=='retroceso':x0=752
-            w,h,x,y,rgba=conservar_lona(cut_view(img,(x0,TOP,x1,BASE),PROTECT.get((alias,name)),IGNORE.get((alias,name),()),anchor,alias=='sierra'),FIJOS.get((alias,name)))
+            w,h,x,y,rgba=conservar_lona(cut_view(img,(x0,top,x1,base),PROTECT.get((alias,name)),IGNORE.get((alias,name),()),anchor,alias=='sierra',scale),FIJOS.get((alias,name)))
             target=OUT/alias/(name+'.png');target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(png(w,h,rgba))
             frames[name]={'file':f'armas/{alias}/{name}.png','x':x,'y':y}
             captures[alias].append((w,h,x,y,rgba))
