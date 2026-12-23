@@ -32,7 +32,7 @@ func run():
  a.entrada(sim,d,p,{"roll":-1},.05,true,front,right)
  check(p.arcade_roll>0. and p.v.dot(right)<0. and p.arcade_roll_cd>0.,"Esquiva lateral y enfriamiento")
  p.arcade_roll=0.;p.arcade_roll_cd=0.
- d.resaca.nivel=4;p.gun=0;p.mag=4;p.cool=0.;p.stage_r=0
+ p.gun=0;p.mag=4;p.cool=0.;p.stage_r=0
  a.entrada(sim,d,p,{"dual":true},.05,true,front,right)
  check(p.arcade_dual and g.vista_brutal.alias_para(p,0)=="pistola_dual","Doble pistola con sprite local")
  check(Arms.consume(p) and p.mag==2 and p.arcade_doble_disparo,"Dual consume dos unidades del cargador")
@@ -77,7 +77,7 @@ func run():
  sim.step_bolts(.1)
  check(victima.life<hp and victima.arcade_rival==atacante.id and a.infighting>0,"Fuego cruzado real provoca rivalidad")
  # Botín manual, sin generar munición extra.
- d.resaca.nivel=6;d.resaca.desbloquear_armas(p);p.gun=Arms.RIFLE;p.rifle=9;p.reserve=30
+ d.pickups.ganar_arma(p,Arms.RIFLE);p.gun=Arms.RIFLE;p.rifle=9;p.reserve=30
  a.descargar(p)
  check(p.rifle==0 and p.reserve==39,"Descargar arma conserva unidades")
  var anterior=p.reserve

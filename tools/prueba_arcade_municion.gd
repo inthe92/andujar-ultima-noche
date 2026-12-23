@@ -48,7 +48,7 @@ func run():
  check(b.cuerpo.multimesh.visible_instance_count==36 and (b.cuerpo.multimesh.use_custom_data or (is_instance_valid(b.cinta) and b.cinta.multimesh.visible_instance_count==36)),"Lotes ligeros de cajas, 36 instancias como máximo")
  if DisplayServer.get_name()!="headless":
   g.prepare();sim=g.sim;d=sim.arcade;b=d.botin;p=sim.players[1]
-  p.hp=84;p.armour=45;d.ronda=1;d.pendientes=17;d.zonas.creditos=600;d.resaca.xp=12
+  p.hp=84;p.armour=45;d.ronda=1;d.pendientes=17;d.zonas.creditos=600
   p.p=d.puntos.reduce(func(a,v):return v if v.distance_squared_to(Vector3(-5,0,-82))<a.distance_squared_to(Vector3(-5,0,-82)) else a,d.natal)
   var q=d.puntos.filter(func(a):return a.distance_to(p.p)>2 and a.distance_to(p.p)<7 and sim.level.visible(p.p+Vector3.UP,a+Vector3.UP))
   var frente=Vector3(sin(2.46),0,-cos(2.46))
@@ -69,4 +69,4 @@ func run():
  g.queue_free();await process_frame
  print("ARCADE MUNICION · ",errores," fallos");quit(errores)
 func r_dummy(d,p):
- var r=d.resaca;r.nivel=18;r.desbloquear_armas(p)
+ for k in range(1,Arms.ARCADE_COUNT):d.pickups.ganar_arma(p,k)

@@ -28,6 +28,7 @@ var aviso:=0.
 var rng:=RandomNumberGenerator.new()
 var acciones=preload("res://noche/arcade/brutal_acciones.gd").new()
 var demonios=preload("res://noche/arcade/demonios.gd").new()
+var pickups=preload("res://noche/arcade/pickups.gd").new()
 var botin=preload("res://noche/arcade/botin_municion.gd").new()
 var resaca=preload("res://noche/arcade/resaca.gd").new()
 var zonas=preload("res://noche/arcade/zonas.gd").new()
@@ -51,6 +52,7 @@ func preparar(sim):
  natal=l.nodes.get_point_position(origin)
  refrescar_puntos(l)
  acciones.preparar(l,puntos)
+ pickups.preparar(l,puntos,natal)
 func refrescar_puntos(l):
  puntos.clear()
  var origin=l.nodes.get_closest_point(natal)
@@ -205,6 +207,7 @@ func actualizar(sim,dt):
  naranjos.avanzar(dt)
  acciones.actualizar(sim,self,p,dt)
  botin.actualizar(sim,p,dt)
+ pickups.actualizar(sim,p,botin,dt)
  resaca.actualizar(sim,self,p,dt)
  combo_tiempo=maxf(0.,combo_tiempo-dt)
  if combo_tiempo<=0.:combo=0

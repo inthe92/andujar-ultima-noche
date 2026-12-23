@@ -33,12 +33,12 @@ func run():
    g.yaw=atan2(dir.x,-dir.z);g.pitch=0.;g.update_view();g.hud.queue_redraw()
    await foto(g,"arcade-naranjo-sano")
  var jugador=g.sim.players[1]
- var progreso=[d.ronda,d.superadas,d.zonas.creditos,d.resaca.nivel,jugador.hp,jugador.kills]
+ var progreso=[d.ronda,d.superadas,d.zonas.creditos,jugador.hp,jugador.kills]
  d.resaca.pulso(g.sim,d,jugador,pos,1.,10.,Color.ORANGE)
  check(row.estado==0,"Pulso real débil no incendia")
  d.resaca.pulso(g.sim,d,jugador,pos,1.,60.,Color.ORANGE)
  check(row.estado==1 and not row.modelo.visible and a.lote.visible_instance_count==a.arboles.size(),"Pulso real fuerte: sprite prendido, mismo lote")
- check(progreso==[d.ronda,d.superadas,d.zonas.creditos,d.resaca.nivel,jugador.hp,jugador.kills],"Arder no concede bajas, XP, créditos ni cambia salud/progresión")
+ check(progreso==[d.ronda,d.superadas,d.zonas.creditos,jugador.hp,jugador.kills],"Arder no concede bajas, créditos ni cambia salud/progresión")
  var colision=nivel.blocked(pos)
  if DisplayServer.get_name()!="headless":await foto(g,"arcade-naranjo-prendiendo")
  a.avanzar(2.3)

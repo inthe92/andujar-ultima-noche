@@ -84,7 +84,7 @@ func run():
  # liberar los demás dedos ni detener la simulación.
  boton(18,"weapon")
  check(g.next_gun==Arms.SIDEARM,"Con solo pistola, ARMA no elige bloqueadas")
- d.resaca.nivel=2;d.resaca.desbloquear_armas(p);g.reflect()
+ d.pickups.ganar_arma(p,Arms.SHOTGUN);g.reflect();g.next_gun=Arms.SIDEARM
  toque(3,m);arrastrar_movimiento(pad,m)
  toque(7,aimed);toque(12,f)
  boton(19,"weapon")
@@ -93,7 +93,7 @@ func run():
  check(p.gun==Arms.SHOTGUN and g.state=="play","Cambio real durante la partida")
  boton(20,"weapon")
  check(g.next_gun==Arms.SIDEARM,"Salta las bloqueadas y vuelve a pistola")
- d.resaca.nivel=4;d.resaca.desbloquear_armas(p);g.reflect()
+ d.pickups.ganar_arma(p,Arms.BRUSH);g.reflect();g.next_gun=Arms.SIDEARM
  boton(21,"weapon");boton(22,"weapon")
  check(g.next_gun==2,"Dos toques consecutivos avanzan hasta motosierra")
  toque(3,m,false);toque(7,aimed,false);toque(12,f,false,true)
@@ -102,14 +102,11 @@ func run():
  check(not pad.buttons.has("extra") and not pad.buttons.has("kick") and pad.buttons.weapon.position.y>=pad.size.y-pad.limite_hud and pad.buttons.reload.position.y>=pad.size.y-pad.limite_hud,"Sin acciones extra ni botones flotantes de arma/recarga")
  g.acciones_pulsadas.clear()
  check(not pad.buttons.has("interact") and d.zonas.final_abierto(),"No hay botón ABRIR ni accesos en móvil")
- # La elección de nivel no cae en el manejo de ratón ni activa disparo.
- d.resaca.xp=d.resaca.coste()
- d.resaca.elegir_ofertas()
- await foto("mejoras")
- var eleccion=d.resaca.ofertas[2]
- var rango=d.resaca.rangos[eleccion] if eleccion<d.resaca.rangos.size() else -1
- toque(26,Vector2(g.hud.size.x*.83,g.hud.size.y*.52));toque(26,Vector2(g.hud.size.x*.83,g.hud.size.y*.52),false)
- check(not d.resaca.pendiente() and (rango<0 or d.resaca.rangos[eleccion]==rango+1),"Tocar tarjeta elige mejora exacta")
+ # Las bajas no paran los controles ni abren un menú de nivel.
+ var previo=sim.tick
+ for i in 30:d.baja(p,{"k":0,"p":p.p})
+ g._physics_process(1./60.)
+ check(sim.tick>previo and g.state=="play","Las bajas no abren menús ni detienen gameplay")
  check(d.puntos.size()>1850,"Toda la ciudad disponible en móvil")
  toque(30,pad.centers.move);arrastra(30,pad.centers.move-Vector2(0,30))
  boton(31,"pause")

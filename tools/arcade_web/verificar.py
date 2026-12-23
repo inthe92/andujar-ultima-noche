@@ -65,7 +65,7 @@ func _initialize():
     if not (load(propios+str(frame.file)) is Texture2D):
      print("No se pudo cargar sprite propio "+alias);quit(8);return
   print("MONSTRUOS PROPIOS OK")
-  for atlas in ["objetos_romeros.png","barriles_romeros.png","NaranjoIncendio.png"]:
+  for atlas in ["objetos_romeros.png","barriles_romeros.png","NaranjoIncendio.png","pickups_armas.png"]:
    if not (load(propios+atlas) is Texture2D):
     print("Falta el atlas propio "+atlas);quit(8);return
   for shader in [propios+"atlas_sprite.gdshader","res://noche/arcade/naranjo_incendio.gdshader"]:

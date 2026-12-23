@@ -24,9 +24,13 @@ func run():
   sim.step({1:inp},1./60.)
  check(d.ronda==1 and d.restantes(sim)==17 and d.vivos(sim)>=1 and d.vivos(sim)<=3,"Primera oleada de 17, aparición gradual")
  check(sim.enemies.all(func(e):return not sim.level.blocked(e.p,.12)), "Enemigos en espacio navegable")
+ # El jugador puede recoger una escopeta en la calle, sin nivel ni menú.
+ var escopeta=d.pickups.objetos[0]
+ var regreso=p.p
+ p.p=escopeta.p;d.pickups.actualizar(sim,p,d.botin,.2);p.p=regreso
+ check(bool(p.owned&2),"Escopeta recogida del mapa")
  var peak=d.vivos(sim)
  for i in 11500:
-  while d.resaca.pendiente():d.resaca.elegir(0,p,d)
   p.safe=20.
   inp.gun=1 if p.owned&2 else 0
   var best=INF

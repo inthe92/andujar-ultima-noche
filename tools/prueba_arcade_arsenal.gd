@@ -10,18 +10,17 @@ func run():
  var g=load("res://noche/centro.tscn").instantiate()
  root.add_child(g);g.set_process(false);g.set_physics_process(false);g.muted=true
  await process_frame;g.begin()
- var sim=g.sim;var d=sim.arcade;var r=d.resaca;var p=sim.players[1]
+ var sim=g.sim;var d=sim.arcade;var p=sim.players[1]
  check(p.owned==1 and p.gun==0 and g.arsenal==1 and g.next_gun==0,"Solo pistola al empezar")
  var inp={"axes":Vector2.ZERO,"dir":Vector2.ZERO,"fire":false,"jump":false,"fast":false,"gun":9,"reload":false}
  sim.step({1:inp},1./60.)
  check(p.gun==0,"No equipa BFG bloqueada")
- for lv in range(2,19):
-  r.nivel=lv;r.ofertas.assign([0,1,2]);r.elegir(0,p,d)
-  var mask=0
-  for i in Arms.ARCADE_COUNT:
-   if Arms.ARCADE_NIVELES[i]<=lv:mask|=1<<i
-  check(p.owned==mask,"Desbloqueos de nivel %d"%lv)
- check(p.owned==1023,"Diez armas de Arcade disponibles en nivel 18")
+ for pickup in d.pickups.objetos:
+  if pickup.gun<=0:continue
+  p.p=pickup.p;d.pickups.actualizar(sim,p,d.botin,.2)
+  check(bool(p.owned&(1<<pickup.gun)),"Arma encontrada: "+Arms.ARCADE_NAMES[pickup.gun])
+ check(p.owned==1023,"Diez armas disponibles al recoger el arsenal")
+ p.p=d.natal
  var vecinos=d.puntos.filter(func(q):return q.distance_to(p.p)<16. and q.distance_to(p.p)>4. and sim.level.visible(p.p+Vector3.UP*1.48,q+Vector3.UP*1.1))
  for k in range(Arms.COUNT,Arms.ARCADE_COUNT):
   sim.enemies.clear();sim.add_enemy(vecinos[0],0);var e=sim.enemies.back()
@@ -46,13 +45,13 @@ func run():
  check(sim.bolts.size()==2 and sim.bolts[0].kind==Clan.MEDALLA and sim.bolts[1].kind==Clan.RAMO,"Medalla y ramo son proyectiles reales")
  # Modelo reproducible del mejor ritmo: sin tiempos de puntería, cada
  # grupo cae inmediatamente. No equivale a partida humana medida.
- g.prepare();sim=g.sim;d=sim.arcade;r=d.resaca;p=sim.players[1]
+ g.prepare();sim=g.sim;d=sim.arcade;p=sim.players[1]
+ for k in range(1,Arms.ARCADE_COUNT):d.pickups.ganar_arma(p,k)
  var jefes:Dictionary={}
  var orden_jefes=true
  var jefes_rango=true
  for i in 6000:
   sim.timer+=.25
-  while r.pendiente():r.elegir(0,p,d)
   d.actualizar(sim,.25)
   for e in sim.enemies:
    if e.get("jefe_arcade",false):
@@ -62,7 +61,7 @@ func run():
    p.kills+=1;d.baja(p,e)
   sim.enemies.clear();d.tras_tick(sim)
   if sim.finished:break
- print("RITMO IDEAL: ",sim.timer," s / ",d.superadas," olas / ",p.kills," bajas / NV ",r.nivel)
+ print("RITMO IDEAL: ",sim.timer," s / ",d.superadas," olas / ",p.kills ," bajas")
  check(sim.finished and d.superadas>=20 and d.victoria and sim.timer>=1100. and sim.timer<=1250.,"Final cerca de 20 minutos con ejecución ideal")
  check(d.zonas.final_abierto() and p.owned==1023,"Ciudad abierta y arsenal desbloqueado")
  check(jefes.size()==20 and orden_jefes and jefes_rango,"Un jefe gigante, de ataque a distancia y al final de las veinte olas")

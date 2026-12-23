@@ -265,6 +265,7 @@ func prepare():
 			sim.arcade.naranjos.montar(city,$Centro,district)
 			sim.arcade.resaca.montar(city)
 			sim.arcade.botin.montar(city)
+			sim.arcade.pickups.montar(city)
 			sim.arcade.demonios.montar(city)
 			sim.arcade.demonios.precargar()
 			sim.arcade.acciones.montar(city,city.cam)
@@ -481,7 +482,7 @@ func swap(direction=1):
 
 func request_weapon(desired):
 	if not arsenal&(1<<desired):
-		say("ARMA BLOQUEADA POR NIVEL" if arcade_mode else "BUSCA EL ARMA EN LA CIUDAD")
+		say("BUSCA EL ARMA EN LA CIUDAD")
 		return
 	next_gun=desired
 
@@ -570,9 +571,9 @@ func entrar_iglesia_arcade()->bool:
 	for offset in [Vector3(-8,0,9),Vector3(8,0,-9),Vector3(8,0,9),Vector3(-8,0,-9)]:
 		var at=nivel.ORIGEN+offset
 		if not nivel.blocked(at,.82):d.acciones.barriles.append({"p":at,"vivo":true})
-	# Munición de la última plaza, accesible en la entrada; no altera la
-	# reserva ni los niveles ganados de la partida previa.
-	for i in 3:d.botin.caja(p.p+Vector3((i-1)*.7,0,-1.7),i)
+	# Sustituir objetos exteriores por suministros de la iglesia sin
+	# alterar las reservas ni el arsenal de la partida previa.
+	d.pickups.interior(nivel,d.puntos,p.p)
 	carnage.reset()
 	clear_input()
 	enemy_sounds.clear()
@@ -879,7 +880,12 @@ func reflect():
 	if local_stats[1]<p.collect:
 		audio("recoge",-5.,.85)
 		say("CABEZAL DE REPUESTO +1" if spare_gained else p.msg)
-	if story_view or arcade_mode:arsenal=p.owned
+	if arcade_mode:
+		var gained=p.owned & ~arsenal
+		arsenal=p.owned
+		for i in range(1,Arms.ARCADE_COUNT):
+			if gained&(1<<i):next_gun=i
+	elif story_view:arsenal=p.owned
 	if (beacon or pvp) and arsenal!=p.owned:
 		if pvp and p.owned==1:next_gun=0
 		var gained=p.owned & ~arsenal
@@ -1058,6 +1064,7 @@ func _process(dt):
 		sim.arcade.demonios.avanzar_muertes(dt,pos,clock,sim.level)
 		sim.arcade.resaca.render(sim.players[1])
 		sim.arcade.botin.render()
+		sim.arcade.pickups.render()
 		if sim.arcade.acciones.raiz:sim.arcade.acciones.render(sim.players[1])
 	if musica_arcade:musica_arcade.avanzar(self,dt)
 	else:update_music(dt,fiesta,story_view and sim.rescue.reading)

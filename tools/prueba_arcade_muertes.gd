@@ -1,5 +1,5 @@
 extends SceneTree
-# Ejercita el disparo real y el render del juego, incluso durante mejora pausada.
+# Ejercita el disparo real y el render del juego, incluso durante una pausa.
 const Arms=preload("res://noche/armas.gd")
 var errores=0
 func _initialize():run.call_deferred()
@@ -25,7 +25,7 @@ func run():
   check(false,"Posición visible para el ensayo");quit(1);return
  var casos:Array=dem.ESPECIES.keys()+["original"]
  for alias in casos:
-  sim.enemies.clear();sim.bolts.clear();d.resaca.ofertas.clear()
+  sim.enemies.clear();sim.bolts.clear()
   var q:Vector3=candidatos[0]
   var tipo:int=dem.ESPECIES[alias].k if dem.ESPECIES.has(alias) else 0
   sim.add_enemy(q,tipo);var e=sim.enemies.back()
@@ -48,17 +48,17 @@ func run():
   if idx<0:continue
   # El actor deja de existir incluso si no llegó a dibujarse; la muerte visual sigue.
   sim.enemies.erase(e)
-  d.resaca.ofertas.assign([1,2,3])
+  g.state="pause"
   var texturas:Dictionary={}
   for n in 37:
    g._process(.05)
    var sp=dem.cadaveres[idx]
    if sp.texture and sp.visible:texturas[sp.texture.resource_path]=true
    if alias=="romero" and n in [2,13,24,36] and DisplayServer.get_name()!="headless":
-    d.resaca.ofertas.clear();g.update_view();await foto(str(n))
-    d.resaca.ofertas.assign([1,2,3])
+    g.state="play";g.update_view();await foto(str(n))
+    g.state="pause"
   var m=dem.muertes[idx]
-  check(m!=null and m.terminada and dem.cadaveres[idx].visible,"Cenizas breves tras retirar actor y pausar por mejora: "+alias)
+  check(m!=null and m.terminada and dem.cadaveres[idx].visible,"Cenizas breves tras retirar actor y pausar la partida: "+alias)
   if alias!="original":
    var datos:Dictionary=dem.manifest[alias];var esperado:Dictionary={}
    for frame in datos.states.death:
@@ -67,7 +67,7 @@ func run():
     esperado[dem.textura(alias,elegido.name).resource_path]=true
    check(esperado.keys().all(func(k):return texturas.has(k)),"Dibuja todas sus fases originales: "+alias)
   else:check(texturas.size()>=2,"Infectado antiguo cae y cambia a ceniza")
-  d.resaca.ofertas.clear()
+  g.state="play"
  # Simultaneidad acotada y descarte de cenizas antiguas.
  for i in 36:
   sim.add_enemy(candidatos[i%candidatos.size()],0);var e=sim.enemies.back();dem.configurar(e,"romero",8);e.life=0
