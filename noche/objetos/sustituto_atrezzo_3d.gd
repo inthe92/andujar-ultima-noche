@@ -1,7 +1,7 @@
 @tool
 extends Sprite3D
 ## Mantiene los anclajes y los tamaños ya editados en el mapa. Ningún píxel del sprite original es visible.
-@export_enum("Naranjo alto", "Naranjo ancho", "Naranjo viejo", "Plátano de sombra", "Contenedor") var familia:int=0
+@export_enum("Naranjo alto", "Naranjo ancho", "Naranjo viejo", "Plátano de sombra", "Contenedor", "Almez", "Jacaranda") var familia:int=0
 ## -1 elige una variante coherente por nombre y altura; desde 0 se puede fijar manualmente.
 @export var variante:int=-1
 @export var modelos:Array[PackedScene]=[]
@@ -34,6 +34,7 @@ func elegir(medida:Vector2)->int:
    "Contenedor4":return mini(4,modelos.size()-1)
   return 0
  if familia==3:return int(semilla==6) % modelos.size()
+ if familia in [5,6]:return semilla%modelos.size()
  if medida.y*absf(scale.y)<2.7:return (2+semilla%2)%modelos.size()
  if familia==2:return 1%modelos.size()
  if familia==1:return int(semilla>=4)%modelos.size()

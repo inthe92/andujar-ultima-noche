@@ -6,7 +6,14 @@ func comprobar(ok:bool,detalle:String):
 func _initialize():run.call_deferred()
 func capturar(g,at:Vector3,nombre:String,deseada:float):
  var level=g.district
- var puntos=level.reachable.filter(func(p):return p.distance_to(at)>deseada-2.0 and p.distance_to(at)<deseada+4.0 and level.visible(p+Vector3.UP*1.6,at+Vector3.UP*1.0))
+ var foco=at+Vector3.UP*(3.25 if "contenedores" not in nombre else 1.5)
+ var puntos=[]
+ for radio in [deseada,deseada+2.,deseada-2.]:
+  for i in range(32):
+   var ang=float(i)*TAU/32.
+   var q=at+Vector3(cos(ang)*radio,0,sin(ang)*radio)
+   q.y=0.
+   if not level.blocked(q,.48) and level.visible(q+Vector3.UP*1.48,foco):puntos.append(q)
  if puntos.is_empty():
   push_warning("No hay punto de vista despejado para "+nombre);return
  var p=puntos[0]
@@ -15,9 +22,9 @@ func capturar(g,at:Vector3,nombre:String,deseada:float):
   var score=absf(q.distance_to(at)-deseada)+0.4*absf(q.x-at.x)
   if score<best:best=score;p=q
  g.pos=p
- var dir=at-p
+ var dir=foco-(p+Vector3.UP*1.48)
  g.yaw=atan2(dir.x,-dir.z)
- g.pitch=0.07 if nombre=="arboles" else -0.02
+ g.pitch=atan2(dir.y,Vector2(dir.x,dir.z).length())
  g.update_view()
  for i in range(12):await process_frame
  await RenderingServer.frame_post_draw
@@ -26,7 +33,7 @@ func run():
  var g=load("res://noche/centro.tscn").instantiate()
  root.add_child(g)
  g.set_process(false);g.set_physics_process(false);g.automatic=true;g.muted=true;g.state="play"
- var arboles=[];var contenedores=[]
+ var arboles=[];var contenedores=[];var almeces=[];var jacarandas=[]
  for n in get_nodes_in_group("modelo_3d_sustituto"):
   if not g.is_ancestor_of(n):continue
   var model=n.get_node_or_null("Modelo3D")
@@ -40,11 +47,28 @@ func run():
   if n.familia==4:
    contenedores.append(n)
    comprobar(n.has_node("Barrera3D/Limite") and n.get_node("Barrera3D/Limite").is_in_group("obstaculo_centro"),"Sin colisión "+str(n.name))
-  else:arboles.append(n)
- comprobar(arboles.size()==47,"47 naranjos y plátanos convertidos")
+  else:
+   arboles.append(n)
+   if n.familia==5:almeces.append(n)
+   if n.familia==6:jacarandas.append(n)
+ comprobar(arboles.size()==67,"67 árboles convertidos")
+ comprobar(almeces.size()==14,"14 almeces, incluidos dos bajo raíz")
+ comprobar(jacarandas.size()==6,"6 jacarandas convertidas")
+ for item in g.find_children("*","Sprite3D",true,false):
+  if item.scene_file_path.get_file() in ["Almez.tscn","Jacaranda.tscn","Platano.tscn","NaranjoAlto.tscn","NaranjoAncho.tscn","NaranjoViejo.tscn"]:
+   comprobar(item.is_in_group("modelo_3d_sustituto"),"Árbol con plano visible "+str(item.name))
+ for arbol in almeces+jacarandas:
+  var modelo=arbol.get_node_or_null("Modelo3D") as MeshInstance3D
+  comprobar(modelo!=null and modelo.mesh.get_surface_count()==2,"Dos superficies reales "+str(arbol.name))
+  if modelo and modelo.mesh.get_surface_count()==2:
+   var m= modelo.mesh.surface_get_material(1) as StandardMaterial3D
+   comprobar(m!=null and m.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR,"Follaje recortado "+str(arbol.name))
+   comprobar(modelo.mesh.surface_get_array_len(0)>100,"Tronco ramificado "+str(arbol.name))
  comprobar(contenedores.size()==4,"4 contenedores convertidos")
  print("MODELOS 3D · árboles ",arboles.size()," · contenedores ",contenedores.size()," · fallos ",fallos)
  if fallos or DisplayServer.get_name()=="headless":quit(1 if fallos else 0);return
- await capturar(g,arboles[0].global_position,"arboles",8.5)
- await capturar(g,contenedores[1].global_position,"contenedores",7.)
+ await capturar(g,almeces[0].global_position,"almez-arcade",10.5)
+ await capturar(g,jacarandas[0].global_position,"jacaranda-arcade",10.5)
+ await capturar(g,arboles[0].global_position,"arboles-arcade",8.5)
+ await capturar(g,contenedores[1].global_position,"contenedores-arcade",7.)
  quit()
