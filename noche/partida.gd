@@ -453,7 +453,13 @@ func monsters(dt):
 		if e.get("arcade_held",false) and e.life>0:continue
 		Behavior.tick(e,dt)
 		if e.life<=0:
-			e.dead-=dt
+			if arcade and e.get("brutal_flota",0.)>0.:
+				# La criatura aérea pierde altura durante su animación de caída.
+				e.vy-=dt*21.5
+				var base=level.surface(e.p.x,e.p.z,e.p.y)
+				e.p.y=maxf(base,e.p.y+e.vy*dt)
+				e.brutal_flota=maxf(0.,e.p.y-base)
+				e.dead-=dt
 			if e.dead<=0:
 				if e.get("parasitos",false):parasitos.liberar(self,e)
 				enemies.erase(e)

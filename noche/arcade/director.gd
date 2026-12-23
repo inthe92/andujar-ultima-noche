@@ -155,8 +155,9 @@ func sacar_jefe(sim,p)->bool:
  elif ronda%3!=1:
   var candidatos:Array[String]=[]
   for a in demonios.ESPECIES:
-   if demonios.manifest.has(a) and demonios.ESPECIES[a].ola<=ronda:candidatos.append(a)
-  if not candidatos.is_empty():alias=candidatos[(ronda+1)%candidatos.size()] if ronda>=11 else candidatos.back()
+   # La paloma sigue siendo un enemigo ligero, nunca un jefe gigante.
+   if a!="paloma" and demonios.manifest.has(a) and demonios.ESPECIES[a].ola<=ronda:candidatos.append(a)
+  if not candidatos.is_empty():alias=candidatos[(ronda-1)%candidatos.size()]
  if not alias.is_empty():k=demonios.ESPECIES[alias].k
  sim.add_enemy(at,k)
  var e=sim.enemies.back()

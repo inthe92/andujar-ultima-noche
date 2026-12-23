@@ -55,7 +55,7 @@ func _initialize():
   var propios="res://noche/arcade/recursos_propios/"
   if DirAccess.dir_exists_absolute(propios+"fuentes"):
    print("Hojas originales privadas en PCK");quit(8);return
-  for alias in ["romero","romera","cofrade"]:
+  for alias in ["romero","romera","cofrade","caballo","paloma"]:
    if not FileAccess.file_exists(propios+alias+".json"):
     print("Falta el manifiesto del demonio propio: "+alias);quit(8);return
    var monstruo=JSON.parse_string(FileAccess.get_file_as_string(propios+alias+".json"))

@@ -7,7 +7,9 @@ const ROOT_PROPIO="res://noche/arcade/recursos_propios/"
 const ESPECIES={
  "romero":{"nombre":"ROMERO INFERNAL","ola":1,"k":0,"hp":64,"alto":2.14,"radio":.42,"vel":2.80,"lanz":true,"alcance":15.,"hold":7.5,"cd":2.55,"bolt":4,"dmg":11},
  "romera":{"nombre":"ROMERA INFERNAL","ola":2,"k":1,"hp":76,"alto":2.02,"radio":.40,"vel":3.25,"lanz":true,"alcance":16.,"hold":8.,"cd":2.48,"bolt":5,"dmg":13},
- "cofrade":{"nombre":"COFRADE INFERNAL","ola":4,"k":2,"hp":125,"alto":2.52,"radio":.54,"vel":2.35,"lanz":true,"alcance":16.,"hold":9.,"cd":3.10,"bolt":4,"dmg":18}
+ "cofrade":{"nombre":"COFRADE INFERNAL","ola":4,"k":2,"hp":125,"alto":2.52,"radio":.54,"vel":2.35,"lanz":true,"alcance":16.,"hold":9.,"cd":3.10,"bolt":4,"dmg":18},
+ "caballo":{"nombre":"CORCEL DEL INFIERNO","ola":6,"k":3,"hp":100,"alto":2.62,"radio":.68,"vel":4.45,"lanz":true,"alcance":10.5,"hold":3.2,"cd":2.75,"bolt":4,"dmg":16},
+ "paloma":{"nombre":"PALOMA INFERNAL","ola":3,"k":5,"hp":36,"alto":.98,"radio":.36,"vel":4.85,"lanz":true,"alcance":12.,"hold":5.0,"cd":2.25,"bolt":5,"dmg":8,"flota":1.55}
 }
 const MAX_CADAVERES=16
 var manifest:Dictionary={}
@@ -94,6 +96,7 @@ func info_frame(e,cam:Vector3,reloj:float,final=false)->Dictionary:
   else:fase=.1 if e.charge>.22 else .3
  elif e.flash>0.:
   estado="pain";fase=1.-clampf(e.flash/.12,0.,.999)
+ elif alias=="paloma":fase=fposmod(reloj*2.7+float(e.id)*.19,1.)
  elif e.stride>.001:fase=fposmod(e.phase*.37,1.)
  elif data.states.has("idle"):estado="idle"
 

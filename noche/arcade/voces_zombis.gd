@@ -65,6 +65,8 @@ func sonar(g,e,clips:Array,urgente:bool,db:float,seguir:bool=true)->bool:
  if especie=="romero":f.pitch_scale*=.78
  elif especie=="romera":f.pitch_scale*=1.08
  elif especie=="cofrade":f.pitch_scale*=.66
+ elif especie=="caballo":f.pitch_scale*=.62
+ elif especie=="paloma":f.pitch_scale*=1.53
  if e.get("jefe_arcade",false):f.pitch_scale*=.82
  f.attenuation_filter_cutoff_hz=8500. if visible else 1300.
  f.attenuation_filter_db=-8. if visible else -20.
