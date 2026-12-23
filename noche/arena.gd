@@ -572,7 +572,7 @@ func entrada_tactil_arcade(event)->bool:
 		clear_input()
 		return true
 	if event is InputEventScreenDrag:
-		if state=="play" and not sim.arcade.resaca.pendiente() and not pad_input.arsenal_abierto:rotate_aim(pad_input.drag(event.index,event.position))
+		if state=="play" and not sim.arcade.resaca.pendiente():rotate_aim(pad_input.drag(event.index,event.position))
 		return true
 	if state=="won":
 		if pad_input.rect_fin(0).has_point(event.position):sim.finished=false;clear_input();begin()
@@ -596,13 +596,9 @@ func entrada_tactil_arcade(event)->bool:
 		"pause":stop("pause")
 		"jump":jump=true
 		"reload":request_reload()
+		"weapon":swap(1)
 		"interact":
 			if sim.arcade.zonas.cerca(sim.players[1].p):comprar_acceso_arcade()
-	if accion.begins_with("arma_"):
-		var id=accion.substr(5).to_int()
-		if id>=0 and id<Arms.ARCADE_COUNT and arsenal&(1<<id):
-			select_weapon(id)
-			pad_input.arsenal_abierto=false
 	return true
 
 func _input(event):

@@ -138,7 +138,7 @@ func pie_tactil(g,d,w:float,h:float,y:float):
  elif g.gun==Arms.SHOTGUN:ammo+=" / %d"%maxi(0,p.ammo-p.tube)
  elif g.gun==Arms.RIFLE:ammo+=" / %d"%p.reserve
  elif g.gun>=Arms.COUNT and Arms.firearm(g.gun):ammo+=" / %d"%p.arcade_reserva[g.gun]
- var etiquetas=["SALUD","MUNICIÓN ↻","ARMA ▾","BLINDAJE","BAJAS"]
+ var etiquetas=["SALUD","MUNICIÓN ↻","ARMA ↻","BLINDAJE","BAJAS"]
  var valores=["%d%%"%g.hp,ammo,Arms.ARCADE_NAMES[g.gun],"%d%%"%g.armour,str(g.killed)]
  var limites=[0.,.18,.39,.66,.84,1.]
  g.bar(0,y,w,h-y,Color("#1c1813f4"))
@@ -171,13 +171,6 @@ func mandos_tactil(g,d):
  if d.zonas.cerca(g.sim.players[1].p):
   boton(g,p.buttons.interact,"ABRIR",GOLD,true)
  boton(g,p.buttons.pause,"PAUSA",GOLD,false)
- if p.arsenal_abierto:
-  g.hud.draw_rect(p.marco_armas,Color("#16120eea"));g.hud.draw_rect(p.marco_armas,GOLD,false,2.)
-  g.txt("ELIGE TU ARMA",p.marco_armas.get_center().x,p.marco_armas.position.y+20.,16,GOLD)
-  for i in p.armas:
-   var own=bool(g.weapon.get("owned",1)&(1<<int(i)))
-   if own:boton(g,p.armas[i],Arms.ARCADE_NAMES[int(i)],GOLD,g.selected_weapon()==int(i),15)
-  boton(g,p.buttons.close_arsenal,"CERRAR",GOLD,false,16)
 
 func dibujar_tactil(g,d,w:float,h:float):
  var p=g.pad_input

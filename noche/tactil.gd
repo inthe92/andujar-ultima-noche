@@ -22,11 +22,8 @@ var buttons={}
 var menu={}
 var shot=false
 var arcade=false
-var arsenal_abierto=false
 var seguro=12.
 var limite_hud=69.
-var armas={}
-var marco_armas=Rect2()
 
 
 func _init():
@@ -51,7 +48,6 @@ func clear():
 	stick=Vector2.ZERO
 	anchor.clear()
 	shot=false
-	arsenal_abierto=false
 
 func layout(view):
 	if size==view or view.x<=0 or view.y<=0:return false
@@ -99,16 +95,6 @@ func layout_arcade():
 		"weapon":Rect2(seguro+ancho*.39,size.y-limite_hud,ancho*.27,limite_hud),
 		"interact":Rect2(size.x-seguro-unit*.215,base-unit*.215,unit*.215,unit*.088)
 	}
-	armas.clear()
-	var cw=minf(size.x*.135,unit*.216)
-	var ch=unit*.104
-	var dx=unit*.012
-	var total=5.*cw+4.*dx
-	var x=size.x*.5-total*.5
-	var y=size.y*.25
-	marco_armas=Rect2(x-8.,y-28.,total+16.,2.*ch+dx*3.+30.+ch)
-	buttons["close_arsenal"]=Rect2(size.x*.5-cw*.5,y+2.*(ch+dx),cw,ch)
-	for i in 10:armas[i]=Rect2(x+float(i%5)*(cw+dx),y+floori(float(i)/5.)*(ch+dx),cw,ch)
 
 func oferta_en(p:Vector2)->int:
 	for i in 3:
@@ -123,17 +109,9 @@ func rect_fin(index:int)->Rect2:
 	return Rect2(size.x*.5+(float(index)-1.)*w+(float(index)-.5)*16.,size.y*.70,w,h)
 
 func press_arcade(id,p:Vector2,cerca:bool)->String:
-	if arsenal_abierto:
-		for i in armas:
-			if armas[i].has_point(p):return "arma_"+str(i)
-		if buttons.close_arsenal.has_point(p) or buttons.weapon.has_point(p) or not marco_armas.has_point(p):
-			arsenal_abierto=false
-		return ""
 	for key in ["pause","reload","weapon","interact"]:
 		if key=="interact" and not cerca:continue
 		if buttons[key].has_point(p):
-			if key=="weapon":
-				clear();arsenal_abierto=true;return ""
 			return key
 	if p.distance_to(centers.fire)<radii.fire*1.04:
 		if fire_id<0:
