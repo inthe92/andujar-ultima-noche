@@ -40,22 +40,11 @@ func dibujar(g):
   g.draw_gun(w,h,y)
   g.screen_damage.veil(g.hud,Vector2(w,y),g.hp,g.clock)
   g.draw_reticle()
-  # Upper score and wave only; no compass, objectives or long text.
-  g.bar(cx-minf(160.,w*.38),4.,minf(320.,w*.76),49.,DARK)
-  g.txt(("OLA %02d · INFINITO · RESTAN %d"%[d.ronda,d.restantes(g.sim)]) if d.victoria else ("OLA %02d/%02d   ·   RESTAN %d"%[d.ronda,d.FINAL_OLA,d.restantes(g.sim)]),cx,24.,18,GOLD)
-  g.txt("%07d PTS"%d.puntuacion,cx,45.,19,WHITE)
-  g.txt("%d CR"%d.zonas.creditos,minf(w*.18,114.),25.,18,GOLD)
-  var fps=Engine.get_frames_per_second()
-  if mostrar_fps:g.txt("%d FPS"%fps,w-52.,20.,12,Color("#8df5a4") if fps>=120 else GOLD)
-  if d.combo>1 and d.combo_tiempo>0.:
-   g.txt("RACHA ×%d"%d.combo,cx,82.,28,RED)
-   g.bar(cx-64,87,128.*d.combo_tiempo/3.7,4.,GOLD)
-  if d.caos_tiempo>0.:
-   var x=w*.13
-   g.txt("CAOS  ×2",x,101.,19,RED)
-   g.bar(x-48,107.,96.*clampf(d.caos_tiempo/8.,0.,1.),5.,GOLD)
+  # Estadísticas dentro de un marco continuo del mismo material inferior.
+  var r=d.resaca
+  var banner=decor.superior(g,d,w,h,mostrar_fps,arma_siguiente(r.nivel))
   if d.aviso>0.:
-   g.txt(d.anuncio,cx,115.,clampi(int(w/41.),12,20),WHITE)
+   g.txt(d.anuncio,cx,banner+25.,clampi(int(w/41.),12,20),WHITE)
   var z=d.zonas
   var ruta="%d/5 · %s"%[z.zona+1,z.NOMBRES[z.zona]]
   if not z.final_abierto():ruta+="  →  %s · %d CR"%[z.siguiente(),z.precio()]
@@ -72,19 +61,7 @@ func dibujar(g):
    g.txt(g.weapon.msg,cx,h*.68,clampi(int(w/55.),12,19),GOLD)
   if d.caos_tiempo>0.:
    g.bar(0,y-3,w,3.,GOLD)
-  var r=d.resaca
-  var x2=w*.13;var ancho=minf(176.,w*.23)
-  g.txt("NV %d · %d/%d XP"%[r.nivel,r.xp,r.coste()],x2,53.,14,Color("#4de6ff"))
-  g.bar(x2-ancho*.5,58.,ancho,5.,DARK)
-  g.bar(x2-ancho*.5,58.,ancho*clampf(float(r.xp)/r.coste(),0.,1.),5.,Color("#4de6ff"))
-  g.txt("SIGUIENTE ARMA: "+arma_siguiente(r.nivel),x2,76.,clampi(int(w/100.),9,12),WHITE)
-  g.txt("%02d:%02d"%[int(g.sim.timer)/60,int(g.sim.timer)%60],w-52.,37.,13,WHITE)
-  var j=0
-  for i in range(3,8):
-   if r.rangos[i]==0:continue
-   g.txt(("%s ★"%r.EVOLUCIONES[i][1]) if r.evolucionados.has(i) else "%s %d"%[r.TITULOS[i],r.rangos[i]],w-minf(w*.17,125.),48.+18.*j,clampi(int(w/90.),9,13),r.color(i))
-   j+=1
-  if r.aviso_t>0.:g.txt(r.aviso,cx,h*.25,clampi(int(w/34.),12,24),Color("#4de6ff"))
+  if r.aviso_t>0.:g.txt(r.aviso,cx,banner+52.,clampi(int(w/34.),12,24),Color("#4de6ff"))
   if r.pendiente():dibujar_ofertas(g,r,w,h)
   elif g.touch:g.draw_pad()
   return
