@@ -45,6 +45,13 @@ func dibujar(g):
   var banner=decor.superior(g,d,w,h,mostrar_fps,arma_siguiente(r.nivel))
   if d.aviso>0.:
    g.txt(d.anuncio,cx,banner+25.,clampi(int(w/41.),12,20),WHITE)
+  var boss=d.jefe(g.sim)
+  if boss!=null:
+   var ancho=minf(w*.48,440.);var base=banner+65. if r.aviso_t>0. else (banner+38. if d.aviso>0. else banner+9.)
+   g.bar(cx-ancho*.5-2.,base,ancho+4.,24.,Color("#21110de8"))
+   g.bar(cx-ancho*.5,base+15.,ancho,7.,Color("#492822"))
+   g.bar(cx-ancho*.5,base+15.,ancho*clampf(float(boss.life)/float(boss.jefe_vida),0.,1.),7.,RED)
+   g.txt("%s · %d / %d"%[boss.jefe_nombre,maxi(0,ceili(boss.life)),boss.jefe_vida],cx,base+12.,clampi(int(w/83.),10,15),GOLD)
   var z=d.zonas
   var ruta="%d/5 · %s"%[z.zona+1,z.NOMBRES[z.zona]]
   if not z.final_abierto():ruta+="  →  %s · %d CR"%[z.siguiente(),z.precio()]

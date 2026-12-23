@@ -51,7 +51,7 @@ func activar(p,landed:bool,dt:float)->bool:
   if p.impulso_cool<=0.:
    for row in pads:
     var dist=Vector2(p.p.x-row.p.x,p.p.z-row.p.z).length()
-    if dist<RADIO and absf(p.p.y-row.p.y)<.22 and (not "arcade_limite_z" in nivel or row.p.z+maxf(0.,row.dir.z)*11.+.8<nivel.arcade_limite_z):
+    if dist<RADIO and absf(p.p.y-row.p.y)<.22 and (not nivel.has_method("arcade_camino_abierto") or nivel.arcade_camino_abierto(row.p,row.p+row.dir*11.,.8)):
      p.v=row.dir*VELOCIDAD
      p.vy=VERTICAL
      p.impulso_aire=true

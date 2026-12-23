@@ -47,11 +47,18 @@ func run():
  # Modelo reproducible del mejor ritmo: sin tiempos de puntería, cada
  # grupo cae inmediatamente. No equivale a partida humana medida.
  g.prepare();sim=g.sim;d=sim.arcade;r=d.resaca;p=sim.players[1]
+ var jefes:Dictionary={}
+ var orden_jefes=true
+ var jefes_rango=true
  for i in 6000:
   sim.timer+=.25
   while r.pendiente():r.elegir(0,p,d)
   d.actualizar(sim,.25)
   for e in sim.enemies:
+   if e.get("jefe_arcade",false):
+    orden_jefes=orden_jefes and d.pendientes==0 and d.vivos(sim)==1 and not jefes.has(d.ronda)
+    jefes_rango=jefes_rango and e.lanzador_arcade and e.brutal_altura>=3.0 and e.life==e.jefe_vida
+    jefes[d.ronda]=e.jefe_nombre
    p.kills+=1;d.baja(p,e)
   sim.enemies.clear();d.tras_tick(sim)
   if not d.zonas.final_abierto() and d.superadas>=d.zonas.requisito() and d.zonas.creditos>=d.zonas.precio():
@@ -62,5 +69,9 @@ func run():
  print("RITMO IDEAL: ",sim.timer," s / ",d.superadas," olas / ",p.kills," bajas / NV ",r.nivel)
  check(sim.finished and d.superadas>=20 and d.victoria and sim.timer>=1100. and sim.timer<=1250.,"Final cerca de 20 minutos con ejecución ideal")
  check(d.zonas.final_abierto() and p.owned==1023,"Ruta completa y arsenal desbloqueado")
+ check(jefes.size()==20 and orden_jefes and jefes_rango,"Un jefe gigante, de ataque a distancia y al final de las veinte olas")
+ check(jefes.get(5,"")=="REY DE LA ROMERÍA" and jefes.get(10,"")=="REY DE LA ROMERÍA","Rey de la Romería conserva sus dos grandes finales")
+ if not d.demonios.manifest.is_empty():check(jefes.get(15,"")=="CYBERDEMON" and jefes.get(20,"")=="CYBERDEMON","Cyberdemon conserva olas 15 y final 20")
+ print("JEFES: ",jefes)
  g.queue_free();await process_frame
  print("ARCADE ARSENAL · ",errores," fallos");quit(errores)

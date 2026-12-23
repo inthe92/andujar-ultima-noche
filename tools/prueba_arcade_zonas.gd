@@ -18,15 +18,27 @@ func run():
  check(not z.comprar(d,p),"No se compra desde lejos")
  var total=d.puntos.size()
  for i in 4:
-  var corte:float=z.CORTES[i]
   var precio:int=z.precio()
   var cercanos=d.puntos.filter(func(q):return z.cerca(q) and not sim.level.blocked(q,.54))
   check(not cercanos.is_empty() and not z.tramos.is_empty(),"Acceso %d visible y alcanzable desde la zona abierta"%(i+1))
   if cercanos.is_empty():break
+  # El punto de compra se elige junto a una puerta accesible; cada
+  # paño debe ser una recta y coincidir con el borde físico de la zona.
   p.p=cercanos[0]
-  check(sim.level.blocked(Vector3(p.p.x,0,corte+.1)) and sim.level.blocked(Vector3(p.p.x,9.,corte+.1)),"Límite %d impide pasar incluso saltando"%(i+1))
+  check(z.vista.get_child_count()==z.tramos.size(),"Una barrera recta por tramo real")
+  for j in z.tramos.size():
+   var t=z.tramos[j]
+   var mid:Vector2=(t.a+t.b)*.5
+   var door=z.vista.get_child(j)
+   var direction:Vector2=(t.b-t.a).normalized()
+   var tope=Vector3(mid.x,0,mid.y)
+   var normal=Vector3(-direction.y,0,direction.x)
+   check(absf(door.transform.basis.x.dot(Vector3(direction.x,0,direction.y)))>.999 and absf(sim.level.arcade_limite_en(mid.x)-mid.y)<.01,"Paño alineado sobre frontera real")
+   check(sim.level.blocked(tope+normal*.6) and sim.level.blocked(tope+normal*.6+Vector3.UP*9.) and not sim.level.visible(tope-normal*.6,tope+normal*.6),"Corte %d impide pasar, ver o saltar la puerta"%(i+1))
+  check(not sim.level.arcade_bloqueado(p.p,.54),"El punto de compra está en el lado abierto")
+  var corte=sim.level.arcade_limite_en(p.p.x)
   var id=sim.level.nodes.get_closest_point(Vector3(p.p.x,0,corte+12.),true)
-  check(sim.level.nodes.is_point_disabled(id) or sim.level.nodes.get_point_position(id).z<corte,"Navegación cerrada en zona %d"%(i+2))
+  check(sim.level.nodes.is_point_disabled(id) or not sim.level.arcade_bloqueado(sim.level.nodes.get_point_position(id),.64),"Navegación cerrada en zona %d"%(i+2))
   z.creditos=precio+17
   d.superadas=z.requisito()-1
   check(not z.comprar(d,p),"No abre antes de superar la oleada requerida")
@@ -34,7 +46,11 @@ func run():
   z.creditos=precio-1
   check(not z.comprar(d,p) and z.creditos==precio-1 and z.zona==i,"Rechaza compra sin fondos")
   if DisplayServer.get_name()!="headless" and i==0:
-   g.reflect();g.pos=p.p-Vector3.BACK*2.;g.yaw=PI;g.pitch=0.;g.update_view();g.hud.queue_redraw()
+   g.reflect()
+   var t=z.tramos[0];var center:Vector2=(t.a+t.b)*.5;var v:Vector2=t.a.direction_to(t.b)
+   var hacia=Vector3(-v.y,0,v.x)
+   g.pos=Vector3(center.x,0,center.y)-hacia*7.
+   g.yaw=atan2(hacia.x,-hacia.z);g.pitch=0.;g.update_view();g.hud.queue_redraw()
    for frame in 8:await RenderingServer.frame_post_draw
    root.get_texture().get_image().save_png("/tmp/arcade-acceso-ollerias.png")
   z.creditos=precio+17
@@ -44,7 +60,7 @@ func run():
   check(z.zona==i+1 and z.creditos==17 and d.puntos.size()>total,"Compra abre zona, descuenta precio y amplía navegación")
   total=d.puntos.size()
   check(not sim.level.blocked(Vector3(p.p.x,9.,corte+.1)) or sim.level.inside(Vector2(p.p.x,corte+.1))==false,"Frontera anterior ya no bloquea la altura")
-  check(d.puntos.all(func(q):return q.z+.64<=sim.level.arcade_limite_z),"Apariciones solo en zonas desbloqueadas")
+  check(d.puntos.all(func(q):return not sim.level.arcade_bloqueado(q,.64)),"Apariciones solo en zonas desbloqueadas")
   if DisplayServer.get_name()!="headless" and i==0:
    g.pos=p.p;g.yaw=PI;g.pitch=0.;g.reflect();g.update_view();g.hud.queue_redraw()
    for frame in 8:await RenderingServer.frame_post_draw

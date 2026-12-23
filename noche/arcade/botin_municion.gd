@@ -20,7 +20,7 @@ func tipo(gun:int)->int:
  return -1
 func baja(p,e):
  bajas+=1
- if bajas%2!=1 and not e.get("elite_arcade",false):return
+ if bajas%2!=1 and not e.get("elite_arcade",false) and not e.get("jefe_arcade",false):return
  var k=tipo(p.gun)
  var disponible=2 if p.owned&(1<<Arms.PLASMA) else 1
  if k<0 or rng.randf()<.35:k=rng.randi_range(0,disponible)

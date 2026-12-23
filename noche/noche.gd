@@ -833,12 +833,13 @@ func update_view():
 		# Reduce close-up occlusion per viewer, keeping the sprite anchored at its feet.
 		var distance=Vector2(p.x-pos.x,p.z-pos.z).length()
 		var visual_scale=lerpf(.9,1.,smoothstep(1.5,4.5,distance))
+		if e.get("jefe_arcade",false) and not brutal:visual_scale*=float(e.brutal_altura)/Clan.display_height(e.k)
 		var h=Clan.display_height(e.k)*visual_scale
 		sp.visible=true
 		if brutal:
 			var demonios=get("sim").arcade.demonios
 			if demonios.dibujar(sp,e,pos,clock):
-				sp.modulate=Color(1.6,1.08,.91) if e.flash>0. and e.life>0 else Color.WHITE
+				sp.modulate=Color(1.6,1.08,.91) if e.flash>0. and e.life>0 else (Color(1.16,.83,.68) if e.get("jefe_arcade",false) else Color.WHITE)
 				pair[2].hide()
 				pair[1].visible=e.life>0
 				pair[1].position=p+Vector3.UP*(.048-e.get("brutal_flota",0.))
@@ -858,6 +859,7 @@ func update_view():
 		elif e.release>0. and e.k==Clan.RESCUE:sp.modulate=Color(1.,1.54,1.95)
 		elif e.charge>0. and e.k==Clan.RESCUE:sp.modulate=Color(.91,1.25,1.42)
 		elif e.get("elite_arcade",false):sp.modulate=Color(1.65,.78,1.40)
+		elif e.get("jefe_arcade",false):sp.modulate=Color(1.30,.84,.62)
 		elif pose==Clan.Pose.FIRE:sp.modulate=Color(1.44,1.26,.94)
 		Clan.equipment(pair[2],e,p,yaw,clock,visual_scale)
 		pair[1].position=p+Vector3.UP*.048

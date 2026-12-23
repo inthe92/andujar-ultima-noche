@@ -48,7 +48,7 @@ static func tick(e,dt):
 	e.memory=maxf(0.,e.memory-dt)
 	e.maneuver-=dt
 	# A fresh hit interrupts the wind-up. The enemy has to telegraph again.
-	if e.flash>.072 and e.charge>0.:
+	if e.flash>.072 and e.charge>0. and not e.get("jefe_arcade",false):
 		e.charge=0.
 		e.delay=maxf(e.delay,.53)
 
@@ -62,7 +62,7 @@ static func attack(e,distance,clear,aim,dt):
 		e.delay=e.get("brutal_cd",COOLDOWN[e.k])+.18*(e.id%5)
 		e.release=.23
 		return 2
-	if e.delay<=0. and e.flash<=0. and clear and distance<=e.get("brutal_alcance",RANGE[e.k]):
+	if e.delay<=0. and (e.flash<=0. or e.get("jefe_arcade",false)) and clear and distance<=e.get("brutal_alcance",RANGE[e.k]):
 		e.aim=aim
 		e.charge=WINDUP[e.k]
 		return 1

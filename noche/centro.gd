@@ -72,6 +72,8 @@ var cuts=[]
 var cells={}
 var has_props=false
 var has_roof=false
+# Superficies de vehículos escalonadas solo para el arcade.
+var plataformas_vehiculos:Array=[]
 
 # The FPS simulates motion without move_and_slide. Reuse each scene's native
 # box in the same spatial index as walls, including rotated parent folders.
@@ -80,13 +82,17 @@ class Prop:
  var to_world:Transform3D
  var to_local:Transform3D
  var box:AABB
- func _init(shape:CollisionShape3D):
+ var local_box:AABB
+ func _init(shape:CollisionShape3D,parte:AABB=AABB()):
   source=shape
-  var t=shape.global_transform
-  var size=shape.shape.size*t.basis.get_scale().abs()
+  local_box=parte if parte.has_volume() else AABB(-shape.shape.size*.5,shape.shape.size)
+  refrescar()
+ func refrescar():
+  var t=source.global_transform
+  var escala=t.basis.get_scale().abs()
   to_world=t.orthonormalized()
   to_local=to_world.inverse()
-  box=AABB(-size*.5,size)
+  box=AABB(local_box.position*escala,local_box.size*escala)
  func nearest(p:Vector3):
   var local=to_local*p
   var hit=to_world*local.clamp(box.position,box.end)
@@ -97,6 +103,37 @@ class Prop:
 var nodes=AStar3D.new()
 # Solo Arcade: límite de acceso de la partida, a cualquier altura.
 var arcade_limite_z=INF
+var arcade_limite_perfil:=PackedVector2Array()
+
+func arcade_limite_en(x:float)->float:
+ if arcade_limite_perfil.is_empty():return arcade_limite_z
+ for i in range(1,arcade_limite_perfil.size()):
+  var a=arcade_limite_perfil[i-1];var b=arcade_limite_perfil[i]
+  if x<=b.x:return lerpf(a.y,b.y,clampf((x-a.x)/(b.x-a.x),0.,1.))
+ return arcade_limite_perfil[-1].y
+
+func arcade_bloqueado(p:Vector3,r:float=0.)->bool:
+ if arcade_limite_perfil.is_empty():return p.z+r>arcade_limite_z
+ if r<=0.:return p.z>arcade_limite_en(p.x)
+ # La distancia perpendicular es exacta para cada tramo recto. Cerca de
+ # un vértice, se usa además pendiente del vecino de forma conservadora.
+ var margen=r
+ for i in range(1,arcade_limite_perfil.size()):
+  var a=arcade_limite_perfil[i-1];var b=arcade_limite_perfil[i]
+  if p.x+r>=a.x and p.x-r<=b.x:
+   margen=maxf(margen,r*a.distance_to(b)/(b.x-a.x))
+ return p.z+margen>arcade_limite_en(p.x)
+
+func arcade_camino_abierto(a:Vector3,b:Vector3,r:float=0.)->bool:
+ if arcade_limite_perfil.is_empty():return maxf(a.z,b.z)+r<=arcade_limite_z
+ if arcade_bloqueado(a,r) or arcade_bloqueado(b,r):return false
+ if is_equal_approx(a.x,b.x):return true
+ # Dentro de un tramo recto, dos extremos abiertos bastan. Comprobamos
+ # también los quiebros del perfil para impedir atravesarlos por diagonal.
+ for q in arcade_limite_perfil:
+  var t=(q.x-a.x)/(b.x-a.x)
+  if t>0. and t<1. and arcade_bloqueado(a.lerp(b,t),r):return false
+ return true
 var bot_points=[]
 var c
 var origin_yaw=-2.56
@@ -127,7 +164,7 @@ static func farolas_ollerias(layout):
 static func local_point(item):
  return item.get_parent().transform*item.position
 
-func _init(layout,playing=true):
+func _init(layout,playing=true,arcade_vehiculos=false):
  Roof=layout.get_node("Ayuntamiento/Cubierta")
  Roof.refresh()
  has_roof=not playing
@@ -179,15 +216,55 @@ func _init(layout,playing=true):
   for shape in layout.get_tree().get_nodes_in_group("obstaculo_centro"):
    if not layout.get_parent().is_ancestor_of(shape):continue
    if shape.disabled or not shape.is_visible_in_tree() or not shape.shape is BoxShape3D:continue
-   var prop=Prop.new(shape)
-   var bounds=prop.to_world*prop.box
-   index_wall(xy(bounds.position),xy(bounds.end),0.,bounds.end.y,prop)
-   has_props=true
+   var vehiculo=shape.get_parent().get_parent()
+   if arcade_vehiculos and vehiculo.is_in_group("vehiculo_centro"):
+    registrar_plataforma_vehiculo(shape,vehiculo)
+   else:registrar_prop(Prop.new(shape))
  aceras.preparar(self)
  if playing and not Engine.is_editor_hint():elevar_atrezzo(layout)
  if playing:
   make_nav()
   if layout.is_inside_tree():preload("res://noche/fauna.gd").populate(self,layout)
+
+# Usa la misma huella que la caja original para la navegación a ras de suelo.
+# Los perfiles de capó, lunas y cubierta coinciden con tools/vehiculos.py.
+# Son cajas analíticas en el índice espacial, no mallas ni draw calls nuevos.
+func registrar_prop(prop:Prop):
+ var bounds=prop.to_world*prop.box
+ index_wall(xy(bounds.position),xy(bounds.end),0.,bounds.end.y,prop)
+ has_props=true
+
+func registrar_plataforma_vehiculo(shape:CollisionShape3D,vehiculo:Node3D):
+ var dimensiones:Vector3=shape.shape.size
+ var tipo=vehiculo.scene_file_path.get_file().get_basename()
+ var ambulancia=tipo.begins_with("Ambulancia")
+ var furgon=ambulancia or tipo=="Furgoneta"
+ var policia=tipo=="CochePolicia"
+ var L=dimensiones.x*.5-.065
+ var W=dimensiones.z*.5
+ var cinturon=1.09 if furgon else .87
+ var cubierta=dimensiones.y-(.16 if policia or ambulancia else 0.)
+ var a=-L+(.63 if furgon else 1.03)
+ var b=a+(.68 if furgon else .66)
+ var d=L-(.92 if policia else .07 if furgon else .68)
+ var e=d-(.58 if policia else .16 if furgon else .39)
+ var U=W-(.085 if furgon else .135)
+ var voltear=-1. if ambulancia else 1.
+ var piezas:Array=[]
+ # Base a toda la longitud: no se atraviesa el vehículo caminando.
+ var tramos=[Vector4(-dimensiones.x*.5,dimensiones.x*.5,cinturon+.054,W),
+  Vector4(a,b+.08,lerpf(cinturon+.054,cubierta,.57),U),
+  Vector4(b+.08,e,cubierta,U-.04),
+  Vector4(e,d,lerpf(cinturon,cubierta,.52),U)]
+ for tramo in tramos:
+  var x0=minf(tramo.x*voltear,tramo.y*voltear)
+  var x1=maxf(tramo.x*voltear,tramo.y*voltear)
+  if x1-x0<.04:continue
+  var forma=AABB(Vector3(x0,-dimensiones.y*.5,-tramo.w),Vector3(x1-x0,tramo.z,tramo.w*2.))
+  var prop=Prop.new(shape,forma)
+  registrar_prop(prop)
+  piezas.append(prop)
+ plataformas_vehiculos.append({"vehiculo":vehiculo,"tipo":tipo,"piezas":piezas,"capo":Vector3((-L+a)*.5*voltear,cinturon+.055,0.),"techo":Vector3((b+.08+e)*.5*voltear,cubierta+.001,0.),"frontal":Vector3(-voltear,0.,0.)})
 
 # La elevación se aplica sólo a instancias de atrezzo al arrancar la partida.
 # La escena editable conserva X/Y/Z originales; las referencias de Historia no se mueven.
@@ -212,7 +289,7 @@ func elevar_atrezzo(layout):
    var prop=line[4]
    if prop==null or vistos.has(prop):continue
    vistos[prop]=true
-   prop._init(prop.source)
+   prop.refrescar()
    line[3]=(prop.to_world*prop.box).end.y
 func elevar_rama(node):
  if not node is Node3D:return
@@ -294,7 +371,7 @@ func closest(p,line):
  return Geometry2D.get_closest_point_to_segment(xy(p),line[0],line[1])
 
 func blocked(p,r=.34):
- if p.z+r>arcade_limite_z:return true
+ if arcade_bloqueado(p,r):return true
  if p.y>=Roof.HEIGHT and Roof.on_deck(p):return false
  var q=xy(p)
  if not BOUNDS.has_point(q):return true
@@ -305,7 +382,7 @@ func blocked(p,r=.34):
  return not inside(q)
 
 func visible(a,b,exclude=null):
- if maxf(a.z,b.z)>arcade_limite_z:return false
+ if not arcade_camino_abierto(a,b):return false
  var start=xy(a)
  var end=xy(b)
  if start.is_equal_approx(end):return true

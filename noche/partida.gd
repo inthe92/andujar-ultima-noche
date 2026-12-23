@@ -222,7 +222,7 @@ func step(inputs,dt):
 		if impulsos:salto_impulso=impulsos.activar(p,landed,dt)
 		if impulsos and p.get("impulso_aire",false):
 			if not salto_impulso:impulsos.control(p,input.axes,p.dir.x,dt)
-		else:p.v=Walk.velocity(p.v,input.axes,p.dir.x,landed,dt,sprint_historia(input,landed,dt) or arcade!=null)
+		else:p.v=Walk.velocity(p.v,input.axes,p.dir.x,landed,dt,sprint_historia(input,landed,dt) or arcade!=null,arcade!=null)
 		if arcade:arcade.acciones.entrada(self,arcade,p,input,dt,landed,front,right)
 		var grabbed=false
 		if empty_city and rescue:
@@ -244,7 +244,7 @@ func step(inputs,dt):
 						e.p=desplazar_infectado(e,(side-normal*.45)*dt*2.35)
 					p.v=p.v.slide(normal)
 		if landed and not salto_impulso and input.jump and not underground and not p.elevated and not grabbed:
-			p.vy=7.65
+			p.vy=8.75 if arcade else 7.65
 			p.leaps+=1
 		var previous=p.p
 		if rescue and rescue.chapter and (underground or p.p.distance_to(rescue.PIT)<5.):

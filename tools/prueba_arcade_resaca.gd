@@ -54,7 +54,33 @@ func run():
  check(r.evolucionados.size()==5,"Cinco evoluciones combinables en la misma partida")
  d.ronda=4;d.empezar(p);sim.enemies.clear()
  d.actualizar(sim,.1)
- check(sim.enemies.any(func(e):return e.get("elite_arcade",false)),"Quinta ola incluye un élite")
+ check(not sim.enemies.any(func(e):return e.get("jefe_arcade",false)),"Quinta ola empieza con la horda")
+ if not sim.enemies.is_empty():sim.enemies[0].life=1000000.
+ d.pendientes=1;d.siguiente=0.;r.espera=[10.,10.,10.,10.]
+ d.actualizar(sim,.1)
+ check(d.jefe(sim)==null and d.pendientes==1,"El jefe espera al último enemigo normal")
+ # El último enemigo puede ser un rehén: no debe atascar el jefe final.
+ sim.enemies.clear();sim.add_enemy(vecinos[0],0)
+ var rehen=sim.enemies.back();rehen.life=20.;rehen.arcade_held=true
+ p.arcade_escudo=rehen.id;p.arcade_escudo_hp=38
+ d.actualizar(sim,.1)
+ check(p.arcade_escudo<0 and rehen.life<=0,"El último rehén se resuelve sin atascar la oleada")
+ var boss=d.jefe(sim)
+ check(boss!=null and boss.get("elite_arcade",false) and d.pendientes==0 and d.vivos(sim)==1,"Quinta ola reserva el Rey de la Romería al final")
+ if boss!=null:
+  var Behavior=preload("res://noche/conducta.gd")
+  var released=false
+  boss.delay=0.
+  for i in 12:
+   boss.flash=.12;Behavior.tick(boss,.05)
+   if Behavior.attack(boss,4.,true,p.p+Vector3.UP*2.65,.05)==2:released=true;break
+  check(released,"El jefe puede responder aunque reciba impactos continuos")
+  sim.bolts.clear();boss.aim=p.p+Vector3.UP*2.65
+  sim.enemy_attack(boss,p,4.)
+  check(not sim.bolts.is_empty() and sim.bolts[0].v.y>0.,"El jefe lanza una ofrenda hacia un objetivo elevado")
+  var anteriores=d.zonas.creditos;var xp_jefe=r.total_xp
+  r.dano(sim,d,p,boss,boss.life+1.);d.tras_tick(sim)
+  check(d.superadas==5 and d.jefe_derrotado and d.zonas.creditos>=anteriores+500 and r.total_xp>xp_jefe,"Derrotar al jefe concede recompensa y termina la ola")
  sim.enemies.clear()
  for i in 36:
   var q=vecinos[i%vecinos.size()]

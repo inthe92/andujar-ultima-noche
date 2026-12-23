@@ -79,7 +79,7 @@ func soltar(sim,d,p,matar=false):
 func escudo(sim,d,p,front):
  if p.arcade_escudo>=0:soltar(sim,d,p);return
  var e=objetivo(sim,p,front,2.3)
- if e==null or e.k not in [0,1,4,5,7,8] or e.get("brutal","") not in ["","zombi","escopetero"] or e.life>32.:
+ if e==null or e.get("jefe_arcade",false) or e.k not in [0,1,4,5,7,8] or e.get("brutal","") not in ["","zombi","escopetero"] or e.life>32.:
   p.msg="ESCUDO: ACERCA UN INFECTADO DEBILITADO";p.note=1.4
   return
  e.arcade_held=true;e.charge=0.;e.release=0.
@@ -155,7 +155,7 @@ func actualizar(sim,d,p,dt):
   p.collect+=1;premios.erase(a)
 func baja(p,e):
  bajas+=1
- if bajas%18!=0 and not e.get("elite_arcade",false):return
+ if bajas%18!=0 and not e.get("elite_arcade",false) and not e.get("jefe_arcade",false):return
  if premios.size()>=MAX_PREMIOS:premios.pop_front()
  premios.append({"p":e.get("p",p.p),"k":int(bajas/18)%4,"t":45.})
 func explotar(sim,d,p,at:Vector3,radio:float,dmg:float):

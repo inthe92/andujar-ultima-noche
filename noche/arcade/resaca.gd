@@ -97,7 +97,7 @@ func elegir(pos:int,p,d)->bool:
  return true
 
 func baja(p,e):
- var valor=18 if e.get("elite_arcade",false) else (3 if e.k in [2,3,4,5,9,10,11] else 2)
+ var valor=18 if e.get("elite_arcade",false) else (8 if e.get("jefe_arcade",false) else (3 if e.k in [2,3,4,5,9,10,11] else 2))
  var at:Vector3=e.get("p",p.p)
  var bruto=valor*(1.+.20*rangos[2])+xp_fraccion
  var ganancia=floori(bruto+.0001)

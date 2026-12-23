@@ -20,6 +20,7 @@ var mejor_combo:=0
 var caos_tiempo:=0.
 var caos_activaciones:=0
 var elite_pendiente:=false
+var jefe_derrotado:=false
 var anuncio:=""
 var aviso:=0.
 var rng:=RandomNumberGenerator.new()
@@ -82,16 +83,21 @@ func vivos(sim)->int:
   if e.life>0:n+=1
  return n
 func restantes(sim)->int:return pendientes+vivos(sim)
+func jefe(sim):
+ for e in sim.enemies:
+  if e.get("jefe_arcade",false) and e.life>0:return e
+ return null
 func empezar(p):
  ronda+=1
  pendientes=mini(12+5*ronda+(8 if ronda%5==0 else 0),90)
  lote=mini(6,1+int(ronda/3))
- # Último grupo sobre el segundo 55 si se juega bien. Los rezagados
+ # Último grupo normal sobre el segundo 53. El cierre queda para el jefe. Los rezagados
  # y el límite de vivos alargan la oleada, nunca son un cronómetro rígido.
- intervalo=55./maxi(1,ceili(float(pendientes)/lote)-1)
+ intervalo=53./maxi(1,ceili(float(pendientes-1)/lote)-1)
  siguiente=.01
  pausa=0.
  elite_pendiente=ronda%5==0
+ jefe_derrotado=false
  if ronda>1:
   p.hp=mini(100,p.hp+15)
   p.armour=mini(100,p.armour+8)
@@ -122,6 +128,58 @@ func punto(sim,p)->Vector3:
   var d=q.distance_to(p.p)
   if d>7.5 and d<55. and not sim.level.blocked(q,.54) and not sim.enemies.any(func(e):return e.life>0 and e.p.distance_squared_to(q)<2.25):return q
  return Vector3.INF
+func punto_jefe(sim,p)->Vector3:
+ # El jefe aparece una sola vez: preferir un corredor amplio y visible a
+ # media distancia, pero no atascar el final de una ola por el espacio.
+ var mejor=-INF;var candidato=Vector3.INF
+ for q in puntos:
+  var distancia=Vector2(q.x-p.p.x,q.z-p.p.z).length()
+  if distancia<7.5 or distancia>34. or sim.level.blocked(q,.74):continue
+  var s=28.-absf(distancia-13.)
+  if sim.level.visible(q+Vector3.UP*1.35,p.p+Vector3.UP*1.25):s+=18.
+  if s>mejor:mejor=s;candidato=q
+ if candidato!=Vector3.INF:return candidato
+ return punto(sim,p)
+
+func sacar_jefe(sim,p)->bool:
+ var at=punto_jefe(sim,p)
+ if at==Vector3.INF:return false
+ var variante:int=int((ronda-1)/3)%3
+ var k:int=[2,10,11][variante]
+ var alias=""
+ # Los reyes originales de las olas 5/10 y Cyberdemon de las 15/20 se
+ # conservan como los grandes finales; las demás varían entre cofrades y
+ # demonios de ataque a distancia que ya están desbloqueados.
+ if elite_pendiente:
+  k=9;alias=demonios.elegir(ronda,1,rng,true)
+ elif ronda%3!=1:
+  var candidatos:Array[String]=[]
+  for a in ["imp","caco","revenant","baron"]:
+   if demonios.manifest.has(a) and demonios.ESPECIES[a].ola<=ronda:candidatos.append(a)
+  if not candidatos.is_empty():alias=candidatos[(ronda+1)%candidatos.size()] if ronda>=11 else candidatos.back()
+ if not alias.is_empty():k=demonios.ESPECIES[alias].k
+ sim.add_enemy(at,k)
+ var e=sim.enemies.back()
+ e.arcade=true;e.jefe_arcade=true;e.elite_arcade=elite_pendiente
+ var altura=3.35+minf(.45,float(ronda-1)*.025)
+ var vida=145+mini(24*(ronda-1),640)
+ if alias.is_empty():
+  e.brutal_altura=altura;e.brutal_radio=.80;e.brutal_velocidad=2.35
+  e.brutal_cd=2.55;e.lanzador_arcade=true
+  e.jefe_nombre="REY DE LA ROMERÍA" if elite_pendiente else ["CAPATAZ COLOSAL","TITÁN DE LA HERMANDAD","GRAN PEREGRINO"][variante]
+ else:
+  demonios.configurar(e,alias,ronda)
+  e.brutal_altura=maxf(e.brutal_altura,altura)
+  e.brutal_radio=maxf(e.brutal_radio,.80)
+  if alias=="cyber":vida=maxi(vida,int(e.life))
+  e.jefe_nombre="CYBERDEMON" if alias=="cyber" else demonios.ESPECIES[alias].nombre+" ALFA"
+ e.life=vida;e.jefe_vida=vida
+ e.delay=1.15;e.last_seen=p.p;e.memory=60.;e.awake=true
+ pendientes=0;elite_pendiente=false
+ anuncio="¡JEFE DE OLEADA!";aviso=2.4
+ return true
+
+
 func actualizar(sim,dt):
  if not sim.players.has(1):return
  var p=sim.players[1]
@@ -147,9 +205,17 @@ func actualizar(sim,dt):
   if pausa<=0.:empezar(p)
   return
  siguiente-=dt
+ # La última plaza de cada oleada siempre pertenece al jefe; no aparece
+ # hasta que hayan caído todos los demás. Un escudo retenido tampoco
+ # puede impedir que se alcance este cierre.
+ if pendientes==1:
+  if vivos(sim)==1 and p.arcade_escudo>=0:acciones.soltar(sim,self,p,true)
+  if vivos(sim)==0 and siguiente<=0.:
+   if not sacar_jefe(sim,p):siguiente=.4
+  return
  if pendientes<=0 or siguiente>0. or vivos(sim)>=MAX_VIVOS:return
  siguiente=intervalo
- var cantidad=mini(pendientes,mini(lote,MAX_VIVOS-vivos(sim)))
+ var cantidad=mini(pendientes-1,mini(lote,MAX_VIVOS-vivos(sim)))
  for i in cantidad:
   var at=punto(sim,p)
   if at==Vector3.INF:break
@@ -160,9 +226,7 @@ func actualizar(sim,dt):
   # Una mezcla de enemigos de contacto y portadores de ofrendas.
   if pendientes%7==0:k=1
   elif pendientes%9==0:k=0
-  var elite=elite_pendiente
-  if elite:k=9;elite_pendiente=false
-  var brutal=demonios.elegir(ronda,pendientes,rng,elite)
+  var brutal=demonios.elegir(ronda,pendientes,rng,false)
   if not brutal.is_empty():k=demonios.ESPECIES[brutal].k
   sim.add_enemy(at,k)
   var e=sim.enemies.back()
@@ -170,18 +234,16 @@ func actualizar(sim,dt):
   e.lanzador_arcade=Clan.projectile(k)>=0 and (k in [Clan.POLICE,Clan.RESCUE] or pendientes%7==0 or pendientes%9==0 or rng.randf()<.26)
   e.life=roundi(Clan.HP[k]*minf(1.7,.70+.045*ronda))
   if not brutal.is_empty():demonios.configurar(e,brutal,ronda)
-  if elite:
-   e.elite_arcade=true
-   if brutal!="cyber":e.life*=4
-   anuncio="¡CYBERDEMON! +500 CR Y XP EXTRA" if brutal=="cyber" else "¡EL REY DE LA ROMERÍA! +500 CR Y XP EXTRA"
-   aviso=3.
   e.delay=.6+rng.randf()*.7
   e.last_seen=p.p
   e.memory=60.
   e.awake=true
   pendientes-=1
+ if pendientes==1:siguiente=.65
 func baja(p,e):
- zonas.creditos+=resaca.credito()+(500 if e.get("elite_arcade",false) else 0)
+ var final_jefe:bool=e.get("jefe_arcade",false)
+ var premio=500 if e.get("elite_arcade",false) else (250 if final_jefe else 0)
+ zonas.creditos+=resaca.credito()+premio
  resaca.baja(p,e)
  combo=mini(99,combo+1)
  combo_tiempo=3.7
@@ -201,12 +263,18 @@ func baja(p,e):
   p.hp=mini(100,p.hp+6)
   anuncio="COMBO %d · RONDA INVITADA"%combo
   aviso=1.1
+ if final_jefe:
+  jefe_derrotado=true
+  p.hp=mini(100,p.hp+8)
+  puntuacion+=300+ronda*40
+  anuncio="¡JEFE ABATIDO! +%d CR Y XP EXTRA"%premio
+  aviso=2.7
 func tras_tick(sim):
- if ronda>0 and restantes(sim)==0 and pausa<=0.:
+ if ronda>0 and restantes(sim)==0 and pausa<=0. and jefe_derrotado:
   pausa=3.2
   puntuacion+=ronda*250
   zonas.creditos+=250
   superadas=maxi(superadas,ronda)
   resaca.elegir_ofertas()
-  anuncio="¡OLEADA LIMPIA!  +%d"% (ronda*250)
+  anuncio="¡JEFE ABATIDO · OLEADA LIMPIA!  +%d PTS"% (ronda*250)
   aviso=3.2
