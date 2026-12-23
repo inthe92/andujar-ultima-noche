@@ -663,6 +663,7 @@ func entrar_iglesia_arcade()->bool:
 	d.botin.cajas.clear();d.acciones.granadas.clear();d.acciones.premios.clear()
 	d.acciones.barriles.clear();d.acciones.barril_desde.clear()
 	d.resaca.efectos.clear()
+	d.resaca.graficos.limpiar()
 	d.pentagramas.limpiar()
 	d.cohetes.limpiar()
 	d.demonios.montar(city)

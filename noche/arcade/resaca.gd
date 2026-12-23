@@ -6,9 +6,12 @@ const MAX_FX=18
 var efectos:Array=[]
 var vista:Node3D
 var rings:Array[MeshInstance3D]=[]
+var graficos=preload("res://noche/arcade/efectos_graficos.gd").new()
 
 func credito()->int:return 100
 func poder()->float:return 1.
+func chispa(at:Vector3):
+ graficos.crear(at,graficos.IMPACTO,.66)
 func impacto_arma(sim,d,p,e):
  if p.gun==Arms.BFG:pulso(sim,d,p,e.p,7.,100.,Color("#77ff65"))
 
@@ -36,14 +39,17 @@ func fx(a:Vector3,b:Vector3,col:Color,radio=0.):
  efectos.append({"a":a,"b":b,"c":col,"r":radio,"t":.28})
 func pulso(sim,d,p,at:Vector3,radio:float,impacto:float,col:Color):
  fx(at,at,col,radio)
+ graficos.crear(at+Vector3.UP*.65,graficos.EXPLOSION,clampf(radio*.92,1.8,4.2))
  if d.naranjos:d.naranjos.encender_area(at,radio,impacto)
  for e in visibles(sim,at,radio):dano(sim,d,p,e,impacto)
 
 func actualizar(_sim,_d,_p,dt):
+ graficos.actualizar(dt)
  for e in efectos:e.t-=dt
  while not efectos.is_empty() and efectos[0].t<=0.:efectos.pop_front()
 
 func montar(parent:Node3D):
+ graficos.montar(parent)
  if parent.has_node("PoderesResaca"):parent.get_node("PoderesResaca").free()
  vista=Node3D.new();vista.name="PoderesResaca";parent.add_child(vista)
  rings.clear()
@@ -54,6 +60,7 @@ func montar(parent:Node3D):
   n.material_override=mat;n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   vista.add_child(n);n.hide();rings.append(n)
 func render(_p):
+ graficos.render(_p)
  if not is_instance_valid(vista):return
  for i in rings.size():
   var ring=rings[i]

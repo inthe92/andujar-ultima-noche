@@ -441,6 +441,7 @@ func shoot(p,front,right):
 			e.golpes=int(e.get("golpes",0))+1
 			e.impacto=e.p+UP*clampf(float(h[5])/maxi(1,h[3]) if h.size()>5 else e.get("brutal_altura",HEIGHT[e.k])*.60,.18,e.get("brutal_altura",HEIGHT[e.k]))-front*.12
 			critico=critico or h[2]>0
+			if Arms.firearm(p.gun):arcade.resaca.chispa(e.impacto)
 		e.cut=p.gun in [Arms.BRUSH,Arms.DESBROZADORA]
 		e.awake=true
 		p.hit=.16
