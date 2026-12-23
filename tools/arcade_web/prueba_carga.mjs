@@ -9,15 +9,16 @@ const read=name=>readFileSync(new URL('../../sitio/dist/'+name,import.meta.url))
 const release=JSON.parse(read('version.json'))
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
 
-function run(fault,{expireFirst=false,touch=false,safe=false,dpr=3}={}){
+function run(fault,{expireFirst=false,touch=false,safe=false,dpr=3,quality=""}={}){
  const requests=new Map(),progress=[]
  let concurrent=0,peak=0,started=false
  const status={},label={},retry={hidden:true}
- const canvas={style:{},addEventListener(){}},listeners={}
+ const canvasEvents={},storage=new Map()
+ const canvas={style:{},addEventListener(name,fn){canvasEvents[name]=fn}},listeners={}
  const elements={status,label,retry,canvas,
   progress:{set value(x){progress.push(x)}}}
  const window={release,playSolo:true,DecompressionStream,innerWidth:393,innerHeight:852,
-  devicePixelRatio:dpr,matchMedia:()=>({matches:touch}),
+  devicePixelRatio:dpr,localStorage:{setItem(k,v){storage.set(k,v)}},matchMedia:()=>({matches:touch}),
   addEventListener(name,fn){listeners[name]=fn}}
  if(safe)elements.surface={getBoundingClientRect:()=>({width:window.innerWidth-(window.innerWidth>window.innerHeight?90:0),height:window.innerHeight})}
  class Engine {
@@ -48,7 +49,7 @@ function run(fault,{expireFirst=false,touch=false,safe=false,dpr=3}={}){
  }
  const context={window,Engine,fetch,crypto,URLSearchParams,Response,ReadableStream,requestAnimationFrame:setImmediate,
   DecompressionStream,AbortController,document:{getElementById:id=>elements[id]},
-  location:{search:''},clearTimeout,setTimeout(fn,ms){
+  location:{search:quality?'?calidad='+quality:''},clearTimeout,setTimeout(fn,ms){
    if(expireFirst&&ms===45000){
     expireFirst=false
     return setTimeout(fn,5)
@@ -59,7 +60,7 @@ function run(fault,{expireFirst=false,touch=false,safe=false,dpr=3}={}){
   const timer=setTimeout(()=>reject(Error('Arranque bloqueado')),25000)
   function finish(){
    clearTimeout(timer)
-   resolve({requests,progress,peak,started,label:label.textContent,canvas,window,listeners})
+   resolve({requests,progress,peak,started,label:label.textContent,canvas,window,listeners,canvasEvents,storage})
   }
   status.remove=finish
   Object.defineProperty(retry,'hidden',{set(value){if(!value)finish()}})
@@ -105,18 +106,18 @@ test('Muestra el bloque afectado y ofrece reintentar si persiste el fallo',async
 test('El lienzo táctil respeta la pantalla al girar y al volver desde el historial',async()=>{
  const {window,canvas,listeners,started,label}=await run(()=>null,{touch:true})
  assert.equal(started,true,label)
- assert.deepEqual([canvas.width,canvas.height],[1079,2340])
+ assert.deepEqual([canvas.width,canvas.height],[899,1950])
  window.innerWidth=852
  window.innerHeight=393
  listeners.resize()
  await new Promise(resolve=>setImmediate(resolve))
- assert.deepEqual([canvas.width,canvas.height],[2340,1079])
+ assert.deepEqual([canvas.width,canvas.height],[1950,899])
  assert.deepEqual(canvas.style,{width:'852px',height:'393px'})
  window.innerWidth=393
  window.innerHeight=659
  listeners.pageshow({persisted:true})
  await new Promise(resolve=>setImmediate(resolve))
- assert.deepEqual([canvas.width,canvas.height],[1080,1811])
+ assert.deepEqual([canvas.width,canvas.height],[900,1509])
 })
 
 
@@ -128,7 +129,7 @@ test('La zona segura del móvil mantiene los controles lejos de la cámara y bor
  window.innerHeight=393
  listeners.resize()
  await new Promise(resolve=>setImmediate(resolve))
- assert.deepEqual([canvas.width,canvas.height],[2094,1080])
+ assert.deepEqual([canvas.width,canvas.height],[1745,900])
  assert.deepEqual(canvas.style,{width:'762px',height:'393px'})
 })
 
@@ -140,4 +141,27 @@ test('La resolución alta no supera los píxeles físicos en dispositivos de men
  listeners.resize()
  await new Promise(resolve=>setImmediate(resolve))
  assert.deepEqual([canvas.width,canvas.height],[1278,590])
+})
+
+test('La resolución 1080p sigue disponible y 720p reduce la carga si se repite el fallo',async()=>{
+ for(const [quality,expected] of [['1080',[1079,2340]],['720',[720,1560]]]){
+  const result=await run(()=>null,{touch:true,quality})
+  assert.equal(result.started,true,result.label)
+  assert.deepEqual([result.canvas.width,result.canvas.height],expected)
+ }
+})
+test('Evita realocar por reajustes pequeños y registra la pérdida del contexto localmente',async()=>{
+ const {window,canvas,listeners,canvasEvents,storage}=await run(()=>null,{touch:true,safe:true})
+ window.innerWidth=852;window.innerHeight=393
+ listeners.resize();await new Promise(resolve=>setImmediate(resolve))
+ const before=[canvas.width,canvas.height]
+ window.innerHeight=395
+ listeners.resize();await new Promise(resolve=>setImmediate(resolve))
+ assert.deepEqual([canvas.width,canvas.height],before)
+ assert.equal(canvas.style.height,'395px')
+ canvasEvents.webglcontextlost()
+ listeners.pagehide()
+ const diag=JSON.parse(storage.get('andujar.arcade.ultima-ejecucion'))
+ assert.equal(diag.state,'webglcontextlost')
+ assert.deepEqual([diag.width,diag.height],before)
 })

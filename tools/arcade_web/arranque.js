@@ -80,6 +80,18 @@ async function startEngine(engine){
  label.textContent='Encendiendo las hogueras…'
  await engine.start()
 }
+// Presupuesto alto predeterminado y enlaces de prueba; no cambia escritorio.
+const quality=new URLSearchParams(location.search).get('calidad')
+const maxShort=quality==='1080'?1080:quality==='720'?720:900
+const maxLong=Math.round(maxShort*13/6)
+const diagnosticKey='andujar.arcade.ultima-ejecucion'
+let sessionStarted=false,contextLost=false
+function noteDiagnostic(state,canvas){
+ // Sólo una marca local en esta pestaña; no hay telemetría ni envío.
+ try{
+  window.localStorage?.setItem(diagnosticKey,JSON.stringify({state,time:Date.now(),width:canvas.width,height:canvas.height,quality:maxShort}))
+ }catch(_){}
+}
 // En pantallas táctiles el navegador escala el lienzo. Godot recibe la relación
 // de aspecto real y traduce las coordenadas del rectángulo CSS a este búfer.
 function fitTouchCanvas(canvas){
@@ -87,12 +99,17 @@ function fitTouchCanvas(canvas){
  const rect=surface?.getBoundingClientRect?.()
  const w=rect?.width||window.innerWidth,h=rect?.height||window.innerHeight
  if(!(w>0 && h>0))return
- // Calidad móvil alta: hasta 1080 px de lado corto y 2340 de largo.
- // No se supera la densidad real del dispositivo; el HUD conserva su escala lógica.
- const ratio=Math.min(window.devicePixelRatio||1,1080/Math.min(w,h),2340/Math.max(w,h))
+ // No superar la densidad real; 900p por defecto mantiene un margen de GPU.
+ const ratio=Math.min(window.devicePixelRatio||1,maxShort/Math.min(w,h),maxLong/Math.max(w,h))
  const width=Math.max(1,Math.round(w*ratio)),height=Math.max(1,Math.round(h*ratio))
- if(canvas.width!==width)canvas.width=width
- if(canvas.height!==height)canvas.height=height
+ const currentWidth=canvas.width||0,currentHeight=canvas.height||0
+ // No recrear los buffers WebGL por unos pocos píxeles de la barra de Safari.
+ const smallChange=currentWidth>0&&currentHeight>0&&Math.abs(width-currentWidth)<=currentWidth*.03&&Math.abs(height-currentHeight)<=currentHeight*.03
+ if(!smallChange){
+  if(currentWidth!==width)canvas.width=width
+  if(currentHeight!==height)canvas.height=height
+  if(sessionStarted&&!contextLost)noteDiagnostic('playing',canvas)
+ }
  canvas.style.width=w+'px'
  canvas.style.height=h+'px'
 }
@@ -102,6 +119,13 @@ function configureSurface(){
  if(!isTouch)return 2
  document.documentElement?.classList?.add('arcade-touch')
  const canvas=document.getElementById('canvas')
+ canvas.addEventListener('webglcontextlost',()=>{
+  contextLost=true
+  noteDiagnostic('webglcontextlost',canvas)
+ })
+ window.addEventListener('pagehide',()=>{
+  if(sessionStarted&&!contextLost)noteDiagnostic('pagehide',canvas)
+ })
  let frame=0
  const resize=()=>{
   if(frame)return
@@ -121,6 +145,8 @@ async function boot(){
  if(window.arcadeTouchMode)args.push('--','--tactil')
  const engine=new Engine({args,executable:'index',canvas:document.getElementById('canvas'),canvasResizePolicy:resizePolicy,focusCanvas:true,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false})
  await startEngine(engine)
+ sessionStarted=true
+ if(window.arcadeTouchMode)noteDiagnostic('playing',document.getElementById('canvas'))
  statusNode.remove()
  document.getElementById('canvas').focus?.()
 }
