@@ -42,6 +42,7 @@ var jefe_derrotado:=false
 var anuncio:=""
 var aviso:=0.
 var rng:=RandomNumberGenerator.new()
+var pentagramas=preload("res://noche/arcade/pentagrama.gd").new()
 var acciones=preload("res://noche/arcade/brutal_acciones.gd").new()
 var demonios=preload("res://noche/arcade/demonios.gd").new()
 var pickups=preload("res://noche/arcade/pickups.gd").new()
@@ -252,6 +253,7 @@ func sacar_jefe(sim,p)->bool:
   e.jefe_nombre=("CAPATAZ DEL INFIERNO" if alias=="romero" else "SEÑORA DE LAS BRASAS") if elite_pendiente else demonios.nombre(alias)+" ALFA"
  e.life=vida;e.jefe_vida=vida
  e.delay=1.15;e.last_seen=p.p;e.memory=60.;e.awake=true
+ pentagramas.aparecer(Vector3(at.x,sim.level.surface(at.x,at.z,at.y),at.z),e.get("brutal_radio",.80))
  pendientes=0;elite_pendiente=false
  anuncio="¡JEFE DE OLEADA!";aviso=2.4
  return true
@@ -344,6 +346,7 @@ func actualizar(sim,dt):
  caos_tiempo=maxf(0.,caos_tiempo-dt)
  p.arcade_caos=caos_tiempo>0.
  naranjos.avanzar(dt)
+ pentagramas.actualizar(dt)
  acciones.actualizar(sim,self,p,dt)
  botin.actualizar(sim,p,dt)
  pickups.actualizar(sim,p,botin,dt)
@@ -415,6 +418,7 @@ func actualizar(sim,dt):
   e.lanzador_arcade=Clan.projectile(k)>=0 and (k in [Clan.POLICE,Clan.RESCUE] or pendientes%7==0 or pendientes%9==0 or rng.randf()<.26)
   e.life=roundi(Clan.HP[k]*minf(1.7,.70+.045*ronda))
   if not brutal.is_empty():demonios.configurar(e,brutal,ronda)
+  pentagramas.aparecer(Vector3(at.x,sim.level.surface(at.x,at.z,at.y),at.z),e.get("brutal_radio",.55))
   e.delay=.6+rng.randf()*.7
   e.last_seen=p.p
   e.memory=60.
