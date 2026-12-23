@@ -22,15 +22,10 @@ var buttons={}
 var menu={}
 var shot=false
 var arcade=false
-var opciones_abiertas=false
 var arsenal_abierto=false
-var apuntando=false
-var agachado=false
 var seguro=12.
 var limite_hud=69.
-var extras={}
 var armas={}
-var marco_extra=Rect2()
 var marco_armas=Rect2()
 
 
@@ -56,10 +51,7 @@ func clear():
 	stick=Vector2.ZERO
 	anchor.clear()
 	shot=false
-	opciones_abiertas=false
 	arsenal_abierto=false
-	apuntando=false
-	agachado=false
 
 func layout(view):
 	if size==view or view.x<=0 or view.y<=0:return false
@@ -100,28 +92,22 @@ func layout_arcade():
 	var derecha=size.x-seguro-unit*.100
 	centers={"move":Vector2(seguro+unit*.124,base),"fire":Vector2(derecha,base),"jump":Vector2(derecha-unit*.200,base)}
 	radii={"move":unit*.108,"fire":unit*.097,"jump":unit*.067}
-	var fila=base-unit*.211
-	var ancho=unit*.176
-	var alto=unit*.088
+	var ancho=size.x-2.*seguro
 	buttons={
 		"pause":Rect2(size.x-seguro-unit*.135,54.,unit*.135,unit*.087),
-		"extra":Rect2(seguro,54.,unit*.205,unit*.087),
-		"reload":Rect2(size.x-seguro-ancho,fila,ancho,alto),
-		"weapon":Rect2(size.x-seguro-ancho*2-unit*.014,fila,ancho,alto),
-		"interact":Rect2(size.x-seguro-unit*.215,fila-alto-unit*.016,unit*.215,alto)
+		"reload":Rect2(seguro+ancho*.18,size.y-limite_hud,ancho*.21,limite_hud),
+		"weapon":Rect2(seguro+ancho*.39,size.y-limite_hud,ancho*.27,limite_hud),
+		"interact":Rect2(size.x-seguro-unit*.215,base-unit*.215,unit*.215,unit*.088)
 	}
-	extras.clear();armas.clear()
+	armas.clear()
 	var cw=minf(size.x*.135,unit*.216)
 	var ch=unit*.104
 	var dx=unit*.012
 	var total=5.*cw+4.*dx
 	var x=size.x*.5-total*.5
 	var y=size.y*.25
-	marco_extra=Rect2(x-8.,y-28.,total+16.,2.*ch+dx*3.+30.)
-	var etiquetas=["kick","grenade","light","dual","shield","roll_left","roll_right","ads","crouch","arsenal"]
-	for i in etiquetas.size():
-		extras[etiquetas[i]]=Rect2(x+float(i%5)*(cw+dx),y+floori(float(i)/5.)*(ch+dx),cw,ch)
-	marco_armas=marco_extra
+	marco_armas=Rect2(x-8.,y-28.,total+16.,2.*ch+dx*3.+30.+ch)
+	buttons["close_arsenal"]=Rect2(size.x*.5-cw*.5,y+2.*(ch+dx),cw,ch)
 	for i in 10:armas[i]=Rect2(x+float(i%5)*(cw+dx),y+floori(float(i)/5.)*(ch+dx),cw,ch)
 
 func oferta_en(p:Vector2)->int:
@@ -136,23 +122,18 @@ func rect_fin(index:int)->Rect2:
 	if index==2:return Rect2(size.x*.5-w*.5,size.y*.70,w,h)
 	return Rect2(size.x*.5+(float(index)-1.)*w+(float(index)-.5)*16.,size.y*.70,w,h)
 
-func press_arcade(id,p:Vector2)->String:
+func press_arcade(id,p:Vector2,cerca:bool)->String:
 	if arsenal_abierto:
 		for i in armas:
-			if armas[i].has_point(p):
-				arsenal_abierto=false;return "arma_"+str(i)
-	if opciones_abiertas:
-		for key in extras:
-			if extras[key].has_point(p):
-				opciones_abiertas=false
-				if key=="arsenal":arsenal_abierto=true;return ""
-				if key=="ads":apuntando=not apuntando;return ""
-				if key=="crouch":agachado=not agachado;return ""
-				return key
-	for key in buttons:
+			if armas[i].has_point(p):return "arma_"+str(i)
+		if buttons.close_arsenal.has_point(p) or buttons.weapon.has_point(p) or not marco_armas.has_point(p):
+			arsenal_abierto=false
+		return ""
+	for key in ["pause","reload","weapon","interact"]:
+		if key=="interact" and not cerca:continue
 		if buttons[key].has_point(p):
-			if key=="extra":
-				opciones_abiertas=not (opciones_abiertas or arsenal_abierto);arsenal_abierto=false;return ""
+			if key=="weapon":
+				clear();arsenal_abierto=true;return ""
 			return key
 	if p.distance_to(centers.fire)<radii.fire*1.04:
 		if fire_id<0:
@@ -195,7 +176,7 @@ func release(id):
 	anchor.erase(id)
 
 func press(id,p,showing_map):
-	if arcade:return press_arcade(id,p)
+	if arcade:return press_arcade(id,p,showing_map)
 	if showing_map:return "map"
 	for key in buttons:
 		if buttons[key].has_point(p):return key

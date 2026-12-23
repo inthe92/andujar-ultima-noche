@@ -70,30 +70,28 @@ func run():
  check(p.leaps>saltos,"Botón SALTO provoca salto físico")
  for i in 90:g._physics_process(1./60.)
  p.mag=2;boton(17,"reload")
- check(g.reload_pressed,"Recarga mediante botón real")
+ check(g.reload_pressed,"Recarga mediante celda MUNICIÓN inferior")
  g.reload_pressed=false
+ p.mag=0;p.stage_r=Arms.IDLE;p.queued=false;g.reflect()
+ for i in 120:g._physics_process(1./60.)
+ check(p.mag>0,"Recarga automática al agotar cargador, con tiempo de simulación")
  d.resaca.nivel=2;d.resaca.desbloquear_armas(p);g.reflect()
  boton(18,"weapon")
- check(g.next_gun==Arms.SHOTGUN,"Cambiar arma cicla una desbloqueada")
- boton(19,"extra")
- check(pad.opciones_abiertas,"Panel adicional accesible")
- await foto("acciones")
- var arsenal_pos=pad.extras.arsenal.get_center()
- toque(20,arsenal_pos);toque(20,arsenal_pos,false)
- check(pad.arsenal_abierto,"Selector directo de armas")
+ check(pad.arsenal_abierto and pad.move_id<0 and pad.fire_id<0,"Celda ARMA abre selector directo y libera los dedos")
  await foto("arsenal")
- var pistol=pad.armas[0].get_center()
- toque(21,pistol);toque(21,pistol,false)
- check(g.next_gun==Arms.SIDEARM and not pad.arsenal_abierto,"Selección directa vuelve al arma elegida")
- boton(22,"extra")
- var gran=pad.extras.grenade.get_center();toque(23,gran);toque(23,gran,false)
- check(g.acciones_pulsadas.get("grenade",false),"Petardo accesible sin teclado")
+ var locked=pad.armas[9].get_center()
+ toque(19,locked);toque(19,locked,false)
+ check(pad.arsenal_abierto and g.next_gun!=9,"No permite elegir arma bloqueada")
+ var shotgun=pad.armas[1].get_center()
+ toque(20,shotgun);toque(20,shotgun,false)
+ check(g.next_gun==Arms.SHOTGUN and not pad.arsenal_abierto,"Selección directa cambia a una desbloqueada")
+ boton(21,"weapon");boton(22,"close_arsenal")
+ check(not pad.arsenal_abierto,"Cerrar selector sin cambiar arma")
+ check(not pad.buttons.has("extra") and not pad.buttons.has("kick") and pad.buttons.weapon.position.y>=pad.size.y-pad.limite_hud and pad.buttons.reload.position.y>=pad.size.y-pad.limite_hud,"Sin acciones extra ni botones flotantes de arma/recarga")
  g.acciones_pulsadas.clear()
- boton(24,"extra")
- var zoom=pad.extras.ads.get_center();toque(25,zoom);toque(25,zoom,false)
- check(pad.apuntando,"Apuntado alternable")
- g._physics_process(1./60.)
- check(p.arcade_ads,"Apuntado alternable llega a simulación")
+ if not d.zonas.cerca(p.p):
+  boton(23,"interact")
+  check(not g.acciones_pulsadas.get("shield",false),"Tocar área de ABRIR lejos de acceso no activa escudo")
  # La elección de nivel no cae en el manejo de ratón ni activa disparo.
  d.resaca.xp=d.resaca.coste()
  d.resaca.elegir_ofertas()
@@ -124,6 +122,16 @@ func run():
  var otra=pad.rect_fin(2).get_center()
  toque(36,otra);toque(36,otra,false)
  check(g.state=="play" and g.sim.arcade.zonas.zona==0,"Fin de partida permite volver a jugar con toque")
+ # Las acciones retiradas del táctil siguen accesibles en PC y mando.
+ g.touch=false;g.acciones_pulsadas.clear()
+ var tecla=InputEventKey.new();tecla.keycode=KEY_Q;tecla.pressed=true
+ g._input(tecla)
+ check(g.acciones_pulsadas.get("kick",false),"Teclado conserva patada")
+ g.acciones_pulsadas.clear()
+ var mando=InputEventJoypadButton.new();mando.button_index=JOY_BUTTON_DPAD_UP;mando.pressed=true
+ g._input(mando)
+ check(g.acciones_pulsadas.get("grenade",false),"Mando conserva petardo")
+ g.acciones_pulsadas.clear();g.touch=true
  # Verificación de layout en dos relaciones de aspecto y giro/cancelación.
  pad.layout(Vector2(1168,540))
  var fin=pad.size.y-pad.limite_hud
@@ -134,6 +142,14 @@ func run():
  check(sin_solape,"Controles landscape 19.5:9 fuera de zona notch/HUD")
  pad.press(40,pad.centers.fire,false);pad.layout(Vector2(540,960))
  check(pad.fire_id<0 and not pad.firing_now(),"Giro de pantalla cancela todas las pulsaciones")
+ # Presupuesto móvil bajo una ráfaga de efectos decorativos; las muertes
+ # animadas tienen su propio lote, por lo que nunca se recortan aquí.
+ var car=g.carnage
+ check(car.movil_ligero,"Presupuesto gráfico móvil separado de PC")
+ for i in 200:
+  var e={"id":20000+i,"k":0,"life":0,"death":0,"flash":.1,"cut":false,"arcade_muerte_registrada":true}
+  car.impact(g,e,g.pos+Vector3((i%10)*.2,0,int(i/10)*.2))
+ check(car.pieces.size()<=24 and car.remains.size()<=20,"24 partículas y 20 marcas como máximo tras 200 bajas")
  g.queue_free();await process_frame
  print("ARCADE TÁCTIL · ",errores," fallos")
  quit(errores)

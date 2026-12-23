@@ -105,18 +105,18 @@ test('Muestra el bloque afectado y ofrece reintentar si persiste el fallo',async
 test('El lienzo táctil respeta la pantalla al girar y al volver desde el historial',async()=>{
  const {window,canvas,listeners,started,label}=await run(()=>null,{touch:true})
  assert.equal(started,true,label)
- assert.deepEqual([canvas.width,canvas.height],[531,1152])
+ assert.deepEqual([canvas.width,canvas.height],[443,960])
  window.innerWidth=852
  window.innerHeight=393
  listeners.resize()
  await new Promise(resolve=>setImmediate(resolve))
- assert.deepEqual([canvas.width,canvas.height],[1152,531])
+ assert.deepEqual([canvas.width,canvas.height],[960,443])
  assert.deepEqual(canvas.style,{width:'852px',height:'393px'})
  window.innerWidth=393
  window.innerHeight=659
  listeners.pageshow({persisted:true})
  await new Promise(resolve=>setImmediate(resolve))
- assert.deepEqual([canvas.width,canvas.height],[540,905])
+ assert.deepEqual([canvas.width,canvas.height],[480,805])
 })
 
 
@@ -128,6 +128,6 @@ test('La zona segura del móvil mantiene los controles lejos de la cámara y bor
  window.innerHeight=393
  listeners.resize()
  await new Promise(resolve=>setImmediate(resolve))
- assert.deepEqual([canvas.width,canvas.height],[1047,540])
+ assert.deepEqual([canvas.width,canvas.height],[931,480])
  assert.deepEqual(canvas.style,{width:'762px',height:'393px'})
 })

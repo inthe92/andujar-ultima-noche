@@ -59,7 +59,7 @@ func run():
    sim.move_enemy(e,Vector3.ZERO,.05);var altura=e.p.y
    e.life=0;e.dead=1.05;sim.monsters(.18)
    check(e.p.y<altura,"Cae durante su muerte, antes de quedar en cenizas")
- check(d.MAX_VIVOS==36 and Clan.BOLT_CAP==16 and dem.cadaveres.size()==16,"Presupuestos acotados de enemigos, proyectiles y cadáveres")
+ check(d.MAX_VIVOS==36 and Clan.BOLT_CAP==16 and dem.cadaveres.size()==36 and dem.MAX_CENIZAS==16,"Presupuestos acotados de enemigos, proyectiles y cadáveres")
  # Prueba de sprites reales en la plaza sin cambiar posiciones del mapa.
  if DisplayServer.get_name()!="headless":
   d.zonas.zona=4;d.zonas.aplicar(d);sim.enemies.clear();sim.bolts.clear();p.hp=100;p.armour=45;p.safe=99.

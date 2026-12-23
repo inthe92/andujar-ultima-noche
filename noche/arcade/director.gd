@@ -243,6 +243,7 @@ func actualizar(sim,dt):
   pendientes-=1
  if pendientes==1:siguiente=.65
 func baja(p,e):
+ demonios.registrar_muerte(e)
  var final_jefe:bool=e.get("jefe_arcade",false)
  var premio=500 if e.get("elite_arcade",false) else (250 if final_jefe else 0)
  zonas.creditos+=resaca.credito()+premio

@@ -559,6 +559,7 @@ func entrada_tactil_arcade(event)->bool:
 		return false
 	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):return false
 	touch=true;ultimo_toque_arcade=Time.get_ticks_msec();firing=false
+	carnage.movil_ligero=true
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	if pad_input.layout(hud.size):jump=false
 	if event is InputEventScreenTouch and (event.canceled or not event.pressed):
@@ -571,7 +572,7 @@ func entrada_tactil_arcade(event)->bool:
 		clear_input()
 		return true
 	if event is InputEventScreenDrag:
-		if state=="play" and not sim.arcade.resaca.pendiente():rotate_aim(pad_input.drag(event.index,event.position))
+		if state=="play" and not sim.arcade.resaca.pendiente() and not pad_input.arsenal_abierto:rotate_aim(pad_input.drag(event.index,event.position))
 		return true
 	if state=="won":
 		if pad_input.rect_fin(0).has_point(event.position):sim.finished=false;clear_input();begin()
@@ -590,21 +591,18 @@ func entrada_tactil_arcade(event)->bool:
 		var opcion=pad_input.oferta_en(event.position)
 		if opcion>=0:elegir_resaca(opcion)
 		return true
-	var accion=pad_input.press(event.index,event.position,false)
+	var accion=pad_input.press(event.index,event.position,sim.arcade.zonas.cerca(sim.players[1].p))
 	match accion:
 		"pause":stop("pause")
 		"jump":jump=true
 		"reload":request_reload()
-		"weapon":swap(1)
 		"interact":
 			if sim.arcade.zonas.cerca(sim.players[1].p):comprar_acceso_arcade()
-			else:acciones_pulsadas.shield=true
-		"kick","grenade","light","dual","shield":acciones_pulsadas[accion]=true
-		"roll_left":acciones_pulsadas.roll=-1
-		"roll_right":acciones_pulsadas.roll=1
 	if accion.begins_with("arma_"):
 		var id=accion.substr(5).to_int()
-		if id>=0 and id<Arms.ARCADE_COUNT and arsenal&(1<<id):select_weapon(id)
+		if id>=0 and id<Arms.ARCADE_COUNT and arsenal&(1<<id):
+			select_weapon(id)
+			pad_input.arsenal_abierto=false
 	return true
 
 func _input(event):
@@ -763,10 +761,14 @@ func _physics_process(dt):
 	if state!="play" or browsing:axes=Vector2.ZERO
 	var control={"axes":axes.limit_length(1.),"dir":Vector2(yaw,pitch),"fire":not tour and not browsing and state=="play" and (gatillo or firing or pad_input.firing_now() or (not arcade_mode and Input.is_key_pressed(KEY_CTRL))),"jump":jump,"fast":wants_sprint(),"gun":next_gun,"reload":reload_pressed}
 	if arcade_mode:
+		# En móvil, quedarse sin cargador no obliga a buscar un botón.
+		# La simulación conserva tiempos, reservas y animaciones de PC.
+		if touch and state=="play" and Arms.firearm(gun) and Arms.loaded(weapon)==0 and Arms.can_load(weapon) and weapon.stage_r==Arms.IDLE:
+			control.reload=true
 		control.merge(acciones_pulsadas,true)
 		acciones_pulsadas.clear()
-		control.ads=Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or (touch and pad_input.apuntando)
-		control.crouch=Input.is_key_pressed(KEY_CTRL) or agachado_mando or (touch and pad_input.agachado)
+		control.ads=Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+		control.crouch=Input.is_key_pressed(KEY_CTRL) or agachado_mando
 		control.sprint=Input.is_key_pressed(KEY_SHIFT) or (touch and pad_input.sprinting())
 		if not Input.get_connected_joypads().is_empty():
 			var pad=Input.get_connected_joypads()[0]
@@ -1048,6 +1050,7 @@ func _process(dt):
 					break
 	var fiesta=story_view and sim.rescue.fiesta_activa()
 	if arcade_mode and sim.players.has(1):
+		sim.arcade.demonios.avanzar_muertes(dt,pos,clock,sim.level)
 		sim.arcade.resaca.render(sim.players[1])
 		sim.arcade.botin.render()
 		if sim.arcade.acciones.raiz:sim.arcade.acciones.render(sim.players[1])

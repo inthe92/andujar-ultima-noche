@@ -87,7 +87,8 @@ function fitTouchCanvas(canvas){
  const rect=surface?.getBoundingClientRect?.()
  const w=rect?.width||window.innerWidth,h=rect?.height||window.innerHeight
  if(!(w>0 && h>0))return
- const ratio=Math.min(window.devicePixelRatio||1,540/Math.min(w,h),1152/Math.max(w,h))
+ // Presupuesto móvil: 480 px de lado corto y 960 de largo; el HUD conserva su escala lógica.
+ const ratio=Math.min(window.devicePixelRatio||1,480/Math.min(w,h),960/Math.max(w,h))
  const width=Math.max(1,Math.round(w*ratio)),height=Math.max(1,Math.round(h*ratio))
  if(canvas.width!==width)canvas.width=width
  if(canvas.height!==height)canvas.height=height

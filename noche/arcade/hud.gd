@@ -138,7 +138,7 @@ func pie_tactil(g,d,w:float,h:float,y:float):
  elif g.gun==Arms.SHOTGUN:ammo+=" / %d"%maxi(0,p.ammo-p.tube)
  elif g.gun==Arms.RIFLE:ammo+=" / %d"%p.reserve
  elif g.gun>=Arms.COUNT and Arms.firearm(g.gun):ammo+=" / %d"%p.arcade_reserva[g.gun]
- var etiquetas=["SALUD","MUNICIÓN","ARMA","BLINDAJE","BAJAS"]
+ var etiquetas=["SALUD","MUNICIÓN ↻","ARMA ▾","BLINDAJE","BAJAS"]
  var valores=["%d%%"%g.hp,ammo,Arms.ARCADE_NAMES[g.gun],"%d%%"%g.armour,str(g.killed)]
  var limites=[0.,.18,.39,.66,.84,1.]
  g.bar(0,y,w,h-y,Color("#1c1813f4"))
@@ -168,25 +168,16 @@ func mandos_tactil(g,d):
   g.hud.draw_circle(at,radius,Color("#a43722ce") if active else (Color("#75291ba8") if k=="fire" else Color("#211b17ad")))
   g.hud.draw_arc(at,radius,0.,TAU,36,c,2.)
   g.txt("FUEGO" if k=="fire" else "SALTO",at.x,at.y+5.,17,WHITE)
- boton(g,p.buttons.reload,"RECARGA",GOLD,g.weapon.get("stage_r",0)!=0)
- boton(g,p.buttons.weapon,"CAMBIAR",GOLD,false)
- var cerca=d.zonas.cerca(g.sim.players[1].p)
- boton(g,p.buttons.interact,"ABRIR" if cerca else "USAR",GOLD,cerca)
+ if d.zonas.cerca(g.sim.players[1].p):
+  boton(g,p.buttons.interact,"ABRIR",GOLD,true)
  boton(g,p.buttons.pause,"PAUSA",GOLD,false)
- boton(g,p.buttons.extra,"CERRAR" if p.opciones_abiertas or p.arsenal_abierto else "ACCIONES",GOLD,p.opciones_abiertas or p.arsenal_abierto)
- if p.opciones_abiertas:
-  g.hud.draw_rect(p.marco_extra,Color("#16120eea"));g.hud.draw_rect(p.marco_extra,GOLD,false,2.)
-  g.txt("ACCIONES EXTRA",p.marco_extra.get_center().x,p.marco_extra.position.y+20.,16,GOLD)
-  var etiquetas={"kick":"PATADA","grenade":"PETARDO","light":"LINTERNA","dual":"DUAL","shield":"ESCUDO","roll_left":"ESQUIVA ←","roll_right":"ESQUIVA →","ads":"APUNTAR","crouch":"AGACHAR","arsenal":"ARSENAL"}
-  for k in p.extras:
-   var sel=(p.apuntando and k=="ads") or (p.agachado and k=="crouch")
-   boton(g,p.extras[k],etiquetas[k]+(" ✓" if sel else ""),GOLD,sel,15)
- elif p.arsenal_abierto:
+ if p.arsenal_abierto:
   g.hud.draw_rect(p.marco_armas,Color("#16120eea"));g.hud.draw_rect(p.marco_armas,GOLD,false,2.)
-  g.txt("TOCA UN ARMA DESBLOQUEADA",p.marco_armas.get_center().x,p.marco_armas.position.y+20.,16,GOLD)
+  g.txt("ELIGE TU ARMA",p.marco_armas.get_center().x,p.marco_armas.position.y+20.,16,GOLD)
   for i in p.armas:
    var own=bool(g.weapon.get("owned",1)&(1<<int(i)))
-   boton(g,p.armas[i],Arms.ARCADE_NAMES[int(i)] if own else "NV %d"%Arms.ARCADE_NIVELES[int(i)],GOLD if own else Color("#887b69"),own and g.selected_weapon()==int(i),15)
+   if own:boton(g,p.armas[i],Arms.ARCADE_NAMES[int(i)],GOLD,g.selected_weapon()==int(i),15)
+  boton(g,p.buttons.close_arsenal,"CERRAR",GOLD,false,16)
 
 func dibujar_tactil(g,d,w:float,h:float):
  var p=g.pad_input
@@ -246,15 +237,12 @@ func dibujar_tactil(g,d,w:float,h:float):
   var prompt="TOCA ABRIR · %d CR"%z.precio() if z.creditos>=z.precio() else "FALTAN %d CR"%(z.precio()-z.creditos)
   if d.superadas<z.requisito():prompt="SUPERA LA OLEADA %d"%z.requisito()
   decor.texto_fino(g,prompt,cx,h*.58,w*.52,22,WHITE)
- var estado="%d PETARDOS"%g.weapon.get("arcade_granadas",0)
- if g.weapon.get("arcade_dual",false):estado+=" · DUAL"
- if g.weapon.get("arcade_berserk",0.)>0.:estado+=" · BERSERK"
- if g.weapon.get("arcade_invul",0.)>0.:estado+=" · INVULNERABLE"
- if g.weapon.get("arcade_escudo",-1)>=0:estado+=" · ESCUDO %d"%g.weapon.arcade_escudo_hp
- decor.texto_fino(g,estado,cx,y-10.,w*.45,14,GOLD)
+ var estado=""
+ if g.weapon.get("arcade_berserk",0.)>0.:estado="BERSERK"
+ if g.weapon.get("arcade_invul",0.)>0.:estado+=(" · " if not estado.is_empty() else "")+"INVULNERABLE"
+ if not estado.is_empty():decor.texto_fino(g,estado,cx,y-10.,w*.45,14,GOLD)
  if d.caos_tiempo>0.:g.bar(0,y-3.,w,3.,GOLD)
  if g.weapon.get("impulso_aire",false):g.txt("¡IMPULSO!",cx,h*.63,20,Color("#48ebff"))
- if g.weapon.get("arcade_kick_fx",0.)>0.:g.txt("¡PATADA!",cx,h*.67,20,RED)
  pie_tactil(g,d,w,h,y)
  if r.pendiente():dibujar_ofertas(g,r,w,h)
  else:mandos_tactil(g,d)

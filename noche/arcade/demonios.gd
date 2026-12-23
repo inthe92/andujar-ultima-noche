@@ -4,6 +4,7 @@ extends RefCounted
 # Únicamente los diseños propios de Andújar. Los sprites externos anteriores
 # quedan fuera del elenco activo, también si se instaló un PK3 privado.
 const ROOT_PROPIO="res://noche/arcade/recursos_propios/"
+const Clan=preload("res://noche/cofradia.gd")
 const ESPECIES={
  "romero":{"nombre":"ROMERO INFERNAL","ola":1,"k":0,"hp":64,"alto":2.14,"radio":.42,"vel":2.80,"lanz":true,"alcance":15.,"hold":7.5,"cd":2.55,"bolt":4,"dmg":11},
  "romera":{"nombre":"ROMERA INFERNAL","ola":2,"k":1,"hp":76,"alto":2.02,"radio":.40,"vel":3.25,"lanz":true,"alcance":16.,"hold":8.,"cd":2.48,"bolt":5,"dmg":13},
@@ -11,14 +12,17 @@ const ESPECIES={
  "caballo":{"nombre":"CORCEL DEL INFIERNO","ola":6,"k":3,"hp":100,"alto":2.62,"radio":.68,"vel":4.45,"lanz":true,"alcance":10.5,"hold":3.2,"cd":2.75,"bolt":4,"dmg":16},
  "paloma":{"nombre":"PALOMA INFERNAL","ola":3,"k":5,"hp":36,"alto":.98,"radio":.36,"vel":4.85,"lanz":true,"alcance":12.,"hold":5.0,"cd":2.25,"bolt":5,"dmg":8,"flota":1.55}
 }
-const MAX_CADAVERES=16
+const MAX_CADAVERES=36
+const MAX_CENIZAS=16
+const DURACION_MUERTE=1.70
 var manifest:Dictionary={}
 var raiz_recursos:=ROOT_PROPIO
 static var cache:Dictionary={}
 var vistos:Dictionary={}
 
 var cadaveres:Array[Sprite3D]=[]
-var cursor:=0
+var muertes:Array=[]
+var orden_muerte:=0
 var raiz:Node3D
 func cargar():
  manifest.clear();vistos.clear()
@@ -87,7 +91,7 @@ func info_frame(e,cam:Vector3,reloj:float,final=false)->Dictionary:
  var estado="walk"
  var fase=0.
  if final or e.life<=0:
-  estado="death";fase=1. if final else clampf(1.-e.dead/1.05,0.,.999)
+  estado="death";fase=1. if final else clampf(e.get("fase_muerte_visual",1.-e.dead/1.05),0.,.999)
  elif e.release>0. or (e.charge>0. and e.flash<=0.):
   estado="attack"
   # Cinco poses dibujadas: preparar, apuntar, fogonazo, retroceso, recuperar.
@@ -129,15 +133,84 @@ func dibujar(sp:Sprite3D,e,cam:Vector3,reloj:float,final=false):
  return true
 func montar(parent:Node3D):
  if parent.has_node("CadaveresBrutal"):parent.get_node("CadaveresBrutal").free()
+ cadaveres.clear();muertes.clear();orden_muerte=0
  raiz=Node3D.new();raiz.name="CadaveresBrutal";parent.add_child(raiz)
  for i in MAX_CADAVERES:
   var s=Sprite3D.new();s.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y;s.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
   s.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD;s.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-  raiz.add_child(s);s.hide();cadaveres.append(s)
-func cadaver(e,cam:Vector3,reloj:float,nivel):
- if e.brutal_cadaver or cadaveres.is_empty():return
- e.brutal_cadaver=true
- var s=cadaveres[cursor];cursor=(cursor+1)%MAX_CADAVERES
- if dibujar(s,e,cam,reloj,true):
-  s.position.y=nivel.surface(e.p.x,e.p.z,e.p.y)+(s.position.y-e.p.y)
-  s.modulate=Color.WHITE
+  raiz.add_child(s);s.hide();cadaveres.append(s);muertes.append(null)
+
+# El acontecimiento visual nace con la baja real, no depende de que el
+# enemigo siga en la lista de simulación al llegar el siguiente fotograma.
+func registrar_muerte(e)->bool:
+ if e.get("arcade_muerte_registrada",false):return true
+ if cadaveres.is_empty() or not e.has("p") or not e.has("id") or not e.has("k"):return false
+ var indice=-1
+ var ceniza_vieja=-1
+ var animacion_vieja=-1
+ for i in muertes.size():
+  if muertes[i]==null:indice=i;break
+  if muertes[i].terminada:
+   if ceniza_vieja<0 or muertes[i].orden<muertes[ceniza_vieja].orden:ceniza_vieja=i
+  elif animacion_vieja<0 or muertes[i].orden<muertes[animacion_vieja].orden:animacion_vieja=i
+ if indice<0:indice=ceniza_vieja if ceniza_vieja>=0 else animacion_vieja
+ if indice<0:return false
+ e.arcade_muerte_registrada=true
+ var copia:Dictionary=e.duplicate()
+ copia.life=0
+ orden_muerte+=1
+ muertes[indice]={"e":copia,"t":0.,"orden":orden_muerte,"terminada":false,"propio":manifest.has(copia.get("brutal","")),"origen":copia.p}
+ cadaveres[indice].hide()
+ return true
+
+func ceniza_generica(sp:Sprite3D,e:Dictionary,cam:Vector3,reloj:float,suelo:float):
+ if manifest.is_empty():sp.hide();return
+ var ceniza=e.duplicate()
+ ceniza.brutal=manifest.keys()[0]
+ ceniza.brutal_altura=float(e.get("brutal_altura",Clan.display_height(e.k)))
+ ceniza.p.y=suelo
+ sp.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y;sp.basis=Basis.IDENTITY
+ if dibujar(sp,ceniza,cam,reloj,true):sp.modulate=Color.WHITE
+
+func avanzar_muertes(dt:float,cam:Vector3,reloj:float,nivel):
+ if muertes.is_empty():return
+ for i in muertes.size():
+  var m=muertes[i]
+  if m==null or m.terminada:continue
+  # Una pausa de nivel o un fotograma web lento no elimina la caída.
+  m.t=minf(DURACION_MUERTE,m.t+clampf(dt,0.,.12))
+  var fase=clampf(m.t/DURACION_MUERTE,0.,1.)
+  var e:Dictionary=m.e
+  if not m.has("suelo"):m.suelo=nivel.surface(m.origen.x,m.origen.z,m.origen.y)
+  var suelo:float=m.suelo
+  var sp=cadaveres[i]
+  if m.propio:
+   e.fase_muerte_visual=fase
+   e.p=m.origen
+   if m.origen.y>suelo+.05:e.p.y=lerpf(m.origen.y,suelo,smoothstep(0.,.38,fase))
+   sp.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y;sp.basis=Basis.IDENTITY;sp.modulate=Color.WHITE
+   dibujar(sp,e,cam,reloj,fase>=1.)
+  elif fase<.60:
+   # Infectados antiguos sin hoja de muerte propia: caída de la silueta
+   # retro y oscurecimiento, sin reutilizar un monstruo prestado.
+   var h:float=float(e.get("brutal_altura",Clan.display_height(e.k)))
+   sp.billboard=BaseMaterial3D.BILLBOARD_DISABLED;sp.region_enabled=true;sp.offset=Vector2.ZERO
+   Clan.dress(sp,e.k,false,Clan.Pose.DOWN,0.,h/Clan.display_height(e.k))
+   var a=smoothstep(.04,.53,fase)*PI*.5
+   var rumbo=cam-m.origen;rumbo.y=0.
+   var yaw=atan2(rumbo.x,rumbo.z)
+   sp.basis=Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-a)
+   sp.position=Vector3(m.origen.x,suelo+.045+h*.5*cos(a),m.origen.z)
+   sp.modulate=Color.WHITE.lerp(Color(.38,.17,.10),smoothstep(.35,.60,fase))
+   sp.show()
+  else:
+   ceniza_generica(sp,e,cam,reloj,suelo)
+  if fase>=1.:m.terminada=true
+ # 36 animaciones simultáneas; al asentarse sólo quedan 16 cenizas.
+ var finales:Array[int]=[]
+ for i in muertes.size():
+  if muertes[i]!=null and muertes[i].terminada:finales.append(i)
+ if finales.size()>MAX_CENIZAS:
+  finales.sort_custom(func(a,b):return muertes[a].orden<muertes[b].orden)
+  for i in finales.size()-MAX_CENIZAS:
+   var idx=finales[i];cadaveres[idx].hide();muertes[idx]=null

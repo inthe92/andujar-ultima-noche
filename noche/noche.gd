@@ -168,6 +168,7 @@ func _ready():
 	if arcade_mode:hud.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	hud.draw.connect(paint)
 	touch=DisplayServer.is_touchscreen_available() or (arcade_mode and (OS.has_feature("mobile") or "--tactil" in OS.get_cmdline_user_args()))
+	carnage.movil_ligero=arcade_mode and touch
 	pad_input.layout(hud.size)
 	get_window().focus_exited.connect(lost_focus)
 	for key in ["pistola","bomba","herida","recoge","grito","paso","salto","impacto","cerrojo","cartucho","cargador","laton","descarga","cabezal_roto"]:
@@ -824,7 +825,9 @@ func update_view():
 		if e.get("arcade_held",false):continue
 		if (not e.has("p") and abs(e.s-s)>54) or (e.life<=0 and e.dead<=0):continue
 		var p=e.p if e.has("p") else at(e.s,e.x)
+		if arcade_mode and e.life<=0:get("sim").arcade.demonios.registrar_muerte(e)
 		if not automatic and (e.life<=0 or pos.distance_squared_to(p)<45*45):carnage.impact(self,e,p)
+		if arcade_mode and e.life<=0 and e.get("arcade_muerte_registrada",false):continue
 		var brutal=arcade_mode and e.has("brutal") and get("sim").arcade.demonios.manifest.has(e.brutal)
 		if e.has("mordisco") or e.has("reparto") or (e.life<=0 and not brutal) or n>=sprites.size():continue
 		var pose=Behavior.pose(e)
@@ -845,9 +848,6 @@ func update_view():
 				pair[1].visible=e.life>0
 				pair[1].position=p+Vector3.UP*(.048-e.get("brutal_flota",0.))
 				pair[1].scale=Vector3(e.brutal_radio*2.,1.,e.brutal_radio*1.3)
-				if e.life<=0 and e.dead<.15:
-					demonios.cadaver(e,pos,clock,get("sim").level)
-					sp.hide()
 				n+=1
 				continue
 		sp.offset=Vector2.ZERO

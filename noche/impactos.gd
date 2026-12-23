@@ -5,7 +5,10 @@ const Arms=preload("res://noche/armas.gd")
 const CAP=144
 const CAP_ARCADE=48
 const RESTOS_ARCADE=36
+const CAP_MOVIL=24
+const RESTOS_MOVIL=20
 var arcade_ligero=false
+var movil_ligero=false
 var limpieza_tiempo=0.
 var remains=[]
 var settling=[]
@@ -58,8 +61,9 @@ func rand(a,b):return seed_fx.randf_range(a,b)
 
 func emit(tex,p,v,floor_y,size,duration,flat=false,permanent=false):
 	var b
-	var limite=CAP_ARCADE if arcade_ligero else CAP
-	if permanent and arcade_ligero and remains.size()>=RESTOS_ARCADE:
+	var limite=CAP_MOVIL if movil_ligero else (CAP_ARCADE if arcade_ligero else CAP)
+	var limite_restos=RESTOS_MOVIL if movil_ligero else RESTOS_ARCADE
+	if permanent and arcade_ligero and remains.size()>=limite_restos:
 		b=remains.pop_front()
 		settling.erase(b)
 		remains.append(b)
@@ -71,7 +75,7 @@ func emit(tex,p,v,floor_y,size,duration,flat=false,permanent=false):
 		sp.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
 		sp.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		b={"node":sp}
-		sp.visibility_range_end=38.
+		sp.visibility_range_end=22. if movil_ligero else 38.
 		sp.visibility_range_end_margin=3.
 		if permanent:
 			remains.append(b)
@@ -103,7 +107,8 @@ func emit(tex,p,v,floor_y,size,duration,flat=false,permanent=false):
 	return b
 
 func spray(p,amount,base):
-	if arcade_ligero:amount=mini(12,maxi(3,roundi(amount*.27)))
+	if movil_ligero:amount=mini(6,maxi(2,roundi(amount*.18)))
+	elif arcade_ligero:amount=mini(12,maxi(3,roundi(amount*.27)))
 	for j in amount:
 		var vel=Vector3(rand(-3.1,3.1),rand(.65,5.3),rand(-3.1,3.1))
 		emit(drops[j%4],p,vel,base,rand(.09,.32),rand(1.3,4.4))
@@ -120,7 +125,7 @@ func impact(game,e,p):
 	var floor_y=p.y+.058
 	if e.k==Clan.BIRD:
 		if hit:spray(p+UP*.25,6,.05)
-		if e.has("reparto"):return
+		if e.has("reparto") or e.get("arcade_muerte_registrada",false):return
 		if e.life<=0 and not seen.has(id):
 			seen[id]=true
 			var body=emit(Clan.Fauna.ART,p,Vector3.DOWN,.06,.65,INF,false,true)
@@ -142,7 +147,7 @@ func impact(game,e,p):
 	else:spray(e.get("impacto",p+UP*(h*(.84 if high else .56))),43 if heavy else 26,floor_y)
 	var pool_size=rand(3.35,4.35) if cut else rand(2.35,3.12)
 	emit(pool,p+UP*.057,Vector3.ZERO,floor_y,pool_size,INF,true,true)
-	if e.has("mordisco") or e.has("reparto") or e.has("brutal"):return # El propio modelo cae y permanece en el suelo.
+	if e.has("mordisco") or e.has("reparto") or e.has("brutal") or e.get("arcade_muerte_registrada",false):return # El propio modelo cae y permanece en el suelo.
 	if arcade_ligero:
 		# Un cadáver retro apoyado, no seis miembros suspendidos indefinidamente.
 		var body=emit(Clan.ORIGINAL,p+UP*.063,Vector3.ZERO,floor_y,h,INF,true,true)
