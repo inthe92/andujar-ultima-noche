@@ -219,7 +219,7 @@ func step(inputs,dt):
 		var ground=p.p.y if underground or p.elevated else level.surface(p.p.x,p.p.z,p.p.y)
 		var landed=p.p.y<=ground+.025
 		var salto_impulso=false
-		if impulsos:salto_impulso=impulsos.activar(p,landed,dt)
+		if impulsos:salto_impulso=impulsos.activar(p,landed,dt,input.axes,p.dir.x)
 		if impulsos and p.get("impulso_aire",false):
 			if not salto_impulso:impulsos.control(p,input.axes,p.dir.x,dt)
 		else:p.v=Walk.velocity(p.v,input.axes,p.dir.x,landed,dt,sprint_historia(input,landed,dt) or arcade!=null,arcade!=null)

@@ -41,18 +41,26 @@ func preparar(l,puntos:Array,natal:Vector3):
     var angle=TAU*float(a)/12.
     var dir=Vector3(cos(angle),0,sin(angle))
     if seguro(p,dir) and seguro(p+dir*.72,dir) and seguro(p-dir*.72,dir) and seguro(p+dir.cross(UP)*.72,dir) and seguro(p-dir.cross(UP)*.72,dir):
-     pads.append({"p":p,"dir":dir});puesto=true;break
+     pads.append({"p":p});puesto=true;break
    if puesto:break
  print("IMPULSOS ARCADE · ",pads.size())
-func activar(p,landed:bool,dt:float)->bool:
+# Usa la intención actual del jugador (mando, teclado o joystick táctil).
+# Sin input, conserva la inercia; en reposo el salto es vertical.
+func direccion(p,axes:Vector2,yaw:float)->Vector3:
+ if axes.length_squared()>.01:
+  return Vector3(axes.x,0,axes.y).rotated(UP,-yaw).normalized()
+ var movimiento=Vector3(p.v.x,0,p.v.z)
+ return movimiento.normalized() if movimiento.length_squared()>.04 else Vector3.ZERO
+
+func activar(p,landed:bool,dt:float,axes:Vector2,yaw:float)->bool:
  p.impulso_cool=maxf(0.,p.get("impulso_cool",0.)-dt)
  if landed:
   p.impulso_aire=false
   if p.impulso_cool<=0.:
    for row in pads:
     var dist=Vector2(p.p.x-row.p.x,p.p.z-row.p.z).length()
-    if dist<RADIO and absf(p.p.y-row.p.y)<.22 and (not nivel.has_method("arcade_camino_abierto") or nivel.arcade_camino_abierto(row.p,row.p+row.dir*11.,.8)):
-     p.v=row.dir*VELOCIDAD
+    if dist<RADIO and absf(p.p.y-row.p.y)<.22:
+     p.v=direccion(p,axes,yaw)*VELOCIDAD
      p.vy=VERTICAL
      p.impulso_aire=true
      p.impulso_cool=2.2
@@ -72,7 +80,6 @@ func montar(parent:Node3D):
  var luz=ShaderMaterial.new();luz.shader=preload("res://noche/arcade/impulso.gdshader")
  for row in pads:
   var node=Node3D.new();root.add_child(node);node.position=row.p
-  node.rotation.y=atan2(-row.dir.x,-row.dir.z)
   var disco=CylinderMesh.new();disco.top_radius=1.09;disco.bottom_radius=1.17;disco.height=.09;disco.radial_segments=12
   var base=MeshInstance3D.new();base.mesh=disco;base.material_override=metal;node.add_child(base);base.position.y=.045
   var cuadrado=PlaneMesh.new();cuadrado.size=Vector2(2.12,2.12)

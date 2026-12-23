@@ -22,12 +22,35 @@ func run():
  var p=sim.players[1]
  var inp={"axes":Vector2.ZERO,"dir":Vector2.ZERO,"fire":false,"jump":false,"fast":false,"gun":4,"reload":false}
  for row in saltos.pads:
-  p.p=row.p;p.v=Vector3.ZERO;p.vy=0.;p.impulso_cool=0.;p.impulso_aire=false
-  var inicio=p.p
+  var inicio:Vector3=row.p
+  # Cada dirección se determina en el instante de activación, incluso
+  # cuando la velocidad previa apunta hacia el lado contrario.
+  for yaw in [0.,PI*.5,PI]:
+   for axes in [Vector2(0,-1),Vector2(0,1),Vector2(1,0),Vector2(-1,0),Vector2(.6,-.6)]:
+    p.p=inicio;p.v=Vector3(0,0,2);p.vy=0.;p.impulso_cool=0.;p.impulso_aire=false
+    var movimiento=inp.duplicate();movimiento.axes=axes;movimiento.dir=Vector2(yaw,0)
+    var esperado=Vector3(axes.x,0,axes.y).rotated(Vector3.UP,-yaw).normalized()
+    sim.step({1:movimiento},1./60.)
+    check(p.v.normalized().dot(esperado)>.999 and p.vy>12., "Dirección %s, yaw %.2f en %s"%[axes,yaw,inicio])
+  p.p=inicio;p.v=Vector3.ZERO;p.vy=0.;p.impulso_cool=0.;p.impulso_aire=false
+  sim.step({1:inp},1./60.)
+  check(p.v.length()<.001 and p.vy>12.,"En reposo: salto vertical")
+  p.p=inicio;p.v=Vector3.LEFT*3.;p.vy=0.;p.impulso_cool=0.;p.impulso_aire=false
+  sim.step({1:inp},1./60.)
+  check(p.v.normalized().dot(Vector3.LEFT)>.999,"Sin entrada se conserva la inercia")
+  # Se elige una trayectoria despejada solo para medir el vuelo completo.
+  var dir=Vector3.ZERO
+  for a in range(12):
+   var angle=TAU*float(a)/12.
+   var candidate=Vector3(cos(angle),0,sin(angle))
+   if saltos.seguro(inicio,candidate):dir=candidate;break
+  check(dir!=Vector3.ZERO,"Hay trayectoria despejada")
+  var movimiento=inp.duplicate();movimiento.axes=Vector2(dir.x,dir.z)
+  p.p=inicio;p.v=Vector3.ZERO;p.vy=0.;p.impulso_cool=0.;p.impulso_aire=false
   var max_y=0.;var tocado=false;var bloqueado=false;var vuelo=0
   for i in 150:
    p.safe=20.
-   sim.step({1:inp},1./60.)
+   sim.step({1:movimiento if i==0 else inp},1./60.)
    max_y=maxf(max_y,p.p.y-inicio.y)
    bloqueado=bloqueado or sim.level.blocked(p.p,.28)
    if p.p.y>inicio.y+.3:tocado=true
@@ -41,22 +64,35 @@ func run():
  if not saltos.pads.is_empty():
   var row=saltos.pads[0]
   p.p=row.p;p.v=Vector3.ZERO;p.vy=0.;p.impulso_cool=0.;p.impulso_aire=false
-  var inicio=p.p
   sim.step({1:inp},1./60.)
-  var steer=inp.duplicate()
-  steer.axes=Vector2(1.,0.)
-  steer.dir=Vector2(atan2(row.dir.x,-row.dir.z),0.)
-  for i in 100:
+  var steer=inp.duplicate();steer.axes=Vector2(1.,0.)
+  for i in 15:
    p.safe=20.
    sim.step({1:steer},1./60.)
-   if p.vy==0.:break
-  check(absf((p.p-inicio).dot(row.dir.cross(Vector3.UP)))>.4 and not sim.level.blocked(p.p,.28),"Dirección ajustable durante el vuelo")
+  check(p.v.x>.3,"Dirección ajustable durante el vuelo")
+  # Un acceso cerrado bloquea incluso el salto dirigido hacia él.
+  var perfil_anterior=sim.level.arcade_limite_perfil
+  var limite_anterior=sim.level.arcade_limite_z
+  sim.level.arcade_limite_perfil=PackedVector2Array()
+  sim.level.arcade_limite_z=row.p.z+2.
+  p.p=row.p;p.v=Vector3.ZERO;p.vy=0.;p.impulso_cool=0.;p.impulso_aire=false
+  var hacia_barrera=inp.duplicate();hacia_barrera.axes=Vector2(0,1)
+  var cruzado=false;var salto=false
+  for i in 90:
+   p.safe=20.
+   sim.step({1:hacia_barrera},1./60.)
+   salto=salto or p.vy>10.
+   cruzado=cruzado or p.p.z>sim.level.arcade_limite_z-.33
+  check(salto and not cruzado,"Impulso hacia un acceso cerrado no atraviesa la barrera")
+  sim.level.arcade_limite_perfil=perfil_anterior
+  sim.level.arcade_limite_z=limite_anterior
+
  # Captura real opcional, solo si hay renderizador.
  if DisplayServer.get_name()!="headless" and not saltos.pads.is_empty():
   var row=saltos.pads[0]
   g.hud.hide()
-  g.pos=row.p-row.dir*3.1
-  g.yaw=atan2(row.dir.x,-row.dir.z)
+  g.pos=row.p-Vector3.FORWARD*3.1
+  g.yaw=0.
   g.pitch=-.35
   g.update_view()
   for i in 18:await RenderingServer.frame_post_draw
