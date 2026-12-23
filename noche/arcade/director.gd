@@ -17,6 +17,7 @@ var caos_activaciones:=0
 var anuncio:=""
 var aviso:=0.
 var rng:=RandomNumberGenerator.new()
+var zonas=preload("res://noche/arcade/zonas.gd").new()
 var natal:Vector3
 var puntos:Array[Vector3]=[]
 func preparar(sim):
@@ -28,10 +29,16 @@ func preparar(sim):
  sim.bells=0
  # Elegir solo puntos navegables de la componente donde comienza la partida.
  var l=sim.level
- natal=Vector3(-31,0,72)
+ zonas.preparar(l)
+ natal=Vector3(-8,0,-88)
  var origin=l.nodes.get_closest_point(natal)
  if origin<0:return
  natal=l.nodes.get_point_position(origin)
+ refrescar_puntos(l)
+func refrescar_puntos(l):
+ puntos.clear()
+ var origin=l.nodes.get_closest_point(natal)
+ if origin<0:return
  var seen={origin:true}
  var cola:Array[int]=[origin]
  var i=0
@@ -39,7 +46,7 @@ func preparar(sim):
   var id=cola[i];i+=1
   puntos.append(l.nodes.get_point_position(id))
   for j in l.nodes.get_point_connections(id):
-   if not seen.has(j):seen[j]=true;cola.append(j)
+   if not seen.has(j) and not l.nodes.is_point_disabled(j):seen[j]=true;cola.append(j)
 func equipar(p):
  p.arcade=true
  p.arcade_caos=false
@@ -134,6 +141,7 @@ func actualizar(sim,dt):
   e.awake=true
   pendientes-=1
 func baja(p,e):
+ zonas.creditos+=100
  combo=mini(99,combo+1)
  combo_tiempo=3.7
  mejor_combo=maxi(mejor_combo,combo)
@@ -160,5 +168,6 @@ func tras_tick(sim):
  if ronda>0 and restantes(sim)==0 and pausa<=0.:
   pausa=3.2
   puntuacion+=ronda*250
+  zonas.creditos+=250
   anuncio="¡OLEADA LIMPIA!  +%d"% (ronda*250)
   aviso=3.2

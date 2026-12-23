@@ -15,7 +15,7 @@ func run():
  check(d!=null and not sim.empty_city and sim.rescue==null and g.story_view==null,"Arcade sin historia ni objetivos")
  if d==null:quit(1);return
  var p=sim.players[1]
- check(d.puntos.size()>100 and not sim.level.blocked(p.p,.34),"Red navegable y nacimiento libre")
+ check(d.puntos.size()>60 and not sim.level.blocked(p.p,.34),"Red navegable y nacimiento libre")
  var env=g.get_node("Atmosfera")
  check(not env.environment.fog_enabled and not env.niebla_rasante,"Sin niebla de profundidad o rasante")
  var inp={"axes":Vector2.ZERO,"dir":Vector2.ZERO,"fire":false,"jump":false,"fast":false,"gun":4,"reload":false}

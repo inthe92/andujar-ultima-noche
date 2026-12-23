@@ -5,7 +5,7 @@ const VELOCIDAD=8.5
 const VERTICAL=12.8
 const GRAVEDAD=21.5
 const RADIO=1.02
-const ANCLAS=[Vector3(-32,0,78),Vector3(-33,0,105),Vector3(0,0,48),Vector3(25,0,12),Vector3(48,0,39),Vector3(10,0,-55),Vector3(65,0,-14)]
+const ANCLAS=[Vector3(0,0,-78),Vector3(-32,0,78),Vector3(-33,0,105),Vector3(0,0,48),Vector3(25,0,12),Vector3(48,0,39),Vector3(10,0,-55),Vector3(65,0,-14)]
 var pads:Array=[]
 var nivel
 func piso(p:Vector3)->float:return nivel.surface(p.x,p.z,0.)
@@ -51,7 +51,7 @@ func activar(p,landed:bool,dt:float)->bool:
   if p.impulso_cool<=0.:
    for row in pads:
     var dist=Vector2(p.p.x-row.p.x,p.p.z-row.p.z).length()
-    if dist<RADIO and absf(p.p.y-row.p.y)<.22:
+    if dist<RADIO and absf(p.p.y-row.p.y)<.22 and (not "arcade_limite_z" in nivel or row.p.z+maxf(0.,row.dir.z)*11.+.8<nivel.arcade_limite_z):
      p.v=row.dir*VELOCIDAD
      p.vy=VERTICAL
      p.impulso_aire=true

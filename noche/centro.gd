@@ -95,6 +95,8 @@ class Prop:
   return box.intersects_segment(to_local*a,to_local*b)!=null
 
 var nodes=AStar3D.new()
+# Solo Arcade: límite de acceso de la partida, a cualquier altura.
+var arcade_limite_z=INF
 var bot_points=[]
 var c
 var origin_yaw=-2.56
@@ -292,6 +294,7 @@ func closest(p,line):
  return Geometry2D.get_closest_point_to_segment(xy(p),line[0],line[1])
 
 func blocked(p,r=.34):
+ if p.z+r>arcade_limite_z:return true
  if p.y>=Roof.HEIGHT and Roof.on_deck(p):return false
  var q=xy(p)
  if not BOUNDS.has_point(q):return true
@@ -302,6 +305,7 @@ func blocked(p,r=.34):
  return not inside(q)
 
 func visible(a,b,exclude=null):
+ if maxf(a.z,b.z)>arcade_limite_z:return false
  var start=xy(a)
  var end=xy(b)
  if start.is_equal_approx(end):return true

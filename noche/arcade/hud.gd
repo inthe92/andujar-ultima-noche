@@ -42,6 +42,7 @@ func dibujar(g):
   g.bar(cx-minf(160.,w*.38),4.,minf(320.,w*.76),49.,DARK)
   g.txt("OLA %02d   ·   RESTAN %d"%[d.ronda,d.restantes(g.sim)],cx,24.,18,GOLD)
   g.txt("%07d PTS"%d.puntuacion,cx,45.,19,WHITE)
+  g.txt("%d CR"%d.zonas.creditos,minf(w*.18,114.),25.,18,GOLD)
   var fps=Engine.get_frames_per_second()
   g.txt("%d FPS"%fps,w-52.,20.,12,Color("#8df5a4") if fps>=120 else GOLD)
   if d.combo>1 and d.combo_tiempo>0.:
@@ -53,6 +54,13 @@ func dibujar(g):
    g.bar(x-48,34.,96.*d.caos_tiempo/8.,6.,GOLD)
   if d.aviso>0.:
    g.txt(d.anuncio,cx,115.,clampi(int(w/41.),12,20),WHITE)
+  var z=d.zonas
+  var ruta="%d/5 · %s"%[z.zona+1,z.NOMBRES[z.zona]]
+  if not z.final_abierto():ruta+="  →  %s · %d CR"%[z.siguiente(),z.precio()]
+  g.txt(ruta,cx,y-15.,clampi(int(w/55.),10,16),GOLD)
+  if z.cerca(g.sim.players[1].p):
+   var prompt="E / Y · ABRIR POR %d CR"%z.precio() if z.creditos>=z.precio() else "FALTAN %d CR"% (z.precio()-z.creditos)
+   g.txt(prompt,cx,h*.58,clampi(int(w/32.),14,23),WHITE)
   if g.weapon.get("impulso_aire",false):
    g.txt("¡IMPULSO!",cx,h*.67,20,Color("#48ebff"))
   g.bar(0,y,w,pad,DARK)

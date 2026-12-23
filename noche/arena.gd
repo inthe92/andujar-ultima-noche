@@ -119,7 +119,7 @@ func _ready():
 			elif sin_npc:developer.exploration()
 	sim=Match.new(district,sin_npc and not pvp)
 	if arcade_mode:
-		sim.activar_arcade()
+		sim.activar_arcade(false)
 		arcade_hud=preload("res://noche/arcade/hud.gd").new()
 		voces_arcade=preload("res://noche/arcade/voces_zombis.gd").new()
 		add_child(voces_arcade)
@@ -249,6 +249,8 @@ func prepare():
 	if arcade_mode:
 		sim.activar_arcade()
 		if sim.impulsos and city.is_inside_tree():sim.impulsos.montar(city)
+		if city.is_inside_tree():sim.arcade.zonas.montar(city)
+		facing=2.46
 	if district and sim.empty_city and (encuentros_aislados or story_view) and not tour:
 		if story_view:
 			sim.rescue=preload("res://noche/historia.gd").new()
@@ -517,6 +519,10 @@ func cerrar_san_miguel():
 	clear_input()
 	say("SAN MIGUEL · JARDINES",1.3)
 
+func comprar_acceso_arcade():
+	if sim.arcade.zonas.comprar(sim.arcade,sim.players[1]):audio("recoge",-5.)
+	hud.queue_redraw()
+
 func _input(event):
 	if arcade_mode and event is InputEventJoypadButton and event.pressed:
 		if state!="play" and event.button_index in [JOY_BUTTON_A,JOY_BUTTON_START]:
@@ -527,10 +533,14 @@ func _input(event):
 				JOY_BUTTON_START:stop("pause")
 				JOY_BUTTON_A:jump=true
 				JOY_BUTTON_X:request_reload()
+				JOY_BUTTON_Y:comprar_acceso_arcade()
 				JOY_BUTTON_LEFT_SHOULDER:swap(-1)
 				JOY_BUTTON_RIGHT_SHOULDER:swap(1)
 			return
 	if arcade_mode and event is InputEventKey and event.keycode in [KEY_M,KEY_TAB]:return
+	if arcade_mode and event is InputEventKey and event.keycode==KEY_E:
+		if event.pressed and not event.echo and state=="play":comprar_acceso_arcade()
+		return
 	var entrada_tecla=event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_E
 	var entrada_mando=event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_Y
 	if (entrada_tecla or entrada_mando) and cerca_san_miguel() and not automatic:

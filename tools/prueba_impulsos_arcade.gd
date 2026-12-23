@@ -11,6 +11,9 @@ func run():
  g.begin()
  await process_frame
  var sim=g.sim
+ # Prueba de plataformas de toda la ciudad tras comprar los accesos.
+ sim.arcade.zonas.zona=4
+ sim.arcade.zonas.aplicar(sim.arcade)
  var saltos=sim.impulsos
  check(saltos!=null and saltos.pads.size()>=4,"Plataformas en Arcade")
  if saltos==null:quit(1);return
