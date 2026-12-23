@@ -177,7 +177,7 @@ func _ready():
 		for pair in [["pistola","pistola"],["bomba","escopeta"],["fusil_arcade","fusil"],["cerrojo","cerrojo"],["cartucho","cartucho"],["cargador","cargador"],["hacha_arcade","hacha"]]:
 			var snd:AudioStream=vista_brutal.sonido(pair[1])
 			if snd:voices[pair[0]]=snd
-		for i in range(Arms.COUNT,Arms.ARCADE_COUNT):
+		for i in range(Arms.COUNT,mini(Arms.ARCADE_COUNT,vista_brutal.ALIAS.size())):
 			var snd:AudioStream=vista_brutal.sonido(vista_brutal.ALIAS[i])
 			if snd:voices["extra_"+str(i)]=snd
 	for i in 10:
@@ -440,6 +440,7 @@ func head_break_message():
 
 func request_reload():
 	if tour:return
+	if arcade_mode and selected_weapon()==Arms.DESBROZADORA:return
 	if selected_weapon()==Arms.SHAKER:
 		say("BATERÍA SE RECUPERA EN REPOSO",1.9)
 		return
@@ -1099,7 +1100,7 @@ func update_tool_motors(dt):
 	head_break_fx=maxf(0.,head_break_fx-dt)
 	var audible=state=="play" and hp>0 and not muted and not automatic and not screenshots and not map
 	motor_ramp(brush_motor,audible and Arms.cutting(weapon),-8.,.72,dt)
-	motor_ramp(shaker_motor,audible and Arms.shaking(weapon) and not arcade_mode,-10.,.82,dt)
+	motor_ramp(shaker_motor,audible and ((Arms.shaking(weapon) and not arcade_mode) or Arms.desbrozando(weapon)),-10.,.82,dt)
 
 func motor_ramp(motor,active,volume,start_pitch,dt):
 	if active:
@@ -1214,6 +1215,7 @@ func draw_gun(w,h,y):
 		draw_lighter(w,h,y)
 		return
 	var showing=Arms.displayed(weapon,gun)
+	if arcade_mode and showing>=Arms.COUNT:return
 	if showing==Arms.RIFLE:
 		draw_mauser(w,h,y)
 		return

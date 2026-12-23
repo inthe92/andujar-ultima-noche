@@ -693,7 +693,7 @@ func _input(event):
 		if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:return
 	if arcade_mode and event is InputEventKey and event.keycode in [KEY_M,KEY_TAB]:return
 	if arcade_mode and event is InputEventKey and event.pressed and not event.echo and state=="play" and event.keycode in [KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_0]:
-		if event.keycode>=KEY_1 and event.keycode<=KEY_5:select_weapon(Arms.ARCADE_ACTIVAS[event.keycode-KEY_1])
+		if event.keycode>=KEY_1 and event.keycode<=KEY_1+Arms.ARCADE_ACTIVAS.size()-1:select_weapon(Arms.ARCADE_ACTIVAS[event.keycode-KEY_1])
 		return
 	if arcade_mode and event is InputEventKey and event.keycode==KEY_E:
 		if event.pressed and not event.echo and state=="play":

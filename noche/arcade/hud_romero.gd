@@ -73,7 +73,7 @@ func dibujar(g,d,w:float,h:float,y:float):
   Arms.SHOTGUN:actual=str(p.tube);reserva="%d EN RESERVA"%maxi(0,p.ammo-p.tube)
   Arms.RIFLE:actual=str(p.rifle);reserva="%d EN RESERVA"%p.reserve
   _:
-   if g.gun>=Arms.COUNT:actual=str(Arms.loaded(p));reserva="%d EN RESERVA"%p.arcade_reserva[g.gun]
+   if g.gun>=Arms.COUNT and Arms.firearm(g.gun):actual=str(Arms.loaded(p));reserva="%d EN RESERVA"%p.arcade_reserva[g.gun]
  if w>=h:
   g.txt(actual,x,y+alto*.60,grande,ROJO if actual=="0" else VIVO)
   g.txt(reserva,x,y+alto*.79,clampi(int(w/95.),9,14),ORO)
@@ -109,7 +109,7 @@ func dibujar(g,d,w:float,h:float,y:float):
  else:
   g.txt("ROMERO",w*.5,y+alto*.6,clampi(int(w/65.),12,20),ORO)
  placa(g,w*.565,y+11,w*.225,"ARMAS",f)
- var gw=(w*.225-16.)/5.
+ var gw=(w*.225-16.)/float(Arms.ARCADE_ACTIVAS.size())
  var gh=alto-38.
  for slot in Arms.ARCADE_ACTIVAS.size():
   var i:int=Arms.ARCADE_ACTIVAS[slot]

@@ -30,7 +30,9 @@ SPEC={
  'fusil':(['reposo','destello1','destello2','recobra','carga1','carga2','carga3','lista'],
     {'idle':['reposo'],'fire':['destello1','destello2','recobra','lista'],'reload':['carga1','carga2','carga3','lista'],'select':['lista','reposo']}),
  'doble':(['reposo','destello','retroceso','recobra','abre','inserta','cierra','lista'],
-    {'idle':['reposo'],'fire':['destello','retroceso','recobra'],'open':['abre'],'insert':['inserta'],'close':['cierra','lista'],'reload':['abre','inserta','cierra','lista'],'select':['lista','reposo']})
+    {'idle':['reposo'],'fire':['destello','retroceso','recobra'],'open':['abre'],'insert':['inserta'],'close':['cierra','lista'],'reload':['abre','inserta','cierra','lista'],'select':['lista','reposo']}),
+ 'desbrozadora':(['reposo','giro','chispas','barrido_izq','contacto','barrido_der','recobra','lista'],
+    {'idle':['reposo','lista'],'fire':['giro','chispas','barrido_izq','contacto','barrido_der','recobra'],'select':['lista','reposo']})
 }
 # Fuegos dibujados: se mantiene el núcleo luminoso sin blanco de fondo.
 PROTECT={('pistola','destello'):(688,535,28,25),('escopeta','destello'):(603,517,35,28),('fusil','destello1'):(338,527,40,37),('fusil','destello2'):(589,528,36,33),('doble','destello'):(106,157,13,9)}
@@ -212,7 +214,11 @@ def build(only=None):
             top,base,scale=TOP,BASE,SCALE
         # La motosierra se muestra ampliada; conservar dos muestras de la
         # ilustración original por píxel lógico. No reescalar el PNG anterior.
-        density=2 if alias=='sierra' else 1
+        density=2 if alias=='sierra' else (3 if alias=='desbrozadora' else 1)
+        if alias=='desbrozadora':
+            # Hoja más alta: 8 celdas de 256 × 560, baseline siempre en
+            # y=856 (excluir la franja gris inferior). Muestreo nativo 90%.
+            top,base,scale=296,856,.30
         scale*=density
         frames={};captures[alias]=[]
         for i,name in enumerate(names):
@@ -221,9 +227,9 @@ def build(only=None):
                 edges=(0,76,157,239,320,402,484,568,640)
                 x0,x1=edges[i:i+2]
             if alias=='escopeta' and name=='retroceso':x0=752
-            layout=FIJOS.get((alias,name))
+            layout=(122,0,77,168) if alias=="desbrozadora" else FIJOS.get((alias,name))
             if layout is not None:layout=tuple(v*density for v in layout)
-            w,h,x,y,rgba=conservar_lona(cut_view(img,(x0,top,x1,base),PROTECT.get((alias,name)),IGNORE.get((alias,name),()),anchor,alias=='sierra',scale,density=density),layout)
+            w,h,x,y,rgba=conservar_lona(cut_view(img,(x0,top,x1,base),PROTECT.get((alias,name)),IGNORE.get((alias,name),()),anchor,alias in ('sierra','desbrozadora'),scale,density=density),layout)
             target=OUT/alias/(name+'.png');target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(png(w,h,rgba))
             frames[name]={'file':f'armas/{alias}/{name}.png','x':x//density,'y':y//density}
             if density>1:

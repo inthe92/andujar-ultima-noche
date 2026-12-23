@@ -6,7 +6,7 @@ const Arms=preload("res://noche/armas.gd")
 const ROOT="res://noche/arcade/recursos_brutal/"
 const ROOT_LIBRE="res://noche/arcade/recursos_freedoom/"
 const ROOT_PROPIO="res://noche/arcade/recursos_propios/"
-const ALIAS=["pistola","escopeta","sierra","hacha","fusil","revolver","doble","minigun","plasma","bfg"]
+const ALIAS=["pistola","escopeta","sierra","hacha","fusil","revolver","doble","minigun","plasma","bfg","desbrozadora"]
 const LONA=Vector2(320,168)
 var ruta_recursos:=ROOT
 var manifest:Dictionary={}
@@ -92,6 +92,12 @@ func fotograma(p:Dictionary,kind:int,reloj:float)->String:
  elif recarga>0 and recarga<Arms.TIMES.size():
   estado={Arms.OPEN:"open",Arms.INSERT:"insert",Arms.CLOSE:"close"}.get(recarga,"reload")
   fase=clampf(float(p.get("progress",0.))/float(Arms.TIMES[recarga]),0.,.999)
+ elif kind==10:
+  if shot>0.:
+   estado="fire"
+   var visual_ciclo=float(Arms.ARCADE_CAD[kind]) if kind<Arms.ARCADE_CAD.size() else .32
+   if kind<Arms.ARCADE_CAD.size():visual_ciclo=Arms.cadencia(p,kind)
+   fase=1.-clampf(shot/(visual_ciclo+.025),0.,1.)
  elif kind in [Arms.BRUSH,Arms.SHAKER] and shot>0.:
   estado="fire"
   fase=1.-clampf(shot/(float(Arms.RATE[kind])+.025),0.,1.)
@@ -115,6 +121,14 @@ const SIERRA_ANGULO=-25.*PI/180.
 const SIERRA_AUMENTO=1.45
 const SIERRA_PIVOTE=Vector2(160,168)
 const SIERRA_DESPLAZA=Vector2(25,40)
+# La hoja de la desbrozadora muestra el cuerpo desde la parte inferior y
+# los brazos salen por ambos lados. Compensar ambos cortes con su propio
+# encuadre, dejando el disco entero, visible a la izquierda de la retícula.
+const DESBROZADORA_ANGULO=-30.*PI/180.
+const DESBROZADORA_AUMENTO=1.55
+const DESBROZADORA_DESPLAZA=Vector2(56,66)
+func aplicar_encuadre_desbrozadora(logica:Vector2,origen:Vector2,escala:float)->Vector2:
+ return origen+(SIERRA_PIVOTE+DESBROZADORA_DESPLAZA+(logica-SIERRA_PIVOTE).rotated(DESBROZADORA_ANGULO)*DESBROZADORA_AUMENTO)*escala
 
 func aplicar_encuadre_sierra(logica:Vector2,origen:Vector2,escala:float)->Vector2:
  return origen+(SIERRA_PIVOTE+SIERRA_DESPLAZA+(logica-SIERRA_PIVOTE).rotated(SIERRA_ANGULO)*SIERRA_AUMENTO)*escala
@@ -122,12 +136,14 @@ func aplicar_encuadre_sierra(logica:Vector2,origen:Vector2,escala:float)->Vector
 # Recorta el cuadrilátero ya girado contra la ventana y el borde superior
 # del HUD, con interpolación UV exacta. No recorta las texturas en disco ni
 # depende de que el color del HUD tape lo que queda por debajo.
-func contorno_sierra(frame:Dictionary,tam:Vector2,origen:Vector2,escala:float,clip:Rect2)->Array:
+func contorno_sierra(frame:Dictionary,tam:Vector2,origen:Vector2,escala:float,clip:Rect2,grupo:String="sierra")->Array:
  var pol:Array=[]
  # PNG de detalle 2x, posición y tamaño de la lona siguen en puntos lógicos.
  var logico=tam/maxf(1.,float(frame.get("density",1)))
  for uv in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]:
-  pol.append({"p":aplicar_encuadre_sierra(Vector2(frame.x,frame.y)+uv*logico,origen,escala),"uv":uv})
+  var pos=Vector2(frame.x,frame.y)+uv*logico
+  var at=aplicar_encuadre_desbrozadora(pos,origen,escala) if grupo=="desbrozadora" else aplicar_encuadre_sierra(pos,origen,escala)
+  pol.append({"p":at,"uv":uv})
  for borde in 4:
   var eje:int=borde/2
   var menor=borde%2==0
@@ -146,8 +162,8 @@ func contorno_sierra(frame:Dictionary,tam:Vector2,origen:Vector2,escala:float,cl
   pol=salida
  return pol
 
-func dibujar_sierra(canvas:CanvasItem,tex:Texture2D,frame:Dictionary,origen:Vector2,escala:float,clip:Rect2):
- var pol=contorno_sierra(frame,Vector2(tex.get_size()),origen,escala,clip)
+func dibujar_sierra(canvas:CanvasItem,tex:Texture2D,frame:Dictionary,origen:Vector2,escala:float,clip:Rect2,grupo:String="sierra"):
+ var pol=contorno_sierra(frame,Vector2(tex.get_size()),origen,escala,clip,grupo)
  if pol.size()<3:return
  var puntos=PackedVector2Array()
  var uv=PackedVector2Array()
@@ -183,8 +199,8 @@ func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float
  if cambio>0.:y+=sin(PI*clampf(cambio/.21,0.,1.))*minf(w,h)*.18
  if grupo=="accion_patada":y-=sin(PI*p.arcade_kick_fx/.3)*minf(w,h)*.125
  if p.get("arcade_ads",false):y-=minf(w,h)*.015
- if grupo=="sierra" and grupos_propios.has(grupo):
-  dibujar_sierra(canvas,tex,frame,Vector2(x,y),escala,Rect2(0,0,w,minf(h,bottom+1.)))
+ if grupo in ["sierra","desbrozadora"] and grupos_propios.has(grupo):
+  dibujar_sierra(canvas,tex,frame,Vector2(x,y),escala,Rect2(0,0,w,minf(h,bottom+1.)),grupo)
   return true
  var offset=Vector2(float(frame.x),float(frame.y))
  # Respeta los offsets originales grAb. Limita la parte que atravesaría la

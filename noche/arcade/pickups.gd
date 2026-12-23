@@ -3,7 +3,7 @@ extends RefCounted
 const Arms=preload("res://noche/armas.gd")
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const TEX="res://noche/arcade/recursos_propios/pickups_armas.png"
-const MAX_ARMAS=4
+const MAX_ARMAS=5
 const MAX_SUMINISTROS=24
 const RADIO=1.35
 # Recorrido aproximado desde Ollerías hasta Plaza de España y ramales.
@@ -28,9 +28,9 @@ func agregar(l,puntos,at,gun:int,k:int,espera:float,min_dist:float):
  objetos.append({"p":q,"gun":gun,"k":k,"espera":espera,"t":0.})
 func preparar(l,puntos:Array,natal:Vector3):
  objetos.clear();tiempo=0.;acumulado=0.
- # Cuatro armas propias en calles separadas, pistola inicial.
- var ids=[Arms.SHOTGUN,Arms.BRUSH,Arms.RIFLE,Arms.DOBLE]
- var sitios=[0,2,4,8]
+ # Cinco armas propias en calles separadas, pistola inicial.
+ var ids=[Arms.SHOTGUN,Arms.BRUSH,Arms.RIFLE,Arms.DOBLE,Arms.DESBROZADORA]
+ var sitios=[0,2,4,8,6]
  for i in ids.size():
   agregar(l,puntos,ANCLAS[sitios[i]],ids[i],-1,0.,6.)
  for i in ANCLAS.size():
@@ -54,7 +54,7 @@ func ganar_arma(p,gun:int)->bool:
   Arms.SHOTGUN:p.tube=Arms.TUBE;p.ammo=mini(96,p.ammo+16)
   Arms.RIFLE:p.rifle=30;p.reserve=mini(210,p.reserve+35)
   _:
-   if gun>=Arms.COUNT:
+   if gun>=Arms.COUNT and Arms.firearm(gun):
     p.arcade_cargas[gun]=Arms.ARCADE_CARGA[gun]
     p.arcade_reserva[gun]=mini(Arms.ARCADE_RES_MAX[gun],p.arcade_reserva[gun]+Arms.ARCADE_RES_INI[gun])
  return true
@@ -93,7 +93,7 @@ func render():
   if d.t!=0.:continue
   var at:Vector3=d.p+Vector3.UP*(.40+.085*sin(tiempo*2.+d.p.x))
   if d.gun>=0 and armas:
-   Arte.poner(armas,ai,d.gun-1,at,Vector2(1.25,1.25),cam);ai+=1
+   Arte.poner(armas,ai,2 if d.gun==Arms.DESBROZADORA else d.gun-1,at,Vector2(1.25,1.25),cam);ai+=1
   elif d.gun<0 and suministros:
    Arte.poner(suministros,si,d.k,at,Vector2(.75,.75),cam);si+=1
  if armas:armas.multimesh.visible_instance_count=ai

@@ -9,23 +9,24 @@ const SHAKER=3
 const RIFLE=4
 const COUNT=5
 # Ranuras exclusivas de Arcade, la campaña conserva su contrato de 5.
-const ARCADE_COUNT=10
+const ARCADE_COUNT=11
 const REVOLVER=5
 const DOBLE=6
 const MINIGUN=7
 const PLASMA=8
 const BFG=9
+const DESBROZADORA=10
 # Sólo conjuntos propios aprobados; identificadores antiguos se conservan
 # para recursos y compatibilidad interna, pero no son equipables en Arcade.
-const ARCADE_ACTIVAS=[SIDEARM,SHOTGUN,BRUSH,RIFLE,DOBLE]
-const ARCADE_MASCARA=(1<<SIDEARM)|(1<<SHOTGUN)|(1<<BRUSH)|(1<<RIFLE)|(1<<DOBLE)
-const ARCADE_NAMES=["PISTOLA","ESCOPETA","MOTOSIERRA","HACHA","FUSIL","REVÓLVER","ESCOPETA DOBLE","MINIGUN","PLASMA","BFG"]
-const ARCADE_CARGA=[0,0,0,0,0,6,2,40,25,3]
-const ARCADE_RES_MAX=[0,0,0,0,0,36,28,150,90,9]
-const ARCADE_RES_INI=[0,0,0,0,0,12,8,50,24,3]
-const ARCADE_CAD=[.19,.44,.12,.50,.105,.36,.83,.075,.16,1.35]
-const ARCADE_DANO_EXTRA=[0,0,0,0,0,65,125,23,52,180]
-const ARCADE_ALCANCE=[30.,22.,2.2,3.35,45.,32.,24.,35.,38.,48.]
+const ARCADE_ACTIVAS=[SIDEARM,SHOTGUN,BRUSH,RIFLE,DOBLE,DESBROZADORA]
+const ARCADE_MASCARA=(1<<SIDEARM)|(1<<SHOTGUN)|(1<<BRUSH)|(1<<RIFLE)|(1<<DOBLE)|(1<<DESBROZADORA)
+const ARCADE_NAMES=["PISTOLA","ESCOPETA","MOTOSIERRA","HACHA","FUSIL","REVÓLVER","ESCOPETA DOBLE","MINIGUN","PLASMA","BFG","DESBROZADORA"]
+const ARCADE_CARGA=[0,0,0,0,0,6,2,40,25,3,0]
+const ARCADE_RES_MAX=[0,0,0,0,0,36,28,150,90,9,0]
+const ARCADE_RES_INI=[0,0,0,0,0,12,8,50,24,3,0]
+const ARCADE_CAD=[.19,.44,.12,.50,.105,.36,.83,.075,.16,1.35,.32]
+const ARCADE_DANO_EXTRA=[0,0,0,0,0,65,125,23,52,180,48]
+const ARCADE_ALCANCE=[30.,22.,2.2,3.35,45.,32.,24.,35.,38.,48.,3.2]
 const CLIP=5
 const NAMES=["PISTOLA","ESCOPETA","DESBROZADORA","VAREADOR","MÁUSER 1893"]
 const RATE=[.18333,.70,.16,.14,.95]
@@ -80,6 +81,7 @@ static func init(p):
 	p.stop_load=false
 
 static func loaded(p):
+	if p.get("arcade",false) and p.gun==DESBROZADORA:return 1 # ataque ilimitado
 	if p.get("arcade",false) and p.gun>=COUNT:return p.arcade_cargas[p.gun]
 	match p.gun:
 		RIFLE:return p.rifle
@@ -89,6 +91,7 @@ static func loaded(p):
 		_:return p.mag
 
 static func can_load(p):
+	if p.get("arcade",false) and p.gun==DESBROZADORA:return false
 	if p.get("arcade",false) and p.gun>=COUNT:return p.arcade_cargas[p.gun]<ARCADE_CARGA[p.gun] and p.arcade_reserva[p.gun]>0
 	match p.gun:
 		RIFLE:return p.rifle<(30 if p.get("arcade",false) else CLIP) and p.reserve>0
@@ -98,7 +101,7 @@ static func can_load(p):
 		_:return p.mag<PISTOL and p.get("balas",1)>0
 
 static func firearm(gun):
-	return gun in [SIDEARM,SHOTGUN,RIFLE] or (gun>=COUNT and gun<ARCADE_COUNT)
+	return gun in [SIDEARM,SHOTGUN,RIFLE] or (gun>=COUNT and gun<DESBROZADORA)
 
 static func collect_head(p):
 	if p.brush_spares>=MAX_HEADS:return false
@@ -210,6 +213,7 @@ static func consume(p):
 	p.shots+=1
 	p.arcade_doble_disparo=dual_activo(p)
 	var gasto=2 if p.arcade_doble_disparo else 1
+	if p.get("arcade",false) and p.gun==DESBROZADORA:return true
 	if p.get("arcade_caos",false) and firearm(p.gun):return true
 	if p.get("arcade",false) and p.gun>=COUNT:
 		p.arcade_cargas[p.gun]-=gasto
@@ -239,8 +243,11 @@ static func mark_kill(p):
 			p.buffer=0.
 	elif p.gun==SHAKER:p.shaker_blood=1
 
+static func desbrozando(p):
+	return p.get("arcade",false) and p.get("gun",SIDEARM)==DESBROZADORA and p.get("shot",0.)>0. and p.get("swap_time",0.)<=0.
+
 static func death_kind(gun,hit):
-	if gun==BRUSH:return CUT_DEATH
+	if gun in [BRUSH,DESBROZADORA]:return CUT_DEATH
 	if gun==SHOTGUN and hit[4]<10 and hit[3]>=6:return 2
 	return int(hit[2]*2>=hit[3])
 
@@ -276,6 +283,8 @@ static func frame(p,gun,clock=-1.):
 	return Frames.NAMES.find(name_)
 
 static func target_in_range(gun,d,x,aim,radius,height):
+	if gun==DESBROZADORA:
+		return Vector2(d,x).length()<=ARCADE_ALCANCE[DESBROZADORA] and d>.04 and absf(x)<=radius+.95 and aim>=-.25 and aim<=height+.35
 	if gun==BRUSH:
 		return Vector2(d,x).length()<=BRUSH_REACH and d>0.04 and absf(x)<=radius+.48 and aim>=-.25 and aim<=height+.25
 	if gun==SHAKER:
@@ -288,6 +297,16 @@ const PATTERN=[Vector2(0,0),Vector2(.014,.012),Vector2(-.017,.006),Vector2(.008,
 	Vector2(.093,.016),Vector2(.023,.043),Vector2(-.03,.04),Vector2(-.016,-.046),Vector2(.055,.003)]
 static func trace(rows,p):
 	rows.sort_custom(func(a,b):return a[0]<b[0])
+	if p.get("arcade",false) and p.gun==DESBROZADORA:
+		# Barrido de juego: cubre hasta tres enemigos cercanos, más amplio
+		# y lento que la motosierra, sin proyectiles ni munición.
+		var contactos=[]
+		for row in rows:
+			if not target_in_range(DESBROZADORA,row[0],row[1],row[2],row[3],row[4]):continue
+			if contactos.any(func(h):return h[0].id==row[5].id):continue
+			contactos.append([row[5],float(ARCADE_DANO_EXTRA[DESBROZADORA]),0,1,row[0]])
+			if contactos.size()==3:break
+		return contactos
 	if p.get("arcade",false) and p.gun>=COUNT:
 		var resultados=[]
 		for row in rows:

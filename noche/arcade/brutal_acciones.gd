@@ -174,7 +174,7 @@ func disparar_barril(sim,d,p,eye,front:Vector3,rows:Array)->bool:
   if not b.vivo:continue
   var delta:Vector3=b.p+Vector3.UP*.55-eye
   var avance=delta.dot(front)
-  if avance<0. or avance>30. or avance>=primero:continue
+  if avance<0. or avance>(Arms.ARCADE_ALCANCE[Arms.DESBROZADORA] if p.gun==Arms.DESBROZADORA else 30.) or avance>=primero:continue
   if absf(delta.y-tan(p.dir.y)*avance)>.65 or (delta-front*avance).slide(Vector3.UP).length()>.65:continue
   if not sim.level.visible(eye,b.p+Vector3.UP*.5):continue
   primero=avance;best=b
@@ -243,6 +243,7 @@ static func fase_barril(t:float)->int:
  return 6 if t<1.6 else 7
 
 func descargar(p):
+ if p.gun==Arms.DESBROZADORA:return
  if p.gun==Arms.SHOTGUN:p.tube=0
  elif p.gun==Arms.SIDEARM:p.mag=0
  elif p.gun==Arms.RIFLE:

@@ -72,8 +72,8 @@ func equipar(p):
  p.p=natal
  p.owned=1
  p.gun=Arms.SIDEARM
- p.arcade_cargas=[0,0,0,0,0,0,0,0,0,0]
- p.arcade_reserva=[0,0,0,0,0,0,0,0,0,0]
+ p.arcade_cargas=[];p.arcade_cargas.resize(Arms.ARCADE_COUNT);p.arcade_cargas.fill(0)
+ p.arcade_reserva=[];p.arcade_reserva.resize(Arms.ARCADE_COUNT);p.arcade_reserva.fill(0)
  p.ammo=0
  p.tube=0
  p.mag=Arms.PISTOL

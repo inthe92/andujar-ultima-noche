@@ -409,7 +409,7 @@ func shoot(p,front,right):
 			e.last_seen=p.p
 			e.memory=4.5
 		e.flash=.24 if p.gun==Arms.SHAKER else .12
-		e.cut=p.gun==Arms.BRUSH
+		e.cut=p.gun in [Arms.BRUSH,Arms.DESBROZADORA]
 		e.awake=true
 		p.hit=.16
 		if e.life<=0:

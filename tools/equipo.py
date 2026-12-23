@@ -117,6 +117,8 @@ def pruebas():
                              ("arcade_pickups", "ARCADE PICKUPS · 0 fallos"),
                              ("arcade_pistola_video", "ARCADE PISTOLA VÍDEO · 0 fallos"),
                              ("arcade_sierra_encuadre", "ARCADE SIERRA ENCUADRE · 0 fallos"),
+                             ("arcade_desbrozadora", "ARCADE DESBROZADORA · 0 fallos"),
+                             ("arcade_desbrozadora_arte", "ARCADE DESBROZADORA ARTE · 0 fallos"),
                              ("arcade_iglesia", "ARCADE IGLESIA · 0 fallos"),
                              ("arcade_municion", "ARCADE MUNICION · 0 fallos"),
                              ("arcade_demonios", "ARCADE DEMONIOS · 0 fallos"),

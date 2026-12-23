@@ -23,7 +23,7 @@ func run():
   if pickup.gun<=0:continue
   p.p=pickup.p;d.pickups.actualizar(sim,p,d.botin,.2)
   check(bool(p.owned&(1<<pickup.gun)),"Arma encontrada: "+Arms.ARCADE_NAMES[pickup.gun])
- check(p.owned==Arms.ARCADE_MASCARA,"Cinco armas propias disponibles al recoger el arsenal")
+ check(p.owned==Arms.ARCADE_MASCARA,"Seis armas propias disponibles al recoger el arsenal")
  g.reflect()
  for i in Arms.ARCADE_ACTIVAS.size():
   var ev=InputEventKey.new();ev.keycode=KEY_1+i;ev.pressed=true
