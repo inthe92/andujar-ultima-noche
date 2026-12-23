@@ -564,7 +564,7 @@ func entrar_iglesia_arcade()->bool:
 	yaw=0.;pitch=0.
 	d.botin.cajas.clear();d.acciones.granadas.clear();d.acciones.premios.clear()
 	d.acciones.barriles.clear();d.acciones.barril_desde.clear()
-	d.resaca.efectos.clear();d.resaca.explosiones.clear()
+	d.resaca.efectos.clear()
 	d.demonios.montar(city)
 	d.naranjos.desmontar()
 	for offset in [Vector3(-8,0,9),Vector3(8,0,-9),Vector3(8,0,9),Vector3(-8,0,-9)]:
@@ -584,14 +584,6 @@ func clear_input():
 	super.clear_input()
 	acciones_pulsadas.clear()
 	agachado_mando=false
-
-func elegir_resaca(index:int):
-	if sim.arcade.resaca.elegir(index,sim.players[1],sim.arcade):
-		audio("recoge",-4.,1.4)
-		clear_input()
-		if not sim.arcade.resaca.pendiente() and not touch:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
-		arsenal=sim.players[1].owned
-		hud.queue_redraw()
 
 # Captura nativa de pantalla táctil para Arcade; conserva entrada de ratón,
 # teclado y mando fuera del modo táctil. IDs independientes, también cuando
@@ -618,7 +610,7 @@ func entrada_tactil_arcade(event)->bool:
 		clear_input()
 		return true
 	if event is InputEventScreenDrag:
-		if state=="play" and not sim.arcade.resaca.pendiente():rotate_aim(pad_input.drag(event.index,event.position))
+		if state=="play":rotate_aim(pad_input.drag(event.index,event.position))
 		return true
 	if state=="won":
 		if pad_input.rect_fin(0).has_point(event.position):sim.finished=false;clear_input();begin()
@@ -633,10 +625,6 @@ func entrada_tactil_arcade(event)->bool:
 		if pad_input.menu_action(event.position):clear_input();begin()
 		return true
 	if state!="play":return true
-	if sim.arcade.resaca.pendiente():
-		var opcion=pad_input.oferta_en(event.position)
-		if opcion>=0:elegir_resaca(opcion)
-		return true
 	var accion=pad_input.press(event.index,event.position,false)
 	match accion:
 		"pause":stop("pause")
@@ -656,21 +644,6 @@ func _input(event):
 		if seguir:sim.finished=false;begin()
 		elif repetir:prepare();begin()
 		return
-	if arcade_mode and state=="play" and sim.arcade.resaca.pendiente():
-		var r=sim.arcade.resaca
-		if event is InputEventKey and event.pressed and not event.echo:
-			if event.keycode in [KEY_1,KEY_2,KEY_3]:elegir_resaca(event.keycode-KEY_1)
-			elif event.keycode in [KEY_LEFT,KEY_A]:r.seleccion=posmod(r.seleccion-1,3)
-			elif event.keycode in [KEY_RIGHT,KEY_D]:r.seleccion=posmod(r.seleccion+1,3)
-			elif event.keycode in [KEY_ENTER,KEY_SPACE]:elegir_resaca(r.seleccion)
-		elif event is InputEventJoypadButton and event.pressed:
-			if event.button_index in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_LEFT_SHOULDER]:r.seleccion=posmod(r.seleccion-1,3)
-			elif event.button_index in [JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_RIGHT_SHOULDER]:r.seleccion=posmod(r.seleccion+1,3)
-			elif event.button_index==JOY_BUTTON_A:elegir_resaca(r.seleccion)
-		elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
-			var choice=clampi(int(event.position.x/maxf(1.,hud.size.x)*3.),0,2)
-			if event.position.y>hud.size.y*.32 and event.position.y<hud.size.y*.78:elegir_resaca(choice)
-		hud.queue_redraw();return
 	if arcade_mode and event is InputEventJoypadButton and event.pressed:
 		if state!="play" and event.button_index in [JOY_BUTTON_A,JOY_BUTTON_START]:
 			if state=="dead":prepare()
@@ -764,8 +737,6 @@ func _input(event):
 
 func _physics_process(dt):
 	if arcade_mode and touch and hud.size.y>hud.size.x:return
-	if arcade_mode and state=="play" and sim.arcade.resaca.pendiente():
-		return
 	if cajas and cajas.showing>=0:return
 	if screenshots or (client and waiting):return
 	if sync_test:
@@ -825,9 +796,6 @@ func _physics_process(dt):
 		for id in inputs.keys():
 			if id!=1 and sim.tick-inputs[id].tick>14:inputs.erase(id)
 		sim.step(inputs,dt)
-		if arcade_mode and sim.arcade.resaca.pendiente():
-			clear_input()
-			if not touch:Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 		if portada and not previewing():portada.archivo.registrar(sim)
 		for entry in inputs.values():entry.reload=false
 		if net and (sim.tick%3==0 or sim.finished):

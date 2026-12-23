@@ -154,11 +154,10 @@ func texto_fino(g,s:String,x:float,y:float,w:float,f:int,col:Color):
  while tam>8 and g.hud_font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,tam).x>w-12.:tam-=1
  g.txt(s,x,y,tam,col)
 
-func superior(g,d,w:float,h:float,mostrar_fps:bool,siguiente:String)->float:
+func superior(g,d,w:float,h:float,mostrar_fps:bool)->float:
  var alto=clampf(h*.037,26.5,33.) if w>=h else 32.
  var limites=[0.,.16,.43,.63,.82,1.]
  var f=clampi(int(w/78.),10,16)
- var r=d.resaca
  var segundos=int(g.sim.timer)
  var tiempo="%02d:%02d"%[segundos/60,segundos%60]
  var fps=Engine.get_frames_per_second()
@@ -169,8 +168,10 @@ func superior(g,d,w:float,h:float,mostrar_fps:bool,siguiente:String)->float:
  var oleada=("OLA %02d ∞ · %d RESTAN"%[d.ronda,d.restantes(g.sim)]) if d.victoria else ("OLA %02d/%02d · %d RESTAN"%[d.ronda,d.FINAL_OLA,d.restantes(g.sim)])
  var score="%07d PTS"%d.puntuacion
  if d.combo>1 and d.combo_tiempo>0.:score+=" · ×%d"%d.combo
- var exp="NV %d · %d/%d XP → %s"%[r.nivel,r.xp,r.coste(),siguiente]
- if w<h:exp="NV%d · %d/%d XP"%[r.nivel,r.xp,r.coste()]
+ var armas=0
+ for i in Arms.ARCADE_COUNT:
+  if int(g.weapon.get("owned",1))&(1<<i):armas+=1
+ var exp="ARMAS %d/%d · EXPLORA"%[armas,Arms.ARCADE_COUNT]
  var datos=[creditos,exp,oleada,score,tiempo]
  var cols=[ROJO if d.caos_tiempo>0. else VIVO,ORO,VIVO,ROJO if d.combo>1 else VIVO,col_tiempo]
  for i in 5:
@@ -178,24 +179,8 @@ func superior(g,d,w:float,h:float,mostrar_fps:bool,siguiente:String)->float:
   var ancho=w*(limites[i+1]-limites[i])
   marco_fino(g,left,0.,ancho,alto)
   texto_fino(g,datos[i],left+ancho*.5,alto*(.60 if i==1 else .66),ancho,f,cols[i])
-  if i==1:
-   medidor(g,left+9.,alto-7.,ancho-18.,2.,float(r.xp)/r.coste(),Color("#6ed0be"))
-  elif i==0 and d.caos_tiempo>0.:
+  if i==0 and d.caos_tiempo>0.:
    medidor(g,left+9.,alto-7.,ancho-18.,2.,d.caos_tiempo/8.,ROJO)
   elif i==3 and d.combo>1 and d.combo_tiempo>0.:
    medidor(g,left+9.,alto-7.,ancho-18.,2.,d.combo_tiempo/3.7,ROJO)
- var activos=[]
- for i in range(3,8):
-  if r.rangos[i]>0:activos.append(i)
- if not activos.is_empty():
-  var extra=16.
-  marco_fino(g,0.,alto,w,extra)
-  var ancho=w/float(activos.size())
-  for j in activos.size():
-   var k:int=activos[j]
-   var evolved=r.evolucionados.has(k)
-   var nombre=r.EVOLUCIONES[k][1] if evolved else r.TITULOS[k]
-   if w<h:nombre=nombre.split(" ")[0]
-   texto_fino(g,"%s %s"%[nombre,"★" if evolved else str(r.rangos[k])],(j+.5)*ancho,alto+12.,ancho,clampi(f-3,8,12),r.color(k))
-  alto+=extra
  return alto

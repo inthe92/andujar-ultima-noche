@@ -206,7 +206,6 @@ func actualizar(sim,dt):
  acciones.actualizar(sim,self,p,dt)
  botin.actualizar(sim,p,dt)
  resaca.actualizar(sim,self,p,dt)
- if resaca.pendiente():return
  combo_tiempo=maxf(0.,combo_tiempo-dt)
  if combo_tiempo<=0.:combo=0
  if restantes(sim)==0:
@@ -267,7 +266,6 @@ func baja(p,e):
  var final_jefe:bool=e.get("jefe_arcade",false)
  var premio=500 if e.get("elite_arcade",false) else (250 if final_jefe else 0)
  zonas.creditos+=resaca.credito()+premio
- resaca.baja(p,e)
  combo=mini(99,combo+1)
  combo_tiempo=3.7
  mejor_combo=maxi(mejor_combo,combo)
@@ -290,7 +288,7 @@ func baja(p,e):
   jefe_derrotado=true
   p.hp=mini(100,p.hp+8)
   puntuacion+=300+ronda*40
-  anuncio="¡JEFE ABATIDO! +%d CR Y XP EXTRA"%premio
+  anuncio="¡JEFE ABATIDO! +%d CR"%premio
   aviso=2.7
 func tras_tick(sim):
  if ronda>0 and superadas<ronda and restantes(sim)==0 and pausa<=0. and jefe_derrotado:
@@ -298,6 +296,5 @@ func tras_tick(sim):
   puntuacion+=ronda*250
   zonas.creditos+=250
   superadas=maxi(superadas,ronda)
-  resaca.elegir_ofertas()
   anuncio="¡JEFE ABATIDO · OLEADA LIMPIA!  +%d PTS"% (ronda*250)
   aviso=3.2

@@ -43,13 +43,12 @@ func dibujar(g):
   g.screen_damage.veil(g.hud,Vector2(w,y),g.hp,g.clock)
   g.draw_reticle()
   # Estadísticas dentro de un marco continuo del mismo material inferior.
-  var r=d.resaca
-  var banner=decor.superior(g,d,w,h,mostrar_fps,arma_siguiente(r.nivel))
+  var banner=decor.superior(g,d,w,h,mostrar_fps)
   if d.aviso>0.:
    g.txt(d.anuncio,cx,banner+25.,clampi(int(w/41.),12,20),WHITE)
   var boss=d.jefe(g.sim)
   if boss!=null:
-   var ancho=minf(w*.48,440.);var base=banner+65. if r.aviso_t>0. else (banner+38. if d.aviso>0. else banner+9.)
+   var ancho=minf(w*.48,440.);var base=banner+38. if d.aviso>0. else banner+9.
    g.bar(cx-ancho*.5-2.,base,ancho+4.,24.,Color("#21110de8"))
    g.bar(cx-ancho*.5,base+15.,ancho,7.,Color("#492822"))
    var demonio=ArteRomero.icono(ArteRomero.DEMONIO)
@@ -85,9 +84,6 @@ func dibujar(g):
    g.bar(0,y-3,w,3.,GOLD)
    var fuego=ArteRomero.icono(ArteRomero.FUEGO)
    if fuego:g.hud.draw_texture_rect(fuego,Rect2(w-38.,y-36.,32.,32.),false)
-  if r.aviso_t>0.:g.txt(r.aviso,cx,banner+52.,clampi(int(w/34.),12,24),Color("#4de6ff"))
-  if r.pendiente():dibujar_ofertas(g,r,w,h)
-  elif g.touch:g.draw_pad()
   return
  g.bar(0,0,w,h,Color("#100817ed"))
  g.txt("PAUSA" if g.state=="pause" else ("¡ANDÚJAR CONQUISTADA!" if g.state=="won" else "TE HAS QUEDADO SECO"),cx,h*.29,clampi(int(w/17.),24,44),RED)
@@ -108,9 +104,8 @@ func cabecera_tactil(g,d,w:float)->float:
  var safe=g.pad_input.seguro
  var ancho=w-2.*safe
  var row=44.
- var r=d.resaca
  var segundos=int(g.sim.timer)
- var datos=["%d CR"%d.zonas.creditos,"NV %d · %d/%d XP"%[r.nivel,r.xp,r.coste()],"OLA %d/%d · %d"%[d.ronda,d.FINAL_OLA,d.restantes(g.sim)],"%d PTS · ×%d"%[d.puntuacion,d.combo],"%02d:%02d"%[segundos/60,segundos%60]]
+ var datos=["%d CR"%d.zonas.creditos,"ARMAS %d/%d"%[contar_armas(g.weapon.get("owned",1)),Arms.ARCADE_COUNT],"OLA %d/%d · %d"%[d.ronda,d.FINAL_OLA,d.restantes(g.sim)],"%d PTS · ×%d"%[d.puntuacion,d.combo],"%02d:%02d"%[segundos/60,segundos%60]]
  if d.victoria:datos[2]="OLA %d ∞ · %d"%[d.ronda,d.restantes(g.sim)]
  var limites=[0.,.20,.43,.65,.85,1.]
  g.bar(0,0,w,row,Color("#1c1813e8"))
@@ -119,7 +114,6 @@ func cabecera_tactil(g,d,w:float)->float:
   var cw=ancho*(limites[i+1]-limites[i])
   decor.marco_fino(g,x,0.,cw,row)
   decor.texto_fino(g,datos[i],x+cw*.5,25.,cw,18,RED if i==3 and d.combo>1 else GOLD)
-  if i==1:decor.medidor(g,x+10.,row-9.,cw-20.,3.,float(r.xp)/r.coste(),Color("#6ed0be"))
  return row
 
 func pie_tactil(g,d,w:float,h:float,y:float):
@@ -209,8 +203,6 @@ func dibujar_tactil(g,d,w:float,h:float):
   g.bar(cx-ancho*.5,banner+23.,ancho*clampf(float(boss.life)/float(boss.jefe_vida),0.,1.),5.,RED)
   decor.texto_fino(g,boss.jefe_nombre+" · "+str(maxi(0,ceili(boss.life))),cx,banner+22.,ancho,16,GOLD)
  if d.aviso>0.:decor.texto_fino(g,d.anuncio,cx,banner+50.,w*.51,19,WHITE)
- var r=d.resaca
- if r.aviso_t>0.:decor.texto_fino(g,r.aviso,cx,banner+73.,w*.53,16,Color("#4de6ff"))
  var ruta="SAN MIGUEL · "+("INFINITO" if d.victoria else "ÚLTIMA MISA") if d.iglesia else g.sim.level.district(g.sim.players[1].p)+" · CIUDAD ABIERTA"
  decor.texto_fino(g,ruta,cx,y-32.,w*.45,15,GOLD)
  var estado=""
@@ -220,28 +212,10 @@ func dibujar_tactil(g,d,w:float,h:float):
  if d.caos_tiempo>0.:g.bar(0,y-3.,w,3.,GOLD)
  if g.weapon.get("impulso_aire",false):g.txt("¡IMPULSO!",cx,h*.63,20,Color("#48ebff"))
  pie_tactil(g,d,w,h,y)
- if r.pendiente():dibujar_ofertas(g,r,w,h)
- else:mandos_tactil(g,d)
+ mandos_tactil(g,d)
 
-func dibujar_ofertas(g,r,w:float,h:float):
- g.bar(0,0,w,h,Color("#14110df2"))
- g.txt("¡SUBES DE NIVEL!",w*.5,h*.14,clampi(int(w/24.),24,48),GOLD)
- g.txt("NIVEL %d · ELIGE TU PRÓXIMA LOCURA"%r.nivel,w*.5,h*.24,clampi(int(w/40.),13,23),WHITE)
- for i in r.ofertas.size():
-  var id:int=r.ofertas[i]
-  var left=w*(float(i)/3.+.025);var cw=w*.283
-  var centre=left+cw*.5;var top=h*.32;var height=h*.43
-  var col=r.color(id)
-  g.bar(left-3,top-3,cw+6,height+6,col if i==r.seleccion else Color("#887044"))
-  g.bar(left,top,cw,height,Color("#343326"))
-  g.txt(str(i+1),centre,top+height*.19,clampi(int(w/27.),21,40),col)
-  g.txt(r.titulo(id),centre,top+height*.43,clampi(int(w/68.),11,19),col)
-  g.txt(r.rango_texto(id),centre,top+height*.57,clampi(int(w/62.),12,20),WHITE)
-  g.txt(r.descripcion(id),centre,top+height*.72,clampi(int(w/80.),10,16),WHITE)
-  if not r.pista(id).is_empty():g.txt(r.pista(id),centre,top+height*.88,clampi(int(w/96.),9,13),Color("#92b5cd"))
- g.txt("TOCA UNA TARJETA" if g.touch else "1 / 2 / 3  ·  CLIC  ·  ← → + A",w*.5,h*.86,clampi(int(w/49.),12,21),GOLD)
-
-func arma_siguiente(n:int)->String:
+func contar_armas(mask:int)->int:
+ var n=0
  for i in Arms.ARCADE_COUNT:
-  if Arms.ARCADE_NIVELES[i]>n:return "%s NV%d"%[Arms.ARCADE_NAMES[i],Arms.ARCADE_NIVELES[i]]
- return "COMPLETO"
+  if mask&(1<<i):n+=1
+ return n

@@ -191,7 +191,7 @@ func spawn(id):
 	elif rescue:rescue.place_player(players[id],players.keys().find(id))
 
 func step(inputs,dt):
-	if finished or (arcade and arcade.resaca.pendiente()):return
+	if finished:return
 	tick+=1
 	if rescue and online and not players.is_empty() and players.values().all(func(p):return p.hp<=0):
 		var first=players.values()[0]
@@ -331,7 +331,7 @@ func step(inputs,dt):
 	for item in items:item.wait=maxf(0.,item.wait-dt)
 	if arcade:
 		arcade.actualizar(self,dt)
-		if finished or arcade.resaca.pendiente():return
+		if finished:return
 	if duel:duel.advance(self,dt)
 	elif isolated or not empty_city or rescue:monsters(dt)
 	if arcade:arcade.tras_tick(self)

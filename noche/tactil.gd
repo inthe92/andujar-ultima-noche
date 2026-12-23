@@ -95,12 +95,6 @@ func layout_arcade():
 		"weapon":Rect2(seguro+ancho*.39,size.y-limite_hud,ancho*.27,limite_hud)
 	}
 
-func oferta_en(p:Vector2)->int:
-	for i in 3:
-		var caja=Rect2(size.x*(float(i)/3.+.025),size.y*.32,size.x*.283,size.y*.43)
-		if caja.has_point(p):return i
-	return -1
-
 func rect_fin(index:int)->Rect2:
 	# Dos botones de final de partida suficientemente grandes para pulgares.
 	var w=minf(size.x*.35,unit*.58);var h=unit*.104
