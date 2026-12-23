@@ -35,6 +35,11 @@ func run():
  else:g.begin()
  check(g.state=="play","Toque inicia partida")
  var sim=g.sim;var d=sim.arcade;var p=sim.players[1]
+ var inventario:Dictionary=g.get_meta("arcade_limpieza",{})
+ check(inventario.get("VallaPolicia",0)==28 and inventario.get("VallaJardin",0)==62 and inventario.get("Bolardo",0)==54,"Vallas y bolardos retirados de escena antes del índice")
+ check(inventario.get("SillaMisa3D",0)==64 and g.get_node("Centro/PlazaEspana/TerrazaMisaDeSiete").get_child_count()==0,"Zona de mesas despejada")
+ check(g.get_node("Centro/VerjaSanMiguel").get_child_count()>0 and sim.level.plataformas_vehiculos.size()>=36 and sim.impulsos.pads.size()>=4,"Verja arquitectónica, coches y plataformas conservados")
+
  # Simulación aislada sin bajas ni daño para medir tres dedos y controles.
  p.safe=999.;d.pausa=500.;d.ronda=0
  var m=pad.centers.move;var aimed=Vector2(g.hud.size.x*.62,g.hud.size.y*.32);var f=pad.centers.fire

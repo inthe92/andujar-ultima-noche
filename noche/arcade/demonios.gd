@@ -13,7 +13,8 @@ const ESPECIES={
  "paloma":{"nombre":"PALOMA INFERNAL","ola":3,"k":5,"hp":36,"alto":.98,"radio":.36,"vel":4.85,"lanz":true,"alcance":12.,"hold":5.0,"cd":2.25,"bolt":5,"dmg":8,"flota":1.55}
 }
 const MAX_CADAVERES=36
-const MAX_CENIZAS=16
+const MAX_CENIZAS=8
+const DURACION_CENIZA=2.2
 const DURACION_MUERTE=1.70
 var manifest:Dictionary={}
 var raiz_recursos:=ROOT_PROPIO
@@ -159,7 +160,7 @@ func registrar_muerte(e)->bool:
  var copia:Dictionary=e.duplicate()
  copia.life=0
  orden_muerte+=1
- muertes[indice]={"e":copia,"t":0.,"orden":orden_muerte,"terminada":false,"propio":manifest.has(copia.get("brutal","")),"origen":copia.p}
+ muertes[indice]={"e":copia,"t":0.,"orden":orden_muerte,"terminada":false,"t_ceniza":0.,"propio":manifest.has(copia.get("brutal","")),"origen":copia.p}
  cadaveres[indice].hide()
  return true
 
@@ -176,7 +177,12 @@ func avanzar_muertes(dt:float,cam:Vector3,reloj:float,nivel):
  if muertes.is_empty():return
  for i in muertes.size():
   var m=muertes[i]
-  if m==null or m.terminada:continue
+  if m==null:continue
+  if m.terminada:
+   m.t_ceniza+=clampf(dt,0.,.12)
+   if m.t_ceniza>=DURACION_CENIZA:
+    cadaveres[i].hide();muertes[i]=null
+   continue
   # Una pausa de nivel o un fotograma web lento no elimina la caída.
   m.t=minf(DURACION_MUERTE,m.t+clampf(dt,0.,.12))
   var fase=clampf(m.t/DURACION_MUERTE,0.,1.)
@@ -206,7 +212,7 @@ func avanzar_muertes(dt:float,cam:Vector3,reloj:float,nivel):
   else:
    ceniza_generica(sp,e,cam,reloj,suelo)
   if fase>=1.:m.terminada=true
- # 36 animaciones simultáneas; al asentarse sólo quedan 16 cenizas.
+ # 36 animaciones simultáneas; sólo 8 cenizas breves, con caducidad.
  var finales:Array[int]=[]
  for i in muertes.size():
   if muertes[i]!=null and muertes[i].terminada:finales.append(i)

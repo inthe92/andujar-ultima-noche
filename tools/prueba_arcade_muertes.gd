@@ -58,7 +58,7 @@ func run():
     d.resaca.ofertas.clear();g.update_view();await foto(str(n))
     d.resaca.ofertas.assign([1,2,3])
   var m=dem.muertes[idx]
-  check(m!=null and m.terminada and dem.cadaveres[idx].visible,"Cenizas persistentes tras retirar actor y pausar por mejora: "+alias)
+  check(m!=null and m.terminada and dem.cadaveres[idx].visible,"Cenizas breves tras retirar actor y pausar por mejora: "+alias)
   if alias!="original":
    var datos:Dictionary=dem.manifest[alias];var esperado:Dictionary={}
    for frame in datos.states.death:
@@ -74,6 +74,8 @@ func run():
   dem.registrar_muerte(e)
  check(dem.muertes.filter(func(m):return m!=null and not m.terminada).size()==36,"36 muertes simultáneas sin perder cuadros de la oleada")
  for i in 18:dem.avanzar_muertes(.10,p.p,0.,sim.level)
- check(dem.muertes.filter(func(m):return m!=null and m.terminada).size()==16,"Retiene sólo 16 cenizas tras todas las animaciones")
+ check(dem.muertes.filter(func(m):return m!=null and m.terminada).size()==dem.MAX_CENIZAS,"Retiene sólo 8 cenizas tras todas las animaciones")
+ for i in 25:dem.avanzar_muertes(.10,p.p,0.,sim.level)
+ check(dem.muertes.all(func(m):return m==null) and dem.cadaveres.all(func(sp):return not sp.visible),"Las cenizas caducan automáticamente y liberan todos los sprites")
  g.queue_free();await process_frame
  print("ARCADE MUERTES · ",errores," fallos");quit(errores)

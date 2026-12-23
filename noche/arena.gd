@@ -86,6 +86,7 @@ func _ready():
 		get_tree().change_scene_to_file.call_deferred(destination)
 		return
 	if has_node("Centro"):
+		if arcade_mode:preload("res://noche/arcade/limpieza.gd").aplicar(self)
 		district=preload("res://noche/centro.gd").new($Centro,true,arcade_mode)
 		if not arcade_mode:
 			terror_psicologico=preload("res://noche/terror_psicologico.gd").new()
