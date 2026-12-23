@@ -9,7 +9,7 @@ const read=name=>readFileSync(new URL('../../sitio/dist/'+name,import.meta.url))
 const release=JSON.parse(read('version.json'))
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
 
-function run(fault,{expireFirst=false,touch=false,safe=false}={}){
+function run(fault,{expireFirst=false,touch=false,safe=false,dpr=3}={}){
  const requests=new Map(),progress=[]
  let concurrent=0,peak=0,started=false
  const status={},label={},retry={hidden:true}
@@ -17,7 +17,7 @@ function run(fault,{expireFirst=false,touch=false,safe=false}={}){
  const elements={status,label,retry,canvas,
   progress:{set value(x){progress.push(x)}}}
  const window={release,playSolo:true,DecompressionStream,innerWidth:393,innerHeight:852,
-  devicePixelRatio:3,matchMedia:()=>({matches:touch}),
+  devicePixelRatio:dpr,matchMedia:()=>({matches:touch}),
   addEventListener(name,fn){listeners[name]=fn}}
  if(safe)elements.surface={getBoundingClientRect:()=>({width:window.innerWidth-(window.innerWidth>window.innerHeight?90:0),height:window.innerHeight})}
  class Engine {
@@ -105,18 +105,18 @@ test('Muestra el bloque afectado y ofrece reintentar si persiste el fallo',async
 test('El lienzo táctil respeta la pantalla al girar y al volver desde el historial',async()=>{
  const {window,canvas,listeners,started,label}=await run(()=>null,{touch:true})
  assert.equal(started,true,label)
- assert.deepEqual([canvas.width,canvas.height],[443,960])
+ assert.deepEqual([canvas.width,canvas.height],[1079,2340])
  window.innerWidth=852
  window.innerHeight=393
  listeners.resize()
  await new Promise(resolve=>setImmediate(resolve))
- assert.deepEqual([canvas.width,canvas.height],[960,443])
+ assert.deepEqual([canvas.width,canvas.height],[2340,1079])
  assert.deepEqual(canvas.style,{width:'852px',height:'393px'})
  window.innerWidth=393
  window.innerHeight=659
  listeners.pageshow({persisted:true})
  await new Promise(resolve=>setImmediate(resolve))
- assert.deepEqual([canvas.width,canvas.height],[480,805])
+ assert.deepEqual([canvas.width,canvas.height],[1080,1811])
 })
 
 
@@ -128,6 +128,16 @@ test('La zona segura del móvil mantiene los controles lejos de la cámara y bor
  window.innerHeight=393
  listeners.resize()
  await new Promise(resolve=>setImmediate(resolve))
- assert.deepEqual([canvas.width,canvas.height],[931,480])
+ assert.deepEqual([canvas.width,canvas.height],[2094,1080])
  assert.deepEqual(canvas.style,{width:'762px',height:'393px'})
+})
+
+test('La resolución alta no supera los píxeles físicos en dispositivos de menor densidad',async()=>{
+ const {window,canvas,listeners,started,label}=await run(()=>null,{touch:true,dpr:1.5})
+ assert.equal(started,true,label)
+ window.innerWidth=852
+ window.innerHeight=393
+ listeners.resize()
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.deepEqual([canvas.width,canvas.height],[1278,590])
 })
