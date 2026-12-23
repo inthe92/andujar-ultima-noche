@@ -62,7 +62,8 @@ def copy_project(dst):
 def empaquetar():
  if DIST.exists():shutil.rmtree(DIST)
  DIST.mkdir(parents=True)
- for file in ('index.html','arranque.js'):shutil.copyfile(SELF/file,DIST/file)
+ for file in ('index.html','arranque.js','manifest.webmanifest'):shutil.copyfile(SELF/file,DIST/file)
+ shutil.copytree(SELF/'iconos',DIST/'iconos')
  # La atribución de los recursos públicos se entrega junto con el juego.
  shutil.copyfile(ROOT/'docs/creditos.md',DIST/'creditos.txt')
  for src,name in [('COPYING.txt','freedoom-licencia.txt'),('CREDITOS-FREEDOOM.txt','freedoom-creditos.txt')]:
@@ -91,7 +92,7 @@ def empaquetar():
   packed=gzip.compress(data,compresslevel=5,mtime=0);total+=len(packed)
   blocks[base]=(len(packed)+BLOCK-1)//BLOCK
   for i in range(blocks[base]):(DIST/f'{base}.{i}.bin').write_bytes(packed[i*BLOCK:(i+1)*BLOCK])
- assets={p.name:hashlib.sha256(p.read_bytes()).hexdigest()[:16] for p in sorted(DIST.iterdir()) if p.is_file()}
+ assets={p.relative_to(DIST).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()[:16] for p in sorted(DIST.rglob('*')) if p.is_file()}
  manifest={'blocks':blocks,'total':total,'sizes':sizes,'assets':assets}
  (DIST/'version.json').write_text(json.dumps(manifest,separators=(',',':')))
  (DIST/'_headers').write_text('/version.json\n  Cache-Control: no-store\n/index.html\n  Cache-Control: no-cache\n/\n  Cache-Control: no-cache\n')

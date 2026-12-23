@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Verifica límites Pages, identidades, compresión y ausencia del paquete privado."""
 from pathlib import Path
-import argparse, hashlib, json, os, re, subprocess,tempfile,zlib
+import argparse, hashlib, json, os, re, struct, subprocess,tempfile,zlib
 ROOT=Path(__file__).resolve().parents[2]
 DIST=ROOT/'sitio/dist'; RAW=ROOT/'web'
 parser=argparse.ArgumentParser();parser.add_argument('--godot',default=os.getenv('GODOT','godot'));args=parser.parse_args()
@@ -21,6 +21,16 @@ for base in ('index.wasm','index.pck'):
 assert total==manifest['total'],'Total manifest incorrecto'
 for name in ('index.html','index.js','arranque.js','creditos.txt'):assert (DIST/name).stat().st_size>0
 for name,expected in assets.items():assert hashlib.sha256((DIST/name).read_bytes()).hexdigest()[:16]==expected,f'Huella incorrecta: {name}'
+# Comprobar todos los tamaños y rutas de los iconos que servirá Pages.
+app=json.loads((DIST/'manifest.webmanifest').read_text())
+assert app['start_url']=='./' and app['scope']=='./' and app['display']=='standalone'
+html=(DIST/'index.html').read_text()
+assert 'rel="manifest" href="manifest.webmanifest"' in html
+for dim in (16,32,48,180,192,512):
+ name=f'iconos/icono-{dim}.png';data=(DIST/name).read_bytes()
+ assert name in assets and data[:8]==b'\x89PNG\r\n\x1a\n' and struct.unpack('>II',data[16:24])==(dim,dim),f'Icono inválido: {name}'
+ if dim<=180:assert f'href="{name}"' in html
+ else:assert any(i['src']==name and i['sizes']==f'{dim}x{dim}' for i in app['icons'])
 # Cargar el PCK real en un proyecto vacío. Nunca inspeccionar el recurso local.
 # Los scripts del juego sí pueden mencionar su ruta opcional; sólo importa que
 # el paquete no exporte ninguna entrada debajo de ella.
