@@ -78,8 +78,12 @@ func _initialize():
   for atlas in ["objetos_romeros.png","barriles_romeros.png","NaranjoIncendio.png","pickups_armas_giro.png"]:
    if not (load(propios+atlas) is Texture2D):
     print("Falta el atlas propio "+atlas);quit(8);return
+  var dimensiones={"objetos_romeros.png":Vector2(1152,960),"barriles_romeros.png":Vector2(1536,1152),"NaranjoIncendio.png":Vector2(576,1344)}
+  for atlas in dimensiones:
+   if load(propios+atlas).get_size()!=dimensiones[atlas]:
+    print("Atlas HD incorrecto: "+atlas);quit(8);return
   var giro=load(propios+"pickups_armas_giro.png")
-  if giro.get_size()!=Vector2(1024,768):
+  if giro.get_size()!=Vector2(2048,1536):
    print("Atlas de giro de armas incorrecto");quit(8);return
   for shader in [propios+"atlas_sprite.gdshader","res://noche/arcade/naranjo_incendio.gdshader"]:
    if not (load(shader) is Shader):

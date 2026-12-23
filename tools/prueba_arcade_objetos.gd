@@ -15,8 +15,8 @@ func run():
  await process_frame;g.begin();Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
  var sim=g.sim;var d=sim.arcade;var a=d.acciones;var b=d.botin;var p=sim.players[1]
  var tx=Arte.textura(Arte.OBJETOS);var txb=Arte.textura(Arte.BARRILES)
- check(tx!=null and tx.get_size()==Vector2(768,640) and txb!=null and txb.get_size()==Vector2(1024,768),"Dos atlas transparentes originales")
- check(Arte.icono(Arte.MEDALLA).region==Rect2(128,128,128,128),"Región exacta de medalla, sin rótulos")
+ check(tx!=null and tx.get_size()==Vector2(1152,960) and txb!=null and txb.get_size()==Vector2(1536,1152),"Dos atlas transparentes originales")
+ check(Arte.icono(Arte.MEDALLA).region==Rect2(192,192,192,192),"Región exacta de medalla, sin rótulos")
  check(b.cuerpo.multimesh.use_custom_data and b.cinta==null and a.bonus.multimesh.use_custom_data and a.bidones.multimesh.use_custom_data,"Una llamada por lote, sin cinta adicional ni mallas nuevas")
  var cam=g.city.cam
  var frente=Vector3(sin(2.46),0,-cos(2.46));var derecha=Vector3(cos(2.46),0,sin(2.46))

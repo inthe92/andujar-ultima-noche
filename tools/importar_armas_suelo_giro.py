@@ -4,7 +4,7 @@ from pathlib import Path
 from collections import deque
 from importar_romera_infernal import read_rgb,png
 ROOT=Path(__file__).resolve().parents[1]/'noche/arcade/recursos_propios'
-CELL=128
+CELL=256
 # Se excluye la primera fila (revólver no equipable).
 ROWS=[(190,340),(350,505),(510,665),(677,831),(836,995),(999,1152)]
 def matte(img,rect):
@@ -83,12 +83,12 @@ def main():
  for row,(y0,y1) in enumerate(ROWS):
   rec=[matte(im,(x*256,y0,(x+1)*256,969 if row==4 and x==0 else y1)) for x in range(8)]
   # Una escala por arma: no agrandar la vista frontal estrecha; suelo común.
-  scale=min(1.,118/max(r[0] for r in rec),116/max(r[1] for r in rec))
+  scale=min(1.,236/max(r[0] for r in rec),232/max(r[1] for r in rec))
   print(row,'escala',round(scale,3),'vistas',[(r[0],r[1]) for r in rec])
   for col,(w,h,data) in enumerate(rec):
    w,h,p=reduced(w,h,data,scale)
-   x0=col*CELL+(CELL-w)//2;y0=row*CELL+120-h
-   assert x0>=col*CELL+4 and y0>=row*CELL+4
+   x0=col*CELL+(CELL-w)//2;y0=row*CELL+240-h
+   assert x0>=col*CELL+8 and y0>=row*CELL+8
    for y in range(h):
     i=((y0+y)*W+x0)*4;atlas[i:i+w*4]=p[y*w*4:(y+1)*w*4]
    assert max(p[3::4])==255 and min(p[3::4])==0

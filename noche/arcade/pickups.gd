@@ -5,6 +5,7 @@ const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const TEX="res://noche/arcade/recursos_propios/pickups_armas_giro.png"
 const GIRO_COLS=8
 const GIRO_FILAS=6
+const GIRO_CELDA=256
 const GIRO_PERIODO=1.8
 const FILA_ARMA={Arms.DOBLE:0,Arms.SHOTGUN:1,Arms.RIFLE:2,Arms.BRUSH:3,Arms.DESBROZADORA:4,Arms.LANZACOHETES:5}
 const TAM_ARMA={Arms.DOBLE:1.45,Arms.SHOTGUN:1.45,Arms.RIFLE:1.60,Arms.BRUSH:1.15,Arms.DESBROZADORA:1.65,Arms.LANZACOHETES:1.55}
@@ -109,7 +110,7 @@ static func celda_arma(gun:int,reloj:float)->int:
 static func tam_arma(gun:int)->float:return TAM_ARMA.get(gun,1.35)
 static func ancla_arma(base:Vector3,gun:int)->Vector3:
  # Celdas cuadradas y ancla inferior común; no sobrevolar las calles.
- return base+Vector3.UP*(tam_arma(gun)*(120.-64.)/128.+.025)
+ return base+Vector3.UP*(tam_arma(gun)*(240.-128.)/256.+.025)
 func montar(parent:Node3D):
  if parent.has_node("PickupsMapa"):parent.get_node("PickupsMapa").free()
  vista=Node3D.new();vista.name="PickupsMapa";parent.add_child(vista)

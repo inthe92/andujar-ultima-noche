@@ -14,7 +14,7 @@ func run():
  check(p.owned==1 and p.mag==Arms.PISTOL,"Pistola inicial")
  check(pick.objetos.size()==37 and pick.objetos.filter(func(q):return q.gun>=0).size()==6,"6 armas, 26 suministros fijos y 5 secretos")
  var giro=Arte.textura(pick.TEX)
- check(giro!=null and giro.get_size()==Vector2(1024,768),"Atlas de seis armas × ocho vistas de 128px")
+ check(giro!=null and giro.get_size()==Vector2(2048,1536),"Atlas de seis armas × ocho vistas de 256px")
  if giro==null or pick.armas==null:quit(1);return
  var imagen=giro.get_image()
  var esperado=[Arms.DOBLE,Arms.SHOTGUN,Arms.RIFLE,Arms.BRUSH,Arms.DESBROZADORA,Arms.LANZACOHETES]
@@ -26,11 +26,11 @@ func run():
    var celda=pick.celda_arma(gun,tiempo)
    celdas.append(celda)
    if imagen:
-    var region=imagen.get_region(Rect2i(fase*128,fila*128,128,128))
+    var region=imagen.get_region(Rect2i(fase*256,fila*256,256,256))
     hashes.append(hash(region.get_data()))
   check(celdas==range(fila*8,fila*8+8) and hashes.size()==8 and Array(hashes).all(func(h):return hashes.count(h)==1),"Ocho vistas distintas de "+Arms.ARCADE_NAMES[gun])
   var obj=pick.objetos.filter(func(q):return q.gun==gun)[0]
-  check(is_equal_approx(pick.ancla_arma(obj.p,gun).y-pick.tam_arma(gun)*(120.-64.)/128.,obj.p.y+.025),"Base del sprite próxima al suelo: "+Arms.ARCADE_NAMES[gun])
+  check(is_equal_approx(pick.ancla_arma(obj.p,gun).y-pick.tam_arma(gun)*(240.-128.)/256.,obj.p.y+.025),"Base del sprite próxima al suelo: "+Arms.ARCADE_NAMES[gun])
  pick.render()
  check(pick.armas!=null and pick.armas.multimesh.visible_instance_count==6,"Las seis armas giratorias comparten un lote")
  if DisplayServer.get_name()!="headless":

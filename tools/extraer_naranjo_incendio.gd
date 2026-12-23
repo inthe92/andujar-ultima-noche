@@ -1,10 +1,10 @@
 extends SceneTree
-# Hoja original de 6 fases, extracción de atlas único alpha-cut a baja resolución.
+# Hoja original de 6 fases, extracción de atlas único alpha-cut con mayor detalle original.
 const ROOT="res://noche/arcade/recursos_propios/"
 const FUENTES=[ROOT+"fuentes/naranjo-incendio.jpg",ROOT+"fuentes/platano-incendio.jpg"]
-const TAM=Vector2i(128,224)
-const ANCLA=Vector2i(64,214)
-const ESCALAS=[.30,.31]
+const TAM=Vector2i(192,336)
+const ANCLA=Vector2i(96,321)
+const ESCALAS=[.45,.465]
 const BASES=[760.,1034.]
 # La segunda hoja tiene rótulos impresos debajo del suelo: nunca llegan al atlas.
 const CORTE_Y=[1152,1054]

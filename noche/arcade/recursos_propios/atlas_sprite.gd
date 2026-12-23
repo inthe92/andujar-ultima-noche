@@ -3,7 +3,7 @@ extends RefCounted
 ## Las instancias conservan el presupuesto anterior y una sola textura/lote.
 const OBJETOS="res://noche/arcade/recursos_propios/objetos_romeros.png"
 const BARRILES="res://noche/arcade/recursos_propios/barriles_romeros.png"
-const C=128
+const C=192
 const COLS=6
 const FILAS=5
 const CARTUCHOS=0
@@ -45,6 +45,9 @@ static func icono(celda:int)->Texture2D:
  var t=textura(OBJETOS)
  if not t:return null
  var r=AtlasTexture.new();r.atlas=t;r.region=region(celda);r.filter_clip=true
+ # Los iconos pequeños provienen de una franja original de ~128 píxeles.
+ # Mostrar su región nativa sin reducir su tamaño visual en el nuevo atlas.
+ if celda>=17 and celda<=26:r.region=Rect2(r.region.position+Vector2(24,24),Vector2(144,144))
  iconos[celda]=r
  return r
 static func lote(parent:Node3D,path:String,cols:int,rows:int,maximo:int)->MultiMeshInstance3D:
