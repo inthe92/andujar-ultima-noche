@@ -8,6 +8,7 @@ const Arms=preload("res://noche/armas.gd")
 var hands:Texture2D
 var vista_armas:Node3D
 var arcade_mode:=false
+var paleta_arcade=preload("res://noche/arcade/paleta.gd").new()
 var vista_brutal
 var arcade_hud
 var feedback_arcade=preload("res://noche/arcade/feedback.gd").new()
@@ -854,7 +855,7 @@ func update_view():
 				if e.flash>0. and e.life>0:
 					var retro_visual=clampf(e.flash/.12,0.,1.)
 					sp.position+=(p-pos).normalized()*.075*retro_visual
-				sp.modulate=Color(1.6,1.08,.91) if e.flash>0. and e.life>0 else (Color(1.16,.83,.68) if e.get("jefe_arcade",false) else Color.WHITE)
+				sp.modulate=paleta_arcade.enemigo(e) if paleta_arcade.activo else (Color(1.6,1.08,.91) if e.flash>0. and e.life>0 else (Color(1.16,.83,.68) if e.get("jefe_arcade",false) else Color.WHITE))
 				pair[2].hide()
 				pair[1].visible=e.life>0
 				pair[1].position=p+Vector3.UP*(.048-e.get("brutal_flota",0.))
@@ -873,6 +874,7 @@ func update_view():
 		elif e.get("elite_arcade",false):sp.modulate=Color(1.65,.78,1.40)
 		elif e.get("jefe_arcade",false):sp.modulate=Color(1.30,.84,.62)
 		elif pose==Clan.Pose.FIRE:sp.modulate=Color(1.44,1.26,.94)
+		elif arcade_mode and paleta_arcade.activo:sp.modulate=paleta_arcade.NORMAL
 		Clan.equipment(pair[2],e,p,yaw,clock,visual_scale)
 		pair[1].position=p+Vector3.UP*.048
 		pair[1].visible=e.k!=Clan.BIRD

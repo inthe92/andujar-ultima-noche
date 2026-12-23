@@ -176,6 +176,8 @@ func simplificar_arcade():
  if environment:
   environment.glow_enabled=false
   environment.ssao_enabled=false
+ if get_parent().arcade_mode:
+  get_parent().paleta_arcade.preparar(get_parent())
  set_process(false)
 
 func emit_halo(p: Vector3, size: Vector2, tint: Color, strength: float):
