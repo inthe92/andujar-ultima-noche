@@ -127,54 +127,65 @@ func dibujar(g,d,w:float,h:float,y:float):
  g.txt(str(g.killed),w*.95,y+alto*.61,clampi(grande-2,18,38),VIVO)
  g.txt("×%d"%d.combo,w*.95,y+alto*.83,clampi(f+2,10,16),ROJO if d.combo>1 else ORO)
 
-# Una sola franja de información, con los mismos paneles que el HUD inferior.
-# Las cinco secciones se ajustan al ancho de pantalla sin invadir el visor.
+# El marco fino ocupa el 50% de la altura anterior. Conserva la textura y
+# los remaches del HUD inferior pero reduce las molduras a 3 píxeles.
+func marco_fino(g,x:float,y:float,w:float,h:float):
+ g.bar(x,y,w,h,SOMBRA)
+ g.bar(x+1.,y+1.,w-2.,h-2.,HIERRO)
+ g.bar(x+2.,y+2.,w-4.,h-4.,LATON)
+ g.bar(x+4.,y+4.,w-8.,h-8.,MADERA)
+ if retrato and w>40.:
+  g.hud.draw_texture_rect_region(retrato,Rect2(x+4.,y+4.,w-8.,h-8.),Rect2(1411,1047,36,47),Color(.82,.83,.80))
+ for at in [Vector2(x+3,y+3),Vector2(x+w-3,y+3),Vector2(x+3,y+h-3),Vector2(x+w-3,y+h-3)]:
+  remache(g,at.x,at.y,1.3)
+
+func texto_fino(g,s:String,x:float,y:float,w:float,f:int,col:Color):
+ var tam=f
+ while tam>8 and g.hud_font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,tam).x>w-12.:tam-=1
+ g.txt(s,x,y,tam,col)
+
 func superior(g,d,w:float,h:float,mostrar_fps:bool,siguiente:String)->float:
- var alto=clampf(h*.074,53.,66.) if w>=h else 62.
+ var alto=clampf(h*.037,26.5,33.) if w>=h else 32.
  var limites=[0.,.16,.43,.63,.82,1.]
- var f=clampi(int(w/114.),8,12)
- var grande=clampi(int(w/64.),13,22)
- var xs=PackedFloat32Array()
+ var f=clampi(int(w/78.),10,16)
  var r=d.resaca
+ var segundos=int(g.sim.timer)
+ var tiempo="%02d:%02d"%[segundos/60,segundos%60]
+ var fps=Engine.get_frames_per_second()
+ var col_tiempo=VERDE if mostrar_fps and fps>=120 else VIVO
+ if mostrar_fps:tiempo+=" · %d FPS"%fps
+ var creditos="%d CR · Z%d/5"%[d.zonas.creditos,d.zonas.zona+1]
+ if d.caos_tiempo>0.:creditos="%d CR · CAOS ×2"%d.zonas.creditos
+ var oleada=("OLA %02d ∞ · %d RESTAN"%[d.ronda,d.restantes(g.sim)]) if d.victoria else ("OLA %02d/%02d · %d RESTAN"%[d.ronda,d.FINAL_OLA,d.restantes(g.sim)])
+ var score="%07d PTS"%d.puntuacion
+ if d.combo>1 and d.combo_tiempo>0.:score+=" · ×%d"%d.combo
+ var exp="NV %d · %d/%d XP → %s"%[r.nivel,r.xp,r.coste(),siguiente]
+ if w<h:exp="NV%d · %d/%d XP"%[r.nivel,r.xp,r.coste()]
+ var datos=[creditos,exp,oleada,score,tiempo]
+ var cols=[ROJO if d.caos_tiempo>0. else VIVO,ORO,VIVO,ROJO if d.combo>1 else VIVO,col_tiempo]
  for i in 5:
   var left=w*limites[i]
   var ancho=w*(limites[i+1]-limites[i])
-  xs.append(left+ancho*.5)
-  marco(g,left,0.,ancho,alto)
-  g.txt(["CRÉDITOS","EXPERIENCIA","OLEADA","PUNTUACIÓN","TIEMPO"][i],left+ancho*.5,alto*.25,f,ORO)
- g.txt("%d CR"%d.zonas.creditos,xs[0],alto*.60,grande,VIVO)
- if d.caos_tiempo>0.:
-  g.txt("CAOS ×2",xs[0],alto*.82,f,ROJO)
-  medidor(g,w*.032,alto*.87,w*.096,3.,d.caos_tiempo/8.,ROJO)
- else:g.txt("ZONA %d/5"%[d.zonas.zona+1],xs[0],alto*.84,f,ORO)
- var xp_w=w*.27-31.
- g.txt("NV %d  ·  %d/%d XP"%[r.nivel,r.xp,r.coste()],xs[1],alto*.52,clampi(grande-7,10,16),VIVO)
- medidor(g,xs[1]-xp_w*.5,alto*.61,xp_w,4.,float(r.xp)/r.coste(),Color("#6ed0be"))
- g.txt("SIGUIENTE: "+siguiente,xs[1],alto*.88,clampi(int(w/120.),8,11),ORO)
- g.txt("%02d / INFINITO"%d.ronda if d.victoria else "%02d / %02d"%[d.ronda,d.FINAL_OLA],xs[2],alto*.60,grande,VIVO)
- g.txt("RESTAN %d"%d.restantes(g.sim),xs[2],alto*.84,f,ORO)
- g.txt("%07d"%d.puntuacion,xs[3],alto*.60,grande,VIVO)
- if d.combo>1 and d.combo_tiempo>0.:
-  g.txt("RACHA ×%d"%d.combo,xs[3],alto*.82,f,ROJO)
-  medidor(g,w*.65,alto*.87,w*.15,3.,d.combo_tiempo/3.7,ROJO)
- else:g.txt("PUNTOS",xs[3],alto*.84,f,ORO)
- var segundos=int(g.sim.timer)
- g.txt("%02d:%02d"%[segundos/60,segundos%60],xs[4],alto*.60,grande,VIVO)
- if mostrar_fps:
-  var fps=Engine.get_frames_per_second()
-  g.txt("%d FPS"%fps,xs[4],alto*.84,f,VERDE if fps>=120 else ORO)
+  marco_fino(g,left,0.,ancho,alto)
+  texto_fino(g,datos[i],left+ancho*.5,alto*(.60 if i==1 else .66),ancho,f,cols[i])
+  if i==1:
+   medidor(g,left+9.,alto-7.,ancho-18.,2.,float(r.xp)/r.coste(),Color("#6ed0be"))
+  elif i==0 and d.caos_tiempo>0.:
+   medidor(g,left+9.,alto-7.,ancho-18.,2.,d.caos_tiempo/8.,ROJO)
+  elif i==3 and d.combo>1 and d.combo_tiempo>0.:
+   medidor(g,left+9.,alto-7.,ancho-18.,2.,d.combo_tiempo/3.7,ROJO)
  var activos=[]
  for i in range(3,8):
   if r.rangos[i]>0:activos.append(i)
  if not activos.is_empty():
-  var extra=20.
-  marco(g,0.,alto,w,extra)
+  var extra=16.
+  marco_fino(g,0.,alto,w,extra)
   var ancho=w/float(activos.size())
   for j in activos.size():
    var k:int=activos[j]
    var evolved=r.evolucionados.has(k)
    var nombre=r.EVOLUCIONES[k][1] if evolved else r.TITULOS[k]
    if w<h:nombre=nombre.split(" ")[0]
-   g.txt("%s %s"%[nombre,"★" if evolved else str(r.rangos[k])],(j+.5)*ancho,alto+14.,clampi(int(w/120.),8,11),r.color(k))
+   texto_fino(g,"%s %s"%[nombre,"★" if evolved else str(r.rangos[k])],(j+.5)*ancho,alto+12.,ancho,clampi(f-3,8,12),r.color(k))
   alto+=extra
  return alto

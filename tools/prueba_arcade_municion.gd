@@ -59,8 +59,11 @@ func run():
   g.yaw=2.46;g.pitch=-.025
   g.arcade_hud.mostrar_fps=false
   g.update_view();g.hud.queue_redraw()
+  # Aislar el encuadre de los movimientos del ratón del usuario.
+  g.set_process_input(false)
+  Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
   g.set_process(true)
-  for i in 110:await RenderingServer.frame_post_draw
+  for i in 24:await RenderingServer.frame_post_draw
   g.set_process(false)
   root.get_texture().get_image().save_png("/tmp/arcade-hud-romero.png")
  g.queue_free();await process_frame
