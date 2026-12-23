@@ -112,14 +112,14 @@ func layout_arcade():
 		radii={"move":unit*.123,"fire":unit*.112,"jump":unit*.081}
 		buttons={
 			"pause":Rect2(seguro+ancho*.72,39.,ancho*.28,39.),
-			"reload":Rect2(seguro,altura+44.,ancho*.45,58.),
-			"weapon":Rect2(seguro+ancho*.45,altura+44.,ancho*.55,58.)
+			"reload":Rect2(seguro,altura+44.,ancho*.405,58.),
+			"weapon":Rect2(seguro+ancho*.595,altura+44.,ancho*.405,58.)
 		}
 		return
 	buttons={
 		"pause":Rect2(size.x-seguro-unit*.135,54.,unit*.135,unit*.087),
-		"reload":Rect2(seguro+ancho*.18,size.y-limite_hud,ancho*.21,limite_hud),
-		"weapon":Rect2(seguro+ancho*.39,size.y-limite_hud,ancho*.27,limite_hud)
+		"reload":Rect2(seguro,size.y-limite_hud,ancho*.20,limite_hud),
+		"weapon":Rect2(seguro+ancho*.565,size.y-limite_hud,ancho*.225,limite_hud)
 	}
 
 func rect_fin(index:int)->Rect2:

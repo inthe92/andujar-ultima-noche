@@ -185,3 +185,44 @@ func superior(g,d,w:float,h:float,mostrar_fps:bool)->float:
   elif i==3 and d.combo>1 and d.combo_tiempo>0.:
    medidor(g,left+9.,alto-7.,ancho-18.,2.,d.combo_tiempo/3.7,ROJO)
  return alto
+
+
+# El medallón original, ajustado a las dos barras táctiles. La máscara
+# recorta el marco inclinado sin incluir la calle del JPG original.
+func retrato_tactil(g,rect:Rect2,extra:float):
+ marco(g,rect.position.x,rect.position.y,rect.size.x,rect.size.y)
+ if not retrato:
+  texto_fino(g,"ROMERO",rect.get_center().x,rect.get_center().y+4.,rect.size.x,12,ORO)
+  return
+ var silueta=[
+  Vector2(898,865),Vector2(951,865),Vector2(960,858),Vector2(971,852),
+  Vector2(982,847),Vector2(991,844),Vector2(1000,842),Vector2(1000,837),
+  Vector2(1002,835),Vector2(1045,835),Vector2(1047,837),Vector2(1047,842),
+  Vector2(1057,845),Vector2(1068,849),Vector2(1079,855),Vector2(1096,865),
+  Vector2(1150,865),Vector2(1150,1152),Vector2(898,1152)]
+ var escala=minf((rect.size.x-6.)/252.,(rect.size.y+extra)/320.)
+ var origen=Vector2(rect.get_center().x-252.*escala*.5,rect.end.y-320.*escala)
+ var vertices=PackedVector2Array()
+ var uv=PackedVector2Array()
+ for pt in silueta:
+  vertices.append(origen+(pt-Vector2(898,832))*escala)
+  uv.append(pt/retrato.get_size())
+ g.hud.draw_polygon(vertices,PackedColorArray([Color(1.,.79,.79) if g.hp<30 else Color.WHITE]),uv,retrato)
+
+# Celdas táctiles no decorativas: la placa y el valor entero son tocables.
+func celda_tactil(g,rect:Rect2,titulo_:String,valor:String,col:Color,icono:Texture2D=null,medida=-1.):
+ marco(g,rect.position.x,rect.position.y,rect.size.x,rect.size.y)
+ var f=clampi(int(rect.size.x/10.),10,14)
+ placa(g,rect.position.x,rect.position.y+7.,rect.size.x,titulo_,f)
+ var centro=rect.get_center().x
+ var espacio=rect.size.x
+ if icono and rect.size.x>=118.:
+  var tam=icono.get_size()
+  var escala=minf(30./tam.y,44./tam.x)
+  var dim=tam*escala
+  g.hud.draw_texture_rect(icono,Rect2(Vector2(rect.position.x+11.+(35.-dim.x)*.5,rect.position.y+rect.size.y*.61-dim.y*.5),dim),false)
+  centro+=17.
+  espacio-=38.
+ texto_fino(g,valor,centro,rect.position.y+rect.size.y*.72,espacio,clampi(int(rect.size.y*.35),18,25),col)
+ if medida>=0.:
+  medidor(g,rect.position.x+12.,rect.end.y-10.,rect.size.x-24.,3.,medida,col)

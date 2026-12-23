@@ -140,34 +140,42 @@ func pie_tactil(g,d,w:float,h:float,y:float):
  elif g.gun==Arms.SHOTGUN:ammo+=" / %d"%maxi(0,p.ammo-p.tube)
  elif g.gun==Arms.RIFLE:ammo+=" / %d"%p.reserve
  elif g.gun>=Arms.COUNT and Arms.firearm(g.gun):ammo+=" / %d"%p.arcade_reserva[g.gun]
- var etiquetas=["SALUD","MUNICIÓN ↻","ARMA ↻","BLINDAJE","BAJAS"]
- var valores=["%d%%"%g.hp,ammo,Arms.ARCADE_NAMES[g.gun],"%d%%"%g.armour,str(g.killed)]
+ var municion=ArteRomero.icono(ArteRomero.CARTUCHOS if g.gun in [Arms.SHOTGUN,Arms.DOBLE] else (ArteRomero.CELULAS if g.gun in [Arms.PLASMA,Arms.BFG] else ArteRomero.BALAS))
+ var arma:Texture2D=g.vista_brutal.icono(g.gun) if g.vista_brutal else null
+ var salud=RED if g.hp<30 else Color("#84c46d")
+ var blindaje=Color("#93b4bb")
+ var recarga:Rect2=g.pad_input.buttons.reload
+ var cambiar:Rect2=g.pad_input.buttons.weapon
+ g.bar(0,y,w,h-y,Color("#201b16"))
+ g.bar(safe,y,ancho,2.,GOLD)
  if h>w:
-  g.bar(0,y,w,h-y,Color("#1c1813f4"))
-  var estados=[0,3,4]
-  for i in estados.size():
-   var j=estados[i];var cw=ancho/3.;var x=safe+cw*i
-   decor.marco_fino(g,x,y,cw,44.)
-   decor.texto_fino(g,etiquetas[j]+" "+valores[j],x+cw*.5,y+24.,cw,15,RED if j==0 and g.hp<30 else GOLD)
-   if j==0 or j==3:
-    decor.medidor(g,x+10.,y+35.,cw-20.,3.,float(g.hp if j==0 else g.armour)/100.,Color("#84c46d") if j==0 else Color("#93b4bb"))
-  for i in [1,2]:
-   var rect:Rect2=g.pad_input.buttons.reload if i==1 else g.pad_input.buttons.weapon
+  # Tres secciones, retrato central a caballo entre las dos filas.
+  # A izquierda salud y munición; a derecha blindaje/bajas y arma.
+  var izq=ancho*.405;var der=safe+ancho*.595
+  var portrait=Rect2(safe+izq,y,ancho*.19,h-y)
+  var estado_h=44.
+  var salud_r=Rect2(safe,y,izq,estado_h)
+  var blindaje_r=Rect2(der,y,izq*.64,estado_h)
+  var bajas_r=Rect2(der+izq*.64,y,izq*.36,estado_h)
+  for data in [[salud_r,"SALUD %d%%"%g.hp,salud,float(g.hp)/100.],[blindaje_r,"BLIND. %d%%"%g.armour,blindaje,float(g.armour)/100.],[bajas_r,"BAJAS %d"%g.killed,GOLD,-1.]]:
+   var rect:Rect2=data[0]
    decor.marco_fino(g,rect.position.x,rect.position.y,rect.size.x,rect.size.y)
-   decor.texto_fino(g,etiquetas[i],rect.get_center().x,rect.position.y+18.,rect.size.x,15,GOLD)
-   decor.texto_fino(g,valores[i],rect.get_center().x,rect.position.y+43.,rect.size.x,21,WHITE)
+   decor.texto_fino(g,data[1],rect.get_center().x,rect.position.y+25.,rect.size.x,15,data[2])
+   if data[3]>=0.:decor.medidor(g,rect.position.x+10.,rect.end.y-8.,rect.size.x-20.,3.,data[3],data[2])
+  decor.celda_tactil(g,recarga,"MUNICIÓN ↻",ammo,WHITE,municion)
+  decor.celda_tactil(g,cambiar,"ARMA ↻",Arms.ARCADE_NAMES[g.gun],WHITE,arma)
+  decor.retrato_tactil(g,portrait,4.)
   return
- var limites=[0.,.18,.39,.66,.84,1.]
- g.bar(0,y,w,h-y,Color("#1c1813f4"))
- for i in etiquetas.size():
-  var x=safe+ancho*limites[i]
-  var cw=ancho*(limites[i+1]-limites[i])
-  decor.marco_fino(g,x,y,cw,h-y)
-  decor.texto_fino(g,etiquetas[i],x+cw*.5,y+20.,cw,15,GOLD)
-  var col=RED if i==0 and g.hp<30 else WHITE
-  decor.texto_fino(g,valores[i],x+cw*.5,y+45.,cw,23 if i!=2 else 18,col)
-  if i==0:decor.medidor(g,x+10.,h-9.,cw-20.,3.,float(g.hp)/100.,Color("#84c46d") if g.hp>=30 else RED)
-  if i==3:decor.medidor(g,x+10.,h-9.,cw-20.,3.,float(g.armour)/100.,Color("#93b4bb"))
+ var portrait=Rect2(safe+ancho*.435,y,ancho*.13,h-y)
+ var salud_r=Rect2(safe+ancho*.20,y,ancho*.235,h-y)
+ var blindaje_r=Rect2(safe+ancho*.79,y,ancho*.11,h-y)
+ var bajas_r=Rect2(safe+ancho*.90,y,ancho*.10,h-y)
+ decor.celda_tactil(g,recarga,"MUNICIÓN ↻",ammo,WHITE,municion)
+ decor.celda_tactil(g,salud_r,"SALUD","%d%%"%g.hp,salud,ArteRomero.icono(ArteRomero.BOTIQUIN),float(g.hp)/100.)
+ decor.celda_tactil(g,cambiar,"ARMA ↻",Arms.ARCADE_NAMES[g.gun],WHITE,arma)
+ decor.celda_tactil(g,blindaje_r,"BLINDAJE","%d%%"%g.armour,blindaje,null,float(g.armour)/100.)
+ decor.celda_tactil(g,bajas_r,"BAJAS",str(g.killed),GOLD)
+ decor.retrato_tactil(g,portrait,16.)
 
 func mandos_tactil(g,d):
  var p=g.pad_input

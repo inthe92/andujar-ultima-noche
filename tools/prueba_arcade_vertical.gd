@@ -50,6 +50,8 @@ func run():
    libre=libre and pad.centers[circles[i]].distance_to(pad.centers[circles[j]])>pad.radii[circles[i]]+pad.radii[circles[j]]
  check(libre,"Tres círculos grandes, sin solapes o HUD")
  check(pad.buttons.weapon.position.y>=pad.size.y-pad.limite_hud and pad.buttons.reload.size.y>=48. and pad.buttons.weapon.size.y>=48.,"Celdas grandes de arma y recarga inferiores")
+ var rostro=Vector2(pad.size.x*.5,pad.size.y-18.)
+ check(not pad.buttons.weapon.has_point(rostro) and not pad.buttons.reload.has_point(rostro) and pad.press(90,rostro,false)=="","Retrato central no intercepta arma o munición en vertical")
  toque(3,m);drag(3,m-Vector2(0,pad.radii.move*.62))
  var yaw=g.yaw;var pitch=g.pitch
  toque(4,aim);drag(4,aim+Vector2(28,16));toque(5,f)
@@ -78,6 +80,13 @@ func run():
  var viejo=sim.tick
  await resize(Vector2i(1053,486))
  check(g.sim==sim and g.state=="play" and pad.size.x>pad.size.y and pad.move_id<0 and pad.fire_id<0 and not pad.firing_now(),"Giro a horizontal limpia dedos sin pausar ni reiniciar")
+ rostro=Vector2(pad.size.x*.5,pad.size.y-18.)
+ check(not pad.buttons.weapon.has_point(rostro) and not pad.buttons.reload.has_point(rostro) and pad.press(91,rostro,false)=="","Retrato central no intercepta arma o munición en horizontal")
+ tap(92,pad.buttons.weapon.get_center())
+ check(g.next_gun==Arms.SIDEARM,"Tocar placa ARMA horizontal cambia arma")
+ tap(93,pad.buttons.reload.get_center())
+ check(g.reload_pressed,"Tocar placa MUNICIÓN horizontal recarga")
+ g.reload_pressed=false
  for i in 3:g._physics_process(1./60.)
  check(sim.tick>viejo,"La simulación avanza después del giro")
  await foto("horizontal")
