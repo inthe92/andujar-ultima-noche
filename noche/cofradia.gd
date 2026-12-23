@@ -24,8 +24,8 @@ static func loot_kind(kind,random):
  return random.randi_range(0,1)
 
 const ATTACK=[MEDALLA,RAMO,MEDALLA,-1,BALA,DESCARGA,MEDALLA,RAMO,RAMO,MEDALLA,MEDALLA,MEDALLA,-1]
-const PROJECTILE_DAMAGE=[9,10,12,15]
-const PROJECTILE_SPEED=[7.8,10.5,27.0,13.4]
+const PROJECTILE_DAMAGE=[9,10,12,15,12,16,20]
+const PROJECTILE_SPEED=[7.8,10.5,27.0,13.4,9.,11.,13.]
 static var ICONS:Texture2D:
  get:
   if ICONS==null:ICONS=load("res://noche/ofrendas.png")
@@ -58,7 +58,7 @@ static var ORIGINAL:Texture2D:
   return ORIGINAL
 
 static func speed(e):
- return SPEED[e.k]*(.24 if e.flash>0 else 1.)
+ return e.get("brutal_velocidad",SPEED[e.k])*(.24 if e.flash>0 else 1.)
 
 static func projectile(k):
  return ATTACK[k]
@@ -91,10 +91,27 @@ static func icon():
  sp.visible=false
  return sp
 
+static var DEMON_ORBS:Dictionary={}
+static func demon_orb(k:int)->Texture2D:
+ if DEMON_ORBS.has(k):return DEMON_ORBS[k]
+ var im=Image.create(24,24,false,Image.FORMAT_RGBA8)
+ var color=Color("#ff712e") if k==4 else (Color("#77ff58") if k==5 else Color("#ffcf6a"))
+ for y in 24:
+  for x in 24:
+   var r=Vector2(x-11.5,y-11.5).length()/11.5
+   if r>1.:continue
+   im.set_pixel(x,y,Color(color.lerp(Color("#fff4d1"),maxf(0.,1.-r*1.6)),1. if r<.86 else .65))
+ DEMON_ORBS[k]=ImageTexture.create_from_image(im)
+ return DEMON_ORBS[k]
+
 static func animate(sp,b,camera,clock):
  sp.visible=true
  sp.position=b.p
- if b.kind>=BALA:
+ if b.kind>=4:
+  sp.texture=demon_orb(b.kind);sp.region_rect=Rect2(0,0,24,24);sp.pixel_size=(.62 if b.kind==6 else .53)/24.
+  sp.basis=camera.basis*Basis(Vector3.BACK,clock*5.)
+  sp.modulate=Color.WHITE
+ elif b.kind>=BALA:
   sp.texture=ATTACK_ART
   var electric=b.kind==DESCARGA
   var frame=(4+int(clock*16.)%4) if electric else 2
@@ -124,7 +141,7 @@ static func equipment(sp,e,foot,yaw,clock,visual_scale):
  sp.modulate=Color.WHITE
 
 static func hit_radius(kind):
- return [.69,.48,.35,.55][kind]
+ return [.69,.48,.35,.55,.44,.49,.55][kind]
 
 static func muzzle_height(kind):
  return PAD_HEIGHT if kind==DESCARGA else (GUN_HEIGHT if kind==BALA else 1.22)

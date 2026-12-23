@@ -59,10 +59,10 @@ static func attack(e,distance,clear,aim,dt):
 	if e.charge>0.:
 		e.charge=maxf(0.,e.charge-dt)
 		if e.charge>0.:return 1
-		e.delay=COOLDOWN[e.k]+.18*(e.id%5)
+		e.delay=e.get("brutal_cd",COOLDOWN[e.k])+.18*(e.id%5)
 		e.release=.23
 		return 2
-	if e.delay<=0. and e.flash<=0. and clear and distance<=RANGE[e.k]:
+	if e.delay<=0. and e.flash<=0. and clear and distance<=e.get("brutal_alcance",RANGE[e.k]):
 		e.aim=aim
 		e.charge=WINDUP[e.k]
 		return 1
@@ -72,10 +72,11 @@ static func attack(e,distance,clear,aim,dt):
 
 static func velocity(e,difference):
 	if e.k==3:
-		return Vector2.RIGHT if difference>1.3 and difference<6.2 else Vector2.ZERO
-	if difference>HOLD[e.k]+1.5:
+		return Vector2.RIGHT if difference>1.3 and (difference<6.2 or e.has("brutal")) else Vector2.ZERO
+	var hold=e.get("brutal_hold",HOLD[e.k])
+	if difference>hold+1.5:
 		return Vector2(1.,.24*e.turn)
-	if difference<HOLD[e.k]-1.7:
+	if difference<hold-1.7:
 		return Vector2(-.62,.58*e.turn)
 	return Vector2(0.,.39*e.turn)
 

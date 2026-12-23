@@ -142,7 +142,7 @@ func impact(game,e,p):
 	else:spray(e.get("impacto",p+UP*(h*(.84 if high else .56))),43 if heavy else 26,floor_y)
 	var pool_size=rand(3.35,4.35) if cut else rand(2.35,3.12)
 	emit(pool,p+UP*.057,Vector3.ZERO,floor_y,pool_size,INF,true,true)
-	if e.has("mordisco") or e.has("reparto"):return # El propio modelo cae y permanece en el suelo.
+	if e.has("mordisco") or e.has("reparto") or e.has("brutal"):return # El propio modelo cae y permanece en el suelo.
 	if arcade_ligero:
 		# Un cadáver retro apoyado, no seis miembros suspendidos indefinidamente.
 		var body=emit(Clan.ORIGINAL,p+UP*.063,Vector3.ZERO,floor_y,h,INF,true,true)

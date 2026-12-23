@@ -23,6 +23,7 @@ var elite_pendiente:=false
 var anuncio:=""
 var aviso:=0.
 var rng:=RandomNumberGenerator.new()
+var demonios=preload("res://noche/arcade/demonios.gd").new()
 var botin=preload("res://noche/arcade/botin_municion.gd").new()
 var resaca=preload("res://noche/arcade/resaca.gd").new()
 var zonas=preload("res://noche/arcade/zonas.gd").new()
@@ -30,6 +31,7 @@ var natal:Vector3
 var puntos:Array[Vector3]=[]
 func preparar(sim):
  rng.randomize()
+ demonios.cargar()
  sim.enemies.clear()
  sim.bolts.clear()
  sim.drops.clear()
@@ -156,15 +158,18 @@ func actualizar(sim,dt):
   elif pendientes%9==0:k=0
   var elite=elite_pendiente
   if elite:k=9;elite_pendiente=false
+  var brutal=demonios.elegir(ronda,pendientes,rng,elite)
+  if not brutal.is_empty():k=demonios.ESPECIES[brutal].k
   sim.add_enemy(at,k)
   var e=sim.enemies.back()
   e.arcade=true
   e.lanzador_arcade=Clan.projectile(k)>=0 and (k in [Clan.POLICE,Clan.RESCUE] or pendientes%7==0 or pendientes%9==0 or rng.randf()<.26)
   e.life=roundi(Clan.HP[k]*minf(1.7,.70+.045*ronda))
+  if not brutal.is_empty():demonios.configurar(e,brutal,ronda)
   if elite:
    e.elite_arcade=true
-   e.life*=4
-   anuncio="¡EL REY DE LA ROMERÍA! +500 CR Y XP EXTRA"
+   if brutal!="cyber":e.life*=4
+   anuncio="¡CYBERDEMON! +500 CR Y XP EXTRA" if brutal=="cyber" else "¡EL REY DE LA ROMERÍA! +500 CR Y XP EXTRA"
    aviso=3.
   e.delay=.6+rng.randf()*.7
   e.last_seen=p.p

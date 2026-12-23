@@ -819,7 +819,8 @@ func update_view():
 		if (not e.has("p") and abs(e.s-s)>54) or (e.life<=0 and e.dead<=0):continue
 		var p=e.p if e.has("p") else at(e.s,e.x)
 		if not automatic and (e.life<=0 or pos.distance_squared_to(p)<45*45):carnage.impact(self,e,p)
-		if e.has("mordisco") or e.has("reparto") or e.life<=0 or n>=sprites.size():continue
+		var brutal=arcade_mode and e.has("brutal") and get("sim").arcade.demonios.manifest.has(e.brutal)
+		if e.has("mordisco") or e.has("reparto") or (e.life<=0 and not brutal) or n>=sprites.size():continue
 		var pose=Behavior.pose(e)
 		enemy_attack_sound(e,p,pose)
 		var pair=sprites[n]
@@ -829,6 +830,20 @@ func update_view():
 		var visual_scale=lerpf(.9,1.,smoothstep(1.5,4.5,distance))
 		var h=Clan.display_height(e.k)*visual_scale
 		sp.visible=true
+		if brutal:
+			var demonios=get("sim").arcade.demonios
+			if demonios.dibujar(sp,e,pos,clock):
+				sp.modulate=Color(1.6,1.08,.91) if e.flash>0. and e.life>0 else Color.WHITE
+				pair[2].hide()
+				pair[1].visible=e.life>0
+				pair[1].position=p+Vector3.UP*(.048-e.get("brutal_flota",0.))
+				pair[1].scale=Vector3(e.brutal_radio*2.,1.,e.brutal_radio*1.3)
+				if e.life<=0 and e.dead<.15:
+					demonios.cadaver(e,pos,clock,get("sim").level)
+					sp.hide()
+				n+=1
+				continue
+		sp.offset=Vector2.ZERO
 		Clan.dress(sp,e.k,sin(e.phase)>0.,pose,e.phase,visual_scale)
 		var stride=absf(sin(e.phase)) if e.stride>.001 else 0.
 		sp.position=p+Vector3.UP*(h*.5+(.082 if e.k==3 else .032)*stride)

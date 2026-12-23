@@ -137,7 +137,7 @@ func dano(sim,d,p,e,cantidad:float):
  e.flash=.15
  e.awake=true
  if e.life>0:return
- e.dead=.66;e.death=0;e.cut=false
+ e.dead=1.05 if e.has("brutal") else .66;e.death=0;e.cut=false
  p.kills+=1;bajas_poder+=1
  d.baja(p,e)
 func visibles(sim,origen:Vector3,radio:float)->Array:

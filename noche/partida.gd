@@ -372,10 +372,10 @@ func shoot(p,front,right):
 		if d<.04 or d>(Arms.ARCADE_ALCANCE[p.gun]*p.get("arcade_alcance",1.) if arcade and Arms.firearm(p.gun) else 55.):continue
 		var aim=tan(p.dir.y)*d-delta.y
 		var x=delta.dot(right)
-		var height=e.mordisco.altura() if e.has("mordisco") else HEIGHT[e.k]
+		var height=e.mordisco.altura() if e.has("mordisco") else e.get("brutal_altura",HEIGHT[e.k])
 		if e.has("reparto") and e.k==Clan.BIRD:height=.40
 		var factor= e.mordisco.ESCALA_COFRADE if es_historia() and e.has("mordisco") and e.mordisco.cofrade else 1.
-		var radius=SIZE[e.k]*factor+minf(.42,.017*d)
+		var radius=e.get("brutal_radio",SIZE[e.k])*factor+minf(.42,.017*d)
 		if e.has("mordisco") and e.mordisco.estado==e.mordisco.DERRIBADO:radius=lerpf(radius,maxf(radius,.76*factor),e.mordisco.caida_viva())
 		if not Arms.target_in_range(p.gun,d,x,aim,radius,height):continue
 		if not level.visible(eye,base+UP*clampf(aim,.22,height-.05)):continue
@@ -411,7 +411,7 @@ func shoot(p,front,right):
 		p.hit=.16
 		if e.life<=0:
 			e.death=Arms.death_kind(p.gun,h)
-			e.dead=1.15 if es_historia() and e.has("mordisco") else .66
+			e.dead=1.05 if e.has("brutal") else (1.15 if es_historia() and e.has("mordisco") else .66)
 			p.kills+=1
 			if arcade:arcade.baja(p,e)
 			if rescue:
@@ -478,6 +478,9 @@ func monsters(dt):
 			e.last_seen=players[1].p
 			e.memory=60.
 		e.awake=target!=null or e.memory>0.
+		if e.has("brutal") and target!=null:
+			var rumbo=target.p-e.p;rumbo.y=0.
+			if rumbo.length_squared()>.01:e.brutal_rumbo=rumbo.normalized()
 		if e.has("mordisco"):
 			e.mordisco.mover(self,e,target,best,dt)
 			continue
@@ -500,6 +503,16 @@ func monsters(dt):
 	step_bolts(dt)
 
 func enemy_attack(e,target,distance):
+	if arcade and e.has("brutal"):
+		if e.brutal_bolt<0:
+			if target!=null and distance<2.1:wound(target,e.brutal_dmg,e.p-target.p)
+		elif bolts.size()<Clan.BOLT_CAP:
+			var at:Vector3=e.p+UP*e.brutal_altura*.60
+			var hacia:Vector3=e.aim-at
+			var kind:int=e.brutal_bolt
+			bolts.append({"kind":kind,"p":at,"v":hacia.normalized()*Clan.PROJECTILE_SPEED[kind],"g":0.,"life":minf(4.,hacia.length()/Clan.PROJECTILE_SPEED[kind]+.45),"dmg":e.brutal_dmg})
+			if e.k==Clan.POLICE:e.rounds=maxi(0,e.rounds-1)
+		return
 	if arcade and not e.get("lanzador_arcade",false):
 		if target!=null and distance<2.1:wound(target,Clan.BITE[e.k],e.p-target.p)
 		return
@@ -516,7 +529,7 @@ func enemy_attack(e,target,distance):
 func combat_heading(e,target,distance,dt):
 	var flat=target-e.p
 	flat.y=0.
-	if distance>Behavior.HOLD[e.k]+1.5 and (absf(target.y-e.p.y)>.72 or level.blocked(e.p+flat.normalized()*.81,.38)):
+	if distance>e.get("brutal_hold",Behavior.HOLD[e.k])+1.5 and (absf(target.y-e.p.y)>.72 or level.blocked(e.p+flat.normalized()*.81,.38)):
 		return seek(e,target,dt)
 	var fore=flat.normalized()
 	var side=fore.cross(UP)
@@ -590,6 +603,7 @@ func move_enemy(e,direction,dt,speed=0.):
 	var base=level.surface(e.p.x,e.p.z,e.p.y)
 	e.p.y=maxf(base,e.p.y+e.vy*dt)
 	if e.p.y<=base:e.vy=0.
+	if e.get("brutal_flota",0.)>0.:e.p.y=base+e.brutal_flota+.12*sin(timer*2.5+e.id);e.vy=0.
 
 func step_bolts(dt):
 	for b in bolts.duplicate():
@@ -609,7 +623,7 @@ func step_bolts(dt):
 					hit_distance=impact
 					hit=player
 		if hit!=null:
-			wound(hit,Clan.PROJECTILE_DAMAGE[b.kind],-b.v,b.kind==Clan.DESCARGA)
+			wound(hit,b.get("dmg",Clan.PROJECTILE_DAMAGE[b.kind]),-b.v,b.kind==Clan.DESCARGA)
 			bolts.erase(b)
 		elif b.life<=0. or not level.visible(b.p,q) or q.y<.10 or not level.BOUNDS.has_point(Vector2(q.x,q.z)):
 			bolts.erase(b)

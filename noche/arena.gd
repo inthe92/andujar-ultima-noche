@@ -253,6 +253,8 @@ func prepare():
 			sim.arcade.zonas.montar(city)
 			sim.arcade.resaca.montar(city)
 			sim.arcade.botin.montar(city)
+			sim.arcade.demonios.montar(city)
+			sim.arcade.demonios.precargar()
 		facing=2.46
 	if district and sim.empty_city and (encuentros_aislados or story_view) and not tour:
 		if story_view:
