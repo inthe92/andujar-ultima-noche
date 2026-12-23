@@ -3,7 +3,11 @@ extends RefCounted
 const ROOT="res://noche/arcade/recursos_propios/"
 const MAX_ACTIVOS=6
 const REF=112.
-const TAM=Vector2(128,224)
+const TAM=Vector2(128,224) # dimensiones lógicas del quad, independientes de la densidad del atlas
+const COLUMNAS_ATLAS=3
+const FILAS_ATLAS=4
+const TAM_HD=Vector2i(192,336)
+const TAM_ATLAS_HD=Vector2i(TAM_HD.x*COLUMNAS_ATLAS,TAM_HD.y*FILAS_ATLAS)
 const ANCLA_Y=214.
 const DURACION=[0.,2.2,2.7,2.9,3.8,0.]
 # Familias de los modelos existentes: tres variantes de naranjo, plátano.
@@ -24,11 +28,14 @@ func montar(parent:Node3D,layout:Node3D,nivel):
  if ResourceLoader.exists(ROOT+"NaranjoIncendio.png","Texture2D"):
   textura=ResourceLoader.load(ROOT+"NaranjoIncendio.png","Texture2D")
  # La textura importada puede estar pendiente de actualizar en desarrollo.
- if (not textura or textura.get_height()<int(TAM.y)*4) and not OS.has_feature("web"):
+ if (not textura or Vector2i(textura.get_size())!=TAM_ATLAS_HD) and not OS.has_feature("web"):
   var im=Image.load_from_file(ProjectSettings.globalize_path(ROOT+"NaranjoIncendio.png"))
   if im and not im.is_empty():textura=ImageTexture.create_from_image(im)
- if not textura:return
- var familias_disponibles=int(textura.get_height()/TAM.y/2.)
+ if not textura or Vector2i(textura.get_size())!=TAM_ATLAS_HD:
+  # Si el atlas no es íntegro, conservar los árboles 3D del mapa.
+  push_warning("Atlas de árbol inválido; se conservan modelos 3D")
+  return
+ var familias_disponibles=FILAS_ATLAS/2
  if parent.has_node("NaranjosIncendioArcade"):parent.get_node("NaranjosIncendioArcade").free()
  for item in layout.get_tree().get_nodes_in_group("modelo_3d_sustituto"):
   if not layout.is_ancestor_of(item) or not item.has_method("medida_original"):continue
@@ -45,7 +52,7 @@ func montar(parent:Node3D,layout:Node3D,nivel):
   item.modelo.hide()
  raiz=MultiMeshInstance3D.new();raiz.name="NaranjosIncendioArcade"
  raiz.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- var mat=ShaderMaterial.new();mat.shader=preload("res://noche/arcade/naranjo_incendio.gdshader");mat.set_shader_parameter("atlas",textura);mat.set_shader_parameter("filas",float(familias_disponibles*2))
+ var mat=ShaderMaterial.new();mat.shader=preload("res://noche/arcade/naranjo_incendio.gdshader");mat.set_shader_parameter("atlas",textura);mat.set_shader_parameter("filas",float(FILAS_ATLAS))
  var quad=QuadMesh.new();quad.size=TAM/REF;quad.material=mat
  lote=MultiMesh.new();lote.transform_format=MultiMesh.TRANSFORM_3D;lote.use_custom_data=true;lote.mesh=quad
  lote.instance_count=arboles.size();lote.visible_instance_count=0;raiz.multimesh=lote

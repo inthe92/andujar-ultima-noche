@@ -16,6 +16,10 @@ func run():
  var d=g.sim.arcade;var a=d.naranjos;var nivel=g.sim.level
  check(a.arboles.size()==47 and a.arboles.filter(func(r):return r.especie==0).size()==42 and a.arboles.filter(func(r):return r.especie==1).size()==5,"42 naranjos y cinco plátanos reales del mapa")
  check(a.arboles.any(func(r):return r.espejo) and a.arboles.any(func(r):return not r.espejo),"Variación de sprite según tamaño y espejo del original")
+ var mat:ShaderMaterial=a.lote.mesh.material
+ var atlas:Texture2D=mat.get_shader_parameter("atlas")
+ check(atlas.get_size()==Vector2(576,1344) and mat.get_shader_parameter("filas")==4.,"El atlas HD se divide en exactamente 3 columnas y 4 filas, no en seis filas")
+ check(a.lote.mesh.size.is_equal_approx(Vector2(128,224)/112.),"La densidad HD no altera la geometría ni el anclaje del árbol")
  check(a.lote!=null and a.lote.visible_instance_count==a.arboles.size() and a.arboles.all(func(r):return not r.modelo.visible and r.estado==0),"Todos los árboles del lote sanos usan ahora un lote 2D; malla oculta")
  check(g.get_node("Centro/Arbolado").get_children().filter(func(n):return n.has_method("medida_original") and int(n.familia)>3).all(func(n):return n.modelo.visible),"Otras especies mantienen su geometría 3D")
  var n_alcorques=g.district.alcorques_urbanos.alcorques
