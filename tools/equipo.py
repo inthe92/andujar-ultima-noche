@@ -111,6 +111,7 @@ def pruebas():
         failed = False
         for test, marker in [("arcade_olas", "ARCADE · 0 fallos"),
                              ("arcade_ritmo", "ARCADE RITMO · 0 fallos"),
+                             ("arcade_atascos", "ARCADE ATASCOS · 0 fallos"),
                              ("arcade_feedback", "ARCADE FEEDBACK · 0 fallos"),
                              ("arcade_records", "ARCADE RECORDS · 0 fallos"),
                              ("arcade_records_integracion", "ARCADE RECORDS INTEGRACION · 0 fallos"),

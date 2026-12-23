@@ -7,6 +7,11 @@ const NOMBRES=["¡SE HA ACABADO LA BARRA LIBRE!","ROMEROS DEL MÁS ALLÁ","LA CU
 const FINAL_OLA=20
 const VENTANA_GRUPOS=53.
 const REPOSO_OLA=3.2
+const VIGILAR_CADA=1.0
+const LEJOS=46.
+const LEJOS_SEGUNDOS=8.
+const ATASCO_SEGUNDOS=10.
+const REUBICAR_CADA=2.
 var superadas:=0
 var victoria:=false
 var iglesia:=false
@@ -22,6 +27,10 @@ var separaciones:Array[float]=[]
 var grupo_indice:=0
 var grupo_restante:=0
 var respiro_anunciado:=false
+var reloj_vigilancia:=0.
+var espera_reubicar:=0.
+var recuperados:=0
+var fallos_spawn:=0
 var puntuacion:=0
 var combo:=0
 var combo_tiempo:=0.
@@ -150,7 +159,7 @@ func terminar_grupo():
 func sector_aparicion(q:Vector3,p:Vector3)->int:
  return posmod(roundi(atan2(q.z-p.z,q.x-p.x)/(TAU/8.)),8)
 
-func punto(sim,p)->Vector3:
+func punto(sim,p,radio=.54)->Vector3:
  if puntos.is_empty():return Vector3.INF
  var sectores=[0,0,0,0,0,0,0,0]
  for e in sim.enemies:
@@ -160,8 +169,8 @@ func punto(sim,p)->Vector3:
  # Muestreo acotado: cerca, en el mismo mapa navegable y sin solapar.
  for i in 200:
   var q=puntos[rng.randi_range(0,puntos.size()-1)]
-  var d=q.distance_to(p.p)
-  if d<(5.5 if iglesia else 9.) or d>29. or sim.level.blocked(q,.54):continue
+  var d=Vector2(q.x-p.p.x,q.z-p.p.z).length()
+  if d<(5.5 if iglesia else 9.) or d>29. or sim.level.blocked(q,radio):continue
   var libre=true
   for e in sim.enemies:
    if e.life>0 and e.p.distance_squared_to(q)<2.25:libre=false;break
@@ -178,13 +187,23 @@ func punto(sim,p)->Vector3:
  for rango in [Vector2(5.5 if iglesia else 9.,29.),Vector2(4.5 if iglesia else 7.5,30.),Vector2(4.5 if iglesia else 7.5,55.)]:
   var mejor_local=-INF;var encontrado=Vector3.INF
   for q in puntos:
-   var distancia=q.distance_to(p.p)
-   if distancia<rango.x or distancia>rango.y or sim.level.blocked(q,.54):continue
+   var distancia=Vector2(q.x-p.p.x,q.z-p.p.z).length()
+   if distancia<rango.x or distancia>rango.y or sim.level.blocked(q,radio):continue
    if sim.enemies.any(func(e):return e.life>0 and e.p.distance_squared_to(q)<2.25):continue
    var score=30.-absf(distancia-16.)-1.4*sectores[sector_aparicion(q,p.p)]
    if sim.level.visible(q+Vector3.UP,p.p+Vector3.UP):score+=4.
    if score>mejor_local:mejor_local=score;encontrado=q
   if encontrado!=Vector3.INF:return encontrado
+ # Caso extremo: altura/posición periférica sin área local libre. No
+ # esperar indefinidamente ni gastar tres barridos cada cuarto de segundo.
+ if fallos_spawn>=3:
+  var encontrado=Vector3.INF;var menor=INF
+  for q in puntos:
+   var distancia=Vector2(q.x-p.p.x,q.z-p.p.z).length()
+   if distancia<3.5 or distancia>=menor or sim.level.blocked(q,radio):continue
+   if sim.enemies.any(func(e):return e.life>0 and e.p.distance_squared_to(q)<2.25):continue
+   menor=distancia;encontrado=q
+  return encontrado
  return Vector3.INF
 func punto_jefe(sim,p)->Vector3:
  # El jefe aparece una sola vez: preferir un corredor amplio y visible a
@@ -197,7 +216,7 @@ func punto_jefe(sim,p)->Vector3:
   if sim.level.visible(q+Vector3.UP*1.35,p.p+Vector3.UP*1.25):s+=18.
   if s>mejor:mejor=s;candidato=q
  if candidato!=Vector3.INF:return candidato
- return punto(sim,p)
+ return punto(sim,p,.74)
 
 func sacar_jefe(sim,p)->bool:
  var at=punto_jefe(sim,p)
@@ -238,6 +257,81 @@ func sacar_jefe(sim,p)->bool:
  return true
 
 
+# La horda puede quedarse detrás al correr entre barrios, especialmente
+# si su ruta está bloqueada por un coche. Vigilar sólo una vez por segundo.
+# No eliminar, puntuar ni saltar enemigos: recuperar algún rezagado sin
+# contacto visual y con la misma identidad y vida.
+func vigilar_rezagados(sim,p,dt):
+ reloj_vigilancia+=dt
+ espera_reubicar=maxf(0.,espera_reubicar-dt)
+ if reloj_vigilancia<VIGILAR_CADA:return
+ var paso=reloj_vigilancia;reloj_vigilancia=0.
+ var elegido=null;var prioridad=-INF
+ for e in sim.enemies:
+  if e.life<=0:continue
+  if e.get("arcade_held",false):
+   # Un escudo de un jugador sigue intacto; un flag huérfano sería invisible
+   # e intocable para siempre; soltarlo del estado anterior sin matarlo.
+   if e.id==p.get("arcade_escudo",-1):continue
+   e.arcade_held=false;e.delay=maxf(e.delay,.7)
+  var at:Vector3=e.p
+  var invalido=not at.is_finite()
+  var distancia=Vector2(at.x-p.p.x,at.z-p.p.z).length() if not invalido else INF
+  var previa:Vector3=e.get("watch_pos",at)
+  var previo=float(e.get("watch_dist",distancia))
+  var avance=not invalido and previa.is_finite() and (at.distance_squared_to(previa)>.18*.18 or distancia<previo-.2)
+  e.watch_pos=at;e.watch_dist=distancia
+  e.watch_lejos=float(e.get("watch_lejos",0.))+paso if distancia>LEJOS else 0.
+  e.watch_atasco=float(e.get("watch_atasco",0.))+paso if distancia>4. and not avance else 0.
+  if espera_reubicar>0.:continue
+  var sospechoso=invalido or e.watch_lejos>=LEJOS_SEGUNDOS or e.watch_atasco>=ATASCO_SEGUNDOS
+  if not sospechoso:continue
+  # Nunca recolocar un enemigo cercano al alcance/visión del jugador.
+  # Si es lejano y visible, dejamos que llegue por sus propios medios.
+  if not invalido and sim.level.visible(p.p+Vector3.UP*1.35,at+Vector3.UP*.9):
+   var delta=at-p.p;delta.y=0.
+   var frente=Vector3(sin(p.dir.x),0,-cos(p.dir.x))
+   if distancia<LEJOS or frente.dot(delta.normalized())>-.35:continue
+  var s=(1000. if invalido else minf(distancia,150.))+float(e.watch_atasco)*2.+(12. if e.get("jefe_arcade",false) else 0.)
+  if s>prioridad:elegido=e;prioridad=s
+ if elegido==null:return
+ var at=destino_rezagado(sim,p,elegido)
+ if at==Vector3.INF:
+  espera_reubicar=REUBICAR_CADA;return
+ # Conservar vida, id, especie, jefe, score, bajas, oleada y reservas.
+ # Reiniciar exclusivamente posición y estado de ruta/ataque en tránsito.
+ elegido.p=at+Vector3.UP*float(elegido.get("brutal_flota",0.))
+ elegido.home=at;elegido.goal=p.p;elegido.way=at;elegido.path=0.;elegido.vy=0.
+ elegido.charge=0.;elegido.release=0.;elegido.delay=maxf(elegido.delay,.75)
+ elegido.last_seen=p.p;elegido.memory=60.;elegido.awake=true
+ elegido.watch_pos=elegido.p;elegido.watch_dist=Vector2(at.x-p.p.x,at.z-p.p.z).length()
+ elegido.watch_lejos=0.;elegido.watch_atasco=0.
+ recuperados+=1;espera_reubicar=REUBICAR_CADA
+
+func destino_rezagado(sim,p,e)->Vector3:
+ var candidatos=[]
+ var radio=maxf(.54,minf(.80,float(e.get("brutal_radio",.54))))
+ var frente=Vector3(sin(p.dir.x),0,-cos(p.dir.x))
+ # Una búsqueda local acotada y sólo tras confirmar rezagado. Preferimos
+ # fuera de la vista, a 12–26 m, no delante ni pegado al jugador.
+ for q in puntos:
+  var delta=q-p.p;delta.y=0.
+  var dist=delta.length()
+  if dist<(8. if iglesia else 12.) or dist>(19. if iglesia else 26.) or sim.level.blocked(q,radio):continue
+  if sim.enemies.any(func(otro):return otro.id!=e.id and otro.life>0 and otro.p.distance_squared_to(q)<2.25):continue
+  var detras=frente.dot(delta.normalized())<-.35
+  var s=30.-absf(dist-(13. if iglesia else 18.))+(6. if detras else 0.)
+  candidatos.append({"p":q,"s":s,"detras":detras})
+ candidatos.sort_custom(func(a,b):return a.s>b.s)
+ # Evitar decenas de ray tests caros en el mismo fotograma. Como máximo
+ # 32 comprobaciones de visibilidad y una recolocación cada dos segundos.
+ var reserva=Vector3.INF
+ for i in mini(32,candidatos.size()):
+  var c=candidatos[i]
+  if not sim.level.visible(p.p+Vector3.UP*1.35,c.p+Vector3.UP*.9):return c.p
+  if c.detras and reserva==Vector3.INF:reserva=c.p
+ return reserva
+
 func actualizar(sim,dt):
  if not sim.players.has(1):return
  var p=sim.players[1]
@@ -257,9 +351,13 @@ func actualizar(sim,dt):
  cohetes.actualizar(sim,self,p,dt)
  combo_tiempo=maxf(0.,combo_tiempo-dt)
  if combo_tiempo<=0.:combo=0
+ vigilar_rezagados(sim,p,dt)
  if restantes(sim)==0:
   if ronda>0 and pausa<=0. and superadas<ronda:
-   tras_tick(sim)
+   if not jefe_derrotado:
+    # Reparar sólo una reserva perdida de jefe, nunca regalar una victoria.
+    pendientes=1;elite_pendiente=ronda%5==0;siguiente=.5
+   else:tras_tick(sim)
    return
   pausa-=dt
   if pausa<=0.:
@@ -281,7 +379,8 @@ func actualizar(sim,dt):
  if pendientes==1:
   if vivos(sim)==1 and p.arcade_escudo>=0:acciones.soltar(sim,self,p,true)
   if vivos(sim)==0 and siguiente<=0.:
-   if not sacar_jefe(sim,p):siguiente=.4
+   if not sacar_jefe(sim,p):fallos_spawn+=1;siguiente=.9
+   else:fallos_spawn=0
   return
  if pendientes<=0:return
  if siguiente>0.:
@@ -298,7 +397,8 @@ func actualizar(sim,dt):
  var pesados=sim.enemies.filter(func(e):return e.life>0 and e.get("brutal","")=="cofrade_maza").size()
  for i in cantidad:
   var at=punto(sim,p)
-  if at==Vector3.INF:break
+  if at==Vector3.INF:fallos_spawn+=1;break
+  fallos_spawn=0
   var tipos=[0,1,7,8,6,9,10,11,2,5,4,3]
   var n=mini(tipos.size(),5+int(ronda/2.))
   var k:int=tipos[rng.randi_range(0,n-1)]
@@ -322,7 +422,7 @@ func actualizar(sim,dt):
   pendientes-=1;creados+=1
  if not grupos.is_empty():grupo_restante=maxi(0,grupo_restante-creados)
  if pendientes==1:siguiente=.65
- elif creados<cantidad or (not grupos.is_empty() and grupo_restante>0):siguiente=.25
+ elif creados<cantidad or (not grupos.is_empty() and grupo_restante>0):siguiente=.9 if fallos_spawn>0 else .25
  else:terminar_grupo()
 func baja(p,e):
  demonios.registrar_muerte(e)

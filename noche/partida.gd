@@ -473,7 +473,9 @@ func monsters(dt):
 				var base=level.surface(e.p.x,e.p.z,e.p.y)
 				e.p.y=maxf(base,e.p.y+e.vy*dt)
 				e.brutal_flota=maxf(0.,e.p.y-base)
-				e.dead-=dt
+			# La duración de la baja termina para todos, incluso si la criatura
+			# aérea ya tocó suelo. El pool visual Arcade tiene su propio reloj.
+			e.dead-=dt
 			if e.dead<=0:
 				if e.get("parasitos",false):parasitos.liberar(self,e)
 				enemies.erase(e)
