@@ -2,6 +2,8 @@ extends RefCounted
 # Acciones ficticias inspiradas por los controles del mod, integradas en
 # la simulación arcade. Piscinas fijas: no se crean nodos por cada disparo.
 const Arms=preload("res://noche/armas.gd")
+const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
+const PREMIOS_ARTE=[Arte.BOTA,Arte.BOTIQUIN,Arte.CALIZ,Arte.SELLO]
 const MAX_GRANADAS=4
 const MAX_BARRILES=8
 const MAX_PREMIOS=8
@@ -11,6 +13,8 @@ const COLORES=[Color("#fa5343"),Color("#7bdd7e"),Color("#f9d56e"),Color("#ec82fc
 var granadas:Array=[]
 var barriles:Array=[]
 var premios:Array=[]
+# Estado exclusivamente visual. Daño, vivos y cadena se resuelven como antes.
+var barril_desde:Dictionary={}
 var bajas:=0
 var patadas:=0
 var remates:=0
@@ -29,7 +33,7 @@ func equipar(p):
  p.arcade_linterna=false;p.arcade_escudo=-1;p.arcade_escudo_hp=0
  p.arcade_berserk=0.;p.arcade_invul=0.;p.arcade_burla_cd=0.;p.arcade_grenade_fx=0.;p.arcade_taunt_fx=0.
 func preparar(level,puntos:Array):
- barriles.clear()
+ barriles.clear();barril_desde.clear()
  for anchor in ANCLAS:
   var opciones=puntos.filter(func(q):return q.distance_to(anchor)<12. and not level.blocked(q,.82) and not barriles.any(func(b):return b.p.distance_squared_to(q)<16.))
   if opciones.is_empty():continue
@@ -79,7 +83,7 @@ func soltar(sim,d,p,matar=false):
 func escudo(sim,d,p,front):
  if p.arcade_escudo>=0:soltar(sim,d,p);return
  var e=objetivo(sim,p,front,2.3)
- if e==null or e.get("jefe_arcade",false) or e.k not in [0,1,4,5,7,8] or e.get("brutal","") not in ["","zombi","escopetero"] or e.life>32.:
+ if e==null or e.get("jefe_arcade",false) or e.k not in [0,1,4,5,7,8] or e.get("brutal","") not in ["","romero","romera"] or e.life>32.:
   p.msg="ESCUDO: ACERCA UN INFECTADO DEBILITADO";p.note=1.4
   return
  e.arcade_held=true;e.charge=0.;e.release=0.
@@ -192,9 +196,12 @@ func montar(parent:Node3D,camera:Camera3D):
  var bola=SphereMesh.new();bola.radius=.15;bola.height=.30;bola.radial_segments=6;bola.rings=3
  lanzadas=lote(raiz,bola,MAX_GRANADAS,Color("#667548"))
  var barril=CylinderMesh.new();barril.height=1.03;barril.top_radius=.30;barril.bottom_radius=.33;barril.radial_segments=10
- bidones=lote(raiz,barril,MAX_BARRILES,Color("#b94b38"))
+ bidones=Arte.lote(raiz,Arte.BARRILES,4,3,MAX_BARRILES)
+ if not bidones:bidones=lote(raiz,barril,MAX_BARRILES,Color("#b94b38"))
+ barril_desde.clear()
  var caja=BoxMesh.new();caja.size=Vector3(.48,.48,.48)
- bonus=lote(raiz,caja,MAX_PREMIOS,Color.WHITE,true)
+ bonus=Arte.lote(raiz,Arte.OBJETOS,Arte.COLS,Arte.FILAS,MAX_PREMIOS)
+ if not bonus:bonus=lote(raiz,caja,MAX_PREMIOS,Color.WHITE,true)
  linterna=SpotLight3D.new();linterna.name="LinternaArcade";linterna.spot_range=13.;linterna.spot_angle=36.;linterna.light_energy=2.;linterna.shadow_enabled=false
  camera.add_child(linterna);linterna.hide()
 func render(p):
@@ -202,13 +209,40 @@ func render(p):
  linterna.visible=p.arcade_linterna
  lanzadas.multimesh.visible_instance_count=granadas.size()
  for i in granadas.size():lanzadas.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,granadas[i].p))
- var visibles=barriles.filter(func(b):return b.vivo)
- bidones.multimesh.visible_instance_count=visibles.size()
- for i in visibles.size():bidones.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,visibles[i].p+Vector3.UP*.51))
+ if bidones.multimesh.use_custom_data:
+  # Mantener una plaza visual por barril (8), hasta después de su detonación.
+  # El daño ya fue instantáneo: estas fases no intervienen en la simulación.
+  bidones.multimesh.visible_instance_count=barriles.size()
+  var cam=raiz.get_viewport().get_camera_3d()
+  for i in barriles.size():
+   var b=barriles[i]
+   var celda:int=[0,8,9,10][i%4]
+   if b.vivo:barril_desde.erase(i)
+   else:
+    if not barril_desde.has(i):barril_desde[i]=reloj
+    celda=fase_barril(reloj-float(barril_desde[i]))
+   Arte.poner(bidones,i,celda,b.p+Vector3.UP*.675,Vector2(1.55,1.55),cam)
+ else:
+  var visibles=barriles.filter(func(b):return b.vivo)
+  bidones.multimesh.visible_instance_count=visibles.size()
+  for i in visibles.size():bidones.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,visibles[i].p+Vector3.UP*.51))
  bonus.multimesh.visible_instance_count=premios.size()
  for i in premios.size():
-  var a=premios[i];bonus.multimesh.set_instance_transform(i,Transform3D(Basis(Vector3.UP,reloj*2.),a.p+Vector3.UP*(.40+.1*sin(reloj*3.))))
-  bonus.multimesh.set_instance_color(i,COLORES[a.k])
+  var a=premios[i]
+  var at:Vector3=a.p+Vector3.UP*(.40+.10*sin(reloj*3.))
+  if bonus.multimesh.use_custom_data:Arte.poner(bonus,i,PREMIOS_ARTE[a.k],at,Vector2(.86,.86),raiz.get_viewport().get_camera_3d())
+  else:
+   bonus.multimesh.set_instance_transform(i,Transform3D(Basis(Vector3.UP,reloj*2.),at))
+   bonus.multimesh.set_instance_color(i,COLORES[a.k])
+
+# Mecha, daño, ruptura en tres ilustraciones; luego dos restos acotados.
+static func fase_barril(t:float)->int:
+ if t<.055:return 1
+ if t<.135:return 2
+ if t<.255:return 3
+ if t<.40:return 4
+ if t<.62:return 5
+ return 6 if t<1.6 else 7
 
 func descargar(p):
  if p.gun==Arms.SHOTGUN:p.tube=0

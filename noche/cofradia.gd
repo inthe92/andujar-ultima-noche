@@ -13,6 +13,7 @@ const BALA=2
 const DESCARGA=3
 const BOLT_CAP=16
 const Fauna=preload("res://noche/fauna.gd")
+const ArteRomero=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const BIRD=Fauna.BIRD
 const HORSE=3
 const POLICE=4
@@ -119,6 +120,12 @@ static func animate(sp,b,camera,clock):
   sp.pixel_size=(.86 if electric else .33)/64.
   sp.basis=camera.basis*Basis(Vector3.BACK,clock*2.7 if electric else .17)
   sp.modulate=Color(1.42,1.42,1.48)
+ elif b.kind==MEDALLA and b.has("owner") and ArteRomero.textura(ArteRomero.OBJETOS):
+  sp.texture=ArteRomero.textura(ArteRomero.OBJETOS)
+  sp.region_rect=ArteRomero.region(ArteRomero.MEDALLA+posmod(int(b.owner),3))
+  sp.pixel_size=.58/float(ArteRomero.C)
+  sp.basis=camera.basis*Basis(Vector3.BACK,-clock*7.)
+  sp.modulate=Color(1.38,1.24,1.21)
  else:
   sp.texture=ICONS
   var w=ICONS.get_width()/2.

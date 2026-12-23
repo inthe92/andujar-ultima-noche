@@ -1,0 +1,60 @@
+extends RefCounted
+## Atlas original aportado por el usuario. Recortes transparentes sin texto.
+## Las instancias conservan el presupuesto anterior y una sola textura/lote.
+const OBJETOS="res://noche/arcade/recursos_propios/objetos_romeros.png"
+const BARRILES="res://noche/arcade/recursos_propios/barriles_romeros.png"
+const C=128
+const COLS=6
+const FILAS=5
+const CARTUCHOS=0
+const BALAS=1
+const CELULAS=2
+const BOTIQUIN=3
+const BOTA=4
+const CALIZ=5
+const SELLO=6
+const MEDALLA=7
+const CALAVERA=17
+const LLAVE=20
+const FUEGO=24
+const ROMERO=25
+const DEMONIO=26
+static var cache:Dictionary={}
+static var iconos:Dictionary={}
+static func textura(path:String)->Texture2D:
+ if cache.has(path):return cache[path]
+ var t:Texture2D
+ if ResourceLoader.exists(path):t=load(path)
+ elif FileAccess.file_exists(path):
+  # Sólo desarrollo local si aún no llegó el importador. El PCK usaría load().
+  var i=Image.load_from_file(path)
+  if i and not i.is_empty():t=ImageTexture.create_from_image(i)
+ if t:cache[path]=t
+ return t
+static func region(celda:int)->Rect2:
+ return Rect2((celda%COLS)*C,floori(float(celda)/COLS)*C,C,C)
+static func icono(celda:int)->Texture2D:
+ if iconos.has(celda):return iconos[celda]
+ var t=textura(OBJETOS)
+ if not t:return null
+ var r=AtlasTexture.new();r.atlas=t;r.region=region(celda);r.filter_clip=true
+ iconos[celda]=r
+ return r
+static func lote(parent:Node3D,path:String,cols:int,rows:int,maximo:int)->MultiMeshInstance3D:
+ var t=textura(path)
+ if not t:return null
+ var q=QuadMesh.new();q.size=Vector2.ONE
+ var material=ShaderMaterial.new();material.shader=preload("res://noche/arcade/recursos_propios/atlas_sprite.gdshader")
+ material.set_shader_parameter("atlas",t)
+ material.set_shader_parameter("cuadricula",Vector2(cols,rows))
+ q.material=material
+ var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_custom_data=true;mm.mesh=q
+ mm.instance_count=maximo;mm.visible_instance_count=0
+ var n=MultiMeshInstance3D.new();n.multimesh=mm;n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ parent.add_child(n);return n
+static func poner(lote_:MultiMeshInstance3D,i:int,celda:int,at:Vector3,tam:Vector2,cam:Camera3D):
+ var raiz=lote_.get_parent() as Node3D
+ var hacia=raiz.to_local(cam.global_position)-at if is_instance_valid(cam) else Vector3.BACK
+ var b=Basis(Vector3.UP,atan2(hacia.x,hacia.z)).scaled_local(Vector3(tam.x,tam.y,1.))
+ lote_.multimesh.set_instance_transform(i,Transform3D(b,at))
+ lote_.multimesh.set_instance_custom_data(i,Color(float(celda)/255.,0.,0.,1.))

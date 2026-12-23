@@ -1,68 +1,52 @@
 extends RefCounted
 # Especies exclusivas del arcade. k conserva el contrato de la IA original;
 # las propiedades separadas describen su tamaño y comportamiento ficticios.
-const ROOT_LOCAL="res://noche/arcade/recursos_brutal/"
-const ROOT_LIBRE="res://noche/arcade/recursos_freedoom/"
-const NOMBRES_LIBRES={
- "zombi":"POSEÍDO", "imp":"ARTRÓPODO ÍGNEO", "pinky":"LARVA CARMESÍ",
- "escopetero":"ESCOPETERO CORRUPTO", "caco":"ORBE TENTACULAR",
- "revenant":"ESPECTRO MECÁNICO", "baron":"COLOSO BLINDADO", "cyber":"TITÁN ARACNOIDE"
-}
+# Únicamente los diseños propios de Andújar. Los sprites externos anteriores
+# quedan fuera del elenco activo, también si se instaló un PK3 privado.
+const ROOT_PROPIO="res://noche/arcade/recursos_propios/"
 const ESPECIES={
- "zombi":{"nombre":"ZOMBI BRUTAL","ola":1,"k":4,"hp":42,"alto":1.85,"radio":.35,"vel":2.5,"lanz":true,"alcance":16.,"hold":8.,"cd":2.65,"bolt":2,"dmg":8},
- "imp":{"nombre":"IMP","ola":2,"k":0,"hp":60,"alto":1.92,"radio":.43,"vel":2.8,"lanz":true,"alcance":15.,"hold":7.,"cd":2.7,"bolt":4,"dmg":10},
- "pinky":{"nombre":"PINKY","ola":3,"k":3,"hp":105,"alto":1.85,"radio":.60,"vel":4.5,"lanz":false,"alcance":1.95,"hold":1.3,"cd":1.10,"bolt":-1,"dmg":17},
- "escopetero":{"nombre":"ESCOPETERO BRUTAL","ola":4,"k":4,"hp":78,"alto":1.97,"radio":.40,"vel":2.3,"lanz":true,"alcance":12.,"hold":6.,"cd":3.1,"bolt":2,"dmg":13},
- "caco":{"nombre":"CACODEMON","ola":5,"k":0,"hp":135,"alto":1.72,"radio":.78,"vel":2.45,"lanz":true,"alcance":17.,"hold":9.,"cd":2.6,"bolt":5,"dmg":14,"flota":.68},
- "revenant":{"nombre":"REVENANT","ola":7,"k":6,"hp":145,"alto":2.3,"radio":.50,"vel":3.25,"lanz":true,"alcance":19.,"hold":9.,"cd":2.3,"bolt":6,"dmg":16},
- "baron":{"nombre":"BARÓN DEL INFIERNO","ola":9,"k":10,"hp":285,"alto":2.8,"radio":.78,"vel":2.18,"lanz":true,"alcance":18.,"hold":8.,"cd":2.8,"bolt":5,"dmg":18},
- "cyber":{"nombre":"CYBERDEMON","ola":15,"k":10,"hp":820,"alto":3.6,"radio":.94,"vel":1.85,"lanz":true,"alcance":24.,"hold":12.,"cd":2.4,"bolt":6,"dmg":23}
+ "romero":{"nombre":"ROMERO INFERNAL","ola":1,"k":0,"hp":64,"alto":2.14,"radio":.42,"vel":2.80,"lanz":true,"alcance":15.,"hold":7.5,"cd":2.55,"bolt":4,"dmg":11},
+ "romera":{"nombre":"ROMERA INFERNAL","ola":2,"k":1,"hp":76,"alto":2.02,"radio":.40,"vel":3.25,"lanz":true,"alcance":16.,"hold":8.,"cd":2.48,"bolt":5,"dmg":13}
 }
 const MAX_CADAVERES=16
 var manifest:Dictionary={}
-var raiz_recursos:=ROOT_LIBRE
-var es_libre:=true
+var raiz_recursos:=ROOT_PROPIO
 static var cache:Dictionary={}
 var vistos:Dictionary={}
-var ultimo_cyber:=-1
+
 var cadaveres:Array[Sprite3D]=[]
 var cursor:=0
 var raiz:Node3D
 func cargar():
  manifest.clear();vistos.clear()
- # Los recursos del mod del usuario son locales, sin importación/exportación.
- # Web y cualquier instalación sin ellos usan el conjunto BSD de Freedoom.
- var rutas=[ROOT_LIBRE]
- if not OS.has_feature("web") and not OS.get_cmdline_user_args().has("--freedoom"):
-  rutas.push_front(ROOT_LOCAL)
- for carpeta in rutas:
-  var local=carpeta==ROOT_LOCAL
-  var path=ProjectSettings.globalize_path(carpeta+"monstruos.json") if local else carpeta+"monstruos.json"
+ for alias in ESPECIES:
+  var path=ROOT_PROPIO+alias+".json"
   if not FileAccess.file_exists(path):continue
   var raw=JSON.parse_string(FileAccess.get_file_as_string(path))
-  if not raw is Dictionary or not ESPECIES.keys().all(func(k):return raw.has(k)):continue
-  manifest=raw;raiz_recursos=carpeta;es_libre=not local
-  return
+  if raw is Dictionary and not raw.get("files",{}).is_empty() and not raw.get("states",{}).get("walk",[]).is_empty():manifest[alias]=raw
 
 func nombre(alias:String)->String:
- return NOMBRES_LIBRES.get(alias,alias) if es_libre else ESPECIES[alias].nombre
+ return ESPECIES.get(alias,{}).get("nombre",alias)
 
 func elegir(ronda:int,pendientes:int,rng:RandomNumberGenerator,elite:bool)->String:
  if manifest.is_empty():return ""
  if elite:
-  if ronda>=15 and manifest.has("cyber"):ultimo_cyber=ronda;return "cyber"
-  return "" # Conserva el Rey de la Romería de olas 5 y 10.
+  # 5 y 10 conservan al cofrade original. Los dos últimos grandes cierres
+  # usan los nuevos diseños si están disponibles; siempre hay un jefe propio.
+  if ronda>=15:
+   var tipo="romero" if ronda%10==5 else "romera"
+   if manifest.has(tipo):return tipo
+  return ""
+ # Conserva las apariciones garantizadas de medallas y ramos.
+ if pendientes%7==0 or pendientes%9==0:return ""
  var opciones:Array=[]
  for alias in ESPECIES:
   if not manifest.has(alias) or ESPECIES[alias].ola>ronda:continue
-  if alias=="cyber":continue # reservado a los élites
   if not vistos.has(alias):
-   vistos[alias]=true
-   return alias
+   vistos[alias]=true;return alias
   opciones.append(alias)
- # Como mínimo los portadores garantizados de flores y medallas permanecen.
- if pendientes%7==0 or pendientes%9==0:return ""
- if opciones.is_empty() or rng.randf()>=minf(.63,.30+.022*ronda):return ""
+ # Los demonios propios son especiales, no eclipsan a los infectados locales.
+ if opciones.is_empty() or rng.randf()>=minf(.50,.26+.014*ronda):return ""
  return opciones[rng.randi_range(0,opciones.size()-1)]
 func configurar(e,alias:String,ronda:int):
  var row=ESPECIES[alias]
@@ -81,19 +65,12 @@ func configurar(e,alias:String,ronda:int):
  e.lanzador_arcade=row.lanz
  e.life=roundi(row.hp*minf(1.7,.70+.045*ronda))
 func textura(alias:String,nombre:String)->Texture2D:
- # La fuente forma parte de la clave: alternar entre las dos instalaciones
- # no reutiliza por error texturas privadas al probar las libres.
- var k=raiz_recursos+alias+"/"+nombre
+ var k=ROOT_PROPIO+alias+"/"+nombre
  if cache.has(k):return cache[k]
  var item:Dictionary=manifest[alias].files[nombre]
  var tex:Texture2D
- if es_libre:
-  var path=raiz_recursos+str(item.file)
-  if ResourceLoader.exists(path,"Texture2D"):tex=ResourceLoader.load(path,"Texture2D")
- else:
-  var path=ProjectSettings.globalize_path(raiz_recursos+str(item.file))
-  var im=Image.load_from_file(path)
-  if im!=null and not im.is_empty():tex=ImageTexture.create_from_image(im)
+ var path=ROOT_PROPIO+str(item.file)
+ if ResourceLoader.exists(path,"Texture2D"):tex=ResourceLoader.load(path,"Texture2D")
  if tex!=null:cache[k]=tex
  return tex
 func precargar():
@@ -108,12 +85,17 @@ func info_frame(e,cam:Vector3,reloj:float,final=false)->Dictionary:
  var fase=0.
  if final or e.life<=0:
   estado="death";fase=1. if final else clampf(1.-e.dead/1.05,0.,.999)
+ elif e.release>0. or (e.charge>0. and e.flash<=0.):
+  estado="attack"
+  # Cinco poses dibujadas: preparar, apuntar, fogonazo, retroceso, recuperar.
+  # El fogonazo coincide con el release real de la simulación y no la carga.
+  if e.release>0.:fase=.5 if e.release>.16 else (.7 if e.release>.07 else .95)
+  else:fase=.1 if e.charge>.22 else .3
  elif e.flash>0.:
-  estado="pain";fase=0.
- elif e.charge>0. or e.release>0.:
-  estado="attack";fase=.85 if e.release>0. else clampf(1.-e.charge/.58,0.,.65)
+  estado="pain";fase=1.-clampf(e.flash/.12,0.,.999)
  elif e.stride>.001:fase=fposmod(e.phase*.37,1.)
- elif alias=="caco":fase=fposmod(reloj*.7,1.)
+ elif data.states.has("idle"):estado="idle"
+
  var sec:Array=data.states.get(estado,[])
  if sec.is_empty():sec=data.states.walk
  var frame:String=sec[clampi(int(fase*sec.size()),0,sec.size()-1)]

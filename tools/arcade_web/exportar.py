@@ -29,6 +29,7 @@ def copy_project(dst):
   raise SystemExit('Hay recursos Brutal Doom en Git; abortando publicación.')
  for name in tracked:
   if name!='project.godot' and not name.startswith(('noche/','andujar/')):continue
+  if name.startswith(('noche/arcade/recursos_propios/fuentes/','noche/arcade/recursos_freedoom/monstruos/')) or name=='noche/arcade/recursos_freedoom/monstruos.json':continue
   src=ROOT/name
   if src.is_symlink():raise SystemExit('Enlace simbólico no permitido: '+name)
   if not src.is_file():raise SystemExit('Falta recurso versionado: '+name)

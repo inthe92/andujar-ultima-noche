@@ -2,6 +2,7 @@ extends RefCounted
 # Interfaz original inspirada en la referencia del usuario: hierro, madera,
 # latón y un retrato central. La imagen se usa sólo como región del retrato.
 const Arms=preload("res://noche/armas.gd")
+const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const ORO=Color("#e4c487")
 const LATON=Color("#947142")
 const VIVO=Color("#ffdd90")
@@ -63,6 +64,9 @@ func dibujar(g,d,w:float,h:float,y:float):
   marco(g,x,y,ancho,alto)
  var x=w*.10
  placa(g,0,y+11,w*.20,"MUNICIÓN",f)
+ if w>=h and w*.20>135.:
+  var municion=Arte.icono(Arte.CARTUCHOS if g.gun in [Arms.SHOTGUN,Arms.DOBLE] else (Arte.CELULAS if g.gun in [Arms.PLASMA,Arms.BFG] else Arte.BALAS))
+  if municion:g.hud.draw_texture_rect(municion,Rect2(8,y+8,26,26),false)
  var actual="∞";var reserva="CUERPO A CUERPO"
  match g.gun:
   Arms.SIDEARM:actual=str(p.mag);reserva="RESERVA ∞"
@@ -78,6 +82,9 @@ func dibujar(g,d,w:float,h:float,y:float):
   g.txt(actual,x,y+alto*.62,23,VIVO)
   g.txt(reserva,x,y+alto*.84,8,ORO)
  placa(g,w*.20,y+11,w*.235,"SALUD",f)
+ if w>=h and w*.235>135.:
+  var botiquin=Arte.icono(Arte.BOTIQUIN)
+  if botiquin:g.hud.draw_texture_rect(botiquin,Rect2(w*.20+8,y+8,26,26),false)
  g.txt("%d%%"%g.hp,w*.3175,y+alto*.61,grande,ROJO if g.hp<30 else VIVO)
  medidor(g,w*.225,y+alto*.75,w*.185,7.,float(g.hp)/100.,VERDE if g.hp>=30 else ROJO)
  # Retrato del romero, marco arqueado original de la referencia.
@@ -124,6 +131,9 @@ func dibujar(g,d,w:float,h:float,y:float):
  g.txt("%d%%"%g.armour,w*.845,y+alto*.61,clampi(grande-9,15,36),ORO)
  medidor(g,w*.807,y+alto*.75,w*.076,7.,float(g.armour)/100.,Color("#93b4bb"))
  placa(g,w*.90,y+11,w*.10,"BAJAS",f)
+ if w>=h and w*.10>86.:
+  var cr=Arte.icono(Arte.CALAVERA if d.combo>1 else Arte.CALAVERA+1)
+  if cr:g.hud.draw_texture_rect(cr,Rect2(w*.90+7,y+8,18,18),false)
  g.txt(str(g.killed),w*.95,y+alto*.61,clampi(grande-2,18,38),VIVO)
  g.txt("×%d"%d.combo,w*.95,y+alto*.83,clampi(f+2,10,16),ROJO if d.combo>1 else ORO)
 

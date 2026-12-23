@@ -29,6 +29,7 @@ var demonios=preload("res://noche/arcade/demonios.gd").new()
 var botin=preload("res://noche/arcade/botin_municion.gd").new()
 var resaca=preload("res://noche/arcade/resaca.gd").new()
 var zonas=preload("res://noche/arcade/zonas.gd").new()
+var naranjos=preload("res://noche/arcade/naranjos.gd").new()
 var natal:Vector3
 var puntos:Array[Vector3]=[]
 func preparar(sim):
@@ -147,14 +148,13 @@ func sacar_jefe(sim,p)->bool:
  var variante:int=int((ronda-1)/3)%3
  var k:int=[2,10,11][variante]
  var alias=""
- # Los reyes originales de las olas 5/10 y Cyberdemon de las 15/20 se
- # conservan como los grandes finales; las demás varían entre cofrades y
- # demonios de ataque a distancia que ya están desbloqueados.
+ # Conserva reyes originales en 5/10 y usa los nuevos demonios de
+ # Andújar en los cierres 15/20. Los demás jefes alternan diseños propios.
  if elite_pendiente:
   k=9;alias=demonios.elegir(ronda,1,rng,true)
  elif ronda%3!=1:
   var candidatos:Array[String]=[]
-  for a in ["imp","caco","revenant","baron"]:
+  for a in ["romero","romera"]:
    if demonios.manifest.has(a) and demonios.ESPECIES[a].ola<=ronda:candidatos.append(a)
   if not candidatos.is_empty():alias=candidatos[(ronda+1)%candidatos.size()] if ronda>=11 else candidatos.back()
  if not alias.is_empty():k=demonios.ESPECIES[alias].k
@@ -171,8 +171,8 @@ func sacar_jefe(sim,p)->bool:
   demonios.configurar(e,alias,ronda)
   e.brutal_altura=maxf(e.brutal_altura,altura)
   e.brutal_radio=maxf(e.brutal_radio,.80)
-  if alias=="cyber":vida=maxi(vida,int(e.life))
-  e.jefe_nombre=demonios.nombre(alias) if alias=="cyber" else demonios.nombre(alias)+" ALFA"
+  if elite_pendiente and ronda>=15:vida=maxi(vida,640 if ronda==15 else 820)
+  e.jefe_nombre=("CAPATAZ DEL INFIERNO" if alias=="romero" else "SEÑORA DE LAS BRASAS") if elite_pendiente else demonios.nombre(alias)+" ALFA"
  e.life=vida;e.jefe_vida=vida
  e.delay=1.15;e.last_seen=p.p;e.memory=60.;e.awake=true
  pendientes=0;elite_pendiente=false
@@ -191,6 +191,7 @@ func actualizar(sim,dt):
  aviso=maxf(0.,aviso-dt)
  caos_tiempo=maxf(0.,caos_tiempo-dt)
  p.arcade_caos=caos_tiempo>0.
+ naranjos.avanzar(dt)
  acciones.actualizar(sim,self,p,dt)
  botin.actualizar(sim,p,dt)
  resaca.actualizar(sim,self,p,dt)

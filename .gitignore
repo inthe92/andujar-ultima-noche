@@ -18,3 +18,7 @@ __pycache__/
 
 # Recursos de Brutal Doom aportados por el usuario: prueba local, sin redistribución.
 /noche/arcade/recursos_brutal/
+
+# Hojas creativas originales del usuario, conservadas localmente; solo se
+# distribuyen los fotogramas preparados para el juego.
+/noche/arcade/recursos_propios/fuentes/

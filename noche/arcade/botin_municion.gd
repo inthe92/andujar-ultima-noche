@@ -1,5 +1,6 @@
 extends RefCounted
 const Arms=preload("res://noche/armas.gd")
+const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const MAX_CAJAS=36
 const NOMBRES=["CARTUCHOS","BALAS","CÉLULAS"]
 const COLORES=[Color("#b43d29"),Color("#e2b950"),Color("#6fdbad")]
@@ -72,18 +73,25 @@ func lote(parent:Node3D,size_:Vector3,col:Color,variar:bool)->MultiMeshInstance3
 func montar(parent:Node3D):
  if parent.has_node("BotinMunicion"):parent.get_node("BotinMunicion").free()
  vista=Node3D.new();vista.name="BotinMunicion";parent.add_child(vista)
- cuerpo=lote(vista,Vector3(.45,.24,.31),Color.WHITE,true)
- cinta=lote(vista,Vector3(.12,.25,.32),Color("#25232a"),false)
+ cuerpo=Arte.lote(vista,Arte.OBJETOS,Arte.COLS,Arte.FILAS,MAX_CAJAS)
+ cinta=null
+ if not cuerpo:
+  cuerpo=lote(vista,Vector3(.45,.24,.31),Color.WHITE,true)
+  cinta=lote(vista,Vector3(.12,.25,.32),Color("#25232a"),false)
 func render():
  if not is_instance_valid(vista):return
  cuerpo.multimesh.visible_instance_count=cajas.size()
- cinta.multimesh.visible_instance_count=cajas.size()
+ if is_instance_valid(cinta):cinta.multimesh.visible_instance_count=cajas.size()
+ var cam=vista.get_viewport().get_camera_3d()
  for i in cajas.size():
   var c=cajas[i]
-  var at:Vector3=c.p+Vector3.UP*(.20+.075*sin(reloj*2.+i))
-  var t=Transform3D(Basis(Vector3.UP,reloj*.85+i),at)
-  cuerpo.multimesh.set_instance_transform(i,t);cuerpo.multimesh.set_instance_color(i,COLORES[c.k])
-  cinta.multimesh.set_instance_transform(i,t)
+  if not is_instance_valid(cinta):
+   Arte.poner(cuerpo,i,c.k,c.p+Vector3.UP*(.27+.075*sin(reloj*2.+i)),Vector2(.76,.76),cam)
+  else:
+   var at:Vector3=c.p+Vector3.UP*(.20+.075*sin(reloj*2.+i))
+   var t=Transform3D(Basis(Vector3.UP,reloj*.85+i),at)
+   cuerpo.multimesh.set_instance_transform(i,t);cuerpo.multimesh.set_instance_color(i,COLORES[c.k])
+   cinta.multimesh.set_instance_transform(i,t)
 
 func recoger(p,c)->bool:
  if not c.has("gun"):return reponer(p,c.k)

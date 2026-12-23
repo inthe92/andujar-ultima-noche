@@ -11,22 +11,21 @@ func run():
  await process_frame;g.begin()
  Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
  var sim=g.sim;var d=sim.arcade;var dem=d.demonios;var p=sim.players[1]
- if dem.manifest.is_empty():
-  check(false,"Falta la biblioteca libre obligatoria de ocho especies")
+ if dem.manifest.size()!=2:
+  check(false,"Faltan sprites de los dos demonios propios")
   print("ARCADE DEMONIOS · ",errores," fallos");g.queue_free();await process_frame;quit(errores);return
- if OS.get_cmdline_user_args().has("--freedoom"):
-  check(dem.es_libre,"Freedoom forzado sin acceder a recursos locales")
+ check(dem.manifest.has("romero") and dem.manifest.has("romera") and dem.ESPECIES.size()==2 and dem.raiz_recursos==dem.ROOT_PROPIO,"Solo dos demonios de Andújar, sin arte prestado")
  var num_frames=0
  for dato in dem.manifest.values():num_frames+=dato.files.size()
  var texturas=dem.cache.keys().filter(func(k):return k.begins_with(dem.raiz_recursos))
- check(dem.manifest.size()==8 and num_frames>=400 and texturas.size()==num_frames,"Ocho especies y todos los sprites precargados desde "+("Freedoom BSD" if dem.es_libre else "Brutal Doom local"))
+ check(num_frames>=64 and texturas.size()==num_frames,"Todos los sprites propios precargados: "+str(num_frames))
  var vistos:Dictionary={}
  for ola in range(1,21):
   for i in 45:
    var alias=dem.elegir(ola,45-i,d.rng,ola%5==0 and i==0)
    if not alias.is_empty():vistos[alias]=true
- check(vistos.size()==8,"Todas las especies entran progresivamente en veinte olas")
- check(dem.elegir(20,45,d.rng,true)=="cyber","Titán élite final")
+ check(vistos.size()==2 and vistos.has("romero") and vistos.has("romera"),"Solo los demonios propios entran durante veinte olas")
+ check(dem.elegir(15,45,d.rng,true)=="romero" and dem.elegir(20,45,d.rng,true)=="romera","Jefes élite propios del final")
  var vecinos=d.puntos.filter(func(q):return q.distance_to(p.p)<14. and q.distance_to(p.p)>4. and sim.level.visible(p.p+Vector3.UP,q+Vector3.UP))
  for alias in dem.ESPECIES:
   sim.enemies.clear()
@@ -37,14 +36,22 @@ func run():
   e.stride=.03
   var walk=dem.info_frame(e,p.p,0.)
   var angulo=dem.info_frame(e,e.p-(p.p-e.p),0.)
-  e.release=.2;var attack=dem.info_frame(e,p.p,.2);e.release=0.
+  var datos:Dictionary=dem.manifest[alias]
+  check(datos.states.walk.size()==4 and datos.states.walk.all(func(frame):return datos.frames[frame].size()==8),"4 fotogramas de marcha × 8 direcciones: "+alias)
+  check(datos.states.attack.size()==5 and datos.states.pain.size()>=3 and datos.states.death.size()==6,"Todas las fases reales de ataque, impacto y muerte: "+alias)
+  e.charge=.4;var preparar=dem.info_frame(e,p.p,.1);e.charge=.1;var apuntar=dem.info_frame(e,p.p,.1);e.charge=0.
+  e.release=.2;var attack=dem.info_frame(e,p.p,.2)
+  e.release=.12;var retroceso=dem.info_frame(e,p.p,.2)
+  e.release=.04;var recuperar=dem.info_frame(e,p.p,.2);e.release=0.
+  check([preparar.frame,apuntar.frame,attack.frame,retroceso.frame,recuperar.frame]==datos.states.attack,"Fogonazo sincronizado con el release real: "+alias)
+  e.flash=.12;var impacto=dem.info_frame(e,p.p,.2);e.flash=.04;var ultimo=dem.info_frame(e,p.p,.2);e.flash=0.
+  check(impacto.frame!=ultimo.frame,"El impacto progresa al recibir daño: "+alias)
   var life=e.life;e.life=0;e.dead=.20
   var death=dem.info_frame(e,p.p,.9);e.life=life;e.dead=0.
   check(not walk.is_empty() and not angulo.is_empty() and not attack.is_empty() and not death.is_empty() and walk.frame!=attack.frame and walk.angulo!=angulo.angulo,"Andar, dos direcciones, ataque y muerte: "+alias)
   sim.bolts.clear();p.hp=100;p.armour=0;p.safe=0.;p.hurt=0.
   if row.lanz:sim.enemy_attack(e,p,e.p.distance_to(p.p));check(sim.bolts.size()==1 and sim.bolts[0].kind==row.bolt,"Proyectil real: "+alias)
   else:sim.enemy_attack(e,p,1.2);check(p.hp<100,"Contacto real: "+alias)
-  if alias=="caco":sim.move_enemy(e,Vector3.ZERO,.05);check(e.p.y>.4,"Cacodemon levita")
  check(d.MAX_VIVOS==36 and Clan.BOLT_CAP==16 and dem.cadaveres.size()==16,"Presupuestos acotados de enemigos, proyectiles y cadáveres")
  # Prueba de sprites reales en la plaza sin cambiar posiciones del mapa.
  if DisplayServer.get_name()!="headless":
@@ -54,7 +61,7 @@ func run():
   var usados=[]
   var i=0
   for alias in dem.ESPECIES:
-   var ancho=(float(i%4)-1.5)*2.65
+   var ancho=(float(i)-.5)*3.8
    var ref=p.p+Vector3(ancho,0,8.+floori(float(i)/4.)*4.)
    var pts=d.puntos.filter(func(q):return q.distance_to(ref)<7. and q.distance_to(p.p)>5. and sim.level.visible(p.p+Vector3.UP*1.48,q+Vector3.UP) and not usados.any(func(ocupado):return ocupado.distance_squared_to(q)<4.))
    if pts.is_empty():i+=1;continue
@@ -67,7 +74,7 @@ func run():
   g.arcade_hud.mostrar_fps=false
   g.reflect();g.yaw=PI;g.pitch=0.;g.update_view();g.hud.queue_redraw()
   for frame in 20:await RenderingServer.frame_post_draw
-  root.get_texture().get_image().save_png("/tmp/arcade-demonios-freedoom.png" if dem.es_libre else "/tmp/arcade-demonios-calle.png")
-  check(sim.enemies.size()>=6,"Especies visibles en escena real")
+  root.get_texture().get_image().save_png("/tmp/arcade-demonios-propios.png")
+  check(sim.enemies.size()==2,"Los dos demonios propios visibles en escena real")
  g.queue_free();await process_frame
  print("ARCADE DEMONIOS · ",errores," fallos");quit(errores)

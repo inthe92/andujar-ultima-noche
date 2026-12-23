@@ -1,5 +1,6 @@
 extends RefCounted
 const Arms=preload("res://noche/armas.gd")
+const ArteRomero=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const GOLD=Color("#ffce57")
 const WHITE=Color("#fff2db")
 const RED=Color("#ff5a37")
@@ -50,6 +51,8 @@ func dibujar(g):
    var ancho=minf(w*.48,440.);var base=banner+65. if r.aviso_t>0. else (banner+38. if d.aviso>0. else banner+9.)
    g.bar(cx-ancho*.5-2.,base,ancho+4.,24.,Color("#21110de8"))
    g.bar(cx-ancho*.5,base+15.,ancho,7.,Color("#492822"))
+   var demonio=ArteRomero.icono(ArteRomero.DEMONIO)
+   if demonio:g.hud.draw_texture_rect(demonio,Rect2(cx-ancho*.5-29.,base-1.,27.,27.),false)
    g.bar(cx-ancho*.5,base+15.,ancho*clampf(float(boss.life)/float(boss.jefe_vida),0.,1.),7.,RED)
    g.txt("%s · %d / %d"%[boss.jefe_nombre,maxi(0,ceili(boss.life)),boss.jefe_vida],cx,base+12.,clampi(int(w/83.),10,15),GOLD)
   var z=d.zonas
@@ -86,6 +89,8 @@ func dibujar(g):
    g.txt(g.weapon.msg,cx,h*.68,clampi(int(w/55.),12,19),GOLD)
   if d.caos_tiempo>0.:
    g.bar(0,y-3,w,3.,GOLD)
+   var fuego=ArteRomero.icono(ArteRomero.FUEGO)
+   if fuego:g.hud.draw_texture_rect(fuego,Rect2(w-38.,y-36.,32.,32.),false)
   if r.aviso_t>0.:g.txt(r.aviso,cx,banner+52.,clampi(int(w/34.),12,24),Color("#4de6ff"))
   if r.pendiente():dibujar_ofertas(g,r,w,h)
   elif g.touch:g.draw_pad()

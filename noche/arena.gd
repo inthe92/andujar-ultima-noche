@@ -247,12 +247,14 @@ func prepare():
 	last_reload.clear()
 	enemy_sounds.clear()
 	var previous=sim
+	if arcade_mode and previous and previous.arcade:previous.arcade.naranjos.desmontar()
 	sim=Match.new(district,sin_npc and not pvp)
 	if arcade_mode:
 		sim.activar_arcade()
 		if sim.impulsos and city.is_inside_tree():sim.impulsos.montar(city)
 		if city.is_inside_tree():
 			sim.arcade.zonas.montar(city)
+			sim.arcade.naranjos.montar(city,$Centro,district)
 			sim.arcade.resaca.montar(city)
 			sim.arcade.botin.montar(city)
 			sim.arcade.demonios.montar(city)

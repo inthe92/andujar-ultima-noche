@@ -20,21 +20,8 @@ var rng=RandomNumberGenerator.new()
 var total_voces:=0
 var total_ataques:=0
 var total_muertes:=0
-var voces_brutal:Array=[]
-var fin_brutal:Array=[]
 func preparar():
  rng.randomize()
- var base=ProjectSettings.globalize_path("res://noche/arcade/recursos_brutal/monstruos/voces/")
- for n in ["ZCSIT1","ZCSIT2","ZCSIT3","ZCSIT4","ZSPACT1","ZSPACT2"]:
-  var path=base+n+".ogg"
-  if FileAccess.file_exists(path):
-   var snd=AudioStreamOggVorbis.load_from_file(path)
-   if snd:voces_brutal.append(snd)
- for n in ["DSPODTH1","DSPODTH2","DSPODTH3","ZSPDTH1","ZSPDTH2"]:
-  var path=base+n+".ogg"
-  if FileAccess.file_exists(path):
-   var snd=AudioStreamOggVorbis.load_from_file(path)
-   if snd:fin_brutal.append(snd)
  for i in MAX_FUENTES:
   var s=AudioStreamPlayer3D.new()
   s.name="VozZombie%d"%i
@@ -70,17 +57,14 @@ func sonar(g,e,clips:Array,urgente:bool,db:float,seguir:bool=true)->bool:
  var f=libre(e.id,urgente)
  if f==null:return false
  f.stop()
- var seleccion=clips
- var brutal=str(e.get("brutal",""))
- if brutal in ["zombi","escopetero"]:
-  if e.life<=0 and not fin_brutal.is_empty():seleccion=fin_brutal
-  elif not voces_brutal.is_empty():seleccion=voces_brutal
- f.stream=seleccion[rng.randi_range(0,seleccion.size()-1)]
+ var especie=str(e.get("brutal",""))
+ f.stream=clips[rng.randi_range(0,clips.size()-1)]
  f.global_position=e.p+Vector3.UP*1.35
  var visible:bool=g.district.visible(g.pos+Vector3.UP*1.48,f.global_position)
  f.pitch_scale=rng.randf_range(.85,1.14)*(1.08 if e.k in [1,7,8] else .93 if e.k in [2,3] else 1.)
- if brutal in ["pinky","baron","cyber"]:f.pitch_scale*=.72
- elif brutal in ["caco","revenant"]:f.pitch_scale*=.85
+ if especie=="romero":f.pitch_scale*=.78
+ elif especie=="romera":f.pitch_scale*=1.08
+ if e.get("jefe_arcade",false):f.pitch_scale*=.82
  f.attenuation_filter_cutoff_hz=8500. if visible else 1300.
  f.attenuation_filter_db=-8. if visible else -20.
  f.volume_db=db-(0. if visible else 6.)

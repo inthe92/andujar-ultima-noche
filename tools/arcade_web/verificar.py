@@ -42,18 +42,36 @@ func _initialize():
   print("Atmósfera web no cargada");quit(5);return
  if args[1]=="freedoom":
   var root="res://noche/arcade/recursos_freedoom/"
-  if not FileAccess.file_exists(root+"manifest.json") or not FileAccess.file_exists(root+"monstruos.json"):
-   print("Faltan manifiestos Freedoom en el PCK");quit(6);return
+  if not FileAccess.file_exists(root+"manifest.json"):
+   print("Falta el arsenal Freedoom en el PCK");quit(6);return
+  if DirAccess.dir_exists_absolute(root+"monstruos") or FileAccess.file_exists(root+"monstruos.json"):
+   print("Hay monstruos ajenos en el PCK");quit(6);return
   var weapons=JSON.parse_string(FileAccess.get_file_as_string(root+"manifest.json"))
-  var monsters=JSON.parse_string(FileAccess.get_file_as_string(root+"monstruos.json"))
-  if not weapons is Dictionary or not monsters is Dictionary or weapons.get("sets",{}).size()<10 or monsters.size()<8:
-   print("No están los manifiestos Freedoom completos");quit(6);return
+  if not weapons is Dictionary or weapons.get("sets",{}).size()<10:
+   print("Arsenal Freedoom incompleto");quit(6);return
   for group in weapons.sets.values():
    if group.frames.is_empty() or not (load(root+group.frames.values()[0].file) is Texture2D):
     print("No se pudo cargar sprite Freedoom de arma");quit(7);return
-  for monster in monsters.values():
-   if monster.files.is_empty() or not (load(root+monster.files.values()[0].file) is Texture2D):
-    print("No se pudo cargar sprite Freedoom de enemigo");quit(8);return
+  var propios="res://noche/arcade/recursos_propios/"
+  if DirAccess.dir_exists_absolute(propios+"fuentes"):
+   print("Hojas originales privadas en PCK");quit(8);return
+  for alias in ["romero","romera"]:
+   if not FileAccess.file_exists(propios+alias+".json"):
+    print("Falta el manifiesto del demonio propio: "+alias);quit(8);return
+   var monstruo=JSON.parse_string(FileAccess.get_file_as_string(propios+alias+".json"))
+   if not monstruo is Dictionary or monstruo.get("files",{}).is_empty():
+    print("Manifiesto inválido: "+alias);quit(8);return
+   for frame in monstruo.files.values():
+    if not (load(propios+str(frame.file)) is Texture2D):
+     print("No se pudo cargar sprite propio "+alias);quit(8);return
+  print("MONSTRUOS PROPIOS OK")
+  for atlas in ["objetos_romeros.png","barriles_romeros.png","NaranjoIncendio.png"]:
+   if not (load(propios+atlas) is Texture2D):
+    print("Falta el atlas propio "+atlas);quit(8);return
+  for shader in [propios+"atlas_sprite.gdshader","res://noche/arcade/naranjo_incendio.gdshader"]:
+   if not (load(shader) is Shader):
+    print("Falta el shader de atlas propio "+shader);quit(8);return
+  print("ATLAS PROPIOS OK")
   if weapons.get("sounds",{}).is_empty():
    print("No hay sonidos Freedoom");quit(9);return
   for f in weapons.sounds.values():

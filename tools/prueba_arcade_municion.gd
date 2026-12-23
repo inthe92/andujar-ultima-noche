@@ -45,7 +45,7 @@ func run():
  for i in 100:b.caja(cerca[i%cerca.size()],i%3)
  check(b.cajas.size()==36,"Botín acotado a 36 cajas")
  b.render()
- check(b.cuerpo.multimesh.visible_instance_count==36 and b.cinta.multimesh.visible_instance_count==36,"Dos lotes ligeros de cajas")
+ check(b.cuerpo.multimesh.visible_instance_count==36 and (b.cuerpo.multimesh.use_custom_data or (is_instance_valid(b.cinta) and b.cinta.multimesh.visible_instance_count==36)),"Lotes ligeros de cajas, 36 instancias como máximo")
  if DisplayServer.get_name()!="headless":
   g.prepare();sim=g.sim;d=sim.arcade;b=d.botin;p=sim.players[1]
   p.hp=84;p.armour=45;d.ronda=1;d.pendientes=17;d.zonas.creditos=600;d.resaca.xp=12

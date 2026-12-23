@@ -152,6 +152,7 @@ func fx(a:Vector3,b:Vector3,col:Color,radio=0.):
  efectos.append({"a":a,"b":b,"c":col,"r":radio,"t":.28})
 func pulso(sim,d,p,at:Vector3,radio:float,impacto:float,col:Color):
  fx(at,at,col,radio)
+ if d.naranjos:d.naranjos.encender_area(at,radio,impacto)
  for e in visibles(sim,at,radio):dano(sim,d,p,e,impacto)
 func actualizar(sim,d,p,dt):
  if pendiente():return
