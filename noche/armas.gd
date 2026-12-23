@@ -115,6 +115,7 @@ static func change(p,desired):
 	if desired==p.gun or not available(desired,p.ammo,p.get("arcade",false)):return
 	p.swap_from=p.gun
 	p.gun=desired
+	if desired not in [SIDEARM,RIFLE,PLASMA]:p.arcade_dual=false
 	p.stage_r=IDLE
 	p.progress=0.
 	p.queued=false
@@ -191,8 +192,11 @@ static func step(p,dt,want,down,request):
 	if p.gun==SIDEARM and p.has("balas"):return p.buffer>0. and loaded(p)>0
 	return (down or p.buffer>0.) and loaded(p)>0
 
+static func dual_activo(p)->bool:
+	return p.get("arcade",false) and p.get("arcade_dual",false) and p.gun in [SIDEARM,RIFLE,PLASMA] and loaded(p)>=2
+
 static func cadencia(p,gun):
-	if p.get("arcade",false):return ARCADE_CAD[gun]*(.72 if p.get("arcade_caos",false) else 1.)/p.get("arcade_ritmo",1.)
+	if p.get("arcade",false):return ARCADE_CAD[gun]*(.72 if p.get("arcade_caos",false) else 1.)/p.get("arcade_ritmo",1.)*(.82 if dual_activo(p) else 1.)
 	return RATE_PISTOLA_HISTORIA if gun==SIDEARM and p.has("balas") else RATE[gun]
 
 static func consume(p):
@@ -201,14 +205,16 @@ static func consume(p):
 	p.shot=.115 if firearm(p.gun) else cadencia(p,p.gun)+.025
 	p.buffer=0.
 	p.shots+=1
+	p.arcade_doble_disparo=dual_activo(p)
+	var gasto=2 if p.arcade_doble_disparo else 1
 	if p.get("arcade_caos",false) and firearm(p.gun):return true
 	if p.get("arcade",false) and p.gun>=COUNT:
-		p.arcade_cargas[p.gun]-=1
+		p.arcade_cargas[p.gun]-=gasto
 	elif p.gun==SHOTGUN:
 		p.ammo-=1
 		p.tube-=1
-	elif p.gun==RIFLE:p.rifle-=1
-	elif p.gun==SIDEARM:p.mag-=1
+	elif p.gun==RIFLE:p.rifle-=gasto
+	elif p.gun==SIDEARM:p.mag-=gasto
 	elif p.gun==SHAKER and not p.get("arcade",false):
 		p.shaker_battery=maxf(0.,p.shaker_battery-SHAKER_COST)
 		p.shaker_recover=SHAKER_REST
@@ -312,6 +318,7 @@ static func trace(rows,p):
 	var result={}
 	for i in (PATTERN.size() if p.gun==SHOTGUN else 1):
 		var ray=PATTERN[i]
+		if p.get("arcade_ads",false):ray*=.58
 		if p.gun==SHOTGUN:
 			ray.x*=1 if p.shots%2 else -1
 			ray.y*=1 if (p.shots/2)%2 else -1

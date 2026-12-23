@@ -14,6 +14,12 @@ FRAMES={
  'escopeta': {'idle':['SHTNA0'],'fire':seq('SHTA','ABCDE')+['SHTNA0']+seq('SHTN','BCDEFGHIJKLKJIHGFEDC')+['SHTNA0'],'open':seq('SHTN','BCDE'),'insert':seq('SSHR','AAABCDEF'),'close':seq('SHTN','FEDCBA'),'select':seq('SHSS','ABCD')},
  'sierra': {'idle':seq('SAWG','AB'),'fire':seq('CSA1','ABCDEFGHJKLMNO'),'reload':seq('SAWS','ABCDEFGH'),'select':seq('SAWS','ABCDEFGH')},
  'hacha': {'idle':['AXEGA0'],'fire':seq('AXEG','ABCDE'),'select':seq('AXES','ABCD')},
+ 'accion_patada': {'idle':seq('KICK','ABCDEFGHI')},
+ 'accion_granada': {'idle':seq('GRTH','ABCDEFG')},
+ 'accion_burla': {'idle':seq('SALU','ABCDE')},
+ 'pistola_dual': {'idle':['PI2GA0'],'fire':seq('PI2F','ABDEFGH'),'reload':seq('PISR','ABCDEFGHIIJKLMNOPQR'),'select':seq('PI2S','ABCD')},
+ 'fusil_dual': {'idle':['RI2GA0'],'fire':seq('RI2F','ABC'),'reload':seq('RIFR','ABCDEFGHIKLMNOPQRST'),'select':seq('RIFS','ABC')},
+ 'plasma_dual': {'idle':['DUPLA0'],'fire':seq('DUPL','BCDE'),'reload':seq('P2SR','ABCDEFGHIJKL'),'select':seq('PLST','ABCD')},
  'revolver': {'idle':['REVOA0'],'fire':seq('REVO','BCD'),'reload':seq('REVO','GHIJKLMR'),'select':['REVOR0','REVOA0']},
  'doble': {'idle':['SHTZA0'],'fire':seq('SHOF','ADEFGHI'),'reload':seq('SHTZ','BCDEFGHIJKLMNOPQRUVWXYZ'),'select':seq('SHTU','AB')},
  'minigun': {'idle':['CHAGA0'],'fire':seq('CHAF','ABCD')+seq('CHAE','ABCD'),'reload':seq('CHGS','ABCD'),'select':seq('CHGS','ABCD')},
@@ -21,7 +27,7 @@ FRAMES={
  'bfg': {'idle':['BFGNA0'],'fire':seq('BFGA','ABCDEF'),'reload':seq('BFGC','ABCD'),'select':seq('BFGS','ABCDEF')},
  'fusil': {'idle':['RIFGA0'],'fire':seq('RIFF','ABC')+['RIFGA0'],'reload':seq('RIFR','ABCDE FGGGGGGHIKLMMMMMNOPQRST'.replace(' ','')),'select':seq('RIFS','ABC')},
 }
-DIRS={'pistola':'PISTOL','escopeta':'SHOTGUN','sierra':'CHAINSAW','hacha':'AXE','fusil':'RIFLE','revolver':'REVOLVER','doble':'SUPERSHOTGUN','minigun':'MINIGUN','plasma':'PLASMAGUN','bfg':'BFG'}
+DIRS={'pistola':'PISTOL','escopeta':'SHOTGUN','sierra':'CHAINSAW','hacha':'AXE','fusil':'RIFLE','revolver':'REVOLVER','doble':'SUPERSHOTGUN','minigun':'MINIGUN','plasma':'PLASMAGUN','bfg':'BFG','pistola_dual':'PISTOL','fusil_dual':'RIFLE','plasma_dual':'PLASMAGUN','accion_patada':'MELEE','accion_granada':'GRENADE','accion_burla':'HARSHLANGUAGE'}
 SOUND_MAP={'pistola':'DSPISTOL','escopeta':'SGFIRE','fusil':'DSRIFLE','cerrojo':'STGNPUMP','cartucho':'SHELL_IN','cargador':'CLIPIN','sierra_loop':'CSAWFUL','sierra_idle':'CSAWREDY','hacha':'AXECLN','revolver':'REVOFIR','doble':'SSHFIRE','minigun':'MINIGN1','plasma':'PLSM9','bfg':'BFGFIRE'}
 
 def find_offset(png):

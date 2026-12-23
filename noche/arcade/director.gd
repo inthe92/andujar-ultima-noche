@@ -23,6 +23,7 @@ var elite_pendiente:=false
 var anuncio:=""
 var aviso:=0.
 var rng:=RandomNumberGenerator.new()
+var acciones=preload("res://noche/arcade/brutal_acciones.gd").new()
 var demonios=preload("res://noche/arcade/demonios.gd").new()
 var botin=preload("res://noche/arcade/botin_municion.gd").new()
 var resaca=preload("res://noche/arcade/resaca.gd").new()
@@ -45,6 +46,7 @@ func preparar(sim):
  if origin<0:return
  natal=l.nodes.get_point_position(origin)
  refrescar_puntos(l)
+ acciones.preparar(l,puntos)
 func refrescar_puntos(l):
  puntos.clear()
  var origin=l.nodes.get_closest_point(natal)
@@ -59,6 +61,7 @@ func refrescar_puntos(l):
    if not seen.has(j) and not l.nodes.is_point_disabled(j):seen[j]=true;cola.append(j)
 func equipar(p):
  p.arcade=true
+ acciones.equipar(p)
  p.arcade_caos=false
  p.p=natal
  p.owned=1
@@ -130,6 +133,7 @@ func actualizar(sim,dt):
  aviso=maxf(0.,aviso-dt)
  caos_tiempo=maxf(0.,caos_tiempo-dt)
  p.arcade_caos=caos_tiempo>0.
+ acciones.actualizar(sim,self,p,dt)
  botin.actualizar(sim,p,dt)
  resaca.actualizar(sim,self,p,dt)
  if resaca.pendiente():return
@@ -185,6 +189,7 @@ func baja(p,e):
  puntuacion+=(100*mini(6,1+int(combo/4))+(50 if e.k in [2,3,4,5,9,10,11] else 0))*(2 if caos_tiempo>0. else 1)
  # Munición física: ni las bajas ni las oleadas reponen cargadores.
  botin.baja(p,e)
+ acciones.baja(p,e)
  if combo%8==0 and caos_tiempo<=0.:
   caos_activaciones+=1
   caos_tiempo=8.

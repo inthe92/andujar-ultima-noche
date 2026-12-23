@@ -143,7 +143,7 @@ func dano(sim,d,p,e,cantidad:float):
 func visibles(sim,origen:Vector3,radio:float)->Array:
  var candidatos=[]
  for e in sim.enemies:
-  if e.life<=0 or origen.distance_squared_to(e.p)>radio*radio:continue
+  if e.life<=0 or e.get("arcade_held",false) or origen.distance_squared_to(e.p)>radio*radio:continue
   if sim.level.visible(origen+Vector3.UP*.65,e.p+Vector3.UP*.9):candidatos.append(e)
  candidatos.sort_custom(func(a,b):return a.p.distance_squared_to(origen)<b.p.distance_squared_to(origen))
  return candidatos

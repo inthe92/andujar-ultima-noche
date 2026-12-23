@@ -223,6 +223,7 @@ func step(inputs,dt):
 		if impulsos and p.get("impulso_aire",false):
 			if not salto_impulso:impulsos.control(p,input.axes,p.dir.x,dt)
 		else:p.v=Walk.velocity(p.v,input.axes,p.dir.x,landed,dt,sprint_historia(input,landed,dt) or arcade!=null)
+		if arcade:arcade.acciones.entrada(self,arcade,p,input,dt,landed,front,right)
 		var grabbed=false
 		if empty_city and rescue:
 			for e in enemies:
@@ -254,7 +255,7 @@ func step(inputs,dt):
 			if rescue:p.p=rescue.guiar(previous,rescue.limit_move(previous,p.p),p)
 		elif rescue:
 			p.p=rescue.Roof.move(p,p.v*dt,level,rescue.held>=rescue.HOLD,input.axes.y,dt)
-		else:p.p=level.slide(p.p,p.v*dt*(p.get("arcade_velocidad",1.) if arcade and not p.get("impulso_aire",false) else 1.))
+		else:p.p=level.slide(p.p,p.v*dt*(p.get("arcade_velocidad",1.)*p.get("arcade_marcha",1.) if arcade and not p.get("impulso_aire",false) else 1.))
 		if p.on_ladder:p.step+=absf(p.p.y-previous.y)*2.15
 		elif landed:p.step+=Vector2(p.p.x-previous.x,p.p.z-previous.z).length()*Walk.STRIDE
 		p.vy-=21.5*dt
@@ -344,7 +345,7 @@ func shoot(p,front,right):
 		oir_disparo(p)
 		retroceso_historia=minf(.17,retroceso_historia+(.095 if p.gun==Arms.SHOTGUN else .058))
 	var rows=[]
-	var eye=p.p+UP*1.48
+	var eye=p.p+UP*p.get("arcade_eye",1.48)
 	if duel:
 		duel.fire(self,p,eye,front,right)
 		return
@@ -360,7 +361,7 @@ func shoot(p,front,right):
 			if level.visible(eye,base+UP*clampf(aim,0.,section[2])):
 				rows.append([d,x,aim,section[1],section[2],rescue.boss,section[3]])
 	for e in enemies:
-		if e.life<=0:continue
+		if e.life<=0 or e.get("arcade_held",false):continue
 		var base:Vector3=e.p
 		if e.has("mordisco") and e.mordisco.estado==e.mordisco.LEVANTAR:
 			# La esfera de contacto sigue el torso que aún está junto a la puerta.
@@ -384,6 +385,7 @@ func shoot(p,front,right):
 		var limit=40.
 		for row in rows:limit=minf(limit,row[0])
 		if cristal.call(eye,front+UP*tan(p.dir.y),limit):return
+	if arcade and arcade.acciones.disparar_barril(self,arcade,p,eye,front,rows):return
 	var impactos=Arms.trace(rows,p)
 	for h in impactos:
 		var e=h[0]
@@ -391,7 +393,7 @@ func shoot(p,front,right):
 		var corredor=e.has("mordisco") and e.mordisco.corredor
 		# El infectado de Historia acusa el impacto completo; no absorbe
 		# arbitrariamente un cartucho de escopeta como si fuera una bala.
-		e.life-=h[1] if es_historia() else (minf(h[1],e.mordisco.MAX_IMPACTO) if corredor else h[1]*p.get("arcade_dano",1.))
+		e.life-=h[1] if es_historia() else (minf(h[1],e.mordisco.MAX_IMPACTO) if corredor else h[1]*p.get("arcade_dano",1.)*(1.7 if p.get("arcade_doble_disparo",false) else 1.))
 		if es_historia() and e.has("mordisco"):
 			var alto=e.mordisco.altura()
 			var y=clampf(h[5]/maxi(1,h[3]),.08,alto-.04) if h.size()>5 else alto*.63
@@ -413,7 +415,9 @@ func shoot(p,front,right):
 			e.death=Arms.death_kind(p.gun,h)
 			e.dead=1.05 if e.has("brutal") else (1.15 if es_historia() and e.has("mordisco") else .66)
 			p.kills+=1
-			if arcade:arcade.baja(p,e)
+			if arcade:
+				arcade.baja(p,e)
+				if h[2]>0:arcade.puntuacion+=100;arcade.anuncio="¡CRÍTICO! +100";arcade.aviso=1.1
 			if rescue:
 				rescue.kills+=1
 				if not empty_city and e.has("k"):drop_loot(e)
@@ -430,6 +434,9 @@ func wound(p,dmg,dir,shocked=false):
 	if rescue and rescue.chapter and p.p.y<0.:return
 	if empty_city and rescue and rescue.covered(p):return
 	if p.safe>0 or (not duel and p.hurt>.14) or p.hp<=0:return
+	if arcade:
+		dmg=arcade.acciones.absorber(self,arcade,p,dmg)
+		if dmg<=0:return
 	if rescue:dmg=rescue.incoming(dmg,players.size())
 	var soak=0 if empty_city else mini(ceili(dmg*.55),p.armour)
 	p.armour-=soak
@@ -443,6 +450,7 @@ func wound(p,dmg,dir,shocked=false):
 func monsters(dt):
 	if es_historia():parasitos.tick(self,dt)
 	for e in enemies.duplicate():
+		if e.get("arcade_held",false) and e.life>0:continue
 		Behavior.tick(e,dt)
 		if e.life<=0:
 			e.dead-=dt
@@ -477,6 +485,12 @@ func monsters(dt):
 		if arcade and players.has(1) and players[1].hp>0:
 			e.last_seen=players[1].p
 			e.memory=60.
+		if arcade and e.get("arcade_rival",-1)>=0:
+			for rival in enemies:
+				if rival.id!=e.arcade_rival or rival.life<=0 or rival.get("arcade_held",false):continue
+				var dist=e.p.distance_to(rival.p)
+				if dist<14. and level.visible(e.p+UP*.8,rival.p+UP*.8):target=rival;best=dist
+				break
 		e.awake=target!=null or e.memory>0.
 		if e.has("brutal") and target!=null:
 			var rumbo=target.p-e.p;rumbo.y=0.
@@ -505,23 +519,29 @@ func monsters(dt):
 func enemy_attack(e,target,distance):
 	if arcade and e.has("brutal"):
 		if e.brutal_bolt<0:
-			if target!=null and distance<2.1:wound(target,e.brutal_dmg,e.p-target.p)
+			if target!=null and distance<2.1:
+				if target.has("life"):arcade.resaca.dano(self,arcade,players[1],target,e.brutal_dmg)
+				else:wound(target,e.brutal_dmg,e.p-target.p)
 		elif bolts.size()<Clan.BOLT_CAP:
 			var at:Vector3=e.p+UP*e.brutal_altura*.60
 			var hacia:Vector3=e.aim-at
 			var kind:int=e.brutal_bolt
-			bolts.append({"kind":kind,"p":at,"v":hacia.normalized()*Clan.PROJECTILE_SPEED[kind],"g":0.,"life":minf(4.,hacia.length()/Clan.PROJECTILE_SPEED[kind]+.45),"dmg":e.brutal_dmg})
+			bolts.append({"kind":kind,"p":at,"v":hacia.normalized()*Clan.PROJECTILE_SPEED[kind],"g":0.,"life":minf(4.,hacia.length()/Clan.PROJECTILE_SPEED[kind]+.45),"dmg":e.brutal_dmg,"owner":e.id,"familia":e.get("brutal","")})
 			if e.k==Clan.POLICE:e.rounds=maxi(0,e.rounds-1)
 		return
 	if arcade and not e.get("lanzador_arcade",false):
-		if target!=null and distance<2.1:wound(target,Clan.BITE[e.k],e.p-target.p)
+		if target!=null and distance<2.1:
+			if target.has("life"):arcade.resaca.dano(self,arcade,players[1],target,Clan.BITE[e.k])
+			else:wound(target,Clan.BITE[e.k],e.p-target.p)
 		return
 	var kind=Clan.projectile(e.k)
 	if kind<0:
 		if target!=null and distance<1.8:
 			wound(target,Clan.BITE[e.k],e.p-target.p)
 	elif bolts.size()<Clan.BOLT_CAP:
-		bolts.append(Clan.aimed_shot(e,e.p))
+		var bolt=Clan.aimed_shot(e,e.p)
+		if arcade:bolt.owner=e.id;bolt.familia=e.get("brutal","")
+		bolts.append(bolt)
 	else:
 		e.release=0.
 		e.delay=.27
@@ -615,13 +635,27 @@ func step_bolts(dt):
 		if b.life>0.:
 			for player in players.values():
 				if player.hp<=0 or player.p.y<0.:continue
-				var chest=player.p+UP*1.08
+				var chest=player.p+UP*(player.get("arcade_eye",1.48)*.73)
 				var contact=Geometry3D.get_closest_point_to_segment(chest,b.p,q)
 				if chest.distance_to(contact)>Clan.hit_radius(b.kind) or not level.visible(b.p,contact):continue
 				var impact=b.p.distance_squared_to(contact)
 				if impact<hit_distance:
 					hit_distance=impact
 					hit=player
+		if arcade and b.has("owner") and b.life>0.:
+			var otro=null
+			for foe in enemies:
+				if foe.life<=0 or foe.id==b.owner or foe.get("arcade_held",false) or foe.get("brutal","")==b.familia:continue
+				var centro:Vector3=foe.p+UP*foe.get("brutal_altura",HEIGHT[foe.k])*.52
+				var contact=Geometry3D.get_closest_point_to_segment(centro,b.p,q)
+				if centro.distance_to(contact)>foe.get("brutal_radio",SIZE[foe.k])+.17 or not level.visible(b.p,contact):continue
+				if b.p.distance_squared_to(contact)<hit_distance:otro=foe;hit_distance=b.p.distance_squared_to(contact)
+			if otro!=null:
+				otro.arcade_rival=b.owner
+				arcade.acciones.infighting+=1
+				arcade.resaca.dano(self,arcade,players[1],otro,b.get("dmg",Clan.PROJECTILE_DAMAGE[b.kind]))
+				bolts.erase(b)
+				continue
 		if hit!=null:
 			wound(hit,b.get("dmg",Clan.PROJECTILE_DAMAGE[b.kind]),-b.v,b.kind==Clan.DESCARGA)
 			bolts.erase(b)

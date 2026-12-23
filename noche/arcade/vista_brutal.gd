@@ -45,9 +45,14 @@ func _elegir(lista:Array,progreso:float)->String:
  return str(lista[clampi(int(progreso*lista.size()),0,lista.size()-1)])
 
 ## Estado visual reproducible a partir de los datos ya existentes del arma.
+func alias_para(p:Dictionary,kind:int)->String:
+ var base=ALIAS[kind]
+ var dual=base+"_dual"
+ if p.get("arcade_dual",false) and manifest.get("sets",{}).has(dual) and not manifest.sets[dual].states.get("idle",[]).is_empty():return dual
+ return base
 func fotograma(p:Dictionary,kind:int,reloj:float)->String:
  if not disponible(kind):return ""
- var s:Dictionary=manifest.sets[ALIAS[kind]].states
+ var s:Dictionary=manifest.sets[alias_para(p,kind)].states
  var reposo:Array=s.get("idle",[])
  var estado="idle"
  var fase=0.
@@ -83,7 +88,15 @@ func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float
  var kind:int=Arms.displayed(p,gun)
  if not disponible(kind):return false
  var nombre=fotograma(p,kind,reloj)
- var grupo=ALIAS[kind]
+ var grupo=alias_para(p,kind)
+ var especial=""
+ var progreso=0.
+ if p.get("arcade_kick_fx",0.)>0.:especial="accion_patada";progreso=1.-p.arcade_kick_fx/.3
+ elif p.get("arcade_grenade_fx",0.)>0.:especial="accion_granada";progreso=1.-p.arcade_grenade_fx/.48
+ elif p.get("arcade_taunt_fx",0.)>0.:especial="accion_burla";progreso=1.-p.arcade_taunt_fx/.56
+ if not especial.is_empty() and manifest.get("sets",{}).has(especial):
+  var sec:Array=manifest.sets[especial].states.idle
+  if not sec.is_empty():grupo=especial;nombre=_elegir(sec,progreso)
  var tex=_textura(grupo,nombre)
  if tex==null:return false
  var frame:Dictionary=manifest.sets[grupo].frames[nombre]
@@ -94,6 +107,8 @@ func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float
  if tactil and w<h and kind==Arms.SIDEARM:x-=15.*escala
  var cambio=float(p.get("swap_time",0.))
  if cambio>0.:y+=sin(PI*clampf(cambio/.21,0.,1.))*minf(w,h)*.18
+ if grupo=="accion_patada":y-=sin(PI*p.arcade_kick_fx/.3)*minf(w,h)*.125
+ if p.get("arcade_ads",false):y-=minf(w,h)*.015
  var offset=Vector2(float(frame.x),float(frame.y))
  # Respeta los offsets originales grAb. Limita la parte que atravesaría la
  # barra inferior y conserva su alineación entre fotogramas de distinto tamaño.

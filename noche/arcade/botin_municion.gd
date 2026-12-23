@@ -59,8 +59,9 @@ func actualizar(sim,p,dt):
  for c in cajas.duplicate():
   c.t-=paso
   if c.t<=0.:cajas.erase(c);continue
-  if c.p.distance_squared_to(p.p)<1.55*1.55 and sim.level.visible(p.p+Vector3.UP*.35,c.p+Vector3.UP*.35) and reponer(p,c.k):
+  if c.p.distance_squared_to(p.p)<1.55*1.55 and sim.level.visible(p.p+Vector3.UP*.35,c.p+Vector3.UP*.35) and recoger(p,c):
    cajas.erase(c);recogidas+=1;p.collect+=1;p.note=1.6;p.msg="MUNICIÓN · "+NOMBRES[c.k]
+   if recogidas%4==0 and not c.has("gun"):p.arcade_granadas=mini(5,p.get("arcade_granadas",0)+1)
 func lote(parent:Node3D,size_:Vector3,col:Color,variar:bool)->MultiMeshInstance3D:
  var mesh=BoxMesh.new();mesh.size=size_
  var mat=StandardMaterial3D.new();mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;mat.albedo_color=col;mat.vertex_color_use_as_albedo=variar
@@ -83,3 +84,31 @@ func render():
   var t=Transform3D(Basis(Vector3.UP,reloj*.85+i),at)
   cuerpo.multimesh.set_instance_transform(i,t);cuerpo.multimesh.set_instance_color(i,COLORES[c.k])
   cinta.multimesh.set_instance_transform(i,t)
+
+func recoger(p,c)->bool:
+ if not c.has("gun"):return reponer(p,c.k)
+ var gun:int=c.gun;var amount:int=c.amount
+ match gun:
+  Arms.SHOTGUN:
+   var take=mini(amount,96-p.ammo)
+   if take<=0:return false
+   p.ammo+=take
+  Arms.RIFLE:
+   var take=mini(amount,210-p.reserve)
+   if take<=0:return false
+   p.reserve+=take
+  _:
+   return extra(p,gun,amount)
+ return true
+func soltar(p,front:Vector3,nivel):
+ var k=tipo(p.gun)
+ if k<0:return
+ var amount=0
+ match p.gun:
+  Arms.SHOTGUN:amount=mini(8,maxi(0,p.ammo-p.tube));p.ammo-=amount
+  Arms.RIFLE:amount=mini(22,p.reserve);p.reserve-=amount
+  _:
+   amount=mini(maxi(1,Arms.ARCADE_CARGA[p.gun]),p.arcade_reserva[p.gun])
+   p.arcade_reserva[p.gun]-=amount
+ if amount<=0:return
+ caja(nivel.slide(p.p,front*2.1),k);cajas.back().gun=p.gun;cajas.back().amount=amount;cajas.back().t=90.

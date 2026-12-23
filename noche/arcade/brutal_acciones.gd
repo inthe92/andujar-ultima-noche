@@ -1,0 +1,223 @@
+extends RefCounted
+# Acciones ficticias inspiradas por los controles del mod, integradas en
+# la simulación arcade. Piscinas fijas: no se crean nodos por cada disparo.
+const Arms=preload("res://noche/armas.gd")
+const MAX_GRANADAS=4
+const MAX_BARRILES=8
+const MAX_PREMIOS=8
+const ANCLAS=[Vector3(-3,0,-77),Vector3(14,0,-57),Vector3(43,0,-37),Vector3(55,0,-12),Vector3(10,0,20),Vector3(37,0,45),Vector3(-31,0,69),Vector3(-43,0,102)]
+const PREMIOS=["BERSERK","MEGASALUD","INVULNERABILIDAD","CAOS"]
+const COLORES=[Color("#fa5343"),Color("#7bdd7e"),Color("#f9d56e"),Color("#ec82fc")]
+var granadas:Array=[]
+var barriles:Array=[]
+var premios:Array=[]
+var bajas:=0
+var patadas:=0
+var remates:=0
+var infighting:=0
+var raiz:Node3D
+var lanzadas:MultiMeshInstance3D
+var bidones:MultiMeshInstance3D
+var bonus:MultiMeshInstance3D
+var linterna:SpotLight3D
+var reloj:=0.
+func equipar(p):
+ p.arcade_granadas=3
+ p.arcade_kick=0.;p.arcade_kick_fx=0.;p.arcade_roll=0.;p.arcade_roll_cd=0.
+ p.arcade_roll_dir=Vector3.ZERO;p.arcade_roll_sign=0.
+ p.arcade_eye=1.48;p.arcade_marcha=1.;p.arcade_ads=false;p.arcade_dual=false
+ p.arcade_linterna=false;p.arcade_escudo=-1;p.arcade_escudo_hp=0
+ p.arcade_berserk=0.;p.arcade_invul=0.;p.arcade_burla_cd=0.;p.arcade_grenade_fx=0.;p.arcade_taunt_fx=0.
+func preparar(level,puntos:Array):
+ barriles.clear()
+ for anchor in ANCLAS:
+  var opciones=puntos.filter(func(q):return q.distance_to(anchor)<12. and not level.blocked(q,.82) and not barriles.any(func(b):return b.p.distance_squared_to(q)<16.))
+  if opciones.is_empty():continue
+  opciones.sort_custom(func(a,b):return a.distance_squared_to(anchor)<b.distance_squared_to(anchor))
+  barriles.append({"p":opciones[0],"vivo":true})
+func objetivo(sim,p,front:Vector3,r:float)->Variant:
+ var best=r;var target=null
+ for e in sim.enemies:
+  if e.life<=0 or e.get("arcade_held",false):continue
+  var dv:Vector3=e.p-p.p;dv.y=0.
+  var dist=dv.length()
+  if dist>best or dv.normalized().dot(front)<.40 or absf(e.p.y-p.p.y)>1.25:continue
+  if not sim.level.visible(p.p+Vector3.UP*p.arcade_eye,e.p+Vector3.UP*.7):continue
+  target=e;best=dist
+ return target
+func patada(sim,d,p,front):
+ if p.arcade_kick>0.:return
+ p.arcade_kick=.55;p.arcade_kick_fx=.3;patadas+=1
+ var e=objetivo(sim,p,front,2.4)
+ if e==null:return
+ if e.life<=28. or p.arcade_berserk>0.:
+  if e.life<=28.:
+   remates+=1
+   d.resaca.dano(sim,d,p,e,e.life+1.)
+   p.hp=mini(100,p.hp+8);d.puntuacion+=150
+   d.anuncio="¡REMATE! +8 VIDA";d.aviso=1.4
+   return
+ var golpe=(80. if p.arcade_berserk>0. else 30.)*d.resaca.poder()
+ d.resaca.dano(sim,d,p,e,golpe)
+ if e.life>0:
+  e.p=sim.level.slide(e.p,front*.62)
+  e.delay=maxf(e.delay,.7)
+func buscar_escudo(sim,p):
+ for e in sim.enemies:
+  if e.id==p.arcade_escudo and e.life>0:return e
+ return null
+func soltar(sim,d,p,matar=false):
+ var e=buscar_escudo(sim,p)
+ p.arcade_escudo=-1;p.arcade_escudo_hp=0
+ if e==null:return
+ e.arcade_held=false
+ if matar:d.resaca.dano(sim,d,p,e,e.life+1.)
+ else:
+  e.delay=1.2
+  var frente=Vector3(sin(p.dir.x),0,-cos(p.dir.x))
+  e.p=sim.level.slide(p.p,frente*1.65)
+func escudo(sim,d,p,front):
+ if p.arcade_escudo>=0:soltar(sim,d,p);return
+ var e=objetivo(sim,p,front,2.3)
+ if e==null or e.k not in [0,1,4,5,7,8] or e.get("brutal","") not in ["","zombi","escopetero"] or e.life>32.:
+  p.msg="ESCUDO: ACERCA UN INFECTADO DEBILITADO";p.note=1.4
+  return
+ e.arcade_held=true;e.charge=0.;e.release=0.
+ p.arcade_escudo=e.id;p.arcade_escudo_hp=38
+ d.anuncio="¡ESCUDO HUMANO!";d.aviso=1.8
+func absorber(sim,d,p,dmg:int)->int:
+ if p.arcade_invul>0.:return 0
+ if p.arcade_escudo<0:return dmg
+ var e=buscar_escudo(sim,p)
+ if e==null:p.arcade_escudo=-1;return dmg
+ var absorbed=mini(p.arcade_escudo_hp,dmg)
+ p.arcade_escudo_hp-=absorbed
+ if p.arcade_escudo_hp<=0:soltar(sim,d,p,true)
+ return dmg-absorbed
+func entrada(sim,d,p,input,dt,landed,front,right):
+ for k in ["arcade_kick","arcade_kick_fx","arcade_roll_cd","arcade_roll","arcade_berserk","arcade_invul","arcade_burla_cd","arcade_grenade_fx","arcade_taunt_fx"]:p[k]=maxf(0.,p[k]-dt)
+ p.arcade_ads=input.get("ads",false) and Arms.firearm(p.gun) and p.arcade_roll<=0.
+ var crouch=input.get("crouch",false)
+ p.arcade_eye=move_toward(p.arcade_eye,.87 if crouch or p.arcade_roll>0. else 1.48,dt*4.)
+ p.arcade_marcha=.6 if crouch else (.76 if p.arcade_ads else (1.25 if input.get("sprint",false) else 1.))
+ if input.get("roll",0)!=0 and landed and p.arcade_roll_cd<=0. and not p.get("impulso_aire",false):
+  p.arcade_roll=.32;p.arcade_roll_cd=1.2;p.arcade_roll_sign=float(input.roll)
+  p.arcade_roll_dir=right*p.arcade_roll_sign;p.safe=maxf(p.safe,.16)
+ if p.arcade_roll>0.:
+  p.v=p.arcade_roll_dir*8.6;p.arcade_marcha=1.;p.arcade_ads=false
+ if input.get("kick",false):patada(sim,d,p,front)
+ if input.get("shield",false):escudo(sim,d,p,front)
+ if input.get("light",false):p.arcade_linterna=not p.arcade_linterna
+ if input.get("unload",false):descargar(p)
+ if input.get("dropammo",false):d.botin.soltar(p,front,sim.level)
+ if input.get("dual",false):
+  if p.gun in [0,4,8] and d.resaca.nivel>=4:p.arcade_dual=not p.arcade_dual
+  else:p.msg="DUAL: PISTOLA / FUSIL / PLASMA DESDE NV 4";p.note=1.5
+ if input.get("taunt",false) and p.arcade_burla_cd<=0.:
+  p.arcade_burla_cd=5.;p.arcade_taunt_fx=.56
+  d.anuncio=["¡VENGA, QUE CIERRA EL BAR!","¡A RECOGER, ROMEROS!","¡OTRA RONDITA!"][p.kills%3];d.aviso=1.6
+  for e in sim.enemies:
+   if e.life>0 and e.p.distance_to(p.p)<16. and not e.get("arcade_held",false):e.last_seen=p.p;e.memory=8.;e.awake=true
+ if input.get("grenade",false) and p.arcade_granadas>0 and granadas.size()<MAX_GRANADAS:
+  p.arcade_granadas-=1;p.arcade_grenade_fx=.48
+  granadas.append({"p":p.p+Vector3.UP*p.arcade_eye+front*.45,"v":front*(8.+2.*maxf(0.,sin(p.dir.y)))+Vector3.UP*4.,"t":1.1})
+  d.anuncio="¡VA UN PETARDO!";d.aviso=1.2
+func actualizar(sim,d,p,dt):
+ reloj+=dt
+ var e=buscar_escudo(sim,p)
+ if e!=null:
+  var front=Vector3(sin(p.dir.x),0,-cos(p.dir.x))
+  e.p=sim.level.slide(p.p,front*.9)
+  if d.pendientes==0 and d.vivos(sim)==1:soltar(sim,d,p,true)
+ elif p.arcade_escudo>=0:p.arcade_escudo=-1
+ for b in granadas.duplicate():
+  b.t-=dt
+  b.v.y-=13.*dt
+  var q=b.p+b.v*dt
+  var base=sim.level.surface(q.x,q.z,q.y)+.14
+  if not sim.level.visible(b.p,q):
+   b.v.x*=-.45;b.v.z*=-.45;q=b.p
+  if q.y<base:q.y=base;b.v.y=absf(b.v.y)*.32;b.v.x*=.8;b.v.z*=.8
+  b.p=q
+  if b.t<=0.:
+   explotar(sim,d,p,b.p,5.,100.)
+   granadas.erase(b)
+ for a in premios.duplicate():
+  a.t-=dt
+  if a.t<=0.:premios.erase(a);continue
+  if a.p.distance_squared_to(p.p)>2.25 or not sim.level.visible(p.p+Vector3.UP*.4,a.p+Vector3.UP*.4):continue
+  match a.k:
+   0:p.arcade_berserk=15.;p.hp=mini(100,p.hp+25)
+   1:p.hp=100;p.armour=mini(100,p.armour+45)
+   2:p.arcade_invul=10.
+   3:d.caos_tiempo=maxf(d.caos_tiempo,15.)
+  d.anuncio="¡%s!"%PREMIOS[a.k];d.aviso=2.
+  p.collect+=1;premios.erase(a)
+func baja(p,e):
+ bajas+=1
+ if bajas%18!=0 and not e.get("elite_arcade",false):return
+ if premios.size()>=MAX_PREMIOS:premios.pop_front()
+ premios.append({"p":e.get("p",p.p),"k":int(bajas/18)%4,"t":45.})
+func explotar(sim,d,p,at:Vector3,radio:float,dmg:float):
+ d.resaca.pulso(sim,d,p,at,radio,dmg,Color("#ff9d38"))
+ for b in barriles:
+  if b.vivo and b.p.distance_squared_to(at)<radio*radio and sim.level.visible(at+Vector3.UP*.5,b.p+Vector3.UP*.5):
+   b.vivo=false
+   d.resaca.pulso(sim,d,p,b.p,4.5,90.,Color("#ff6640"))
+func disparar_barril(sim,d,p,eye,front:Vector3,rows:Array)->bool:
+ var primero=INF
+ for row in rows:primero=minf(primero,row[0])
+ var best=null
+ for b in barriles:
+  if not b.vivo:continue
+  var delta:Vector3=b.p+Vector3.UP*.55-eye
+  var avance=delta.dot(front)
+  if avance<0. or avance>30. or avance>=primero:continue
+  if absf(delta.y-tan(p.dir.y)*avance)>.65 or (delta-front*avance).slide(Vector3.UP).length()>.65:continue
+  if not sim.level.visible(eye,b.p+Vector3.UP*.5):continue
+  primero=avance;best=b
+ if best==null:return false
+ best.vivo=false
+ explotar(sim,d,p,best.p,5.,110.)
+ d.anuncio="¡BARRIL EXPLOSIVO!";d.aviso=1.2
+ return true
+func lote(parent:Node3D,mesh:Mesh,count:int,col:Color,variar=false)->MultiMeshInstance3D:
+ var mat=StandardMaterial3D.new();mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;mat.albedo_color=col;mat.vertex_color_use_as_albedo=variar;mesh.material=mat
+ var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=variar;mm.mesh=mesh;mm.instance_count=count;mm.visible_instance_count=0
+ var n=MultiMeshInstance3D.new();n.multimesh=mm;n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;parent.add_child(n);return n
+func montar(parent:Node3D,camera:Camera3D):
+ if parent.has_node("AccionesBrutal"):parent.get_node("AccionesBrutal").free()
+ if camera.has_node("LinternaArcade"):camera.get_node("LinternaArcade").free()
+ raiz=Node3D.new();raiz.name="AccionesBrutal";parent.add_child(raiz)
+ var bola=SphereMesh.new();bola.radius=.15;bola.height=.30;bola.radial_segments=6;bola.rings=3
+ lanzadas=lote(raiz,bola,MAX_GRANADAS,Color("#667548"))
+ var barril=CylinderMesh.new();barril.height=1.03;barril.top_radius=.30;barril.bottom_radius=.33;barril.radial_segments=10
+ bidones=lote(raiz,barril,MAX_BARRILES,Color("#b94b38"))
+ var caja=BoxMesh.new();caja.size=Vector3(.48,.48,.48)
+ bonus=lote(raiz,caja,MAX_PREMIOS,Color.WHITE,true)
+ linterna=SpotLight3D.new();linterna.name="LinternaArcade";linterna.spot_range=13.;linterna.spot_angle=36.;linterna.light_energy=2.;linterna.shadow_enabled=false
+ camera.add_child(linterna);linterna.hide()
+func render(p):
+ if not is_instance_valid(raiz):return
+ linterna.visible=p.arcade_linterna
+ lanzadas.multimesh.visible_instance_count=granadas.size()
+ for i in granadas.size():lanzadas.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,granadas[i].p))
+ var visibles=barriles.filter(func(b):return b.vivo)
+ bidones.multimesh.visible_instance_count=visibles.size()
+ for i in visibles.size():bidones.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,visibles[i].p+Vector3.UP*.51))
+ bonus.multimesh.visible_instance_count=premios.size()
+ for i in premios.size():
+  var a=premios[i];bonus.multimesh.set_instance_transform(i,Transform3D(Basis(Vector3.UP,reloj*2.),a.p+Vector3.UP*(.40+.1*sin(reloj*3.))))
+  bonus.multimesh.set_instance_color(i,COLORES[a.k])
+
+func descargar(p):
+ if p.gun==Arms.SHOTGUN:p.tube=0
+ elif p.gun==Arms.SIDEARM:p.mag=0
+ elif p.gun==Arms.RIFLE:
+  var libres=210-p.reserve
+  var cantidad=mini(libres,p.rifle);p.reserve+=cantidad;p.rifle-=cantidad
+ elif p.gun>=Arms.COUNT:
+  var libres=Arms.ARCADE_RES_MAX[p.gun]-p.arcade_reserva[p.gun]
+  var cantidad=mini(libres,p.arcade_cargas[p.gun]);p.arcade_reserva[p.gun]+=cantidad;p.arcade_cargas[p.gun]-=cantidad
+ else:return
+ p.stage_r=0;p.progress=0.;p.queued=false;p.msg="CARGADOR DESCARGADO";p.note=1.2

@@ -793,17 +793,21 @@ func update_view():
 	if touch:
 		# Keep the reticle aligned with the shot. Recoil animates the weapon only.
 		camera.fov=96 if vert else 68
-		camera.position=pos+Vector3.UP*(1.48+rise)
+		camera.position=pos+Vector3.UP*(weapon.get("arcade_eye",1.48)+rise)
 		var partida=get("sim")
 		var retro=partida.retroceso_historia if partida and partida.es_historia() else 0.
 		camera.rotation=Vector3(pitch+retro,-yaw,0)
 	else:
 		camera.fov=86 if vert else 68
-		camera.position=pos+Vector3.UP*(1.48+rise+.019*sin(steps*2.)*minf(1.,speed.length()/Walk.FORWARD))
+		camera.position=pos+Vector3.UP*(weapon.get("arcade_eye",1.48)+rise+.019*sin(steps*2.)*minf(1.,speed.length()/Walk.FORWARD))
 		var retro=flash*.33 if Arms.firearm(gun) else 0.
 		var partida=get("sim")
 		if partida and partida.es_historia():retro=partida.retroceso_historia
 		camera.rotation=Vector3(pitch+retro,-yaw,0.)
+	if arcade_mode:
+		if weapon.get("arcade_ads",false):camera.fov=52. if not vert else 70.
+		var roll:float=weapon.get("arcade_roll",0.)
+		if roll>0.:camera.rotation.z=sin(PI*roll/.32)*weapon.get("arcade_roll_sign",0.)*.28
 	var n=0
 	for item in city.fires:
 		if item[0].distance_squared_to(pos)>60*60:continue
@@ -816,6 +820,7 @@ func update_view():
 	for j in range(n,burn.size()):burn[j].visible=false
 	n=0
 	for e in foes:
+		if e.get("arcade_held",false):continue
 		if (not e.has("p") and abs(e.s-s)>54) or (e.life<=0 and e.dead<=0):continue
 		var p=e.p if e.has("p") else at(e.s,e.x)
 		if not automatic and (e.life<=0 or pos.distance_squared_to(p)<45*45):carnage.impact(self,e,p)
@@ -1318,7 +1323,7 @@ func mostrar_reticula()->bool:
 func draw_reticle():
 	if not mostrar_reticula():return
 	var center=(hud.size*.5).round()
-	var spread=5.+(flash*(62. if gun==Arms.SHOTGUN else 29.) if Arms.firearm(gun) else 0.)
+	var spread=(3. if arcade_mode and weapon.get("arcade_ads",false) else 5.)+(flash*(62. if gun==Arms.SHOTGUN else 29.) if Arms.firearm(gun) else 0.)
 	for i in 4:
 		var axis=Vector2.RIGHT.rotated(i*PI*.5)
 		hud.draw_line(center+axis*spread,center+axis*(spread+6.),INK,4)

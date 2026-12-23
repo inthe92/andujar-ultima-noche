@@ -2,6 +2,8 @@ extends "res://noche/noche.gd"
 const UI=preload("res://noche/interfaz.gd")
 const Match=preload("res://noche/partida.gd")
 var sim
+var acciones_pulsadas:Dictionary={}
+var agachado_mando:=false
 @export var encuentros_aislados=true
 var portada
 var cajas
@@ -255,6 +257,7 @@ func prepare():
 			sim.arcade.botin.montar(city)
 			sim.arcade.demonios.montar(city)
 			sim.arcade.demonios.precargar()
+			sim.arcade.acciones.montar(city,city.cam)
 		facing=2.46
 	if district and sim.empty_city and (encuentros_aislados or story_view) and not tour:
 		if story_view:
@@ -529,6 +532,11 @@ func comprar_acceso_arcade():
 	if sim.arcade.zonas.comprar(sim.arcade,sim.players[1]):audio("recoge",-5.)
 	hud.queue_redraw()
 
+func clear_input():
+	super.clear_input()
+	acciones_pulsadas.clear()
+	agachado_mando=false
+
 func elegir_resaca(index:int):
 	if sim.arcade.resaca.elegir(index,sim.players[1],sim.arcade):
 		audio("recoge",-4.,1.4)
@@ -568,15 +576,41 @@ func _input(event):
 				JOY_BUTTON_START:stop("pause")
 				JOY_BUTTON_A:jump=true
 				JOY_BUTTON_X:request_reload()
-				JOY_BUTTON_Y:comprar_acceso_arcade()
+				JOY_BUTTON_Y:
+					if sim.arcade.zonas.cerca(sim.players[1].p):comprar_acceso_arcade()
+					else:acciones_pulsadas.shield=true
+				JOY_BUTTON_B:acciones_pulsadas.kick=true
+				JOY_BUTTON_DPAD_UP:acciones_pulsadas.grenade=true
+				JOY_BUTTON_DPAD_DOWN:acciones_pulsadas.light=true
+				JOY_BUTTON_DPAD_LEFT:acciones_pulsadas.roll=-1
+				JOY_BUTTON_DPAD_RIGHT:acciones_pulsadas.roll=1
+				JOY_BUTTON_RIGHT_STICK:acciones_pulsadas.dual=true
+				JOY_BUTTON_BACK:agachado_mando=not agachado_mando
 				JOY_BUTTON_LEFT_SHOULDER:swap(-1)
 				JOY_BUTTON_RIGHT_SHOULDER:swap(1)
 			return
+	if arcade_mode and state=="play":
+		if event is InputEventKey and event.pressed and not event.echo:
+			match event.keycode:
+				KEY_Q:acciones_pulsadas.kick=true;return
+				KEY_G:acciones_pulsadas.grenade=true;return
+				KEY_F:acciones_pulsadas.light=true;return
+				KEY_X:acciones_pulsadas.dual=true;return
+				KEY_Z:acciones_pulsadas.roll=-1;return
+				KEY_C:acciones_pulsadas.roll=1;return
+				KEY_V:acciones_pulsadas.shield=true;return
+				KEY_H,KEY_J,KEY_K:acciones_pulsadas.taunt=true;return
+				KEY_T:select_weapon(0);return
+				KEY_U:acciones_pulsadas.unload=true;return
+				KEY_O:acciones_pulsadas.dropammo=true;return
+		if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:return
 	if arcade_mode and event is InputEventKey and event.keycode in [KEY_M,KEY_TAB]:return
 	if arcade_mode and event is InputEventKey and event.pressed and not event.echo and state=="play" and event.keycode in [KEY_6,KEY_7,KEY_8,KEY_9,KEY_0]:
 		select_weapon(9 if event.keycode==KEY_0 else event.keycode-KEY_1);return
 	if arcade_mode and event is InputEventKey and event.keycode==KEY_E:
-		if event.pressed and not event.echo and state=="play":comprar_acceso_arcade()
+		if event.pressed and not event.echo and state=="play":
+			if sim.arcade.zonas.cerca(sim.players[1].p):comprar_acceso_arcade()
+			else:acciones_pulsadas.shield=true
 		return
 	var entrada_tecla=event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_E
 	var entrada_mando=event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_Y
@@ -660,7 +694,17 @@ func _physics_process(dt):
 		gatillo=Input.get_joy_axis(portada.pad.id,JOY_AXIS_TRIGGER_RIGHT)>.45
 	if not browsing:yaw+=dt*2.7*(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)))
 	if state!="play" or browsing:axes=Vector2.ZERO
-	var control={"axes":axes.limit_length(1.),"dir":Vector2(yaw,pitch),"fire":not tour and not browsing and state=="play" and (gatillo or firing or pad_input.firing_now() or Input.is_key_pressed(KEY_CTRL)),"jump":jump,"fast":wants_sprint(),"gun":next_gun,"reload":reload_pressed}
+	var control={"axes":axes.limit_length(1.),"dir":Vector2(yaw,pitch),"fire":not tour and not browsing and state=="play" and (gatillo or firing or pad_input.firing_now() or (not arcade_mode and Input.is_key_pressed(KEY_CTRL))),"jump":jump,"fast":wants_sprint(),"gun":next_gun,"reload":reload_pressed}
+	if arcade_mode:
+		control.merge(acciones_pulsadas,true)
+		acciones_pulsadas.clear()
+		control.ads=Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+		control.crouch=Input.is_key_pressed(KEY_CTRL) or agachado_mando
+		control.sprint=Input.is_key_pressed(KEY_SHIFT)
+		if not Input.get_connected_joypads().is_empty():
+			var pad=Input.get_connected_joypads()[0]
+			control.ads=control.ads or Input.get_joy_axis(pad,JOY_AXIS_TRIGGER_LEFT)>.4
+			control.sprint=control.sprint or Input.is_joy_button_pressed(pad,JOY_BUTTON_LEFT_STICK)
 	if story_view and arsenal==0:control.fire=false
 	if reload_pressed:reload_seq+=1
 	reload_pressed=false
@@ -939,6 +983,7 @@ func _process(dt):
 	if arcade_mode and sim.players.has(1):
 		sim.arcade.resaca.render(sim.players[1])
 		sim.arcade.botin.render()
+		if sim.arcade.acciones.raiz:sim.arcade.acciones.render(sim.players[1])
 	if musica_arcade:musica_arcade.avanzar(self,dt)
 	else:update_music(dt,fiesta,story_view and sim.rescue.reading)
 	update_tool_motors(dt)

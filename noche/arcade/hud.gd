@@ -57,7 +57,25 @@ func dibujar(g):
   if g.weapon.get("impulso_aire",false):
    g.txt("¡IMPULSO!",cx,h*.67,20,Color("#48ebff"))
   decor.dibujar(g,d,w,h,y)
-  if g.weapon.get("note",0.)>0. and str(g.weapon.get("msg","")).begins_with("MUNICIÓN"):
+  var p=g.weapon
+  var status="G / ↑: %d PETARDOS"%p.get("arcade_granadas",0)
+  if p.get("arcade_dual",false):status+=" · DUAL"
+  if p.get("arcade_berserk",0.)>0.:status+=" · BERSERK"
+  if p.get("arcade_invul",0.)>0.:status+=" · INVULNERABLE"
+  if p.get("arcade_escudo",-1)>=0:
+   status+=" · ESCUDO %d"%p.arcade_escudo_hp
+   var retenido=d.acciones.buscar_escudo(g.sim,p)
+   if retenido!=null:
+    var info=d.demonios.info_frame(retenido,g.pos,g.clock)
+    if not info.is_empty():
+     var tam:Vector2=info.tex.get_size();var alto=w*.15;var ancho=alto*tam.x/tam.y
+     g.hud.draw_texture_rect(info.tex,Rect2(w*.13,y-alto,ancho,alto),false)
+    else:
+     var region=preload("res://noche/cofradia.gd").region(retenido.k,false)
+     if retenido.k<3:g.hud.draw_texture_rect_region(preload("res://noche/romeros.png"),Rect2(w*.1,y-w*.15,w*.15,w*.15),region)
+  g.txt(status,minf(w*.2,175.),y-12.,clampi(int(w/100.),9,13),GOLD)
+  if p.get("arcade_kick_fx",0.)>0.:g.txt("¡PATADA!",cx,h*.67,20,RED)
+  if g.weapon.get("note",0.)>0. and ["MUNICIÓN","ESCUDO:","DUAL:","CARGADOR"].any(func(pre):return str(g.weapon.get("msg","")).begins_with(pre)):
    g.txt(g.weapon.msg,cx,h*.68,clampi(int(w/55.),12,19),GOLD)
   if d.caos_tiempo>0.:
    g.bar(0,y-3,w,3.,GOLD)
