@@ -1,0 +1,37 @@
+extends SceneTree
+# --headless --path . --script res://tools/prueba_arcade_records.gd
+const Records=preload("res://noche/arcade/records.gd")
+var fallos:=0
+func check(ok:bool,msg:String):
+ print("OK " if ok else "FALLO ",msg)
+ if not ok:fallos+=1
+func _initialize():
+ var base=OS.get_temp_dir().path_join("andujar-registros-"+str(Time.get_ticks_usec()))
+ DirAccess.make_dir_recursive_absolute(base)
+ var path=base.path_join("nuevo.json");var legado=base.path_join("viejo.txt")
+ var f=FileAccess.open(legado,FileAccess.WRITE);f.store_string("12345\n");f.close()
+ var r=Records.new(path,legado)
+ check(r.datos.puntos==12345 and FileAccess.file_exists(path),"Migra récord antiguo de puntuación")
+ r.guardar(5000,8,7)
+ check(r.datos.puntos==12345 and r.datos.oleada==8 and r.datos.racha==7 and r.datos.victoria_ms==0 and r.nuevos.size()==2,"Derrota conserva puntos, registra ola/racha sin tiempo de victoria")
+ check("OLA" in r.anuncio() and not "PUNTOS" in r.anuncio(),"Anuncio únicamente de récords batidos")
+ r.guardar(20000,20,10,1200030)
+ check(r.nuevos.size()==4 and r.tiempo(r.datos.victoria_ms)=="20:00.03","Primera victoria registra los cuatro récords")
+ r.guardar(21000,24,11)
+ check(r.datos.oleada==24 and r.datos.victoria_ms==1200030,"Muerte en infinito no cambia tiempo de victoria")
+ r.guardar(200,20,2,1300000)
+ check(r.nuevos.is_empty() and r.datos.victoria_ms==1200030,"Victoria más lenta no empeora el récord")
+ r.guardar(201,20,2,1100000)
+ check(r.nuevos==PackedStringArray(["victoria_ms"]),"Victoria más rápida actualiza solo tiempo")
+ r.reiniciar()
+ check(r.nuevos.is_empty() and r.datos.victoria_ms==1100000,"Reinicio limpia anuncio, no los récords")
+ var nuevo=Records.new(path,legado)
+ check(nuevo.datos==r.datos,"Persistencia entre instancias")
+ var inaccesible=Records.new(base.path_join("no-existe/datos.json"),legado)
+ inaccesible.guardar(30000,3,5)
+ check(inaccesible.datos.puntos==30000,"Si se bloquea guardado, se mantienen récords de sesión")
+ var corrupto=base.path_join("corrupto.json");f=FileAccess.open(corrupto,FileAccess.WRITE);f.store_string("{");f.close()
+ check(Records.new(corrupto,legado).datos.puntos==12345,"Archivo incorrecto tolerado con migración")
+ for name in DirAccess.get_files_at(base):DirAccess.remove_absolute(base.path_join(name))
+ DirAccess.remove_absolute(base)
+ print("ARCADE RECORDS · ",fallos," fallos");quit(fallos)

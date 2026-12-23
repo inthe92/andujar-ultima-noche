@@ -5,6 +5,8 @@ const Clan=preload("res://noche/cofradia.gd")
 const MAX_VIVOS=36
 const NOMBRES=["¡SE HA ACABADO LA BARRA LIBRE!","ROMEROS DEL MÁS ALLÁ","LA CUADRILLA DE LOS IMPOSIBLES","CORTEJO FÚNEBRE","EL ÚLTIMO TERCIO"]
 const FINAL_OLA=20
+const VENTANA_GRUPOS=53.
+const REPOSO_OLA=3.2
 var superadas:=0
 var victoria:=false
 var iglesia:=false
@@ -15,6 +17,11 @@ var ronda:=0
 var pendientes:=0
 var pausa:=.6
 var siguiente:=0.
+var grupos:Array[int]=[]
+var separaciones:Array[float]=[]
+var grupo_indice:=0
+var grupo_restante:=0
+var respiro_anunciado:=false
 var puntuacion:=0
 var combo:=0
 var combo_tiempo:=0.
@@ -96,9 +103,9 @@ func empezar(p):
  ronda+=1
  pendientes=mini(12+5*ronda+(8 if ronda%5==0 else 0),90)
  lote=mini(6,1+int(ronda/3))
- # Último grupo normal sobre el segundo 53. El cierre queda para el jefe. Los rezagados
- # y el límite de vivos alargan la oleada, nunca son un cronómetro rígido.
- intervalo=53./maxi(1,ceili(float(pendientes-1)/lote)-1)
+ # Pulsos de oleada: grupos cortos, separados por treguas variables, pero
+ # la ventana de aparecimiento conserva 53 s para no inflar la duración.
+ planificar_grupos(pendientes-1,lote)
  siguiente=.01
  pausa=0.
  elite_pendiente=ronda%5==0
@@ -110,6 +117,35 @@ func empezar(p):
  anuncio="OLEADA %02d · %s"%[ronda,NOMBRES[(ronda-1)%NOMBRES.size()]]
  if ronda%5==0:anuncio="OLEADA %02d · ¡NOCHE DE LOCURA!"%ronda
  aviso=2.7
+# El último lugar de cada ola queda reservado al jefe. Los grupos sólo
+# asignan normales; nunca cambian el total ni presupuesto de enemigos.
+func planificar_grupos(normales:int,base:int):
+ grupos.clear();separaciones.clear();grupo_indice=0;grupo_restante=0;respiro_anunciado=false
+ var restantes_=normales
+ var i=0
+ while restantes_>0:
+  var tam=mini(restantes_,mini(6,base+(1 if i%3==1 else 0)))
+  grupos.append(tam);restantes_-=tam;i+=1
+ var patrones=[[.60,1.40,.72,1.28],[.72,.72,1.56,1.0],[1.40,.60,.8,1.20]]
+ var patron:Array=patrones[(ronda-1)%patrones.size()]
+ var suma=0.
+ for j in maxi(0,grupos.size()-1):
+  var peso:float=patron[j%patron.size()]
+  separaciones.append(peso);suma+=peso
+ if suma>0.:
+  for j in separaciones.size():separaciones[j]=VENTANA_GRUPOS*separaciones[j]/suma
+ intervalo=VENTANA_GRUPOS/maxi(1,grupos.size()-1)
+ grupo_restante=grupos[0] if not grupos.is_empty() else 0
+
+func terminar_grupo():
+ if grupos.is_empty():
+  siguiente=intervalo;return
+ if grupo_indice<separaciones.size():siguiente=separaciones[grupo_indice]
+ else:siguiente=.65
+ grupo_indice+=1
+ grupo_restante=grupos[grupo_indice] if grupo_indice<grupos.size() else 0
+ respiro_anunciado=false
+
 func sector_aparicion(q:Vector3,p:Vector3)->int:
  return posmod(roundi(atan2(q.z-p.z,q.x-p.x)/(TAU/8.)),8)
 
@@ -135,11 +171,19 @@ func punto(sim,p)->Vector3:
   if sim.level.visible(q+Vector3.UP,p.p+Vector3.UP):score+=4.
   if score>mejor:mejor=score;candidato=q
  if candidato!=Vector3.INF:return candidato
- # Incluso si el jugador se mete en un extremo, no bloquear las olas.
- for i in 400:
-  var q=puntos[rng.randi_range(0,puntos.size()-1)]
-  var d=q.distance_to(p.p)
-  if d>(4.5 if iglesia else 7.5) and d<55. and not sim.level.blocked(q,.54) and not sim.enemies.any(func(e):return e.life>0 and e.p.distance_squared_to(q)<2.25):return q
+ # Un barrio estrecho puede tener pocos nodos válidos. No confiar en
+ # otro sorteo global (podría elegir demasiado lejos o no acertar).
+ # Primero se agotan TODOS los nodos cercanos; sólo después ampliar radio.
+ for rango in [Vector2(5.5 if iglesia else 9.,29.),Vector2(4.5 if iglesia else 7.5,30.),Vector2(4.5 if iglesia else 7.5,55.)]:
+  var mejor_local=-INF;var encontrado=Vector3.INF
+  for q in puntos:
+   var distancia=q.distance_to(p.p)
+   if distancia<rango.x or distancia>rango.y or sim.level.blocked(q,.54):continue
+   if sim.enemies.any(func(e):return e.life>0 and e.p.distance_squared_to(q)<2.25):continue
+   var score=30.-absf(distancia-16.)-1.4*sectores[sector_aparicion(q,p.p)]
+   if sim.level.visible(q+Vector3.UP,p.p+Vector3.UP):score+=4.
+   if score>mejor_local:mejor_local=score;encontrado=q
+  if encontrado!=Vector3.INF:return encontrado
  return Vector3.INF
 func punto_jefe(sim,p)->Vector3:
  # El jefe aparece una sola vez: preferir un corredor amplio y visible a
@@ -237,9 +281,18 @@ func actualizar(sim,dt):
   if vivos(sim)==0 and siguiente<=0.:
    if not sacar_jefe(sim,p):siguiente=.4
   return
- if pendientes<=0 or siguiente>0. or vivos(sim)>=MAX_VIVOS:return
- siguiente=intervalo
- var cantidad=mini(pendientes-1,mini(lote,MAX_VIVOS-vivos(sim)))
+ if pendientes<=0:return
+ if siguiente>0.:
+  if siguiente>=1.8 and aviso<=0. and vivos(sim)==0 and not respiro_anunciado:
+   anuncio="RESPIRA · PRÓXIMO GRUPO";aviso=minf(1.7,siguiente);respiro_anunciado=true
+  return
+ if vivos(sim)>=MAX_VIVOS:return
+ # Si el grupo no cabe o falla una aparición, se completa en el siguiente
+ # intento breve. No se pierde una plaza ni se reprograma la pausa larga.
+ var objetivo=grupo_restante if not grupos.is_empty() else lote
+ if objetivo<=0.:objetivo=lote
+ var cantidad=mini(pendientes-1,mini(objetivo,MAX_VIVOS-vivos(sim)))
+ var creados=0
  var pesados=sim.enemies.filter(func(e):return e.life>0 and e.get("brutal","")=="cofrade_maza").size()
  for i in cantidad:
   var at=punto(sim,p)
@@ -264,8 +317,11 @@ func actualizar(sim,dt):
   e.last_seen=p.p
   e.memory=60.
   e.awake=true
-  pendientes-=1
+  pendientes-=1;creados+=1
+ if not grupos.is_empty():grupo_restante=maxi(0,grupo_restante-creados)
  if pendientes==1:siguiente=.65
+ elif creados<cantidad or (not grupos.is_empty() and grupo_restante>0):siguiente=.25
+ else:terminar_grupo()
 func baja(p,e):
  demonios.registrar_muerte(e)
  var final_jefe:bool=e.get("jefe_arcade",false)
@@ -297,7 +353,7 @@ func baja(p,e):
   aviso=2.7
 func tras_tick(sim):
  if ronda>0 and superadas<ronda and restantes(sim)==0 and pausa<=0. and jefe_derrotado:
-  pausa=3.2
+  pausa=REPOSO_OLA
   puntuacion+=ronda*250
   zonas.creditos+=250
   superadas=maxi(superadas,ronda)

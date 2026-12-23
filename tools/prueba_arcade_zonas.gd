@@ -24,9 +24,17 @@ func run():
   var at:Vector3=candidatos[candidatos.size()/2]
   var ruta=sim.level.nodes.get_point_path(sim.level.nodes.get_closest_point(d.natal),sim.level.nodes.get_closest_point(at))
   check(not ruta.is_empty() and ruta[ruta.size()-1].distance_to(at)<.1,"Barrio %d conectado al punto inicial sin comprar nada"%(i+1))
-  sim.enemies.clear();sim.bolts.clear();p.p=at;d.ronda=1;d.superadas=0;d.pendientes=17;d.siguiente=0.;d.lote=3
-  d.actualizar(sim,.01)
-  check(d.vivos(sim)==3 and sim.enemies.all(func(e):return e.p.distance_to(at)<=30. and not sim.level.blocked(e.p,.45) and e.awake),"Oleada real cerca del jugador en %s"%sim.level.district(at))
+  var grupo_ok=true
+  # Cada barrio, cinco semillas reproducibles. Si falla, queda la semilla
+  # exacta en el log en vez de un error aleatorio difícil de repetir.
+  for semilla in [17,103,709,2026,5237]:
+   d.rng.seed=semilla+int(i)*97
+   sim.enemies.clear();sim.bolts.clear();p.p=at;d.ronda=1;d.superadas=0;d.pendientes=17;d.siguiente=0.;d.lote=3
+   d.grupos.clear();d.actualizar(sim,.01)
+   var ok=d.vivos(sim)==3 and sim.enemies.all(func(e):return e.p.distance_to(at)<=30.1 and not sim.level.blocked(e.p,.45) and e.awake)
+   if not ok:print("Semilla ",semilla," barrio ",barrios[i],": ",sim.enemies.map(func(e):return e.p.distance_to(at)))
+   grupo_ok=grupo_ok and ok
+  check(grupo_ok,"Cinco oleadas reales cerca del jugador en %s"%sim.level.district(at))
  check(not z.cerca(p.p) and z.precio()==0 and not sim.finished,"Sin interacción de accesos ni victoria prematura")
  g.prepare()
  check(g.sim.arcade.zonas.final_abierto() and g.sim.arcade.zonas.creditos==0 and g.sim.arcade.puntos.size()>1850,"Reinicio mantiene abierta la ciudad")

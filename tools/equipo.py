@@ -110,6 +110,10 @@ def pruebas():
     if git("branch", "--show-current").strip().startswith("arcade/"):
         failed = False
         for test, marker in [("arcade_olas", "ARCADE · 0 fallos"),
+                             ("arcade_ritmo", "ARCADE RITMO · 0 fallos"),
+                             ("arcade_feedback", "ARCADE FEEDBACK · 0 fallos"),
+                             ("arcade_records", "ARCADE RECORDS · 0 fallos"),
+                             ("arcade_records_integracion", "ARCADE RECORDS INTEGRACION · 0 fallos"),
                              ("vista_brutal", "VISTA BRUTAL · 0 fallos"),
                              ("arcade_zonas", "ARCADE ZONAS · 0 fallos"),
                              ("arcade_resaca", "ARCADE RESACA · 0 fallos"),
@@ -136,11 +140,11 @@ def pruebas():
                              ("arcade_vehiculos", "ARCADE VEHÍCULOS · 0 fallos"),
                              ("arbolado_y_contenedores_3d", "MODELOS 3D · árboles 67 · contenedores 4 · fallos 0"),
                              ("arcade_rendimiento", "ARCADE RENDIMIENTO · 0 fallos")]:
-            args = ["--tactil"] if test in ("arcade_vertical", "arcade_asistencia", "arcade_gyro") else [
+            args = ["--tactil"] if test in ("arcade_vertical", "arcade_asistencia", "arcade_gyro", "arcade_records_integracion") else [
                 "--centro",
                 *(["--visita"] if test == "arbolado_y_contenedores_3d" else ["--arcade"]),
                 *([] if test in ("arcade_audio", "arbolado_y_contenedores_3d") else ["--solo"]),
-                *(["--tactil"] if test in ("arcade_tactil", "arcade_sierra_encuadre") else []),
+                *(["--tactil"] if test in ("arcade_tactil", "arcade_sierra_encuadre", "arcade_feedback") else []),
             ]
             result = run(godot, "--headless", "--script",
                          f"tools/prueba_{test}.gd", "--", *args, check=False)

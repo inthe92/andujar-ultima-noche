@@ -3,7 +3,8 @@ extends RefCounted
 # la simulación arcade. Piscinas fijas: no se crean nodos por cada disparo.
 const Arms=preload("res://noche/armas.gd")
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
-const PREMIOS_ARTE=[Arte.BOTA,Arte.BOTIQUIN,Arte.CALIZ,Arte.SELLO]
+const PREMIOS_ARTE=[Arte.CRUZ,Arte.BAUL,Arte.ESCUDO,Arte.COMBUSTIBLE]
+const ARMADURA_SECRETA=4
 const MAX_GRANADAS=4
 const MAX_BARRILES=8
 const MAX_PREMIOS=8
@@ -148,13 +149,19 @@ func actualizar(sim,d,p,dt):
   a.t-=dt
   if a.t<=0.:premios.erase(a);continue
   if a.p.distance_squared_to(p.p)>2.25 or not sim.level.visible(p.p+Vector3.UP*.4,a.p+Vector3.UP*.4):continue
-  match a.k:
-   0:p.arcade_berserk=15.;p.hp=mini(100,p.hp+25)
-   1:p.hp=100;p.armour=mini(100,p.armour+45)
-   2:p.arcade_invul=10.
-   3:d.caos_tiempo=maxf(d.caos_tiempo,15.)
-  d.anuncio="¡%s!"%PREMIOS[a.k];d.aviso=2.
+  otorgar(d,p,a.k)
   p.collect+=1;premios.erase(a)
+# Una única definición para botín y tesoros ocultos del mapa.
+func otorgar(d,p,k:int,secreto=false):
+ match k:
+  0:p.arcade_berserk=maxf(p.arcade_berserk,15.);p.hp=mini(100,p.hp+25)
+  1:p.hp=100;p.armour=mini(100,p.armour+45)
+  2:p.arcade_invul=maxf(p.arcade_invul,10.)
+  3:d.caos_tiempo=maxf(d.caos_tiempo,15.)
+  ARMADURA_SECRETA:p.armour=100
+  _:return
+ var nombre:String=PREMIOS[k] if k<PREMIOS.size() else "ARMADURA PESADA"
+ d.anuncio=("¡SECRETO · %s!" if secreto else "¡%s!")%nombre;d.aviso=2.8 if secreto else 2.
 func baja(p,e):
  bajas+=1
  if bajas%18!=0 and not e.get("elite_arcade",false) and not e.get("jefe_arcade",false):return

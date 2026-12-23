@@ -4,7 +4,9 @@ const Arms=preload("res://noche/armas.gd")
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const TEX="res://noche/arcade/recursos_propios/pickups_armas.png"
 const MAX_ARMAS=5
-const MAX_SUMINISTROS=24
+const MAX_SUMINISTROS=29
+const SECRETOS=[Vector3(-19,0,-58),Vector3(53,0,-35),Vector3(-24,0,20),Vector3(55,0,67),Vector3(-45,0,86)]
+const ARTE_SECRETOS=[Arte.CRUZ,Arte.BAUL,Arte.ESCUDO,Arte.COMBUSTIBLE,Arte.ARMADURA]
 const RADIO=1.35
 # Recorrido aproximado desde Ollerías hasta Plaza de España y ramales.
 # Cada ancla se ajusta al nodo alcanzable libre más cercano.
@@ -40,6 +42,12 @@ func preparar(l,puntos:Array,natal:Vector3):
  for i in [0,2,4,6,8]:
   agregar(l,puntos,ANCLAS[i]+Vector3(0,0,7),-1,Arte.BOTIQUIN,70.,3.)
  agregar(l,puntos,Vector3(20,0,35),-1,Arte.MEDALLA,80.,3.)
+ # Tesoros de un solo uso, alejados de la línea principal de suministros.
+ # La búsqueda se restringe a puntos conectados y libres como los pickups normales.
+ for i in SECRETOS.size():
+  var q=libre(l,puntos,SECRETOS[i],7.)
+  if q!=Vector3.INF and q.distance_squared_to(natal)>15.*15.:
+   objetos.append({"p":q,"gun":-1,"k":ARTE_SECRETOS[i],"secreto":i,"espera":0.,"t":0.})
 func interior(l,puntos:Array,natal:Vector3):
  objetos.clear();tiempo=0.;acumulado=0.
  for i in range(3):
@@ -71,6 +79,9 @@ func actualizar(sim,p,botin,dt):
   var recogido=false;var mensaje=""
   if d.gun>=0:
    recogido=ganar_arma(p,d.gun);mensaje="¡ARMA ENCONTRADA · "+Arms.ARCADE_NAMES[d.gun]+"!"
+  elif d.has("secreto"):
+   sim.arcade.acciones.otorgar(sim.arcade,p,d.secreto,true)
+   recogido=true;mensaje=sim.arcade.anuncio
   elif d.k==Arte.BOTIQUIN:
    if p.hp<100:p.hp=mini(100,p.hp+25);recogido=true;mensaje="BOTIQUÍN +25"
   elif d.k==Arte.MEDALLA:
@@ -95,6 +106,9 @@ func render():
   if d.gun>=0 and armas:
    Arte.poner(armas,ai,2 if d.gun==Arms.DESBROZADORA else d.gun-1,at,Vector2(1.25,1.25),cam);ai+=1
   elif d.gun<0 and suministros:
-   Arte.poner(suministros,si,d.k,at,Vector2(.75,.75),cam);si+=1
+   var celda:int=Arte.CHALECO if d.k==Arte.MEDALLA else d.k
+   if d.k==Arte.BOTIQUIN and int(absf(d.p.x))%2==0:celda=Arte.CALIZ
+   var tam:=.95 if d.has("secreto") else .75
+   Arte.poner(suministros,si,celda,at,Vector2(tam,tam),cam);si+=1
  if armas:armas.multimesh.visible_instance_count=ai
  if suministros:suministros.multimesh.visible_instance_count=si

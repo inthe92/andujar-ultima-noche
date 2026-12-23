@@ -1,4 +1,5 @@
 extends SceneTree
+const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const Arms=preload("res://noche/armas.gd")
 var errores=0
 func _initialize():run.call_deferred()
@@ -11,14 +12,14 @@ func run():
  await process_frame;g.begin()
  var sim=g.sim;var d=sim.arcade;var pick=d.pickups;var p=sim.players[1]
  check(p.owned==1 and p.mag==Arms.PISTOL,"Pistola inicial")
- check(pick.objetos.size()==29 and pick.objetos.filter(func(q):return q.gun>=0).size()==5,"5 armas por encontrar y 24 suministros fijos")
+ check(pick.objetos.size()==34 and pick.objetos.filter(func(q):return q.gun>=0).size()==5,"5 armas, 24 suministros fijos y 5 secretos")
  var inicial=p.p
  var validos=true
  for q in pick.objetos:
   validos=validos and not sim.level.blocked(q.p,.48) and d.puntos.has(q.p)
   print("PICKUP ", q.gun," ",q.k," ",q.p)
  check(validos,"Todos los objetos sobre puntos navegables y no bloqueados")
- check(pick.objetos.all(func(q):return (q.gun in Arms.ARCADE_ACTIVAS if q.gun>=0 else q.k in [0,1,3,7])),"Sólo armas propias y munición compatible en la ciudad")
+ check(pick.objetos.all(func(q):return (q.gun in Arms.ARCADE_ACTIVAS if q.gun>=0 else (q.k in [0,1,3,7] or q.has("secreto")))),"Sólo armas propias y munición compatible en la ciudad")
  var a=pick.objetos[0]
  check(a.p.distance_to(inicial)>3. and a.p.distance_to(inicial)<24.,"Escopeta accesible cerca del inicio")
  if DisplayServer.get_name()!="headless":
@@ -58,14 +59,42 @@ func run():
  check(p.hp==76,"Botiquín restaura 25 sin exceder cien")
  var armor=pick.objetos.filter(func(q):return q.k==7)[0]
  p.armour=45;p.p=armor.p;pick.actualizar(sim,p,d.botin,.2)
- check(p.armour==70,"Medalla de blindaje restaura 25")
+ check(p.armour==70,"Chaleco de blindaje restaura 25")
  pick.render()
- check(pick.armas.multimesh.instance_count==5 and pick.suministros.multimesh.instance_count==24,"Dos lotes acotados, sin entidades físicas adicionales")
+ check(pick.armas.multimesh.instance_count==5 and pick.suministros.multimesh.instance_count==29,"Dos lotes acotados, sin entidades físicas adicionales")
+ var secretos=pick.objetos.filter(func(q):return q.has("secreto"))
+ check(secretos.size()==5 and secretos.all(func(q):return q.espera==0. and q.p.distance_to(inicial)>15.),"Cinco secretos únicos, lejos del inicio")
+ if DisplayServer.get_name()!="headless":
+  # Encuadre real desde un punto navegable, sin alterar la posición del secreto.
+  for q in secretos:
+   var cerca=d.puntos.filter(func(v):return v.distance_to(q.p)>2.8 and v.distance_to(q.p)<5. and sim.level.visible(v+Vector3.UP*1.48,q.p+Vector3.UP*.45))
+   if cerca.is_empty():continue
+   p.p=cerca[0]
+   var delta=q.p-p.p
+   g.yaw=atan2(delta.x,-delta.z)+.26;g.pitch=atan2(.45-1.48,Vector2(delta.x,delta.z).length())
+   g.reflect();g.update_view();pick.render();g.hud.queue_redraw()
+   for n in 10:await RenderingServer.frame_post_draw
+   root.get_texture().get_image().save_png("/tmp/arcade-secreto-%s.png"%q.secreto)
+ var poderes=true
+ for q in secretos:
+  p.p=q.p;p.hp=51;p.armour=0;p.arcade_berserk=0.;p.arcade_invul=0.;d.caos_tiempo=0.
+  var recogidas_antes=p.collect
+  pick.actualizar(sim,p,d.botin,.2)
+  poderes=poderes and q.t<0. and p.collect==recogidas_antes+1 and d.anuncio.begins_with("¡SECRETO")
+  match q.secreto:
+   0:poderes=poderes and p.arcade_berserk==15. and p.hp==76
+   1:poderes=poderes and p.hp==100 and p.armour==45
+   2:poderes=poderes and p.arcade_invul==10.
+   3:poderes=poderes and d.caos_tiempo==15.
+   4:poderes=poderes and p.armour==100
+  pick.actualizar(sim,p,d.botin,100.)
+  poderes=poderes and q.t<0. and p.collect==recogidas_antes+1
+ check(poderes,"Todos los secretos se recogen una vez y conceden sus poderes")
  var arsenal=p.owned;var reserva=p.reserve
  check(g.entrar_iglesia_arcade(),"Transición de entrada real a iglesia")
  check(p.owned==arsenal and p.reserve==reserva,"Conserva equipo y reservas en la iglesia")
  check(pick.objetos.size()==8 and pick.objetos.all(func(q):return q.p.x>480 and q.gun<0 and q.k in [0,1,3,7]),"Sólo suministros del interior; no quedan objetos de ciudad")
  check(pick.objetos.all(func(q):return not sim.level.blocked(q.p,.48) and d.puntos.has(q.p)),"Cajas iglesia alcanzables")
  g.prepare();sim=g.sim;d=sim.arcade;p=sim.players[1]
- check(p.owned==1 and d.pickups.objetos.size()==29 and d.pickups.objetos.all(func(q):return q.t==0.),"Nueva partida restaura todos los pickups y pistola inicial")
+ check(p.owned==1 and d.pickups.objetos.size()==34 and d.pickups.objetos.all(func(q):return q.t==0.),"Nueva partida restaura todos los pickups y pistola inicial")
  print("ARCADE PICKUPS · ",errores," fallos");g.queue_free();await process_frame;quit(errores)

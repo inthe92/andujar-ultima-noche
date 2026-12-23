@@ -983,10 +983,10 @@ func reflect():
 		begin()
 	if state=="play":
 		if hp<=0 and not net:
-			if arcade_mode and arcade_hud:arcade_hud.guardar(sim.arcade.puntuacion)
+			if arcade_mode and arcade_hud and not sim.finished:arcade_hud.guardar(sim.arcade.puntuacion,sim.arcade.ronda,sim.arcade.mejor_combo)
 			stop("dead")
 		if sim.finished:
-			if arcade_mode and arcade_hud:arcade_hud.guardar(sim.arcade.puntuacion)
+			if arcade_mode and arcade_hud:arcade_hud.guardar(sim.arcade.puntuacion,sim.arcade.ronda,sim.arcade.mejor_combo,maxi(1,roundi(sim.timer*1000.)) if sim.arcade.victoria and sim.arcade.superadas>=sim.arcade.FINAL_OLA else 0)
 			ending_at=clock
 			stop("won")
 

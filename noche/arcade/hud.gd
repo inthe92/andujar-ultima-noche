@@ -6,18 +6,26 @@ const WHITE=Color("#fff2db")
 const RED=Color("#ff5a37")
 const DARK=Color("#25221ded")
 const GUNS=Arms.ARCADE_NAMES
-const RECORD="user://arcade-record.txt"
 var decor=preload("res://noche/arcade/hud_romero.gd").new()
 var mostrar_fps:=true
-var record:=0
-func _init():
- if FileAccess.file_exists(RECORD):record=maxi(0,int(FileAccess.get_file_as_string(RECORD)))
-func reiniciar():pass
-func guardar(score:int):
- if score<=record:return
- record=score
- var f=FileAccess.open(RECORD,FileAccess.WRITE)
- if f:f.store_string(str(record))
+var records=preload("res://noche/arcade/records.gd").new()
+
+func reiniciar():records.reiniciar()
+func guardar(score:int,ola:int,combo:int,victoria_ms:int=0):
+ records.guardar(score,ola,combo,victoria_ms)
+
+func dibujar_records(g,w:float,h:float,final:bool):
+ var cx=w*.5
+ var alto=clampi(int(h*.034),10,18)
+ decor.texto_fino(g,records.resumen(),cx,h*.591,w*.94,alto,GOLD)
+ decor.texto_fino(g,records.resumen_victoria(),cx,h*.637,w*.94,alto,WHITE)
+ if final and not records.nuevos.is_empty():
+  decor.texto_fino(g,records.anuncio(),cx,h*.683 if not g.touch else h*.676,w*.94,alto,RED)
+
+func records_portada(g,w:float,h:float):
+ if records.datos.puntos<=0 and records.datos.oleada<=0:return
+ decor.texto_fino(g,records.resumen()+" · "+records.tiempo(records.datos.victoria_ms),w*.5,h*.12,w*.94,clampi(int(h*.033),10,17),GOLD)
+
 func dibujar(g):
  var w:float=g.hud.size.x;var h:float=g.hud.size.y
  var cx=w*.5
@@ -27,6 +35,7 @@ func dibujar(g):
  if g.state=="title":
   # Aviso único, instantáneo, sin vídeo, logo ni introducción narrativa.
   g.bar(0,0,w,h,Color("#090609"))
+  records_portada(g,w,h)
   var fs=clampi(int(w/33.),14,27)
   g.txt("AVISO IMPORTANTÍSIMO",cx,h*.20,clampi(int(w/22.),22,40),RED)
   g.txt("Este juego es ficción y humor negro.",cx,h*.35,fs,WHITE)
@@ -88,7 +97,7 @@ func dibujar(g):
  g.txt("PAUSA" if g.state=="pause" else ("¡ANDÚJAR CONQUISTADA!" if g.state=="won" else "TE HAS QUEDADO SECO"),cx,h*.29,clampi(int(w/17.),24,44),RED)
  g.txt("%07d PUNTOS"%d.puntuacion,cx,h*.42,30,GOLD)
  g.txt("OLA %d   ·   %d BAJAS   ·   RACHA %d"%[d.ronda,g.killed,d.mejor_combo],cx,h*.53,16,WHITE)
- g.txt("RÉCORD %d"%record,cx,h*.62,17,GOLD)
+ dibujar_records(g,w,h,g.state!="pause")
  g.txt("E / Y: INFINITO · INTRO / A: NUEVA PARTIDA" if g.state=="won" else "INTRO / A PARA "+("CONTINUAR" if g.state=="pause" else "OTRA RONDA"),cx,h*.78,17,WHITE)
 
 # La vista móvil no dibuja el HUD de escritorio encima de los pulgares.
@@ -201,6 +210,7 @@ func dibujar_tactil(g,d,w:float,h:float):
  var cx=w*.5
  if g.state=="title":
   g.bar(0,0,w,h,Color("#090609"))
+  records_portada(g,w,h)
   g.txt("AVISO IMPORTANTÍSIMO",cx,h*.20,clampi(int(w/22.),22,40),RED)
   if h>w:
    g.txt("Este juego es ficción",cx,h*.32,21,WHITE)
@@ -220,7 +230,7 @@ func dibujar_tactil(g,d,w:float,h:float):
   g.txt("¡ANDÚJAR CONQUISTADA!" if g.state=="won" else "TE HAS QUEDADO SECO",cx,h*.27,clampi(int(w/17.),24,44),RED)
   g.txt("%07d PUNTOS"%d.puntuacion,cx,h*.41,30,GOLD)
   g.txt("OLA %d · %d BAJAS · RACHA %d"%[d.ronda,g.killed,d.mejor_combo],cx,h*.53,19,WHITE)
-  g.txt("RÉCORD %d"%record,cx,h*.62,17,GOLD)
+  dibujar_records(g,w,h,true)
   if g.state=="won":
    boton(g,p.rect_fin(0),"MODO INFINITO",GOLD,true,18)
    boton(g,p.rect_fin(1),"NUEVA PARTIDA",GOLD,false,18)
