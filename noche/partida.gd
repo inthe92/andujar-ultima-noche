@@ -388,6 +388,8 @@ func shoot(p,front,right):
 		if cristal.call(eye,front+UP*tan(p.dir.y),limit):return
 	if arcade and arcade.acciones.disparar_barril(self,arcade,p,eye,front,rows):return
 	var impactos=Arms.trace(rows,p)
+	var prev_kills:int=p.kills
+	var critico=false
 	for h in impactos:
 		var e=h[0]
 		# trace agrupa todos los perdigones de un cartucho por blanco.
@@ -395,6 +397,7 @@ func shoot(p,front,right):
 		# El infectado de Historia acusa el impacto completo; no absorbe
 		# arbitrariamente un cartucho de escopeta como si fuera una bala.
 		e.life-=h[1] if es_historia() else (minf(h[1],e.mordisco.MAX_IMPACTO) if corredor else h[1]*p.get("arcade_dano",1.)*(1.7 if p.get("arcade_doble_disparo",false) else 1.))
+		if arcade and p.get("arcade_berserk",0.)>0. and p.gun in [Arms.BRUSH,Arms.DESBROZADORA]:e.life-=h[1]*.70
 		if es_historia() and e.has("mordisco"):
 			var alto=e.mordisco.altura()
 			var y=clampf(h[5]/maxi(1,h[3]),.08,alto-.04) if h.size()>5 else alto*.63
@@ -409,6 +412,10 @@ func shoot(p,front,right):
 			e.last_seen=p.p
 			e.memory=4.5
 		e.flash=.24 if p.gun==Arms.SHAKER else .12
+		if arcade:
+			e.golpes=int(e.get("golpes",0))+1
+			e.impacto=e.p+UP*clampf(float(h[5])/maxi(1,h[3]) if h.size()>5 else e.get("brutal_altura",HEIGHT[e.k])*.60,.18,e.get("brutal_altura",HEIGHT[e.k]))-front*.12
+			critico=critico or h[2]>0
 		e.cut=p.gun in [Arms.BRUSH,Arms.DESBROZADORA]
 		e.awake=true
 		p.hit=.16
@@ -423,7 +430,9 @@ func shoot(p,front,right):
 				rescue.kills+=1
 				if not empty_city and e.has("k"):drop_loot(e)
 			Arms.mark_kill(p)
-	if arcade and not impactos.is_empty():arcade.resaca.impacto_arma(self,arcade,p,impactos[0][0])
+	if arcade and not impactos.is_empty():
+		preload("res://noche/arcade/feedback.gd").registrar(p,3 if p.kills>prev_kills else (2 if critico else 1),impactos.size())
+		arcade.resaca.impacto_arma(self,arcade,p,impactos[0][0])
 
 func drop_loot(enemy):
 	var kind=Clan.loot_kind(enemy.k,loot_rng)

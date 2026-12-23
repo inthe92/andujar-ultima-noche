@@ -10,6 +10,7 @@ var vista_armas:Node3D
 var arcade_mode:=false
 var vista_brutal
 var arcade_hud
+var feedback_arcade=preload("res://noche/arcade/feedback.gd").new()
 const BRUSH_HANDS=preload("res://noche/desbrozadora.png")
 const SHAKER_HANDS=preload("res://noche/vareador.png")
 const HEAD_ITEM=preload("res://noche/cabezal_repuesto.png")
@@ -173,6 +174,8 @@ func _ready():
 	get_window().focus_exited.connect(lost_focus)
 	for key in ["pistola","bomba","herida","recoge","grito","paso","salto","impacto","cerrojo","cartucho","cargador","laton","descarga","cabezal_roto"]:
 		voices[key]=load("res://noche/"+key+".wav")
+	if arcade_mode:
+		for kind in [1,2,3]:voices["confirmacion_"+str(kind)]=feedback_arcade.sonido(kind)
 	if arcade_mode and vista_brutal:
 		for pair in [["pistola","pistola"],["bomba","escopeta"],["fusil_arcade","fusil"],["cerrojo","cerrojo"],["cartucho","cartucho"],["cargador","cargador"],["hacha_arcade","hacha"]]:
 			var snd:AudioStream=vista_brutal.sonido(pair[1])
@@ -792,6 +795,10 @@ func damage_feedback(damage:int,armour_loss:int,angle:float,shocked=false):
 	audio("herida",-9. if damage+armour_loss<12 else -5.)
 
 func update_view():
+	if arcade_mode and state=="play":
+		var confirmacion=feedback_arcade.observar(weapon,clock)
+		if confirmacion>0 and voices.has("confirmacion_"+str(confirmacion)):
+			audio("confirmacion_"+str(confirmacion),-8. if confirmacion==3 else -12.)
 	var vert=hud.size.y>hud.size.x
 	if touch:
 		# Keep the reticle aligned with the shot. Recoil animates the weapon only.
@@ -844,6 +851,9 @@ func update_view():
 		if brutal:
 			var demonios=get("sim").arcade.demonios
 			if demonios.dibujar(sp,e,pos,clock):
+				if e.flash>0. and e.life>0:
+					var retro_visual=clampf(e.flash/.12,0.,1.)
+					sp.position+=(p-pos).normalized()*.075*retro_visual
 				sp.modulate=Color(1.6,1.08,.91) if e.flash>0. and e.life>0 else (Color(1.16,.83,.68) if e.get("jefe_arcade",false) else Color.WHITE)
 				pair[2].hide()
 				pair[1].visible=e.life>0
@@ -1346,7 +1356,17 @@ func draw_reticle():
 		var axis=Vector2.RIGHT.rotated(i*PI*.5)
 		hud.draw_line(center+axis*spread,center+axis*(spread+6.),INK,4)
 		hud.draw_line(center+axis*spread,center+axis*(spread+6.),IVORY,2)
-		if marker>0:hud.draw_line(center+axis.rotated(.785)*8,center+axis.rotated(.785)*16,RED,3)
+		if arcade_mode:
+			var efecto=feedback_arcade.intensidad(clock)
+			if efecto>0.:
+				var tipo=feedback_arcade.last_kind
+				var col=Color("#ffce57") if tipo==2 else (Color("#ff5841") if tipo==3 else Color("#ffecd4"))
+				col.a=minf(1.,efecto*1.9)
+				var inner=6.+efecto*5.
+				var diagonal=axis.rotated(PI*.25)
+				hud.draw_line(center+diagonal*inner,center+diagonal*(inner+8.+tipo*2.),Color(0,0,0,col.a*.85),4.)
+				hud.draw_line(center+diagonal*inner,center+diagonal*(inner+8.+tipo*2.),col,2.)
+		elif marker>0:hud.draw_line(center+axis.rotated(.785)*8,center+axis.rotated(.785)*16,RED,3)
 
 func paint():
 	var size_=hud.size

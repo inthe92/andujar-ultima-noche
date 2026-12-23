@@ -194,6 +194,10 @@ func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float
  var bob=clampf(velocidad/8.0,0.,1.)
  var x=(w-LONA.x*escala)*.5+bob*cos(pasos)*5.
  var y=bottom-LONA.y*escala+bob*absf(sin(pasos))*5.
+ # Confirmación táctil visual, sin mover cámara/retícula ni modificar la simulación.
+ var confirmacion=clampf(float(p.get("hit",0.))/.16,0.,1.)
+ if confirmacion>0. and p.get("arcade",false):
+  y+=sin(PI*confirmacion)*minf(w,h)*.006*float(1+.25*p.get("arcade_confirm_kind",1))
 
  var cambio=float(p.get("swap_time",0.))
  if cambio>0.:y+=sin(PI*clampf(cambio/.21,0.,1.))*minf(w,h)*.18

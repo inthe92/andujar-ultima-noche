@@ -16,6 +16,9 @@ func dano(sim,d,p,e,cantidad:float):
  if e.life<=0:return
  e.life-=cantidad
  e.flash=.15
+ e.golpes=int(e.get("golpes",0))+1
+ e.impacto=e.p+Vector3.UP*e.get("brutal_altura",1.75)*.6
+ preload("res://noche/arcade/feedback.gd").registrar(p,3 if e.life<=0 else 1)
  e.awake=true
  if e.life>0:return
  e.dead=1.05 if e.has("brutal") else .66;e.death=0;e.cut=false
