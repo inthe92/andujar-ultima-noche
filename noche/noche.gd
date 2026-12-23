@@ -996,7 +996,7 @@ func draw_settings(cx,cy):
 	txt("PAUSA",cx,cy-153,28,GOLD)
 	txt("SENSIBILIDAD DE LA CÁMARA",cx,cy-119,16)
 	for i in 2:
-		var row=cy-60+i*66
+		var row=menu[str(i)+"-"].get_center().y+7.
 		txt(["Giro horizontal","Giro vertical"][i],cx-109,row,19)
 		txt("%d %%"%roundi(100*pad_input.GAIN[pad_input.sensitivity[i]]),cx+106,row,18,GOLD)
 		for sign_ in ["-","+"]:
@@ -1004,9 +1004,15 @@ func draw_settings(cx,cy):
 			hud.draw_rect(rect,Color("49323a"))
 			hud.draw_rect(rect,Color("a67251"),false,2.)
 			txt(sign_,rect.get_center().x,row+2,26)
-	txt("Invertir eje vertical",cx-109,cy+71,18)
+	var invert_y=menu.invert.get_center().y+7.
+	txt("Invertir eje vertical",cx-109,invert_y,18)
 	hud.draw_rect(menu.invert,Color("49323a"))
-	txt("SÍ" if pad_input.invert else "NO",cx+107,cy+71,20,GOLD)
+	txt("SÍ" if pad_input.invert else "NO",cx+107,invert_y,20,GOLD)
+	if arcade_mode and menu.has("assist"):
+		var ar:Rect2=menu.assist
+		txt("Ayuda de apuntado",cx-109,ar.get_center().y+7.,18)
+		hud.draw_rect(ar,Color("49323a"))
+		txt("SÍ" if pad_input.ayuda_apuntado else "NO",ar.get_center().x,ar.get_center().y+7.,20,GOLD)
 	hud.draw_rect(menu.resume,Color("913125"))
 	hud.draw_rect(menu.resume,GOLD,false,2.)
 	txt("CONTINUAR",cx,cy+149,20)

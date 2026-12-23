@@ -771,6 +771,9 @@ func _physics_process(dt):
 		gatillo=Input.get_joy_axis(portada.pad.id,JOY_AXIS_TRIGGER_RIGHT)>.45
 	if not browsing:yaw+=dt*2.7*(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)))
 	if state!="play" or browsing:axes=Vector2.ZERO
+	if arcade_mode and touch and state=="play" and pad_input.ayuda_apuntado and (pad_input.aim_id>=0 or pad_input.fire_id>=0 or pad_input.shot):
+		var ajuste=preload("res://noche/arcade/asistencia.gd").ajustar(sim,sim.players[1],Vector2(yaw,pitch),dt)
+		yaw=ajuste.x;pitch=ajuste.y
 	var control={"axes":axes.limit_length(1.),"dir":Vector2(yaw,pitch),"fire":not tour and not browsing and state=="play" and (gatillo or firing or pad_input.firing_now() or (not arcade_mode and Input.is_key_pressed(KEY_CTRL))),"jump":jump,"fast":wants_sprint(),"gun":next_gun,"reload":reload_pressed}
 	if arcade_mode:
 		# En móvil, quedarse sin cargador no obliga a buscar un botón.

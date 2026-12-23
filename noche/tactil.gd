@@ -6,6 +6,7 @@ const GAIN=[.6,.8,1.,1.25,1.55]
 const ANGLE=Vector2(2.70,1.42)
 var sensitivity=[2,2]
 var invert=false
+var ayuda_apuntado=true
 var size=Vector2.ZERO
 var unit=1.
 var move_id=-1
@@ -32,11 +33,13 @@ func _init():
 	if cfg.load(PROFILE)==OK:
 		for i in 2:sensitivity[i]=clampi(int(cfg.get_value("camara",str(i),2)),0,GAIN.size()-1)
 		invert=bool(cfg.get_value("camara","invertir",false))
+		ayuda_apuntado=bool(cfg.get_value("arcade","asistencia",true))
 
 func save():
 	var cfg=ConfigFile.new()
 	for i in 2:cfg.set_value("camara",str(i),sensitivity[i])
 	cfg.set_value("camara","invertir",invert)
+	cfg.set_value("arcade","asistencia",ayuda_apuntado)
 	cfg.save(PROFILE)
 
 func clear():
@@ -77,6 +80,13 @@ func layout(view):
 		menu[str(i)+"+"]=Rect2(cx+149,y,55,53)
 	menu["invert"]=Rect2(cx+10,cy+39,194,50)
 	menu["resume"]=Rect2(cx-125,cy+114,250,57)
+	if arcade:
+		for i in 2:
+			var y=cy-101+i*55
+			menu[str(i)+"-"]=Rect2(cx+9,y,55,44)
+			menu[str(i)+"+"]=Rect2(cx+149,y,55,44)
+		menu["invert"]=Rect2(cx+10,cy+9,194,44)
+		menu["assist"]=Rect2(cx+10,cy+57,194,44)
 	return true
 
 # Arcade: controles encima de una barra inferior compacta, con margen
@@ -150,6 +160,7 @@ func menu_action(p):
 		if not menu[key].has_point(p):continue
 		if key=="resume":return true
 		if key=="invert":invert=not invert
+		elif key=="assist":ayuda_apuntado=not ayuda_apuntado
 		else:
 			var axis=key.left(1).to_int()
 			sensitivity[axis]=clampi(sensitivity[axis]+(1 if key.ends_with("+") else -1),0,GAIN.size()-1)
