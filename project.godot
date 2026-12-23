@@ -11,11 +11,11 @@ config_version=5
 [application]
 
 config/name="ANDÚJAR ARCADE: LA ÚLTIMA RESACA"
+run/main_scene="res://noche/portada/inicio.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Godot/app_userdata/Andujar Arcade"
-run/main_scene="res://noche/portada/inicio.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-run/max_fps=60
+run/max_fps=0
 
 [display]
 
@@ -34,8 +34,11 @@ pointing/emulate_mouse_from_touch=false
 
 [rendering]
 
-textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="forward_plus"
+
+textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method.mobile="gl_compatibility"
-2d/snap/snap_2d_transforms_to_pixel=true
 textures/vram_compression/import_etc2_astc=true
+2d/snap/snap_2d_transforms_to_pixel=true
+scaling_3d/scale=0.75
+lights_and_shadows/positional_shadow/atlas_size=512

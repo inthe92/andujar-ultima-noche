@@ -135,6 +135,7 @@ func _ready():
 			mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mesh)
 			burn.append(mesh)
+	carnage.arcade_ligero=arcade_mode
 	add_child(carnage)
 	for i in (45 if has_node("Centro") else 40):
 		var sp=Sprite3D.new()

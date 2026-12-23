@@ -100,12 +100,17 @@ script = ExtResource("1")
 [node name="Atmosfera" type="WorldEnvironment" parent="." unique_id=882327976]
 environment = ExtResource("Atmosfera")
 script = ExtResource("Dispersion")
+arcade_ligero = true
+halos = false
+luces_reales = false
+sombras_cercanas = false
+humedad_pavimento = 0.0
+reflejo_cristales = 0.0
+interiores_cristales = 0.0
 niebla_rasante = false
 densidad_rasante = 0.0
 postprocesado = 0
-oscilacion_red = 0.24
-intensidad = 0.62
-velo_farol = 0.48
+oscilacion_red = 0.0
 
 [node name="Centro" type="Node3D" parent="." unique_id=2019377412]
 script = ExtResource("2")

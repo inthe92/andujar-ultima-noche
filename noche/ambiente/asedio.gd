@@ -31,10 +31,10 @@ func source(clip,db,reach,radius):
  sources.append(s)
  return s
 
-func setup(level):
+func setup(level,visuales:bool=true):
  for row in level.fires:fires.append(row[0]+Vector3.UP)
  patrols=level.stations[4]
- atmosphere()
+ if visuales:atmosphere()
  source(FIRE,-11.,9.,36.)
  source(SIREN,-12.,24.,100.)
  source(CROWD,-17.,17.,70.)

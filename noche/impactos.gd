@@ -3,6 +3,10 @@ extends Node3D
 const Clan=preload("res://noche/cofradia.gd")
 const Arms=preload("res://noche/armas.gd")
 const CAP=144
+const CAP_ARCADE=48
+const RESTOS_ARCADE=36
+var arcade_ligero=false
+var limpieza_tiempo=0.
 var remains=[]
 var settling=[]
 var seen={}
@@ -54,7 +58,13 @@ func rand(a,b):return seed_fx.randf_range(a,b)
 
 func emit(tex,p,v,floor_y,size,duration,flat=false,permanent=false):
 	var b
-	if permanent or pieces.size()<CAP:
+	var limite=CAP_ARCADE if arcade_ligero else CAP
+	if permanent and arcade_ligero and remains.size()>=RESTOS_ARCADE:
+		b=remains.pop_front()
+		settling.erase(b)
+		remains.append(b)
+		settling.append(b)
+	elif permanent or pieces.size()<limite:
 		var sp=Sprite3D.new()
 		add_child(sp)
 		sp.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -69,7 +79,7 @@ func emit(tex,p,v,floor_y,size,duration,flat=false,permanent=false):
 		else:pieces.append(b)
 	else:
 		b=pieces[cursor]
-		cursor=(cursor+1)%CAP
+		cursor=(cursor+1)%limite
 	var node=b.node
 	node.material_override=null
 	node.region_enabled=false
@@ -93,6 +103,7 @@ func emit(tex,p,v,floor_y,size,duration,flat=false,permanent=false):
 	return b
 
 func spray(p,amount,base):
+	if arcade_ligero:amount=mini(12,maxi(3,roundi(amount*.27)))
 	for j in amount:
 		var vel=Vector3(rand(-3.1,3.1),rand(.65,5.3),rand(-3.1,3.1))
 		emit(drops[j%4],p,vel,base,rand(.09,.32),rand(1.3,4.4))
@@ -132,6 +143,13 @@ func impact(game,e,p):
 	var pool_size=rand(3.35,4.35) if cut else rand(2.35,3.12)
 	emit(pool,p+UP*.057,Vector3.ZERO,floor_y,pool_size,INF,true,true)
 	if e.has("mordisco") or e.has("reparto"):return # El propio modelo cae y permanece en el suelo.
+	if arcade_ligero:
+		# Un cadáver retro apoyado, no seis miembros suspendidos indefinidamente.
+		var body=emit(Clan.ORIGINAL,p+UP*.063,Vector3.ZERO,floor_y,h,INF,true,true)
+		body.node.region_enabled=true
+		Clan.dress(body.node,e.k,false)
+		body.size=body.node.pixel_size
+		return
 	# Disjoint areas of the current costume, relative to the 512px source cell.
 	var head=Rect2(161,0,190,118)
 	if e.k==3:head=Rect2(201,0,158,203)
@@ -182,6 +200,15 @@ func impact(game,e,p):
 		b.turn=rand(-6.,6.) if heavy or (high and i==0) else rand(-1.1,1.1)
 
 func advance(dt,game):
+	if arcade_ligero:
+		limpieza_tiempo+=dt
+		if limpieza_tiempo>=1.:
+			limpieza_tiempo=0.
+			var vivos:Dictionary={}
+			for e in game.foes:vivos[e.id]=true
+			for tabla in [seen,previous,impactos_previos]:
+				for id in tabla.keys():
+					if not vivos.has(id):tabla.erase(id)
 	for i in range(settling.size()-1,-1,-1):
 		var b=settling[i]
 		_move_piece(dt,game,b)

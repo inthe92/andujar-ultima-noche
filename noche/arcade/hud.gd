@@ -42,6 +42,8 @@ func dibujar(g):
   g.bar(cx-minf(160.,w*.38),4.,minf(320.,w*.76),49.,DARK)
   g.txt("OLA %02d   ·   RESTAN %d"%[d.ronda,d.restantes(g.sim)],cx,24.,18,GOLD)
   g.txt("%07d PTS"%d.puntuacion,cx,45.,19,WHITE)
+  var fps=Engine.get_frames_per_second()
+  g.txt("%d FPS"%fps,w-52.,20.,12,Color("#8df5a4") if fps>=120 else GOLD)
   if d.combo>1 and d.combo_tiempo>0.:
    g.txt("RACHA ×%d"%d.combo,cx,82.,28,RED)
    g.bar(cx-64,87,128.*d.combo_tiempo/3.7,4.,GOLD)

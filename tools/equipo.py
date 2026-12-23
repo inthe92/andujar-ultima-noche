@@ -113,7 +113,8 @@ def pruebas():
                              ("vista_brutal", "VISTA BRUTAL · 0 fallos"),
                              ("arcade_audio", "ARCADE AUDIO · 0 fallos"),
                              ("impulsos_arcade", "IMPULSOS · 0 fallos"),
-                             ("arbolado_y_contenedores_3d", "MODELOS 3D · árboles 67 · contenedores 4 · fallos 0")]:
+                             ("arbolado_y_contenedores_3d", "MODELOS 3D · árboles 67 · contenedores 4 · fallos 0"),
+                             ("arcade_rendimiento", "ARCADE RENDIMIENTO · 0 fallos")]:
             result = run(godot, "--headless", "--script",
                          f"tools/prueba_{test}.gd", "--", "--centro",
                          *(["--visita"] if test == "arbolado_y_contenedores_3d" else ["--arcade"]),

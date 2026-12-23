@@ -1,5 +1,7 @@
 extends WorldEnvironment
 ## Niebla en Environment > Fog. Dispersión de los emisores en un solo lote.
+@export_group("Arcade rendimiento")
+@export var arcade_ligero:=false
 @export_group("Dispersión")
 @export var halos := true
 @export_range(0.0, 3.0, .01) var intensidad := 1.0
@@ -58,7 +60,7 @@ var postes:Array[Node3D]=[]
 
 func _ready():
  process_priority = 10
- if not Engine.is_editor_hint():preparar_post()
+ if not Engine.is_editor_hint() and not arcade_ligero:preparar_post()
  var plane := QuadMesh.new()
  plane.size = Vector2.ONE
  plane.material = preload("res://noche/ambiente/dispersion.tres")
@@ -136,15 +138,45 @@ func preparar_proximas():
  if batch.instance_count<6*sources.size():
   batch.visible_instance_count=0
   batch.instance_count=6*sources.size()
- proximas=preload("res://noche/ambiente/luces_cercanas.gd").new()
- proximas.name="LucesCercanas"
- add_child(proximas)
- proximas.preparar(self)
+ if not arcade_ligero:
+  proximas=preload("res://noche/ambiente/luces_cercanas.gd").new()
+  proximas.name="LucesCercanas"
+  add_child(proximas)
+  proximas.preparar(self)
  if niebla_rasante:
   rasante=preload("res://noche/ambiente/niebla_rasante.gd").new()
   rasante.preparar(self,get_parent().city.cam)
  red=preload("res://noche/ambiente/red_electrica.gd").new()
  red.preparar(self)
+ if arcade_ligero:
+  simplificar_arcade()
+  set_process(false)
+
+func simplificar_arcade():
+ # Luz horneada estática: se conservan faroles y color ambiental del mapa
+ # sin recrear focos, reflejos, sombras ni mapa de calor cada fotograma.
+ var fachada=preload("res://noche/fachada.gdshader")
+ var suelo=preload("res://noche/pavimento_humedo.gdshader")
+ var seco=preload("res://noche/arcade/pavimento_seco.gdshader")
+ for mat in get_parent().city.material.values():
+  if not mat is ShaderMaterial:continue
+  if mat.shader==fachada:
+   mat.set_shader_parameter("interiores",0.)
+   mat.set_shader_parameter("reflejo_cristales",0.)
+  elif mat.shader==suelo:
+   var sheet=mat.get_shader_parameter("sheet")
+   var heat=mat.get_shader_parameter("heat")
+   var noche_cine=mat.get_shader_parameter("noche_cine")
+   mat.shader=seco
+   mat.set_shader_parameter("sheet",sheet)
+   mat.set_shader_parameter("heat",heat)
+   mat.set_shader_parameter("noche_cine",noche_cine)
+ halos=false
+ batch.visible_instance_count=0
+ if environment:
+  environment.glow_enabled=false
+  environment.ssao_enabled=false
+ set_process(false)
 
 func emit_halo(p: Vector3, size: Vector2, tint: Color, strength: float):
  if strength < .002:return

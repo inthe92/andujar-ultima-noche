@@ -109,7 +109,8 @@ alpha_scissor_threshold = 0.42
 texture_filter = 2
 texture = SubResource("FlameUV")
 script = ExtResource("2")
-fuego_volumetrico = true
+fuego_arcade = true
+fuego_volumetrico = false
 
 [node name="Volumen" type="MeshInstance3D" parent="."]
 visible = true

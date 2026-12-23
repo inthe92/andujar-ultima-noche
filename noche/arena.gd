@@ -92,7 +92,7 @@ func _ready():
 			terror_psicologico.preparar(self)
 		siege=preload("res://noche/ambiente/asedio.gd").new()
 		add_child(siege)
-		siege.setup(district)
+		siege.setup(district,not arcade_mode)
 		if sin_npc:
 			district.has_roof=true
 			district.Roof.show()
