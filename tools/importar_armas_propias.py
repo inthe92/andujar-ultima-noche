@@ -225,6 +225,13 @@ def build(only=None):
     captures={}
     for alias,(names,states) in SPEC.items():
         if only is not None and alias not in only:continue
+        if alias=='doble' and (SRC/'arma-doble-hd.jpg').exists():
+            # La nueva hoja original tiene su propio extractor; no regenerar
+            # el antiguo recorte de miniatura al rehacer otras armas.
+            from importar_doble_hd import build as build_hd
+            build_hd()
+            manifest['sets']['doble']=json.loads(path.read_text())['sets']['doble']
+            continue
         if alias=='doble':
             img=read_source_png(SRC/'arma-doble.png');assert img[:2]==(640,360)
             top,base,scale=119,244,SCALE*2048/640
@@ -267,6 +274,9 @@ def build(only=None):
             if not isinstance(obsolete,str) or '/' in obsolete or '..' in obsolete:continue
             obsolete_file=OUT/alias/(obsolete+'.png');obsolete_file.unlink(missing_ok=True);obsolete_file.with_suffix('.png.import').unlink(missing_ok=True)
     path.write_text(json.dumps(manifest,separators=(',',':'),ensure_ascii=False))
+    if not captures:
+        print('Doble HD · QA /tmp/arcade-doble-hd-qa.png')
+        return
     # Hoja de control: offsets exactamente los de la lona de HUD, fondo oscuro.
     cols=5;cw,ch=LONA;rows=sum((len(a)+cols-1)//cols for a in captures.values());W=cols*cw;H=rows*ch
     board=bytearray(bytes((34,32,38,255))*(W*H));row0=0
