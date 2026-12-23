@@ -10,10 +10,10 @@ func run():
  await process_frame;g.begin()
  var sim=g.sim;var d=sim.arcade;var r=d.resaca;var p=sim.players[1]
  check(r.nivel==1 and r.xp==0 and r.rangos.max()==0,"Build nueva y limpia")
- for i in 4:r.baja(p,{"k":0,"p":p.p})
- check(r.gemas.size()==4 and r.xp==0,"Experiencia aparece en suelo")
+ for i in 9:r.baja(p,{"k":0,"p":p.p})
+ check(r.xp==18 and r.total_xp==18,"XP directa al matar, sin recoger cristales")
  r.actualizar(sim,d,p,.11)
- check(r.pendiente() and r.nivel==2 and r.ofertas.size()==3 and r.ofertas.any(func(id):return id>=3 and id<=7),"Recoge cristales y ofrece tres mejoras")
+ check(r.pendiente() and r.nivel==2 and r.ofertas.size()==3 and r.ofertas.any(func(id):return id>=3 and id<=7),"La barra alcanza el nivel y ofrece tres mejoras")
  var before=sim.tick
  var inp={"axes":Vector2.ZERO,"dir":Vector2.ZERO,"fire":false,"jump":false,"fast":false,"gun":4,"reload":false}
  sim.step({1:inp},1./60.)
@@ -42,20 +42,20 @@ func run():
  check(p.kills>kills and r.bajas_poder>0 and d.zonas.creditos>cr,"Poder automático causa bajas, da créditos y puntos")
  check(r.efectos.size()>0,"Onda visible en la simulación")
  r.ofertas.clear();r.xp=0
- var anterior=r.gemas.size()
+ var xp_anterior=r.total_xp
  for i in 200:r.baja(p,{"k":0,"p":p.p+Vector3(10,0,0)})
- check(r.gemas.size()<=r.MAX_GEMAS and r.gemas.reduce(func(acc,a):return acc+a.xp,0)>=400,"Piscina acotada conserva XP en 200 bajas")
- r.recoger_todo()
- check(r.pendiente(),"XP sobrante recogida al completar oleada")
+ check(r.total_xp>=xp_anterior+400,"XP directa conserva las recompensas en 200 bajas")
+ r.elegir_ofertas()
+ check(r.pendiente(),"XP sobrante abre otra mejora")
  r.render(p)
- check(r.cristales.multimesh.instance_count==64 and r.beams.size()==18 and r.rings.size()==18,"Visuales preasignados y acotados")
+ check(r.beams.size()==18 and r.rings.size()==18,"Visuales preasignados y acotados, sin cristales")
  # Máxima build: prueba las cinco evoluciones y presupuesto CPU de sus poderes.
- r.ofertas.clear();r.xp=0;r.rangos.assign([5,5,5,5,5,5,5,5,5,5]);r.buscar_evoluciones()
+ r.ofertas.clear();r.xp=0;r.rangos.assign([5,5,5,5,5,5,5,5,5,5,5,5,5,5]);r.buscar_evoluciones()
  check(r.evolucionados.size()==5,"Cinco evoluciones combinables en la misma partida")
  d.ronda=4;d.empezar(p);sim.enemies.clear()
  d.actualizar(sim,.1)
  check(sim.enemies.any(func(e):return e.get("elite_arcade",false)),"Quinta ola incluye un élite")
- sim.enemies.clear();r.gemas.clear()
+ sim.enemies.clear()
  for i in 36:
   var q=vecinos[i%vecinos.size()]
   sim.add_enemy(q,i%12);sim.enemies.back().life=1000000.

@@ -175,6 +175,7 @@ func _process(delta:float)->void:
  var dt:=minf(delta,.05)
  actualizar_luz_entorno(dt)
  var kind:int=5 if juego.pos.y<-.01 and juego.has_node("Centro") else int(Arms.displayed(p,juego.gun))
+ if juego.arcade_mode and kind>=Arms.COUNT:kind=Arms.RIFLE # fallback sin arte local
  if kind<0 or kind>5:
   hide();return
  _crear(kind)

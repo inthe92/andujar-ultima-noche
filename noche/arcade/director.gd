@@ -4,6 +4,11 @@ const Arms=preload("res://noche/armas.gd")
 const Clan=preload("res://noche/cofradia.gd")
 const MAX_VIVOS=36
 const NOMBRES=["¡SE HA ACABADO LA BARRA LIBRE!","ROMEROS DEL MÁS ALLÁ","LA CUADRILLA DE LOS IMPOSIBLES","CORTEJO FÚNEBRE","EL ÚLTIMO TERCIO"]
+const FINAL_OLA=20
+var superadas:=0
+var victoria:=false
+var intervalo:=1.
+var lote:=1
 var ronda:=0
 var pendientes:=0
 var pausa:=.6
@@ -53,8 +58,9 @@ func equipar(p):
  p.arcade=true
  p.arcade_caos=false
  p.p=natal
- p.owned=31
- p.gun=Arms.SHOTGUN
+ p.owned=1
+ p.gun=Arms.SIDEARM
+ p.arcade_cargas=Arms.ARCADE_CARGA.duplicate()
  p.ammo=64
  p.tube=Arms.TUBE
  p.mag=Arms.PISTOL
@@ -71,7 +77,11 @@ func vivos(sim)->int:
 func restantes(sim)->int:return pendientes+vivos(sim)
 func empezar(p):
  ronda+=1
- pendientes=mini(12+5*ronda+(8 if ronda%5==0 else 0),180)
+ pendientes=mini(12+5*ronda+(8 if ronda%5==0 else 0),90)
+ lote=mini(6,1+int(ronda/3))
+ # Último grupo sobre el segundo 55 si se juega bien. Los rezagados
+ # y el límite de vivos alargan la oleada, nunca son un cronómetro rígido.
+ intervalo=55./maxi(1,ceili(float(pendientes)/lote)-1)
  siguiente=.01
  pausa=0.
  elite_pendiente=ronda%5==0
@@ -111,6 +121,10 @@ func actualizar(sim,dt):
  if not sim.players.has(1):return
  var p=sim.players[1]
  if p.hp<=0:return
+ if not victoria and superadas>=FINAL_OLA and zonas.final_abierto() and p.p.z>80. and p.p.x<-15.:
+  victoria=true
+  sim.finished=true
+  return
  aviso=maxf(0.,aviso-dt)
  caos_tiempo=maxf(0.,caos_tiempo-dt)
  p.arcade_caos=caos_tiempo>0.
@@ -127,8 +141,8 @@ func actualizar(sim,dt):
   return
  siguiente-=dt
  if pendientes<=0 or siguiente>0. or vivos(sim)>=MAX_VIVOS:return
- siguiente=maxf(.21,.60-.023*ronda)*(.68 if ronda%5==0 else 1.)
- var cantidad=mini(pendientes,mini(4+int(ronda/4),MAX_VIVOS-vivos(sim)))
+ siguiente=intervalo
+ var cantidad=mini(pendientes,mini(lote,MAX_VIVOS-vivos(sim)))
  for i in cantidad:
   var at=punto(sim,p)
   if at==Vector3.INF:break
@@ -136,11 +150,15 @@ func actualizar(sim,dt):
   var n=mini(tipos.size(),5+int(ronda/2.))
   var k:int=tipos[rng.randi_range(0,n-1)]
   if ronda%5==0 and rng.randf()<.68:k=[1,7,8][rng.randi_range(0,2)]
+  # Una mezcla de enemigos de contacto y portadores de ofrendas.
+  if pendientes%7==0:k=1
+  elif pendientes%9==0:k=0
   var elite=elite_pendiente
   if elite:k=9;elite_pendiente=false
   sim.add_enemy(at,k)
   var e=sim.enemies.back()
   e.arcade=true
+  e.lanzador_arcade=Clan.projectile(k)>=0 and (k in [Clan.POLICE,Clan.RESCUE] or pendientes%7==0 or pendientes%9==0 or rng.randf()<.26)
   e.life=roundi(Clan.HP[k]*minf(1.7,.70+.045*ronda))
   if elite:
    e.elite_arcade=true
@@ -170,6 +188,7 @@ func baja(p,e):
   p.tube=Arms.TUBE
   p.ammo=maxi(p.ammo,Arms.TUBE)
   p.rifle=30
+  p.arcade_cargas=Arms.ARCADE_CARGA.duplicate()
   p.armour=mini(100,p.armour+8)
   anuncio="¡CAOS!  MUNICIÓN GRATIS · PUNTOS ×2"
   aviso=2.8
@@ -182,6 +201,7 @@ func tras_tick(sim):
   pausa=3.2
   puntuacion+=ronda*250
   zonas.creditos+=250
-  resaca.recoger_todo()
+  superadas=maxi(superadas,ronda)
+  resaca.elegir_ofertas()
   anuncio="¡OLEADA LIMPIA!  +%d"% (ronda*250)
   aviso=3.2

@@ -270,7 +270,7 @@ func step(inputs,dt):
 		p.p.y=maxf(floor_y,y)
 		if tour:continue
 		var want=int(input.gun)
-		if want<0 or want>=Arms.COUNT or not p.owned&(1<<want):want=p.gun
+		if want<0 or want>=(Arms.ARCADE_COUNT if arcade else Arms.COUNT) or not p.owned&(1<<want):want=p.gun
 		if es_historia():retroceso_historia=move_toward(retroceso_historia,0.,dt*.38)
 		var preparado=p.owned!=0 and Arms.step(p,dt,want,input.fire and p.p.y>=0.,input.get("reload",false)) and p.p.y>=0.
 		if es_historia():
@@ -329,7 +329,7 @@ func step(inputs,dt):
 	for item in items:item.wait=maxf(0.,item.wait-dt)
 	if arcade:
 		arcade.actualizar(self,dt)
-		if arcade.resaca.pendiente():return
+		if finished or arcade.resaca.pendiente():return
 	if duel:duel.advance(self,dt)
 	elif isolated or not empty_city or rescue:monsters(dt)
 	if arcade:arcade.tras_tick(self)
@@ -368,7 +368,7 @@ func shoot(p,front,right):
 			base+=e.mordisco.desplazamiento_caido()
 		var delta=base-eye
 		var d=delta.dot(front)
-		if d<.04 or d>55:continue
+		if d<.04 or d>(Arms.ARCADE_ALCANCE[p.gun]*p.get("arcade_alcance",1.) if arcade and Arms.firearm(p.gun) else 55.):continue
 		var aim=tan(p.dir.y)*d-delta.y
 		var x=delta.dot(right)
 		var height=e.mordisco.altura() if e.has("mordisco") else HEIGHT[e.k]
@@ -383,7 +383,8 @@ func shoot(p,front,right):
 		var limit=40.
 		for row in rows:limit=minf(limit,row[0])
 		if cristal.call(eye,front+UP*tan(p.dir.y),limit):return
-	for h in Arms.trace(rows,p):
+	var impactos=Arms.trace(rows,p)
+	for h in impactos:
 		var e=h[0]
 		# trace agrupa todos los perdigones de un cartucho por blanco.
 		var corredor=e.has("mordisco") and e.mordisco.corredor
@@ -416,6 +417,7 @@ func shoot(p,front,right):
 				rescue.kills+=1
 				if not empty_city and e.has("k"):drop_loot(e)
 			Arms.mark_kill(p)
+	if arcade and not impactos.is_empty():arcade.resaca.impacto_arma(self,arcade,p,impactos[0][0])
 
 func drop_loot(enemy):
 	var kind=Clan.loot_kind(enemy.k,loot_rng)
@@ -478,7 +480,7 @@ func monsters(dt):
 		if e.has("mordisco"):
 			e.mordisco.mover(self,e,target,best,dt)
 			continue
-		var action=Behavior.attack(e,best,target!=null and (not arcade or e.k in [Clan.POLICE,Clan.RESCUE] or best<2.1),target.p+UP*1.08 if target!=null else Vector3.ZERO,dt)
+		var action=Behavior.attack(e,best,target!=null and (not arcade or e.get("lanzador_arcade",false) or best<2.1),target.p+UP*1.08 if target!=null else Vector3.ZERO,dt)
 		if action==2:enemy_attack(e,target,best)
 		if e.get("sentry",false):continue
 		var walk=Vector3.ZERO
@@ -486,7 +488,7 @@ func monsters(dt):
 			if target!=null and (arcade or e.k!=Clan.HORSE or best<=6.):
 				e.last_seen=target.p
 				e.memory=3.0
-				walk=seek(e,target.p,dt) if arcade and e.k not in [Clan.POLICE,Clan.RESCUE] and best>1.45 else combat_heading(e,target.p,best,dt)
+				walk=seek(e,target.p,dt) if arcade and not e.get("lanzador_arcade",false) and best>1.45 else combat_heading(e,target.p,best,dt)
 			elif target==null and e.memory>0. and e.p.distance_to(e.last_seen)>.65:
 				walk=seek(e,e.last_seen,dt)
 			elif not isolated:
@@ -497,7 +499,7 @@ func monsters(dt):
 	step_bolts(dt)
 
 func enemy_attack(e,target,distance):
-	if arcade and e.k not in [Clan.POLICE,Clan.RESCUE]:
+	if arcade and not e.get("lanzador_arcade",false):
 		if target!=null and distance<2.1:wound(target,Clan.BITE[e.k],e.p-target.p)
 		return
 	var kind=Clan.projectile(e.k)

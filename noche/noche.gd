@@ -175,6 +175,9 @@ func _ready():
 		for pair in [["pistola","pistola"],["bomba","escopeta"],["fusil_arcade","fusil"],["cerrojo","cerrojo"],["cartucho","cartucho"],["cargador","cargador"],["hacha_arcade","hacha"]]:
 			var snd:AudioStream=vista_brutal.sonido(pair[1])
 			if snd:voices[pair[0]]=snd
+		for i in range(Arms.COUNT,Arms.ARCADE_COUNT):
+			var snd:AudioStream=vista_brutal.sonido(vista_brutal.ALIAS[i])
+			if snd:voices["extra_"+str(i)]=snd
 	for i in 10:
 		var pl=AudioStreamPlayer.new()
 		if arcade_mode:pl.bus="ArcadeFX"
@@ -418,7 +421,7 @@ func request_weapon(desired):
 
 func select_weapon(desired):
 	if desired==selected_weapon():return
-	if not Arms.available(desired,shells):
+	if not Arms.available(desired,shells,arcade_mode):
 		if desired==Arms.SHOTGUN:say("SIN CARTUCHOS")
 		return
 	request_weapon(desired)

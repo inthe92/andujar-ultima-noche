@@ -34,19 +34,19 @@ func run()->void:
   check(not vista.disponible(0),"Fallback sin recursos locales")
   print("VISTA BRUTAL · ",errores," fallos")
   quit(errores);return
- for k in 5:
+ for k in Arms.ARCADE_COUNT:
   check(vista.disponible(k),"Recursos locales "+str(k))
-  var p={"gun":k,"swap_time":0.,"swap_from":k,"stage_r":0,"progress":0.,"cool":0.,"shot":0.,"shots":0}
+  var p={"arcade":true,"gun":k,"swap_time":0.,"swap_from":k,"stage_r":0,"progress":0.,"cool":0.,"shot":0.,"shots":0}
   var idle=vista.fotograma(p,k,1.)
   await captura(panel,k,p,"reposo-"+str(k))
-  p.shot=.1;p.shots=1;p.cool=Arms.RATE[k]
+  p.shot=.1;p.shots=1;p.cool=Arms.cadencia(p,k)
   check(vista.fotograma(p,k,1.)!=idle,"Fotograma ataque "+str(k))
   await captura(panel,k,p,"ataque-"+str(k))
-  if k in [0,1,4]:
+  if k in [0,1,4,5,6,7,8,9]:
    p.stage_r=Arms.INSERT if k==1 else Arms.MAG;p.progress=.15;p.shot=0.;p.cool=0.
    check(vista.fotograma(p,k,1.)!=idle,"Fotograma recarga "+str(k))
    await captura(panel,k,p,"recarga-"+str(k))
- for nombre in ["pistola","escopeta","fusil","cerrojo","cartucho","cargador","sierra_loop","sierra_idle","hacha"]:
+ for nombre in ["pistola","escopeta","fusil","cerrojo","cartucho","cargador","sierra_loop","sierra_idle","hacha","revolver","doble","minigun","plasma","bfg"]:
   check(vista.sonido(nombre)!=null,"Carga audio "+nombre)
  if DisplayServer.get_name()!="headless":
   root.size=Vector2i(486,864)

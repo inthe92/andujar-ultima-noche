@@ -345,9 +345,9 @@ func prepare():
 			seen_stage=sim.rescue.stage()
 		arsenal=sim.players[1].owned
 	if beacon:sim.rescue.save_checkpoint(sim,previewing())
-	next_gun=Arms.SHOTGUN if arcade_mode else (sync_weapon if sync_weapon>=0 else (0 if beacon or pvp or sin_npc else Arms.SHOTGUN))
+	next_gun=Arms.SIDEARM if arcade_mode else (sync_weapon if sync_weapon>=0 else (0 if beacon or pvp or sin_npc else Arms.SHOTGUN))
 	if arcade_mode:
-		arsenal=31
+		arsenal=sim.players[1].owned
 		if arcade_hud:arcade_hud.reiniciar()
 	yaw=PI if beacon and sim.rescue.chapter else facing
 	pitch=sim.players[1].dir.y if visita_actor else 0.
@@ -456,15 +456,16 @@ func selected_weapon():
 
 func swap(direction=1):
 	var choice=selected_weapon()
-	for i in Arms.COUNT:
-		choice=posmod(choice+direction,Arms.COUNT)
-		if arsenal&(1<<choice) and Arms.available(choice,shells):
+	var cantidad=Arms.ARCADE_COUNT if arcade_mode else Arms.COUNT
+	for i in cantidad:
+		choice=posmod(choice+direction,cantidad)
+		if arsenal&(1<<choice) and Arms.available(choice,shells,arcade_mode):
 			select_weapon(choice)
 			return
 
 func request_weapon(desired):
 	if not arsenal&(1<<desired):
-		say("BUSCA EL ARMA EN LA CIUDAD")
+		say("ARMA BLOQUEADA POR NIVEL" if arcade_mode else "BUSCA EL ARMA EN LA CIUDAD")
 		return
 	next_gun=desired
 
@@ -530,9 +531,16 @@ func elegir_resaca(index:int):
 		audio("recoge",-4.,1.4)
 		clear_input()
 		if not sim.arcade.resaca.pendiente() and not touch:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+		arsenal=sim.players[1].owned
 		hud.queue_redraw()
 
 func _input(event):
+	if arcade_mode and state=="won":
+		var seguir=(event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_E) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_Y)
+		var repetir=(event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ENTER) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_A)
+		if seguir:sim.finished=false;begin()
+		elif repetir:prepare();begin()
+		return
 	if arcade_mode and state=="play" and sim.arcade.resaca.pendiente():
 		var r=sim.arcade.resaca
 		if event is InputEventKey and event.pressed and not event.echo:
@@ -562,6 +570,8 @@ func _input(event):
 				JOY_BUTTON_RIGHT_SHOULDER:swap(1)
 			return
 	if arcade_mode and event is InputEventKey and event.keycode in [KEY_M,KEY_TAB]:return
+	if arcade_mode and event is InputEventKey and event.pressed and not event.echo and state=="play" and event.keycode in [KEY_6,KEY_7,KEY_8,KEY_9,KEY_0]:
+		select_weapon(9 if event.keycode==KEY_0 else event.keycode-KEY_1);return
 	if arcade_mode and event is InputEventKey and event.keycode==KEY_E:
 		if event.pressed and not event.echo and state=="play":comprar_acceso_arcade()
 		return
@@ -661,9 +671,7 @@ func _physics_process(dt):
 		inputs[1]=control
 		for id in inputs.keys():
 			if id!=1 and sim.tick-inputs[id].tick>14:inputs.erase(id)
-		var xp_previa=sim.arcade.resaca.recogidos if arcade_mode else 0
 		sim.step(inputs,dt)
-		if arcade_mode and sim.arcade.resaca.recogidos>xp_previa:audio("recoge",-15.,1.7)
 		if arcade_mode and sim.arcade.resaca.pendiente():
 			clear_input()
 			if not touch:Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
@@ -743,13 +751,14 @@ func reflect():
 	elapsed=sim.timer
 	steps=p.step
 	if local_stats[0]<p.shots:
-		if arcade_mode and gun==Arms.RIFLE and voices.has("fusil_arcade"):audio("fusil_arcade",-4.)
+		if arcade_mode and gun>=Arms.COUNT and voices.has("extra_"+str(gun)):audio("extra_"+str(gun),-4.)
+		elif arcade_mode and gun==Arms.RIFLE and voices.has("fusil_arcade"):audio("fusil_arcade",-4.)
 		elif arcade_mode and gun==Arms.SHAKER and voices.has("hacha_arcade"):audio("hacha_arcade",-5.)
 		elif Arms.firearm(gun):audio("bomba" if gun in [Arms.SHOTGUN,Arms.RIFLE] else "pistola",-3.,1.22 if gun==Arms.RIFLE else 1.)
 	if local_stats[1]<p.collect:
 		audio("recoge",-5.,.85)
 		say("CABEZAL DE REPUESTO +1" if spare_gained else p.msg)
-	if story_view:arsenal=p.owned
+	if story_view or arcade_mode:arsenal=p.owned
 	if (beacon or pvp) and arsenal!=p.owned:
 		if pvp and p.owned==1:next_gun=0
 		var gained=p.owned & ~arsenal
@@ -833,6 +842,7 @@ func reflect():
 			if arcade_mode and arcade_hud:arcade_hud.guardar(sim.arcade.puntuacion)
 			stop("dead")
 		if sim.finished:
+			if arcade_mode and arcade_hud:arcade_hud.guardar(sim.arcade.puntuacion)
 			ending_at=clock
 			stop("won")
 

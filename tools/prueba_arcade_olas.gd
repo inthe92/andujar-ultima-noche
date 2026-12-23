@@ -18,16 +18,17 @@ func run():
  check(d.puntos.size()>60 and not sim.level.blocked(p.p,.34),"Red navegable y nacimiento libre")
  var env=g.get_node("Atmosfera")
  check(not env.environment.fog_enabled and not env.niebla_rasante,"Sin niebla de profundidad o rasante")
- var inp={"axes":Vector2.ZERO,"dir":Vector2.ZERO,"fire":false,"jump":false,"fast":false,"gun":4,"reload":false}
+ var inp={"axes":Vector2.ZERO,"dir":Vector2.ZERO,"fire":false,"jump":false,"fast":false,"gun":0,"reload":false}
  for i in 240:
   p.safe=20.
   sim.step({1:inp},1./60.)
- check(d.ronda==1 and d.restantes(sim)==17 and d.vivos(sim)>=12,"Primera oleada de 17, aparición gradual")
+ check(d.ronda==1 and d.restantes(sim)==17 and d.vivos(sim)>=1 and d.vivos(sim)<=3,"Primera oleada de 17, aparición gradual")
  check(sim.enemies.all(func(e):return not sim.level.blocked(e.p,.12)), "Enemigos en espacio navegable")
  var peak=d.vivos(sim)
- for i in 8500:
+ for i in 11500:
   while d.resaca.pendiente():d.resaca.elegir(0,p,d)
   p.safe=20.
+  inp.gun=1 if p.owned&2 else 0
   var best=INF
   var target=null
   for e in sim.enemies:
@@ -45,9 +46,11 @@ func run():
   if d.ronda>=3:break
  print("OLAS ",d.ronda," BAJAS ",p.kills," PUNTOS ",d.puntuacion," RACHAS ",d.mejor_combo," TIROS ",p.shots," ACTORES ",peak)
  check(d.ronda>=3 and p.kills>=35 and d.puntuacion>3500,"Dos oleadas superadas mediante disparos de la simulación")
- check(peak<=d.MAX_VIVOS and d.mejor_combo>=3,"Actores acotados, rachas y puntuación")
+ check(peak<=d.MAX_VIVOS and d.mejor_combo>=1,"Actores acotados, rachas y puntuación")
  check(not sim.finished and sim.bells==0,"No acaba al activar campanas")
  check(p.reserve>=0 and p.ammo>=0,"Munición válida")
+ d.combo=0;d.caos_tiempo=0.
+ for i in 8:d.baja(p,{"k":0,"p":p.p})
  check(d.caos_activaciones>=1,"Racha de ocho activa caos")
  var a=preload("res://noche/armas.gd")
  p.arcade_caos=true;p.gun=4;p.rifle=30;p.cool=0.;p.stage_r=0

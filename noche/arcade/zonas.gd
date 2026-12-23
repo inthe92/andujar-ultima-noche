@@ -3,7 +3,8 @@ extends RefCounted
 # Se calculan las secciones de calle dentro de los polígonos, sin cambiar el mapa.
 const NOMBRES=["OLLERÍAS","JUEGO PELOTAS / OLLERÍAS","CONSTITUCIÓN / CALDEREROS","CORREOS / HOYO","AYUNTAMIENTO"]
 const CORTES=[-58.,-19.,38.,78.]
-const PRECIOS=[1000,2000,3200,5000]
+const PRECIOS=[2500,6500,13000,20000]
+const REQUISITOS=[3,7,12,16]
 var zona:=0
 var creditos:=0
 var nivel
@@ -17,8 +18,9 @@ func preparar(l):
  for id in nivel.nodes.get_point_ids():nivel.nodes.set_point_disabled(id,false)
 
 func final_abierto()->bool:return zona>=CORTES.size()
+func requisito()->int:return 0 if final_abierto() else REQUISITOS[zona]
 func precio()->int:return 0 if final_abierto() else PRECIOS[zona]
-func siguiente()->String:return "AYUNTAMIENTO · SUPERVIVENCIA SIN FIN" if final_abierto() else NOMBRES[zona+1]
+func siguiente()->String:return "AYUNTAMIENTO · OLA 20" if final_abierto() else NOMBRES[zona+1]
 
 func aplicar(d):
  nivel.arcade_limite_z=INF if final_abierto() else CORTES[zona]
@@ -52,6 +54,9 @@ func cerca(p:Vector3)->bool:
 
 func comprar(d,p)->bool:
  if not cerca(p.p) or p.hp<=0:return false
+ if d.superadas<requisito():
+  d.anuncio="SUPERA LA OLEADA %d"%requisito();d.aviso=1.6
+  return false
  if creditos<precio():
   d.anuncio="FALTAN %d CRÉDITOS"%(precio()-creditos);d.aviso=1.6
   return false
@@ -59,7 +64,7 @@ func comprar(d,p)->bool:
  zona+=1
  aplicar(d)
  d.anuncio="¡%s DESBLOQUEADO!"%NOMBRES[zona]
- if final_abierto():d.anuncio="¡AYUNTAMIENTO ABIERTO! AGUANTA CUANTO QUIERAS"
+ if final_abierto():d.anuncio="¡AYUNTAMIENTO ABIERTO! SUPERA LA OLA 20"
  d.aviso=3.
  return true
 

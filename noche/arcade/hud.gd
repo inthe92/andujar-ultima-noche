@@ -4,7 +4,7 @@ const GOLD=Color("#ffce57")
 const WHITE=Color("#fff2db")
 const RED=Color("#ff5a37")
 const DARK=Color("#170c17ee")
-const GUNS=["PISTOLA","ESCOPETA","MOTOSIERRA","HACHA","AMETRALLADORA"]
+const GUNS=Arms.ARCADE_NAMES
 const RECORD="user://arcade-record.txt"
 var record:=0
 func _init():
@@ -40,7 +40,7 @@ func dibujar(g):
   g.draw_reticle()
   # Upper score and wave only; no compass, objectives or long text.
   g.bar(cx-minf(160.,w*.38),4.,minf(320.,w*.76),49.,DARK)
-  g.txt("OLA %02d   ·   RESTAN %d"%[d.ronda,d.restantes(g.sim)],cx,24.,18,GOLD)
+  g.txt(("OLA %02d · INFINITO · RESTAN %d"%[d.ronda,d.restantes(g.sim)]) if d.victoria else ("OLA %02d/%02d   ·   RESTAN %d"%[d.ronda,d.FINAL_OLA,d.restantes(g.sim)]),cx,24.,18,GOLD)
   g.txt("%07d PTS"%d.puntuacion,cx,45.,19,WHITE)
   g.txt("%d CR"%d.zonas.creditos,minf(w*.18,114.),25.,18,GOLD)
   var fps=Engine.get_frames_per_second()
@@ -49,17 +49,19 @@ func dibujar(g):
    g.txt("RACHA ×%d"%d.combo,cx,82.,28,RED)
    g.bar(cx-64,87,128.*d.combo_tiempo/3.7,4.,GOLD)
   if d.caos_tiempo>0.:
-   var x=minf(w*.24,120.)
-   g.txt("CAOS  ×2",x,28.,23,RED)
-   g.bar(x-48,34.,96.*d.caos_tiempo/8.,6.,GOLD)
+   var x=w*.13
+   g.txt("CAOS  ×2",x,101.,19,RED)
+   g.bar(x-48,107.,96.*clampf(d.caos_tiempo/8.,0.,1.),5.,GOLD)
   if d.aviso>0.:
    g.txt(d.anuncio,cx,115.,clampi(int(w/41.),12,20),WHITE)
   var z=d.zonas
   var ruta="%d/5 · %s"%[z.zona+1,z.NOMBRES[z.zona]]
   if not z.final_abierto():ruta+="  →  %s · %d CR"%[z.siguiente(),z.precio()]
+  else:ruta+=" · "+("SUPERVIVENCIA INFINITA" if d.victoria else "SUPERA LA OLA 20 EN LA PLAZA")
   g.txt(ruta,cx,y-15.,clampi(int(w/55.),10,16),GOLD)
   if z.cerca(g.sim.players[1].p):
    var prompt="E / Y · ABRIR POR %d CR"%z.precio() if z.creditos>=z.precio() else "FALTAN %d CR"% (z.precio()-z.creditos)
+   if d.superadas<z.requisito():prompt="SUPERA LA OLA %d"%z.requisito()
    g.txt(prompt,cx,h*.58,clampi(int(w/32.),14,23),WHITE)
   if g.weapon.get("impulso_aire",false):
    g.txt("¡IMPULSO!",cx,h*.67,20,Color("#48ebff"))
@@ -73,6 +75,7 @@ func dibujar(g):
    Arms.SIDEARM:municion="%d / ∞"%p.mag
    Arms.BRUSH:municion="∞"
    Arms.SHAKER:municion="∞"
+  if g.gun>=Arms.COUNT:municion="%d / ∞"%Arms.loaded(p)
   for i in 4:
    var at=w*(float(i)+.5)/4.
    g.txt(["VIDA","ARMADURA",GUNS[g.gun],"BAJAS"][i],at,y+22,13,GOLD)
@@ -84,6 +87,8 @@ func dibujar(g):
   g.txt("NV %d · %d/%d XP"%[r.nivel,r.xp,r.coste()],x2,53.,14,Color("#4de6ff"))
   g.bar(x2-ancho*.5,58.,ancho,5.,DARK)
   g.bar(x2-ancho*.5,58.,ancho*clampf(float(r.xp)/r.coste(),0.,1.),5.,Color("#4de6ff"))
+  g.txt("SIGUIENTE ARMA: "+arma_siguiente(r.nivel),x2,76.,clampi(int(w/100.),9,12),WHITE)
+  g.txt("%02d:%02d"%[int(g.sim.timer)/60,int(g.sim.timer)%60],w-52.,37.,13,WHITE)
   var j=0
   for i in range(3,8):
    if r.rangos[i]==0:continue
@@ -94,11 +99,11 @@ func dibujar(g):
   elif g.touch:g.draw_pad()
   return
  g.bar(0,0,w,h,Color("#100817ed"))
- g.txt("PAUSA" if g.state=="pause" else "TE HAS QUEDADO SECO",cx,h*.29,clampi(int(w/17.),24,44),RED)
+ g.txt("PAUSA" if g.state=="pause" else ("¡ANDÚJAR CONQUISTADA!" if g.state=="won" else "TE HAS QUEDADO SECO"),cx,h*.29,clampi(int(w/17.),24,44),RED)
  g.txt("%07d PUNTOS"%d.puntuacion,cx,h*.42,30,GOLD)
  g.txt("OLA %d   ·   %d BAJAS   ·   RACHA %d"%[d.ronda,g.killed,d.mejor_combo],cx,h*.53,16,WHITE)
  g.txt("RÉCORD %d"%record,cx,h*.62,17,GOLD)
- g.txt("INTRO / A PARA "+("CONTINUAR" if g.state=="pause" else "OTRA RONDA"),cx,h*.78,17,WHITE)
+ g.txt("E / Y: INFINITO · INTRO / A: NUEVA PARTIDA" if g.state=="won" else "INTRO / A PARA "+("CONTINUAR" if g.state=="pause" else "OTRA RONDA"),cx,h*.78,17,WHITE)
 
 func dibujar_ofertas(g,r,w:float,h:float):
  g.bar(0,0,w,h,Color("#0c0819f2"))
@@ -117,3 +122,8 @@ func dibujar_ofertas(g,r,w:float,h:float):
   g.txt(r.descripcion(id),centre,top+height*.72,clampi(int(w/80.),10,16),WHITE)
   if not r.pista(id).is_empty():g.txt(r.pista(id),centre,top+height*.88,clampi(int(w/96.),9,13),Color("#92b5cd"))
  g.txt("1 / 2 / 3  ·  CLIC  ·  ← → + A",w*.5,h*.86,clampi(int(w/49.),12,21),GOLD)
+
+func arma_siguiente(n:int)->String:
+ for i in Arms.ARCADE_COUNT:
+  if Arms.ARCADE_NIVELES[i]>n:return "%s NV%d"%[Arms.ARCADE_NAMES[i],Arms.ARCADE_NIVELES[i]]
+ return "COMPLETO"

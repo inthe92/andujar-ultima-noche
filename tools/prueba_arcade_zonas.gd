@@ -27,6 +27,10 @@ func run():
   check(sim.level.blocked(Vector3(p.p.x,0,corte+.1)) and sim.level.blocked(Vector3(p.p.x,9.,corte+.1)),"Límite %d impide pasar incluso saltando"%(i+1))
   var id=sim.level.nodes.get_closest_point(Vector3(p.p.x,0,corte+12.),true)
   check(sim.level.nodes.is_point_disabled(id) or sim.level.nodes.get_point_position(id).z<corte,"Navegación cerrada en zona %d"%(i+2))
+  z.creditos=precio+17
+  d.superadas=z.requisito()-1
+  check(not z.comprar(d,p),"No abre antes de superar la oleada requerida")
+  d.superadas=z.requisito()
   z.creditos=precio-1
   check(not z.comprar(d,p) and z.creditos==precio-1 and z.zona==i,"Rechaza compra sin fondos")
   if DisplayServer.get_name()!="headless" and i==0:

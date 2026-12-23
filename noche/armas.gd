@@ -8,6 +8,19 @@ const BRUSH=2
 const SHAKER=3
 const RIFLE=4
 const COUNT=5
+# Ranuras exclusivas de Arcade, la campaña conserva su contrato de 5.
+const ARCADE_COUNT=10
+const REVOLVER=5
+const DOBLE=6
+const MINIGUN=7
+const PLASMA=8
+const BFG=9
+const ARCADE_NAMES=["PISTOLA","ESCOPETA","MOTOSIERRA","HACHA","FUSIL","REVÓLVER","ESCOPETA DOBLE","MINIGUN","PLASMA","BFG"]
+const ARCADE_NIVELES=[1,2,4,5,6,8,10,12,15,18]
+const ARCADE_CARGA=[0,0,0,0,0,6,2,40,25,3]
+const ARCADE_CAD=[.19,.44,.12,.50,.105,.36,.83,.075,.16,1.35]
+const ARCADE_DANO_EXTRA=[0,0,0,0,0,65,125,23,52,180]
+const ARCADE_ALCANCE=[30.,22.,2.2,3.35,45.,32.,24.,35.,38.,48.]
 const CLIP=5
 const NAMES=["PISTOLA","ESCOPETA","DESBROZADORA","VAREADOR","MÁUSER 1893"]
 const RATE=[.18333,.70,.16,.14,.95]
@@ -62,6 +75,7 @@ static func init(p):
 	p.stop_load=false
 
 static func loaded(p):
+	if p.get("arcade",false) and p.gun>=COUNT:return p.arcade_cargas[p.gun]
 	match p.gun:
 		RIFLE:return p.rifle
 		SHOTGUN:return p.tube
@@ -70,6 +84,7 @@ static func loaded(p):
 		_:return p.mag
 
 static func can_load(p):
+	if p.get("arcade",false) and p.gun>=COUNT:return p.arcade_cargas[p.gun]<ARCADE_CARGA[p.gun]
 	match p.gun:
 		RIFLE:return p.rifle<(30 if p.get("arcade",false) else CLIP) and p.reserve>0
 		SHOTGUN:return p.tube<mini(TUBE,p.ammo)
@@ -78,15 +93,15 @@ static func can_load(p):
 		_:return p.mag<PISTOL and p.get("balas",1)>0
 
 static func firearm(gun):
-	return gun in [SIDEARM,SHOTGUN,RIFLE]
+	return gun in [SIDEARM,SHOTGUN,RIFLE] or (gun>=COUNT and gun<ARCADE_COUNT)
 
 static func collect_head(p):
 	if p.brush_spares>=MAX_HEADS:return false
 	p.brush_spares+=1
 	return true
 
-static func available(gun,ammo):
-	return gun>=0 and gun<COUNT and (gun!=SHOTGUN or ammo>0)
+static func available(gun,ammo,arcade=false):
+	return gun>=0 and gun<(ARCADE_COUNT if arcade else COUNT) and (gun!=SHOTGUN or ammo>0)
 
 static func next_weapon(gun,ammo,direction=1):
 	var desired=posmod(gun+direction,RIFLE)
@@ -95,7 +110,7 @@ static func next_weapon(gun,ammo,direction=1):
 	return desired
 
 static func change(p,desired):
-	if desired==p.gun or not available(desired,p.ammo):return
+	if desired==p.gun or not available(desired,p.ammo,p.get("arcade",false)):return
 	p.swap_from=p.gun
 	p.gun=desired
 	p.stage_r=IDLE
@@ -127,9 +142,11 @@ static func step(p,dt,want,down,request):
 		if p.gun==SHOTGUN and (down or pressed) and stage!=CLOSE:p.stop_load=true
 		if pressed and p.gun==SHOTGUN:p.buffer=.82
 		var old=p.progress
-		p.progress+=dt*(1.7*p.get("arcade_ritmo",1.) if p.get("arcade",false) and stage!=HEAD_SWAP else 1.)
+		p.progress+=dt*(1.7*p.get("arcade_recarga",1.) if p.get("arcade",false) and stage!=HEAD_SWAP else 1.)
 		if stage==MAG and old<.64 and p.progress>=.64:
-			if p.gun==RIFLE:
+			if p.get("arcade",false) and p.gun>=COUNT:
+				p.arcade_cargas[p.gun]=ARCADE_CARGA[p.gun]
+			elif p.gun==RIFLE:
 				var take=mini((30 if p.get("arcade",false) else CLIP)-p.rifle,p.reserve)
 				p.rifle+=take
 				p.reserve-=take
@@ -171,7 +188,7 @@ static func step(p,dt,want,down,request):
 	return (down or p.buffer>0.) and loaded(p)>0
 
 static func cadencia(p,gun):
-	if p.get("arcade",false):return [.13,.38,.12,.50,.105][gun]*(.72 if p.get("arcade_caos",false) else 1.)/p.get("arcade_ritmo",1.)
+	if p.get("arcade",false):return ARCADE_CAD[gun]*(.72 if p.get("arcade_caos",false) else 1.)/p.get("arcade_ritmo",1.)
 	return RATE_PISTOLA_HISTORIA if gun==SIDEARM and p.has("balas") else RATE[gun]
 
 static func consume(p):
@@ -181,7 +198,9 @@ static func consume(p):
 	p.buffer=0.
 	p.shots+=1
 	if p.get("arcade_caos",false) and firearm(p.gun):return true
-	if p.gun==SHOTGUN:
+	if p.get("arcade",false) and p.gun>=COUNT:
+		p.arcade_cargas[p.gun]-=1
+	elif p.gun==SHOTGUN:
 		p.ammo-=1
 		p.tube-=1
 	elif p.gun==RIFLE:p.rifle-=1
@@ -256,6 +275,13 @@ const PATTERN=[Vector2(0,0),Vector2(.014,.012),Vector2(-.017,.006),Vector2(.008,
 	Vector2(.093,.016),Vector2(.023,.043),Vector2(-.03,.04),Vector2(-.016,-.046),Vector2(.055,.003)]
 static func trace(rows,p):
 	rows.sort_custom(func(a,b):return a[0]<b[0])
+	if p.get("arcade",false) and p.gun>=COUNT:
+		var resultados=[]
+		for row in rows:
+			if absf(row[1])>row[3]+(.8 if p.gun==DOBLE else .13) or row[2]<-.3 or row[2]>row[4]+.3:continue
+			resultados.append([row[5],float(ARCADE_DANO_EXTRA[p.gun]),0,1,row[0]])
+			if resultados.size()>=(3 if p.gun==DOBLE else 1):break
+		return resultados
 	if p.gun==BRUSH:
 		# The cutting head reaches one nearby target; scenery already occludes
 		# candidates in both the arena and the route.
