@@ -2,9 +2,48 @@ const {blocks,total,assets,sizes}=window.release
 const statusNode=document.getElementById('status'),label=document.getElementById('label'),bar=document.getElementById('progress')
 let loaded=0,failed=false
 const stage=file=>file==='index.wasm'?'Motor':'Ciudad'
+// Persistent, content-addressed blocks. A damaged or evicted entry is a
+// cache miss; never trust it without the same SHA-256 check as the network.
+let blockCache=null
+const blockURL=(name,hash)=>new URL(name+'?v='+hash,location.href).href
+async function openBlockCache(){
+ try{
+  if(!window.caches)return
+  blockCache=await window.caches.open('andujar-arcade-bloques-v1')
+  // Only game blocks in this dedicated cache. Keep unchanged blocks across
+  // releases, remove stale versions to avoid unbounded storage growth.
+  const current=new Set(Object.entries(assets).filter(([name])=>/^index\.(wasm|pck)\.\d+\.bin$/.test(name)).map(([name,hash])=>blockURL(name,hash)))
+  for(const key of await blockCache.keys())if(!current.has(key.url))await blockCache.delete(key)
+ }catch(_){blockCache=null}
+}
+async function verifiedBytes(response,hash){
+ if(!response.ok)throw Error('HTTP '+response.status)
+ const bytes=new Uint8Array(await response.arrayBuffer())
+ const digest=await crypto.subtle.digest('SHA-256',bytes)
+ const actual=Array.from(new Uint8Array(digest,0,8),b=>b.toString(16).padStart(2,'0')).join('')
+ if(actual!==hash)throw Error('bloque incompleto o de otra versión')
+ return bytes
+}
+function countPart(file,bytes,local=false){
+ if(failed)return
+ loaded+=bytes.length
+ bar.value=loaded/total
+ label.textContent=stage(file)+(local?' · desde caché':' · descargando')+' · '+Math.floor(loaded*100/total)+' % de '+Math.ceil(total/1e6)+' MB'
+ return bytes
+}
 async function downloadPart(file,i){
  const name=file+'.'+i+'.bin', hash=assets[name]
  const part=stage(file)+' · bloque '+(i+1)+'/'+blocks[file]
+ const key=blockCache?blockURL(name,hash):null
+ if(blockCache){
+  try{
+   const saved=await blockCache.match(key)
+   if(saved){
+    try{return countPart(file,await verifiedBytes(saved,hash),true)}
+    catch(_){await blockCache.delete(key)}
+   }
+  }catch(_){/* Safari may deny Cache Storage. Network remains available. */}
+ }
  for(let attempt=0;attempt<4;attempt++){
   if(attempt){
    if(failed)return
@@ -17,16 +56,13 @@ async function downloadPart(file,i){
   try{
    const url=name+'?v='+hash+(attempt?'&retry='+attempt:'')
    const response=await fetch(url,{signal:controller.signal,cache:attempt?'no-store':'default'})
-   if(!response.ok)throw Error('HTTP '+response.status)
-   const bytes=new Uint8Array(await response.arrayBuffer())
-   const digest=await crypto.subtle.digest('SHA-256',bytes)
-   const actual=Array.from(new Uint8Array(digest,0,8),b=>b.toString(16).padStart(2,'0')).join('')
-   if(actual!==hash)throw Error('bloque incompleto o de otra versión')
+   const bytes=await verifiedBytes(response,hash)
    if(failed)return
-   loaded+=bytes.length
-   bar.value=loaded/total
-   label.textContent=stage(file)+' · '+Math.floor(loaded*100/total)+' % de '+Math.ceil(total/1e6)+' MB'
-   return bytes
+   if(blockCache){
+    try{await blockCache.put(key,new Response(bytes))}
+    catch(_){/* Quota/private mode: don't block the game. */}
+   }
+   return countPart(file,bytes)
   }catch(err){
    if(attempt===3){
     const reason=controller.signal.aborted?'tiempo agotado':err.message
@@ -141,6 +177,7 @@ async function boot(){
  if(!window.DecompressionStream||Engine.getMissingFeatures({threads:false}).length)throw Error('Abre el juego en un navegador reciente con WebGL 2.')
  // Sin argumentos de usuario: la escena nativa selecciona la edición Arcade y su aviso.
  const resizePolicy=configureSurface()
+ await openBlockCache()
  const args=['--main-pack','index.pck']
  if(window.arcadeTouchMode)args.push('--','--tactil')
  const engine=new Engine({args,executable:'index',canvas:document.getElementById('canvas'),canvasResizePolicy:resizePolicy,focusCanvas:true,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false})

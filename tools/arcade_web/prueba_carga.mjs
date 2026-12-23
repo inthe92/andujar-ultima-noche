@@ -9,7 +9,7 @@ const read=name=>readFileSync(new URL('../../sitio/dist/'+name,import.meta.url))
 const release=JSON.parse(read('version.json'))
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
 
-function run(fault,{expireFirst=false,touch=false,safe=false,dpr=3,quality=""}={}){
+function run(fault,{expireFirst=false,touch=false,safe=false,dpr=3,quality="",blockCache=null,quota=false}={}){
  const requests=new Map(),progress=[]
  let concurrent=0,peak=0,started=false
  const status={},label={},retry={hidden:true}
@@ -20,6 +20,14 @@ function run(fault,{expireFirst=false,touch=false,safe=false,dpr=3,quality=""}={
  const window={release,playSolo:true,DecompressionStream,innerWidth:393,innerHeight:852,
   devicePixelRatio:dpr,localStorage:{setItem(k,v){storage.set(k,v)}},matchMedia:()=>({matches:touch}),
   addEventListener(name,fn){listeners[name]=fn}}
+ if(blockCache)window.caches={async open(){
+  return {
+   async match(url){return blockCache.has(url)?new Response(blockCache.get(url)):undefined},
+   async put(url,response){if(quota)throw Error('QuotaExceededError');blockCache.set(url,Buffer.from(await response.arrayBuffer()))},
+   async keys(){return [...blockCache.keys()].map(url=>({url}))},
+   async delete(key){return blockCache.delete(typeof key==='string'?key:key.url)}
+  }
+ }}
  if(safe)elements.surface={getBoundingClientRect:()=>({width:window.innerWidth-(window.innerWidth>window.innerHeight?90:0),height:window.innerHeight})}
  class Engine {
   constructor({args,canvasResizePolicy}){
@@ -47,9 +55,9 @@ function run(fault,{expireFirst=false,touch=false,safe=false,dpr=3,quality=""}={
    return await (fault(name,n,signal)??new Response(read(name)))
   }finally{concurrent--}
  }
- const context={window,Engine,fetch,crypto,URLSearchParams,Response,ReadableStream,requestAnimationFrame:setImmediate,
+ const context={window,Engine,fetch,crypto,URL,URLSearchParams,Response,ReadableStream,requestAnimationFrame:setImmediate,
   DecompressionStream,AbortController,document:{getElementById:id=>elements[id]},
-  location:{search:quality?'?calidad='+quality:''},clearTimeout,setTimeout(fn,ms){
+  location:{href:'https://arcade.test/',search:quality?'?calidad='+quality:''},clearTimeout,setTimeout(fn,ms){
    if(expireFirst&&ms===45000){
     expireFirst=false
     return setTimeout(fn,5)
@@ -164,4 +172,35 @@ test('Evita realocar por reajustes pequeños y registra la pérdida del contexto
  const diag=JSON.parse(storage.get('andujar.arcade.ultima-ejecucion'))
  assert.equal(diag.state,'webglcontextlost')
  assert.deepEqual([diag.width,diag.height],before)
+})
+
+
+test('Guarda sólo bloques verificados y reutiliza todos sin descargar de nuevo',async()=>{
+ const saved=new Map()
+ const stale='https://arcade.test/index.pck.0.bin?v=version-antigua'
+ saved.set(stale,Buffer.from('obsoleto'))
+ const start=await run(()=>null,{blockCache:saved})
+ assert.equal(start.started,true,start.label)
+ assert.equal(saved.has(stale),false)
+ assert.equal(saved.size,Object.values(release.blocks).reduce((a,b)=>a+b,0))
+ const second=await run(()=>{throw Error('No debe descargar ningún bloque')},{blockCache:saved})
+ assert.equal(second.started,true,second.label)
+ assert.equal(second.requests.size,0)
+ assert.equal(second.progress.at(-1),1)
+ // A damaged persistent entry must be deleted, verified and replaced.
+ const block='index.pck.0.bin'
+ const key='https://arcade.test/'+block+'?v='+release.assets[block]
+ saved.set(key,Buffer.from('incompleto'))
+ const third=await run(()=>null,{blockCache:saved})
+ assert.equal(third.started,true,third.label)
+ assert.deepEqual([...third.requests],[[block,1]])
+ assert.equal(hash(saved.get(key)).slice(0,16),release.assets[block])
+})
+
+test('Sin cuota disponible se juega normalmente por red',async()=>{
+ const saved=new Map()
+ const result=await run(()=>null,{blockCache:saved,quota:true})
+ assert.equal(result.started,true,result.label)
+ assert.equal(saved.size,0)
+ assert.equal(result.progress.at(-1),1)
 })
