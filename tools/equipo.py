@@ -110,10 +110,12 @@ def pruebas():
     if git("branch", "--show-current").strip().startswith("arcade/"):
         failed = False
         for test, marker in [("arcade_olas", "ARCADE · 0 fallos"),
-                             ("vista_brutal", "VISTA BRUTAL · 0 fallos")]:
+                             ("vista_brutal", "VISTA BRUTAL · 0 fallos"),
+                             ("arcade_audio", "ARCADE AUDIO · 0 fallos"),
+                             ("impulsos_arcade", "IMPULSOS · 0 fallos")]:
             result = run(godot, "--headless", "--script",
                          f"tools/prueba_{test}.gd", "--", "--centro", "--arcade",
-                         "--solo", check=False)
+                         *([] if test == "arcade_audio" else ["--solo"]), check=False)
             success = (result.returncode == 0 and marker in result.stdout
                        and "SCRIPT ERROR:" not in result.stdout)
             print(test, "OK" if success else "FALLO", flush=True)

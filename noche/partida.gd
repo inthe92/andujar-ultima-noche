@@ -22,10 +22,13 @@ var rng=RandomNumberGenerator.new()
 var bolts=[]
 var wave=0.
 var arcade
+var impulsos
 
 func activar_arcade():
 	arcade=preload("res://noche/arcade/director.gd").new()
 	arcade.preparar(self)
+	impulsos=preload("res://noche/arcade/impulsos.gd").new()
+	impulsos.preparar(level,arcade.puntos,arcade.natal)
 	empty_city=false
 var online=false
 var tour=false
@@ -214,7 +217,11 @@ func step(inputs,dt):
 		var underground=rescue and rescue.chapter and p.p.y<0.
 		var ground=p.p.y if underground or p.elevated else level.surface(p.p.x,p.p.z,p.p.y)
 		var landed=p.p.y<=ground+.025
-		p.v=Walk.velocity(p.v,input.axes,p.dir.x,landed,dt,sprint_historia(input,landed,dt) or arcade!=null)
+		var salto_impulso=false
+		if impulsos:salto_impulso=impulsos.activar(p,landed,dt)
+		if impulsos and p.get("impulso_aire",false):
+			if not salto_impulso:impulsos.control(p,input.axes,p.dir.x,dt)
+		else:p.v=Walk.velocity(p.v,input.axes,p.dir.x,landed,dt,sprint_historia(input,landed,dt) or arcade!=null)
 		var grabbed=false
 		if empty_city and rescue:
 			for e in enemies:
@@ -234,7 +241,7 @@ func step(inputs,dt):
 						if side.dot(p.v)>0.:side=-side
 						e.p=desplazar_infectado(e,(side-normal*.45)*dt*2.35)
 					p.v=p.v.slide(normal)
-		if landed and input.jump and not underground and not p.elevated and not grabbed:
+		if landed and not salto_impulso and input.jump and not underground and not p.elevated and not grabbed:
 			p.vy=7.65
 			p.leaps+=1
 		var previous=p.p

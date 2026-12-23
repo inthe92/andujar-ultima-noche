@@ -50,6 +50,8 @@ var snapshots=0
 var server_receives=0
 var was_pause=false
 var terror_psicologico
+var voces_arcade
+var musica_arcade
 var san_miguel_overlay:CanvasLayer
 var san_miguel_music_paused=false
 var san_miguel_process_mode=0
@@ -119,6 +121,12 @@ func _ready():
 	if arcade_mode:
 		sim.activar_arcade()
 		arcade_hud=preload("res://noche/arcade/hud.gd").new()
+		voces_arcade=preload("res://noche/arcade/voces_zombis.gd").new()
+		add_child(voces_arcade)
+		voces_arcade.preparar()
+		musica_arcade=preload("res://noche/arcade/banda_sonora.gd").new()
+		add_child(musica_arcade)
+		musica_arcade.preparar()
 	if pvp:
 		sim.deathmatch()
 		arsenal=1
@@ -219,6 +227,8 @@ func build_arena_items():
 	for item in sim.items:crates.append(cache_box(item.kind))
 
 func prepare():
+	if voces_arcade:voces_arcade.reiniciar()
+	if musica_arcade:musica_arcade.reiniciar()
 	if terror_psicologico and not arcade_mode:terror_psicologico.reiniciar()
 	if story_view:story_view.limpiar_agentes()
 	if siege:siege.reset()
@@ -236,7 +246,9 @@ func prepare():
 	enemy_sounds.clear()
 	var previous=sim
 	sim=Match.new(district,sin_npc and not pvp)
-	if arcade_mode:sim.activar_arcade()
+	if arcade_mode:
+		sim.activar_arcade()
+		if sim.impulsos and city.is_inside_tree():sim.impulsos.montar(city)
 	if district and sim.empty_city and (encuentros_aislados or story_view) and not tour:
 		if story_view:
 			sim.rescue=preload("res://noche/historia.gd").new()
@@ -830,6 +842,7 @@ func animate_avatar_shaker(tool,p):
 
 func _process(dt):
 	if terror_psicologico:terror_psicologico.avanzar(self,dt)
+	if voces_arcade:voces_arcade.avanzar(self,dt)
 	if story_view:story_view.voces.avanzar(self,dt)
 	if portada and portada.visible:
 		portada.tick(dt)
@@ -846,7 +859,7 @@ func _process(dt):
 	if beacon:beacon.local_id=me
 	if beacon:beacon.update(sim,clock,state=="play" and not map,minf(dt,.1))
 	if siege and not story_view:siege.advance(minf(dt,.1),camera.global_position,yaw,pos.y>=0. and state=="play" and not map)
-	if lines and not story_view:lines.advance(dt,state=="play" and not tour and not muted and not map and hp>0)
+	if lines and not story_view and not arcade_mode:lines.advance(dt,state=="play" and not tour and not muted and not map and hp>0)
 	screen_damage.advance(dt)
 	msg_time=maxf(0,msg_time-dt)
 	if not automatic and cerca_san_miguel() and msg_time<.25:say("SAN MIGUEL · E / Y PARA ENTRAR",1.2)
@@ -862,14 +875,15 @@ func _process(dt):
 	if state=="play":
 		if district and not tour and not sin_npc:crowd.advance(sim,camera,minf(dt,.075))
 		time_since_cry+=dt
-		if not story_view and not sim.isolated and time_since_cry>4.:
+		if not arcade_mode and not story_view and not sim.isolated and time_since_cry>4.:
 			for e in foes:
 				if e.awake and e.p.distance_to(pos)<10:
 					audio("grito",-12.,Clan.VOICE[e.k])
 					time_since_cry=0
 					break
 	var fiesta=story_view and sim.rescue.fiesta_activa()
-	update_music(dt,fiesta,story_view and sim.rescue.reading)
+	if musica_arcade:musica_arcade.avanzar(self,dt)
+	else:update_music(dt,fiesta,story_view and sim.rescue.reading)
 	update_tool_motors(dt)
 	update_view()
 	if story_view:

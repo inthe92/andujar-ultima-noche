@@ -69,3 +69,6 @@ Grabaciones de Freesound adaptadas para el juego. Se han recortado y convertido 
 ### Caballos caídos de romería
 
 - Modelo original [Horse Rigged(Game Ready)](https://sketchfab.com/3d-models/horse-riggedgame-ready-bc64f4ff7966474ca9bacd42fa73a754) por [abhayexe](https://sketchfab.com/abhayexe), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Copia pública con licencia original en [QtMeshEditor-motion-corpus](https://huggingface.co/datasets/fernandotonon/QtMeshEditor-motion-corpus/tree/main/raw/sketchfab/Horse_Rigged_Game_Ready__bc64f4ff). Adaptación: pose de caída horneada, escala, texturas reducidas, variante torda, arreos y material nocturno. Crédito original conservado en `noche/atrezzo/Restos/externos/abhayexe/LICENSE.txt`.
+
+## Banda sonora de Arcade (La última resaca)
+David KBD, [Eternity Djent/Metal-Scfi-Horror Music Pack](https://davidkbd.itch.io/eternity-metal-scfi-music-pack), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Tres bucles originales: *I Can See You*, *Eating offal*, *God of darkness*, renombrados sin modificar el audio. Atribución en la pantalla de aviso y en `noche/arcade/musica/CREDITOS.md`.

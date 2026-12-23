@@ -21,14 +21,16 @@ func dibujar(g):
  var d=g.sim.arcade
  if d==null:return
  if g.state=="title":
-  g.bar(0,0,w,h,Color("#12030f77"))
-  g.txt("A N D Ú J A R   /   A R C A D E",cx,h*.22,20,GOLD)
-  g.txt("LA ÚLTIMA RESACA",cx,h*.36,clampi(int(w/17.),26,54),WHITE)
-  g.txt("OLEADAS INFINITAS · SIN EXCUSAS",cx,h*.45,17,RED)
-  g.bar(cx-128,h*.64,256,47,Color("#942c22"))
-  g.txt("EMPEZAR LA FIESTA",cx,h*.64+30,20,WHITE)
-  g.txt("INTRO / CLIC / A",cx,h*.77,15,GOLD)
-  g.txt("Récord: %d"%record,cx,h*.86,18,WHITE)
+  # Aviso único, instantáneo, sin vídeo, logo ni introducción narrativa.
+  g.bar(0,0,w,h,Color("#090609"))
+  var fs=clampi(int(w/33.),14,27)
+  g.txt("AVISO IMPORTANTÍSIMO",cx,h*.20,clampi(int(w/22.),22,40),RED)
+  g.txt("Este juego es ficción y humor negro.",cx,h*.35,fs,WHITE)
+  g.txt("Si alguien se siente ofendido,",cx,h*.45,fs,WHITE)
+  g.txt("lo sentimos muchísimo. De verdad.",cx,h*.51,fs,WHITE)
+  g.txt("Bueno… que os den.",cx,h*.64,clampi(int(w/24.),21,36),GOLD)
+  g.txt("INTRO / CLIC / A PARA JUGAR",cx,h*.83,clampi(int(w/37.),13,19),WHITE)
+  g.txt("MÚSICA: DAVID KBD · CC BY 4.0",cx,h*.96,12,Color("#a69c96"))
   return
  var pad=72.
  var y=h-pad
@@ -49,6 +51,8 @@ func dibujar(g):
    g.bar(x-48,34.,96.*d.caos_tiempo/8.,6.,GOLD)
   if d.aviso>0.:
    g.txt(d.anuncio,cx,115.,clampi(int(w/41.),12,20),WHITE)
+  if g.weapon.get("impulso_aire",false):
+   g.txt("¡IMPULSO!",cx,h*.67,20,Color("#48ebff"))
   g.bar(0,y,w,pad,DARK)
   g.bar(0,y,w,3.,RED)
   var p=g.weapon
