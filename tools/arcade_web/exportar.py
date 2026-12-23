@@ -62,7 +62,7 @@ def copy_project(dst):
 def empaquetar():
  if DIST.exists():shutil.rmtree(DIST)
  DIST.mkdir(parents=True)
- for file in ('index.html','arranque.js','manifest.webmanifest'):shutil.copyfile(SELF/file,DIST/file)
+ for file in ('index.html','arranque.js','gyro.js','manifest.webmanifest'):shutil.copyfile(SELF/file,DIST/file)
  shutil.copytree(SELF/'iconos',DIST/'iconos')
  # La atribución de los recursos públicos se entrega junto con el juego.
  shutil.copyfile(ROOT/'docs/creditos.md',DIST/'creditos.txt')
@@ -95,7 +95,7 @@ def empaquetar():
  assets={p.relative_to(DIST).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()[:16] for p in sorted(DIST.rglob('*')) if p.is_file()}
  manifest={'blocks':blocks,'total':total,'sizes':sizes,'assets':assets}
  (DIST/'version.json').write_text(json.dumps(manifest,separators=(',',':')))
- (DIST/'_headers').write_text('/version.json\n  Cache-Control: no-store\n/index.html\n  Cache-Control: no-cache\n/\n  Cache-Control: no-cache\n')
+ (DIST/'_headers').write_text('/version.json\n  Cache-Control: no-store\n/index.html\n  Cache-Control: no-cache\n/gyro.js\n  Cache-Control: no-cache\n/\n  Cache-Control: no-cache\n')
  print(f'Arcade web: {total/1e6:.1f} MB comprimidos en {sum(blocks.values())} bloques; {sizes}')
 
 def main():

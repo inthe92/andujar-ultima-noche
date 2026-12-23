@@ -67,6 +67,7 @@ func draw_arena(town):
 func _ready():
 	var opts=OS.get_cmdline_user_args()
 	arcade_mode=has_node("Centro") and (opts.is_empty() or "--arcade" in opts or (opts.size()==1 and "--tactil" in opts))
+	if arcade_mode:giroscopio.configurar()
 	pvp="--dm" in opts
 	sync_test="--net-test" in opts
 	if sync_test:
@@ -591,13 +592,20 @@ func entrar_iglesia_arcade()->bool:
 
 func clear_input():
 	super.clear_input()
+	giroscopio.recenter()
 	acciones_pulsadas.clear()
 	agachado_mando=false
 
 # Captura nativa de pantalla táctil para Arcade; conserva entrada de ratón,
 # teclado y mando fuera del modo táctil. IDs independientes, también cuando
 # otro dedo suelta un botón o llega una cancelación del navegador.
+var giroscopio=preload("res://noche/arcade/giroscopio.gd").new()
 var ultimo_toque_arcade:=-10000
+func aplicar_giroscopio(giro:Vector2):
+	if not arcade_mode or not touch or state!="play" or automatic or screenshots or map:return
+	if giro!=Vector2.ZERO:
+		rotate_aim(Vector2(giro.x,giro.y*(-1. if pad_input.invert else 1.)))
+
 func entrada_tactil_arcade(event)->bool:
 	if not arcade_mode:return false
 	if event is InputEventMouseButton or event is InputEventMouseMotion:
@@ -608,7 +616,7 @@ func entrada_tactil_arcade(event)->bool:
 	touch=true;ultimo_toque_arcade=Time.get_ticks_msec();firing=false
 	carnage.movil_ligero=true
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
-	if pad_input.layout(hud.size):jump=false
+	if pad_input.layout(hud.size):jump=false;giroscopio.recenter()
 	if event is InputEventScreenTouch and (event.canceled or not event.pressed):
 		if event.canceled:
 			if pad_input.fire_id==event.index:pad_input.shot=false
@@ -741,6 +749,9 @@ func _input(event):
 	if portada and state=="pause" and not portada.visible:portada.pausar()
 
 func _physics_process(dt):
+	if arcade_mode:
+		var giro=giroscopio.procesar(state,touch and not automatic and not screenshots)
+		aplicar_giroscopio(giro)
 	if cajas and cajas.showing>=0:return
 	if screenshots or (client and waiting):return
 	if sync_test:

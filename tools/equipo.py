@@ -126,12 +126,13 @@ def pruebas():
                              ("arcade_tactil", "ARCADE TÁCTIL · 0 fallos"),
                              ("arcade_vertical", "ARCADE VERTICAL · 0 fallos"),
                              ("arcade_asistencia", "ARCADE ASISTENCIA · 0 fallos"),
+                             ("arcade_gyro", "ARCADE GIROSCOPIO · 0 fallos"),
                              ("arcade_audio", "ARCADE AUDIO · 0 fallos"),
                              ("impulsos_arcade", "IMPULSOS · 0 fallos"),
                              ("arcade_vehiculos", "ARCADE VEHÍCULOS · 0 fallos"),
                              ("arbolado_y_contenedores_3d", "MODELOS 3D · árboles 67 · contenedores 4 · fallos 0"),
                              ("arcade_rendimiento", "ARCADE RENDIMIENTO · 0 fallos")]:
-            args = ["--tactil"] if test in ("arcade_vertical", "arcade_asistencia") else [
+            args = ["--tactil"] if test in ("arcade_vertical", "arcade_asistencia", "arcade_gyro") else [
                 "--centro",
                 *(["--visita"] if test == "arbolado_y_contenedores_3d" else ["--arcade"]),
                 *([] if test in ("arcade_audio", "arbolado_y_contenedores_3d") else ["--solo"]),
