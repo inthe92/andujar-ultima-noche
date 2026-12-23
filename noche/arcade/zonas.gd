@@ -30,7 +30,7 @@ func preparar(l):
 func final_abierto()->bool:return zona>=CORTES.size()
 func requisito()->int:return 0 if final_abierto() else REQUISITOS[zona]
 func precio()->int:return 0 if final_abierto() else PRECIOS[zona]
-func siguiente()->String:return "AYUNTAMIENTO · OLA 20" if final_abierto() else NOMBRES[zona+1]
+func siguiente()->String:return "SAN MIGUEL · OLA 20" if final_abierto() else NOMBRES[zona+1]
 
 func aplicar(d):
  nivel.arcade_limite_z=INF if final_abierto() else CORTES[zona]
@@ -87,7 +87,7 @@ func comprar(d,p)->bool:
  zona+=1
  aplicar(d)
  d.anuncio="¡%s DESBLOQUEADO!"%NOMBRES[zona]
- if final_abierto():d.anuncio="¡AYUNTAMIENTO ABIERTO! SUPERA LA OLA 20"
+ if final_abierto():d.anuncio="¡AYUNTAMIENTO ABIERTO! · SAN MIGUEL EN OLA 20"
  d.aviso=3.
  return true
 

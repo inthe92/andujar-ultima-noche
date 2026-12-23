@@ -54,6 +54,8 @@ var was_pause=false
 var terror_psicologico
 var voces_arcade
 var musica_arcade
+var iglesia_arcade
+var ambiente_antes_iglesia:Environment
 var san_miguel_overlay:CanvasLayer
 var san_miguel_music_paused=false
 var san_miguel_process_mode=0
@@ -230,6 +232,10 @@ func build_arena_items():
 	for item in sim.items:crates.append(cache_box(item.kind))
 
 func prepare():
+	if iglesia_arcade:
+		if is_instance_valid(iglesia_arcade.escena):iglesia_arcade.escena.free()
+		city.cam.environment=ambiente_antes_iglesia
+		iglesia_arcade=null
 	if voces_arcade:voces_arcade.reiniciar()
 	if musica_arcade:musica_arcade.reiniciar()
 	if terror_psicologico and not arcade_mode:terror_psicologico.reiniciar()
@@ -252,6 +258,7 @@ func prepare():
 	sim=Match.new(district,sin_npc and not pvp)
 	if arcade_mode:
 		sim.activar_arcade()
+		sim.arcade.abrir_iglesia=entrar_iglesia_arcade
 		if sim.impulsos and city.is_inside_tree():sim.impulsos.montar(city)
 		if city.is_inside_tree():
 			sim.arcade.zonas.montar(city)
@@ -530,6 +537,48 @@ func cerrar_san_miguel():
 	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 	clear_input()
 	say("SAN MIGUEL · JARDINES",1.3)
+
+func entrar_iglesia_arcade()->bool:
+	if iglesia_arcade:return true
+	var nivel=preload("res://noche/arcade/iglesia_final.gd").new()
+	nivel.montar(city)
+	var d=sim.arcade
+	var anterior=d.natal
+	d.natal=nivel.ENTRADA
+	d.refrescar_puntos(nivel)
+	if d.puntos.size()<40 or nivel.blocked(nivel.ENTRADA):
+		nivel.escena.free();d.natal=anterior;d.refrescar_puntos(sim.level)
+		return false
+	iglesia_arcade=nivel
+	ambiente_antes_iglesia=city.cam.environment
+	city.cam.environment=nivel.ambiente
+	var p=sim.players[1]
+	# Mismo diccionario/jugador, mismos rangos, armas, reservas y créditos.
+	# Sólo se limpia el estado espacial de la pantalla anterior.
+	sim.level=nivel
+	sim.enemies.clear();sim.bolts.clear();sim.drops.clear()
+	sim.impulsos=null
+	p.p=nivel.ENTRADA;p.v=Vector3.ZERO;p.vy=0.;p.dir=Vector2.ZERO
+	p.elevated=false;p.on_ladder=false;p.impulso_aire=false;p.arcade_roll=0.
+	p.safe=maxf(p.safe,1.5);p.arcade_escudo=-1;p.arcade_escudo_hp=0
+	yaw=0.;pitch=0.
+	d.botin.cajas.clear();d.acciones.granadas.clear();d.acciones.premios.clear()
+	d.acciones.barriles.clear();d.acciones.barril_desde.clear()
+	d.resaca.efectos.clear();d.resaca.explosiones.clear()
+	d.demonios.montar(city)
+	d.naranjos.desmontar()
+	for offset in [Vector3(-8,0,9),Vector3(8,0,-9),Vector3(8,0,9),Vector3(-8,0,-9)]:
+		var at=nivel.ORIGEN+offset
+		if not nivel.blocked(at,.82):d.acciones.barriles.append({"p":at,"vivo":true})
+	# Munición de la última plaza, accesible en la entrada; no altera la
+	# reserva ni los niveles ganados de la partida previa.
+	for i in 3:d.botin.caja(p.p+Vector3((i-1)*.7,0,-1.7),i)
+	carnage.reset()
+	clear_input()
+	enemy_sounds.clear()
+	if siege:siege.reset()
+	print("SAN MIGUEL ARCADE · ",d.puntos.size()," nodos alcanzables")
+	return true
 
 func comprar_acceso_arcade():
 	if sim.arcade.zonas.comprar(sim.arcade,sim.players[1]):audio("recoge",-5.)
@@ -1022,7 +1071,7 @@ func _process(dt):
 	clock+=dt
 	if beacon:beacon.local_id=me
 	if beacon:beacon.update(sim,clock,state=="play" and not map,minf(dt,.1))
-	if siege and not story_view:siege.advance(minf(dt,.1),camera.global_position,yaw,pos.y>=0. and state=="play" and not map)
+	if siege and not story_view and not iglesia_arcade:siege.advance(minf(dt,.1),camera.global_position,yaw,pos.y>=0. and state=="play" and not map)
 	if lines and not story_view and not arcade_mode:lines.advance(dt,state=="play" and not tour and not muted and not map and hp>0)
 	screen_damage.advance(dt)
 	msg_time=maxf(0,msg_time-dt)

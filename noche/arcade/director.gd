@@ -7,6 +7,8 @@ const NOMBRES=["¡SE HA ACABADO LA BARRA LIBRE!","ROMEROS DEL MÁS ALLÁ","LA CU
 const FINAL_OLA=20
 var superadas:=0
 var victoria:=false
+var iglesia:=false
+var abrir_iglesia:Callable
 var intervalo:=1.
 var lote:=1
 var ronda:=0
@@ -114,7 +116,7 @@ func punto(sim,p)->Vector3:
  for i in 200:
   var q=puntos[rng.randi_range(0,puntos.size()-1)]
   var d=q.distance_to(p.p)
-  if d<9. or d>29. or sim.level.blocked(q,.54):continue
+  if d<(5.5 if iglesia else 9.) or d>29. or sim.level.blocked(q,.54):continue
   var libre=true
   for e in sim.enemies:
    if e.life>0 and e.p.distance_squared_to(q)<2.25:libre=false;break
@@ -127,7 +129,7 @@ func punto(sim,p)->Vector3:
  for i in 400:
   var q=puntos[rng.randi_range(0,puntos.size()-1)]
   var d=q.distance_to(p.p)
-  if d>7.5 and d<55. and not sim.level.blocked(q,.54) and not sim.enemies.any(func(e):return e.life>0 and e.p.distance_squared_to(q)<2.25):return q
+  if d>(4.5 if iglesia else 7.5) and d<55. and not sim.level.blocked(q,.54) and not sim.enemies.any(func(e):return e.life>0 and e.p.distance_squared_to(q)<2.25):return q
  return Vector3.INF
 func punto_jefe(sim,p)->Vector3:
  # El jefe aparece una sola vez: preferir un corredor amplio y visible a
@@ -135,7 +137,7 @@ func punto_jefe(sim,p)->Vector3:
  var mejor=-INF;var candidato=Vector3.INF
  for q in puntos:
   var distancia=Vector2(q.x-p.p.x,q.z-p.p.z).length()
-  if distancia<7.5 or distancia>34. or sim.level.blocked(q,.74):continue
+  if distancia<(5.5 if iglesia else 7.5) or distancia>34. or sim.level.blocked(q,.74):continue
   var s=28.-absf(distancia-13.)
   if sim.level.visible(q+Vector3.UP*1.35,p.p+Vector3.UP*1.25):s+=18.
   if s>mejor:mejor=s;candidato=q
@@ -185,7 +187,7 @@ func actualizar(sim,dt):
  if not sim.players.has(1):return
  var p=sim.players[1]
  if p.hp<=0:return
- if not victoria and superadas>=FINAL_OLA and zonas.final_abierto() and p.p.z>80. and p.p.x<-15.:
+ if not victoria and iglesia and superadas>=FINAL_OLA:
   victoria=true
   sim.finished=true
   return
@@ -200,11 +202,24 @@ func actualizar(sim,dt):
  combo_tiempo=maxf(0.,combo_tiempo-dt)
  if combo_tiempo<=0.:combo=0
  if restantes(sim)==0:
-  if ronda>0 and pausa<=0.:
+  if ronda>0 and pausa<=0. and superadas<ronda:
    tras_tick(sim)
    return
   pausa-=dt
-  if pausa<=0.:empezar(p)
+  if pausa<=0.:
+   if not iglesia and ronda==FINAL_OLA-1:
+    # La última ola no empieza fuera del interior, ni antes de desbloquear
+    # la ruta. El jugador puede seguir avanzando durante esta tregua.
+    if not zonas.final_abierto() or p.p.z<=80. or p.p.x>=-15.:
+     anuncio="ÚLTIMA MISA · LLEGA AL AYUNTAMIENTO";aviso=1.5
+     return
+    if not abrir_iglesia.is_valid() or not abrir_iglesia.call():
+     anuncio="PREPARANDO SAN MIGUEL";aviso=1.5;return
+    iglesia=true
+   empezar(p)
+   if iglesia and ronda==FINAL_OLA:
+    anuncio="OLEADA 20 · LA ÚLTIMA MISA";aviso=4.
+
   return
  siguiente-=dt
  # La última plaza de cada oleada siempre pertenece al jefe; no aparece
@@ -273,7 +288,7 @@ func baja(p,e):
   anuncio="¡JEFE ABATIDO! +%d CR Y XP EXTRA"%premio
   aviso=2.7
 func tras_tick(sim):
- if ronda>0 and restantes(sim)==0 and pausa<=0. and jefe_derrotado:
+ if ronda>0 and superadas<ronda and restantes(sim)==0 and pausa<=0. and jefe_derrotado:
   pausa=3.2
   puntuacion+=ronda*250
   zonas.creditos+=250

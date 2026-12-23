@@ -59,7 +59,7 @@ func dibujar(g):
   var z=d.zonas
   var ruta="%d/5 · %s"%[z.zona+1,z.NOMBRES[z.zona]]
   if not z.final_abierto():ruta+="  →  %s · %d CR"%[z.siguiente(),z.precio()]
-  else:ruta+=" · "+("SUPERVIVENCIA INFINITA" if d.victoria else "SUPERA LA OLA 20 EN LA PLAZA")
+  else:ruta="SAN MIGUEL · "+("SUPERVIVENCIA INFINITA" if d.victoria else "ÚLTIMA MISA") if d.iglesia else ruta+" · SAN MIGUEL EN OLA 20"
   g.txt(ruta,cx,y-29.,clampi(int(w/55.),10,16),GOLD)
   if z.cerca(g.sim.players[1].p):
    var prompt="E / Y · ABRIR POR %d CR"%z.precio() if z.creditos>=z.precio() else "FALTAN %d CR"% (z.precio()-z.creditos)
@@ -223,8 +223,8 @@ func dibujar_tactil(g,d,w:float,h:float):
  var z=d.zonas
  var ruta="%d/5 · %s"%[z.zona+1,z.NOMBRES[z.zona]]
  if not z.final_abierto():ruta+=" → %d CR"%z.precio()
- elif d.victoria:ruta+=" · INFINITO"
- else:ruta+=" · OLA 20"
+ elif d.victoria:ruta="SAN MIGUEL · INFINITO" if d.iglesia else ruta+" · INFINITO"
+ else:ruta="SAN MIGUEL · ÚLTIMA MISA" if d.iglesia else ruta+" · SAN MIGUEL EN OLA 20"
  decor.texto_fino(g,ruta,cx,y-32.,w*.45,15,GOLD)
  if z.cerca(g.sim.players[1].p):
   var prompt="TOCA ABRIR · %d CR"%z.precio() if z.creditos>=z.precio() else "FALTAN %d CR"%(z.precio()-z.creditos)
