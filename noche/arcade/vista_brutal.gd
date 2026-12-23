@@ -1,9 +1,10 @@
 extends RefCounted
-## Vista 2D opcional de Arcade. Sólo recursos locales del usuario, no simulación.
+## Vista 2D de Arcade: recursos locales opcionales o sprites Freedoom BSD. No simulación.
 ## dibujar() se llama desde el evento draw del CanvasItem; devuelve false para
 ## que el juego use su representación habitual si faltan recursos.
 const Arms=preload("res://noche/armas.gd")
 const ROOT="res://noche/arcade/recursos_brutal/"
+const ROOT_LIBRE="res://noche/arcade/recursos_freedoom/"
 const ALIAS=["pistola","escopeta","sierra","hacha","fusil","revolver","doble","minigun","plasma","bfg"]
 const LONA=Vector2(320,168)
 var ruta_recursos:=ROOT
@@ -15,7 +16,9 @@ var revisado:=false
 func cargar()->bool:
  if revisado:return not manifest.is_empty()
  revisado=true
- var p=ProjectSettings.globalize_path(ruta_recursos+"manifest.json")
+ if ruta_recursos==ROOT and (OS.has_feature("web") or "--freedoom" in OS.get_cmdline_user_args() or not FileAccess.file_exists(ROOT+"manifest.json")):
+  ruta_recursos=ROOT_LIBRE
+ var p=ruta_recursos+"manifest.json"
  if not FileAccess.file_exists(p):return false
  var d=JSON.parse_string(FileAccess.get_file_as_string(p))
  if d is Dictionary:manifest=d
@@ -32,12 +35,14 @@ func _textura(grupo:String,nombre:String)->Texture2D:
  if cache.has(clave):return cache[clave]
  var fotograma:Dictionary=manifest.get("sets",{}).get(grupo,{}).get("frames",{}).get(nombre,{})
  if fotograma.is_empty():return null
- var ruta=ProjectSettings.globalize_path(ruta_recursos+str(fotograma.file))
- if not FileAccess.file_exists(ruta):return null
- var img=Image.load_from_file(ruta)
- if img==null or img.is_empty():return null
- var tex=ImageTexture.create_from_image(img)
- cache[clave]=tex
+ var ruta=ruta_recursos+str(fotograma.file)
+ var tex:Texture2D
+ if ruta_recursos==ROOT_LIBRE and ResourceLoader.exists(ruta):
+  tex=load(ruta) as Texture2D
+ elif not OS.has_feature("web") and FileAccess.file_exists(ruta):
+  var img=Image.load_from_file(ProjectSettings.globalize_path(ruta))
+  if img!=null and not img.is_empty():tex=ImageTexture.create_from_image(img)
+ if tex!=null:cache[clave]=tex
  return tex
 
 func _elegir(lista:Array,progreso:float)->String:
@@ -126,11 +131,17 @@ func sonido(nombre:String)->AudioStream:
  if cache_sonidos.has(nombre):return cache_sonidos[nombre]
  var rel=str(manifest.get("sounds",{}).get(nombre,""))
  if rel.is_empty():return null
- var ruta=ProjectSettings.globalize_path(ruta_recursos+rel)
- if not FileAccess.file_exists(ruta):return null
+ var ruta=ruta_recursos+rel
  var stream:AudioStream
- if rel.ends_with(".ogg"):stream=AudioStreamOggVorbis.load_from_file(ruta)
- elif rel.ends_with(".wav"):stream=AudioStreamWAV.load_from_file(ruta)
+ if ruta_recursos==ROOT_LIBRE and ResourceLoader.exists(ruta):stream=load(ruta) as AudioStream
+ elif not OS.has_feature("web") and FileAccess.file_exists(ruta):
+  var absoluta=ProjectSettings.globalize_path(ruta)
+  if rel.ends_with(".ogg"):stream=AudioStreamOggVorbis.load_from_file(absoluta)
+  elif rel.ends_with(".wav"):stream=AudioStreamWAV.load_from_file(absoluta)
+ if stream is AudioStreamWAV and nombre=="sierra_loop":
+  stream=stream.duplicate()
+  stream.loop_mode=AudioStreamWAV.LOOP_FORWARD
+  stream.loop_end=roundi(stream.get_length()*stream.mix_rate)
  if stream!=null:cache_sonidos[nombre]=stream
  return stream
 

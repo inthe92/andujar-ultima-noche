@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Verifica límites Pages, identidades, compresión y ausencia del paquete privado."""
+from pathlib import Path
+import argparse, hashlib, json, os, re, subprocess,tempfile,zlib
+ROOT=Path(__file__).resolve().parents[2]
+DIST=ROOT/'sitio/dist'; RAW=ROOT/'web'
+parser=argparse.ArgumentParser();parser.add_argument('--godot',default=os.getenv('GODOT','godot'));args=parser.parse_args()
+files=[p for p in DIST.rglob('*') if p.is_file()]
+assert len(files)<=20000 and all(p.stat().st_size<=25*1024**2 for p in files),'Límite Cloudflare Pages'
+manifest=json.loads((DIST/'version.json').read_bytes())
+assets=manifest['assets'];total=0
+for base in ('index.wasm','index.pck'):
+ decoder=zlib.decompressobj(16+zlib.MAX_WBITS); digest=hashlib.sha256();size=0
+ count=manifest['blocks'][base];assert count>=1
+ for i in range(count):
+  name=f'{base}.{i}.bin';assert name in assets
+  data=(DIST/name).read_bytes();total+=len(data)
+  raw=decoder.decompress(data);digest.update(raw);size+=len(raw)
+ assert decoder.eof and not decoder.unused_data and size==manifest['sizes'][base],f'Tamaño inválido: {base}'
+ assert digest.hexdigest()==hashlib.sha256((RAW/base).read_bytes()).hexdigest(),f'Binario distinto: {base}'
+assert total==manifest['total'],'Total manifest incorrecto'
+for name in ('index.html','index.js','arranque.js','creditos.txt'):assert (DIST/name).stat().st_size>0
+for name,expected in assets.items():assert hashlib.sha256((DIST/name).read_bytes()).hexdigest()[:16]==expected,f'Huella incorrecta: {name}'
+# Cargar el PCK real en un proyecto vacío. Nunca inspeccionar el recurso local.
+# Los scripts del juego sí pueden mencionar su ruta opcional; sólo importa que
+# el paquete no exporte ninguna entrada debajo de ella.
+with tempfile.TemporaryDirectory(prefix='verificar-arcade-pck-') as tmp:
+ p=Path(tmp);(p/'project.godot').write_text('config_version=5\n[application]\nconfig/name="Verificar"\n')
+ (p/'check.gd').write_text('''extends SceneTree
+func _initialize():
+ var args=OS.get_cmdline_user_args()
+ if args.size()!=2 or not ProjectSettings.load_resource_pack(args[0]):
+  print("PCK no pudo cargarse");quit(2);return
+ if DirAccess.dir_exists_absolute("res://noche/arcade/recursos_brutal") or FileAccess.file_exists("res://noche/arcade/recursos_brutal/manifest.json") or FileAccess.file_exists("res://noche/arcade/recursos_brutal/monstruos.json"):
+  print("PCK contiene recursos Brutal Doom privados");quit(3);return
+ if not ResourceLoader.exists("res://noche/centro.tscn") or not (load("res://noche/centro.tscn") is PackedScene):
+  print("PCK no contiene el mapa");quit(4);return
+ if not (load("res://noche/portada/inicio.tscn") is PackedScene):
+  print("PCK no contiene entrada Arcade");quit(4);return
+ var env=load("res://noche/ambiente/atmosfera.tres")
+ if not env or not is_equal_approx(env.adjustment_brightness,0.95):
+  print("Atmósfera web no cargada");quit(5);return
+ if args[1]=="freedoom":
+  var root="res://noche/arcade/recursos_freedoom/"
+  if not FileAccess.file_exists(root+"manifest.json") or not FileAccess.file_exists(root+"monstruos.json"):
+   print("Faltan manifiestos Freedoom en el PCK");quit(6);return
+  var weapons=JSON.parse_string(FileAccess.get_file_as_string(root+"manifest.json"))
+  var monsters=JSON.parse_string(FileAccess.get_file_as_string(root+"monstruos.json"))
+  if not weapons is Dictionary or not monsters is Dictionary or weapons.get("sets",{}).size()<10 or monsters.size()<8:
+   print("No están los manifiestos Freedoom completos");quit(6);return
+  for group in weapons.sets.values():
+   if group.frames.is_empty() or not (load(root+group.frames.values()[0].file) is Texture2D):
+    print("No se pudo cargar sprite Freedoom de arma");quit(7);return
+  for monster in monsters.values():
+   if monster.files.is_empty() or not (load(root+monster.files.values()[0].file) is Texture2D):
+    print("No se pudo cargar sprite Freedoom de enemigo");quit(8);return
+  if weapons.get("sounds",{}).is_empty():
+   print("No hay sonidos Freedoom");quit(9);return
+  for f in weapons.sounds.values():
+   if not (load(root+str(f)) is AudioStream):
+    print("No se pudo cargar sonido Freedoom");quit(9);return
+  print("FREEDOOM PÚBLICO OK")
+ print("PCK PÚBLICO OK");quit()
+''')
+ result=subprocess.run([args.godot,'--headless','--path',tmp,'--script',str(p/'check.gd'),'--',str(RAW/'index.pck'),'freedoom' if (ROOT/'noche/arcade/recursos_freedoom').is_dir() else 'sin-freedoom'],capture_output=True,text=True)
+ print(result.stdout)
+ assert result.returncode==0 and 'PCK PÚBLICO OK' in result.stdout and not re.search(r'SCRIPT ERROR:|Parse Error:|Failed loading resource',result.stdout+result.stderr,re.I),result.stderr
+print(f'Pages listo: {len(files)} archivos, {len(assets)} huellas verificadas, PCK sin recursos privados.')

@@ -1,0 +1,38 @@
+// Smoke test en Chromium separado del navegador personal. Node 22+ y Playwright.
+// Dependencia local opcional: npm install --no-save playwright; npx playwright install chromium
+const { chromium }=require(process.env.PW || 'playwright')
+const {spawn}=require('node:child_process')
+const {setTimeout:sleep}=require('node:timers/promises')
+const path=require('node:path')
+const os=require('node:os')
+const assert=require('node:assert/strict')
+async function main(){
+ const port=Number(process.env.PORT||8867)
+ const dist=path.resolve(__dirname,'../../sitio/dist')
+ const server=spawn('python3',['-m','http.server',String(port),'--bind','127.0.0.1','--directory',dist],{stdio:['ignore','ignore','pipe']})
+ const issues=[]; let browser;let warnings=0;let started=false
+ try{
+  await sleep(900)
+  const args=process.env.SOFTWARE_GL==='1'?['--use-angle=swiftshader','--enable-unsafe-swiftshader']:[]
+  browser=await chromium.launch({executablePath:process.env.CHROME||undefined,headless:true,args})
+  const page=await browser.newPage({viewport:{width:960,height:540}})
+  page.on('console',m=>{let t=m.text();if(m.type()==='warning'){warnings++;return}console.log('console',m.type(),t);if(t.includes('SCRIPT ERROR')||t.includes('Shader compilation failed'))issues.push(t);if(t.includes('CENTRO · romeros'))started=true})
+  page.on('pageerror',e=>{issues.push(String(e));console.error('pageerror',e)})
+  page.on('crash',()=>issues.push('page crash'))
+  await page.goto('http://127.0.0.1:'+port+'/')
+  assert.ok(await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl2')),'WebGL2')
+  await page.getByRole('button',{name:'JUGAR',exact:true}).click()
+  await page.locator('#status').waitFor({state:'detached',timeout:180000})
+  await page.waitForTimeout(10000)
+  assert.ok(started,'Escena arcade inicializada')
+  await page.screenshot({path:path.join(os.tmpdir(),'arcade-web-menu.png')})
+  await page.locator('#canvas').click({position:{x:470,y:270}})
+  await page.keyboard.down('w');await page.waitForTimeout(1200);await page.keyboard.up('w')
+  await page.waitForTimeout(5000)
+  await page.screenshot({path:path.join(os.tmpdir(),'arcade-web-play.png')})
+  assert.deepEqual(await page.locator('#canvas').evaluate(c=>[c.width,c.height]),[960,540])
+  assert.deepEqual(issues,[])
+  console.log('WEB ARCADE: menú y partida comprobados, avisos WebGL:',warnings)
+ }finally{if(browser)await browser.close();server.kill()}
+}
+main().catch(e=>{console.error(e);process.exitCode=1})

@@ -22,12 +22,14 @@ func captura(panel:PanelBrutal,kind:int,estado:Dictionary,tag:String)->void:
  await process_frame
  if DisplayServer.get_name()!="headless":
   await RenderingServer.frame_post_draw
-  var ruta="/tmp/arcade-brutal-"+tag+".png"
+  var ruta="/tmp/arcade-"+("freedoom-" if vista.ruta_recursos==Brutal.ROOT_LIBRE else "brutal-")+tag+".png"
   check(root.get_texture().get_image().save_png(ruta)==OK,ruta)
  check(panel.drawn,"Dibujo real "+tag)
 func run()->void:
  var ausente=Brutal.new();ausente.ruta_recursos="res://noche/arcade/recursos_brutal_NO_EXISTE/"
  check(not ausente.cargar() and not ausente.disponible(0),"Fallback desde directorio inexistente")
+ if "--freedoom" in OS.get_cmdline_user_args():
+  check(vista.cargar() and vista.ruta_recursos==Brutal.ROOT_LIBRE,"Arsenal público BSD seleccionado")
  var panel=PanelBrutal.new();panel.vista=vista;panel.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST;root.add_child(panel)
  root.size=Vector2i(960,540)
  if not vista.cargar():
@@ -35,7 +37,7 @@ func run()->void:
   print("VISTA BRUTAL · ",errores," fallos")
   quit(errores);return
  for k in Arms.ARCADE_COUNT:
-  check(vista.disponible(k),"Recursos locales "+str(k))
+  check(vista.disponible(k),"Recursos de arma "+str(k))
   var p={"arcade":true,"gun":k,"swap_time":0.,"swap_from":k,"stage_r":0,"progress":0.,"cool":0.,"shot":0.,"shots":0}
   var idle=vista.fotograma(p,k,1.)
   await captura(panel,k,p,"reposo-"+str(k))

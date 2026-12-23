@@ -1,7 +1,13 @@
 extends RefCounted
 # Especies exclusivas del arcade. k conserva el contrato de la IA original;
 # las propiedades separadas describen su tamaño y comportamiento ficticios.
-const ROOT="res://noche/arcade/recursos_brutal/"
+const ROOT_LOCAL="res://noche/arcade/recursos_brutal/"
+const ROOT_LIBRE="res://noche/arcade/recursos_freedoom/"
+const NOMBRES_LIBRES={
+ "zombi":"POSEÍDO", "imp":"ARTRÓPODO ÍGNEO", "pinky":"LARVA CARMESÍ",
+ "escopetero":"ESCOPETERO CORRUPTO", "caco":"ORBE TENTACULAR",
+ "revenant":"ESPECTRO MECÁNICO", "baron":"COLOSO BLINDADO", "cyber":"TITÁN ARACNOIDE"
+}
 const ESPECIES={
  "zombi":{"nombre":"ZOMBI BRUTAL","ola":1,"k":4,"hp":42,"alto":1.85,"radio":.35,"vel":2.5,"lanz":true,"alcance":16.,"hold":8.,"cd":2.65,"bolt":2,"dmg":8},
  "imp":{"nombre":"IMP","ola":2,"k":0,"hp":60,"alto":1.92,"radio":.43,"vel":2.8,"lanz":true,"alcance":15.,"hold":7.,"cd":2.7,"bolt":4,"dmg":10},
@@ -14,6 +20,8 @@ const ESPECIES={
 }
 const MAX_CADAVERES=16
 var manifest:Dictionary={}
+var raiz_recursos:=ROOT_LIBRE
+var es_libre:=true
 static var cache:Dictionary={}
 var vistos:Dictionary={}
 var ultimo_cyber:=-1
@@ -21,10 +29,24 @@ var cadaveres:Array[Sprite3D]=[]
 var cursor:=0
 var raiz:Node3D
 func cargar():
- var path=ProjectSettings.globalize_path(ROOT+"monstruos.json")
- if not FileAccess.file_exists(path):return
- var raw=JSON.parse_string(FileAccess.get_file_as_string(path))
- if raw is Dictionary:manifest=raw
+ manifest.clear();vistos.clear()
+ # Los recursos del mod del usuario son locales, sin importación/exportación.
+ # Web y cualquier instalación sin ellos usan el conjunto BSD de Freedoom.
+ var rutas=[ROOT_LIBRE]
+ if not OS.has_feature("web") and not OS.get_cmdline_user_args().has("--freedoom"):
+  rutas.push_front(ROOT_LOCAL)
+ for carpeta in rutas:
+  var local=carpeta==ROOT_LOCAL
+  var path=ProjectSettings.globalize_path(carpeta+"monstruos.json") if local else carpeta+"monstruos.json"
+  if not FileAccess.file_exists(path):continue
+  var raw=JSON.parse_string(FileAccess.get_file_as_string(path))
+  if not raw is Dictionary or not ESPECIES.keys().all(func(k):return raw.has(k)):continue
+  manifest=raw;raiz_recursos=carpeta;es_libre=not local
+  return
+
+func nombre(alias:String)->String:
+ return NOMBRES_LIBRES.get(alias,alias) if es_libre else ESPECIES[alias].nombre
+
 func elegir(ronda:int,pendientes:int,rng:RandomNumberGenerator,elite:bool)->String:
  if manifest.is_empty():return ""
  if elite:
@@ -59,14 +81,20 @@ func configurar(e,alias:String,ronda:int):
  e.lanzador_arcade=row.lanz
  e.life=roundi(row.hp*minf(1.7,.70+.045*ronda))
 func textura(alias:String,nombre:String)->Texture2D:
- var k=alias+"/"+nombre
+ # La fuente forma parte de la clave: alternar entre las dos instalaciones
+ # no reutiliza por error texturas privadas al probar las libres.
+ var k=raiz_recursos+alias+"/"+nombre
  if cache.has(k):return cache[k]
  var item:Dictionary=manifest[alias].files[nombre]
- var path=ProjectSettings.globalize_path(ROOT+item.file)
- var im=Image.load_from_file(path)
- if im==null or im.is_empty():return null
- var tex=ImageTexture.create_from_image(im)
- cache[k]=tex
+ var tex:Texture2D
+ if es_libre:
+  var path=raiz_recursos+str(item.file)
+  if ResourceLoader.exists(path,"Texture2D"):tex=ResourceLoader.load(path,"Texture2D")
+ else:
+  var path=ProjectSettings.globalize_path(raiz_recursos+str(item.file))
+  var im=Image.load_from_file(path)
+  if im!=null and not im.is_empty():tex=ImageTexture.create_from_image(im)
+ if tex!=null:cache[k]=tex
  return tex
 func precargar():
  # PNG pequeños originales, una sola vez; nunca se lee disco en cada frame.

@@ -72,3 +72,6 @@ Grabaciones de Freesound adaptadas para el juego. Se han recortado y convertido 
 
 ## Banda sonora de Arcade (La última resaca)
 David KBD, [Eternity Djent/Metal-Scfi-Horror Music Pack](https://davidkbd.itch.io/eternity-metal-scfi-music-pack), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Tres bucles originales: *I Can See You*, *Eating offal*, *God of darkness*, renombrados sin modificar el audio. Atribución en la pantalla de aviso y en `noche/arcade/musica/CREDITOS.md`.
+
+### Arte y audio libre de la edición Arcade web
+Sprites y sonidos seleccionados de **Freedoom 0.13.0**, obra de los contribuyentes del proyecto Freedoom, copyright 2001–2024. [Proyecto oficial](https://freedoom.github.io/) · [release](https://github.com/freedoom/freedoom/releases/tag/v0.13.0) · licencia BSD de tres cláusulas, texto íntegro en `noche/arcade/recursos_freedoom/COPYING.txt`. Adaptación de sprites, animaciones, colores y siluetas de arma para Andújar; el proyecto Freedoom no avala ni patrocina este juego. Los datos originales de Doom y los del PK3 local de Brutal Doom no forman parte de la edición pública. Ver `noche/arcade/recursos_freedoom/CREDITOS-FREEDOOM.txt` para los contribuyentes.

@@ -71,7 +71,7 @@ func run():
  check(d.zonas.final_abierto() and p.owned==1023,"Ruta completa y arsenal desbloqueado")
  check(jefes.size()==20 and orden_jefes and jefes_rango,"Un jefe gigante, de ataque a distancia y al final de las veinte olas")
  check(jefes.get(5,"")=="REY DE LA ROMERÍA" and jefes.get(10,"")=="REY DE LA ROMERÍA","Rey de la Romería conserva sus dos grandes finales")
- if not d.demonios.manifest.is_empty():check(jefes.get(15,"")=="CYBERDEMON" and jefes.get(20,"")=="CYBERDEMON","Cyberdemon conserva olas 15 y final 20")
+ if not d.demonios.manifest.is_empty():check(jefes.get(15,"")==d.demonios.nombre("cyber") and jefes.get(20,"")==d.demonios.nombre("cyber"),"Titán conserva olas 15 y final 20")
  print("JEFES: ",jefes)
  g.queue_free();await process_frame
  print("ARCADE ARSENAL · ",errores," fallos");quit(errores)

@@ -12,16 +12,21 @@ func run():
  Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
  var sim=g.sim;var d=sim.arcade;var dem=d.demonios;var p=sim.players[1]
  if dem.manifest.is_empty():
-  check(dem.elegir(20,1,d.rng,true).is_empty(),"Sin recursos locales, solo enemigos originales")
+  check(false,"Falta la biblioteca libre obligatoria de ocho especies")
   print("ARCADE DEMONIOS · ",errores," fallos");g.queue_free();await process_frame;quit(errores);return
- check(dem.manifest.size()==8 and dem.cache.size()>=400,"Ocho especies y sprites precargados del PK3 local")
+ if OS.get_cmdline_user_args().has("--freedoom"):
+  check(dem.es_libre,"Freedoom forzado sin acceder a recursos locales")
+ var num_frames=0
+ for dato in dem.manifest.values():num_frames+=dato.files.size()
+ var texturas=dem.cache.keys().filter(func(k):return k.begins_with(dem.raiz_recursos))
+ check(dem.manifest.size()==8 and num_frames>=400 and texturas.size()==num_frames,"Ocho especies y todos los sprites precargados desde "+("Freedoom BSD" if dem.es_libre else "Brutal Doom local"))
  var vistos:Dictionary={}
  for ola in range(1,21):
   for i in 45:
    var alias=dem.elegir(ola,45-i,d.rng,ola%5==0 and i==0)
    if not alias.is_empty():vistos[alias]=true
  check(vistos.size()==8,"Todas las especies entran progresivamente en veinte olas")
- check(dem.elegir(20,45,d.rng,true)=="cyber","Cyberdemon élite final")
+ check(dem.elegir(20,45,d.rng,true)=="cyber","Titán élite final")
  var vecinos=d.puntos.filter(func(q):return q.distance_to(p.p)<14. and q.distance_to(p.p)>4. and sim.level.visible(p.p+Vector3.UP,q+Vector3.UP))
  for alias in dem.ESPECIES:
   sim.enemies.clear()
@@ -62,7 +67,7 @@ func run():
   g.arcade_hud.mostrar_fps=false
   g.reflect();g.yaw=PI;g.pitch=0.;g.update_view();g.hud.queue_redraw()
   for frame in 20:await RenderingServer.frame_post_draw
-  root.get_texture().get_image().save_png("/tmp/arcade-demonios-calle.png")
+  root.get_texture().get_image().save_png("/tmp/arcade-demonios-freedoom.png" if dem.es_libre else "/tmp/arcade-demonios-calle.png")
   check(sim.enemies.size()>=6,"Especies visibles en escena real")
  g.queue_free();await process_frame
  print("ARCADE DEMONIOS · ",errores," fallos");quit(errores)

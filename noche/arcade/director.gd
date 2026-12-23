@@ -172,7 +172,7 @@ func sacar_jefe(sim,p)->bool:
   e.brutal_altura=maxf(e.brutal_altura,altura)
   e.brutal_radio=maxf(e.brutal_radio,.80)
   if alias=="cyber":vida=maxi(vida,int(e.life))
-  e.jefe_nombre="CYBERDEMON" if alias=="cyber" else demonios.ESPECIES[alias].nombre+" ALFA"
+  e.jefe_nombre=demonios.nombre(alias) if alias=="cyber" else demonios.nombre(alias)+" ALFA"
  e.life=vida;e.jefe_vida=vida
  e.delay=1.15;e.last_seen=p.p;e.memory=60.;e.awake=true
  pendientes=0;elite_pendiente=false
