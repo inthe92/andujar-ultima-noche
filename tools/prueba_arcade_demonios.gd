@@ -11,10 +11,10 @@ func run():
  await process_frame;g.begin()
  Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
  var sim=g.sim;var d=sim.arcade;var dem=d.demonios;var p=sim.players[1]
- if dem.manifest.size()!=5:
-  check(false,"Faltan sprites de cinco demonios propios")
+ if dem.manifest.size()!=6:
+  check(false,"Faltan sprites de seis demonios propios")
   print("ARCADE DEMONIOS · ",errores," fallos");g.queue_free();await process_frame;quit(errores);return
- check(dem.manifest.has("romero") and dem.manifest.has("romera") and dem.manifest.has("cofrade") and dem.manifest.has("caballo") and dem.manifest.has("paloma") and dem.ESPECIES.size()==5 and dem.raiz_recursos==dem.ROOT_PROPIO,"Solo cinco demonios de Andújar, sin arte prestado")
+ check(dem.manifest.has("romero") and dem.manifest.has("romera") and dem.manifest.has("cofrade") and dem.manifest.has("caballo") and dem.manifest.has("paloma") and dem.manifest.has("cofrade_maza") and dem.ESPECIES.size()==6 and dem.raiz_recursos==dem.ROOT_PROPIO,"Solo seis demonios de Andújar, sin arte prestado")
  var num_frames=0
  for dato in dem.manifest.values():num_frames+=dato.files.size()
  var texturas=dem.cache.keys().filter(func(k):return k.begins_with(dem.raiz_recursos))
@@ -24,10 +24,11 @@ func run():
   for i in 45:
    var alias=dem.elegir(ola,45-i,d.rng,ola%5==0 and i==0)
    if not alias.is_empty():vistos[alias]=true
- check(vistos.size()==5 and vistos.has("romero") and vistos.has("romera") and vistos.has("cofrade") and vistos.has("caballo") and vistos.has("paloma"),"Solo los demonios propios entran durante veinte olas")
+ check(vistos.size()==6 and vistos.has("cofrade_maza") and vistos.has("romero") and vistos.has("romera") and vistos.has("cofrade") and vistos.has("caballo") and vistos.has("paloma"),"Solo los demonios propios entran durante veinte olas")
  check(dem.elegir(15,45,d.rng,true)=="romero" and dem.elegir(20,45,d.rng,true)=="romera","Jefes élite propios del final")
  var vecinos=d.puntos.filter(func(q):return q.distance_to(p.p)<14. and q.distance_to(p.p)>4. and sim.level.visible(p.p+Vector3.UP,q+Vector3.UP))
  for alias in dem.ESPECIES:
+  if alias=="cofrade_maza":continue
   sim.enemies.clear()
   var row=dem.ESPECIES[alias]
   sim.add_enemy(vecinos[0],row.k);var e=sim.enemies.back()
@@ -68,6 +69,7 @@ func run():
   var usados=[]
   var i=0
   for alias in dem.ESPECIES:
+   if alias=="cofrade_maza":continue
    var ancho:float=[-5.0,-2.2,2.2,5.0,0.][i]
    var ref=p.p+Vector3(ancho,0,8.+floori(float(i)/4.)*4.)
    var pts=d.puntos.filter(func(q):return q.distance_to(ref)<7. and q.distance_to(p.p)>5. and sim.level.visible(p.p+Vector3.UP*1.48,q+Vector3.UP) and not usados.any(func(ocupado):return ocupado.distance_squared_to(q)<4.))

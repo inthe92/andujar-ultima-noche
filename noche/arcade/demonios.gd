@@ -10,8 +10,13 @@ const ESPECIES={
  "romera":{"nombre":"ROMERA INFERNAL","ola":2,"k":1,"hp":76,"alto":2.02,"radio":.40,"vel":3.25,"lanz":true,"alcance":16.,"hold":8.,"cd":2.48,"bolt":5,"dmg":13},
  "cofrade":{"nombre":"COFRADE INFERNAL","ola":4,"k":2,"hp":125,"alto":2.52,"radio":.54,"vel":2.35,"lanz":true,"alcance":16.,"hold":9.,"cd":3.10,"bolt":4,"dmg":18},
  "caballo":{"nombre":"CORCEL DEL INFIERNO","ola":6,"k":3,"hp":100,"alto":2.62,"radio":.68,"vel":4.45,"lanz":true,"alcance":10.5,"hold":3.2,"cd":2.75,"bolt":4,"dmg":16},
- "paloma":{"nombre":"PALOMA INFERNAL","ola":3,"k":5,"hp":36,"alto":.98,"radio":.36,"vel":4.85,"lanz":true,"alcance":12.,"hold":5.0,"cd":2.25,"bolt":5,"dmg":8,"flota":1.55}
+ "paloma":{"nombre":"PALOMA INFERNAL","ola":3,"k":5,"hp":36,"alto":.98,"radio":.36,"vel":4.85,"lanz":true,"alcance":12.,"hold":5.0,"cd":2.25,"bolt":5,"dmg":8,"flota":1.55},
+ "cofrade_maza":{"nombre":"COFRADE DE LA MAZA","ola":7,"k":2,"hp":235,"alto":2.84,"radio":.67,"vel":1.85,"lanz":false,"alcance":3.0,"hold":1.35,"cd":2.85,"bolt":-1,"dmg":24}
 }
+const MAZA_WINDUP=.78
+const MAZA_RELEASE=.42
+const MAZA_MAX_VIVOS=2
+const MAZA_MAX_OLA=2
 const MAX_CADAVERES=36
 const MAX_CENIZAS=8
 const DURACION_CENIZA=2.2
@@ -20,13 +25,15 @@ var manifest:Dictionary={}
 var raiz_recursos:=ROOT_PROPIO
 static var cache:Dictionary={}
 var vistos:Dictionary={}
+var maza_ola=-1
+var maza_apariciones=0
 
 var cadaveres:Array[Sprite3D]=[]
 var muertes:Array=[]
 var orden_muerte:=0
 var raiz:Node3D
 func cargar():
- manifest.clear();vistos.clear()
+ manifest.clear();vistos.clear();maza_ola=-1;maza_apariciones=0
  for alias in ESPECIES:
   var path=ROOT_PROPIO+alias+".json"
   if not FileAccess.file_exists(path):continue
@@ -36,7 +43,7 @@ func cargar():
 func nombre(alias:String)->String:
  return ESPECIES.get(alias,{}).get("nombre",alias)
 
-func elegir(ronda:int,pendientes:int,rng:RandomNumberGenerator,elite:bool)->String:
+func elegir(ronda:int,pendientes:int,rng:RandomNumberGenerator,elite:bool,pesados=0)->String:
  if manifest.is_empty():return ""
  if elite:
   # 5 y 10 conservan al cofrade original. Los dos últimos grandes cierres
@@ -47,9 +54,15 @@ func elegir(ronda:int,pendientes:int,rng:RandomNumberGenerator,elite:bool)->Stri
   return ""
  # Conserva las apariciones garantizadas de medallas y ramos.
  if pendientes%7==0 or pendientes%9==0:return ""
+ # Pesado independiente: garantiza su presentación en la ola 7 y un máximo
+ # de dos apariciones por ola y dos vivos. No entra en la rotación de jefes.
+ if maza_ola!=ronda:maza_ola=ronda;maza_apariciones=0
+ if manifest.has("cofrade_maza") and ronda>=ESPECIES.cofrade_maza.ola and pesados<MAZA_MAX_VIVOS and maza_apariciones<MAZA_MAX_OLA:
+  if not vistos.has("cofrade_maza") or pendientes%23==0:
+   vistos["cofrade_maza"]=true;maza_apariciones+=1;return "cofrade_maza"
  var opciones:Array=[]
  for alias in ESPECIES:
-  if not manifest.has(alias) or ESPECIES[alias].ola>ronda:continue
+  if alias=="cofrade_maza" or not manifest.has(alias) or ESPECIES[alias].ola>ronda:continue
   if not vistos.has(alias):
    vistos[alias]=true;return alias
   opciones.append(alias)
@@ -72,6 +85,44 @@ func configurar(e,alias:String,ronda:int):
  e.brutal_cadaver=false
  e.lanzador_arcade=row.lanz
  e.life=roundi(row.hp*minf(1.7,.70+.045*ronda))
+ if alias=="cofrade_maza":
+  e.maza_tipo=0;e.maza_secuencia=0;e.maza_rumbo=Vector3.BACK
+
+# La maza cambia de modo al comenzar cada nuevo ataque, no durante su fase.
+# El rumbo queda fijado al avisar: salir del arco, alejarse o cubrirse evita daño.
+func preparar_maza(e,target:Dictionary,dt:float)->int:
+ if e.charge>0.:
+  e.charge=maxf(0.,e.charge-dt)
+  if e.charge>0.:return 1
+  e.delay=e.brutal_cd;e.release=MAZA_RELEASE
+  return 2
+ if e.release>0.:return 1
+ if target.is_empty() or e.delay>0. or e.flash>0. or e.p.distance_to(target.p)>e.brutal_alcance:return 0
+ var rumbo:Vector3=target.p-e.p;rumbo.y=0.
+ if rumbo.length_squared()<.001:return 0
+ e.maza_rumbo=rumbo.normalized();e.brutal_rumbo=e.maza_rumbo
+ e.maza_tipo=e.maza_secuencia%2;e.maza_secuencia+=1
+ e.charge=MAZA_WINDUP;e.aim=target.p+Vector3.UP*1.08
+ return 1
+
+func golpe_maza(sim,d,e,target):
+ var barrido=e.get("maza_tipo",0)==1
+ var radio=3.0 if barrido else 2.35
+ var origen:Vector3=e.p
+ var rumbo:Vector3=e.get("maza_rumbo",Vector3.BACK)
+ # Efecto visual en el pool común; sin luz, sin partículas ni proyectiles.
+ d.resaca.fx(origen+rumbo*.7 if barrido else origen,origen,Color("#ff963e") if barrido else Color("#ff5a37"),radio)
+ if target==null:return
+ var delta:Vector3=target.p-origen
+ if absf(delta.y)>.95:return
+ delta.y=0.
+ if delta.length()>radio:return
+ if barrido and delta.length_squared()>.01 and delta.normalized().dot(rumbo)<.25:return
+ if not sim.level.visible(origen+Vector3.UP*.8,target.p+Vector3.UP*.7):return
+ if target.has("life"):
+  if sim.players.has(1):d.resaca.dano(sim,d,sim.players[1],target,e.brutal_dmg)
+ else:sim.wound(target,e.brutal_dmg if not barrido else maxi(1,e.brutal_dmg-4),origen-target.p)
+
 func textura(alias:String,nombre:String)->Texture2D:
  var k=ROOT_PROPIO+alias+"/"+nombre
  if cache.has(k):return cache[k]
@@ -99,6 +150,9 @@ func info_frame(e,cam:Vector3,reloj:float,final=false)->Dictionary:
   # El fogonazo coincide con el release real de la simulación y no la carga.
   if e.release>0.:fase=.5 if e.release>.16 else (.7 if e.release>.07 else .95)
   else:fase=.1 if e.charge>.22 else .3
+  if alias=="cofrade_maza":
+   if e.get("maza_tipo",0)==1 and data.states.has("attack_sweep"):estado="attack_sweep"
+   fase=lerpf(.50,.99,1.-clampf(e.release/MAZA_RELEASE,0.,1.)) if e.release>0. else lerpf(.03,.41,1.-clampf(e.charge/MAZA_WINDUP,0.,1.))
  elif e.flash>0.:
   estado="pain";fase=1.-clampf(e.flash/.12,0.,.999)
  elif alias=="paloma":fase=fposmod(reloj*2.7+float(e.id)*.19,1.)
@@ -130,6 +184,8 @@ func dibujar(sp:Sprite3D,e,cam:Vector3,reloj:float,final=false):
  sp.alpha_scissor_threshold=.4
  sp.offset=Vector2((data.w*.5-data.ox)*(-1. if info.flip else 1.),0.)
  sp.position=e.p+Vector3.UP*(data.oy-data.h*.5)*info.escala
+ if e.get("brutal","")=="cofrade_maza" and e.life>0 and e.charge<=0. and e.release<=0. and e.stride>.001:
+  sp.position.y+=absf(sin(e.phase*.6))*.035
  sp.visible=true
  return true
 func montar(parent:Node3D):

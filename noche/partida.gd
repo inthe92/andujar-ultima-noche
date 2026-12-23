@@ -499,14 +499,17 @@ func monsters(dt):
 				if dist<14. and level.visible(e.p+UP*.8,rival.p+UP*.8):target=rival;best=dist
 				break
 		e.awake=target!=null or e.memory>0.
-		if e.has("brutal") and target!=null:
+		if e.has("brutal") and target!=null and (e.brutal!="cofrade_maza" or (e.charge<=0. and e.release<=0.)):
 			var rumbo=target.p-e.p;rumbo.y=0.
 			if rumbo.length_squared()>.01:e.brutal_rumbo=rumbo.normalized()
 		if e.has("mordisco"):
 			e.mordisco.mover(self,e,target,best,dt)
 			continue
-		var action=Behavior.attack(e,best,target!=null and (not arcade or e.get("lanzador_arcade",false) or best<2.1),target.p+UP*1.08 if target!=null else Vector3.ZERO,dt)
-		if action==2:enemy_attack(e,target,best)
+		var pesado=arcade and e.get("brutal","")=="cofrade_maza"
+		var action=arcade.demonios.preparar_maza(e,target if target!=null else {},dt) if pesado else Behavior.attack(e,best,target!=null and (not arcade or e.get("lanzador_arcade",false) or best<2.1),target.p+UP*1.08 if target!=null else Vector3.ZERO,dt)
+		if action==2:
+			if pesado:arcade.demonios.golpe_maza(self,arcade,e,target)
+			else:enemy_attack(e,target,best)
 		if e.get("sentry",false):continue
 		var walk=Vector3.ZERO
 		if action==0:

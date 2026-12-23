@@ -168,7 +168,7 @@ func sacar_jefe(sim,p)->bool:
   var candidatos:Array[String]=[]
   for a in demonios.ESPECIES:
    # La paloma sigue siendo un enemigo ligero, nunca un jefe gigante.
-   if a!="paloma" and demonios.manifest.has(a) and demonios.ESPECIES[a].ola<=ronda:candidatos.append(a)
+   if a not in ["paloma","cofrade_maza"] and demonios.manifest.has(a) and demonios.ESPECIES[a].ola<=ronda:candidatos.append(a)
   if not candidatos.is_empty():alias=candidatos[(ronda-1)%candidatos.size()]
  if not alias.is_empty():k=demonios.ESPECIES[alias].k
  sim.add_enemy(at,k)
@@ -240,6 +240,7 @@ func actualizar(sim,dt):
  if pendientes<=0 or siguiente>0. or vivos(sim)>=MAX_VIVOS:return
  siguiente=intervalo
  var cantidad=mini(pendientes-1,mini(lote,MAX_VIVOS-vivos(sim)))
+ var pesados=sim.enemies.filter(func(e):return e.life>0 and e.get("brutal","")=="cofrade_maza").size()
  for i in cantidad:
   var at=punto(sim,p)
   if at==Vector3.INF:break
@@ -250,7 +251,8 @@ func actualizar(sim,dt):
   # Una mezcla de enemigos de contacto y portadores de ofrendas.
   if pendientes%7==0:k=1
   elif pendientes%9==0:k=0
-  var brutal=demonios.elegir(ronda,pendientes,rng,false)
+  var brutal=demonios.elegir(ronda,pendientes,rng,false,pesados)
+  if brutal=="cofrade_maza":pesados+=1
   if not brutal.is_empty():k=demonios.ESPECIES[brutal].k
   sim.add_enemy(at,k)
   var e=sim.enemies.back()
