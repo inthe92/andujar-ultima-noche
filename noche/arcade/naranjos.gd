@@ -6,6 +6,8 @@ const REF=112.
 const TAM=Vector2(128,224)
 const ANCLA_Y=214.
 const DURACION=[0.,2.2,2.7,2.9,3.8,0.]
+# Familias de los modelos existentes: tres variantes de naranjo, plátano.
+const ESPECIES={0:0,1:0,2:0,3:1}
 var arboles:Array=[]
 var activos:Array=[]
 var mundo
@@ -21,14 +23,17 @@ func montar(parent:Node3D,layout:Node3D,nivel):
  # fuente por si todavía no se ha ejecutado la importación del editor.
  if ResourceLoader.exists(ROOT+"NaranjoIncendio.png","Texture2D"):
   textura=ResourceLoader.load(ROOT+"NaranjoIncendio.png","Texture2D")
- elif not OS.has_feature("web"):
+ # La textura importada puede estar pendiente de actualizar en desarrollo.
+ if (not textura or textura.get_height()<int(TAM.y)*4) and not OS.has_feature("web"):
   var im=Image.load_from_file(ProjectSettings.globalize_path(ROOT+"NaranjoIncendio.png"))
   if im and not im.is_empty():textura=ImageTexture.create_from_image(im)
  if not textura:return
+ var familias_disponibles=int(textura.get_height()/TAM.y/2.)
  if parent.has_node("NaranjosIncendioArcade"):parent.get_node("NaranjosIncendioArcade").free()
  for item in layout.get_tree().get_nodes_in_group("modelo_3d_sustituto"):
   if not layout.is_ancestor_of(item) or not item.has_method("medida_original"):continue
-  if int(item.familia)>2 or not is_instance_valid(item.modelo):continue
+  var especie:int=ESPECIES.get(int(item.familia),-1)
+  if especie<0 or especie>=familias_disponibles or not is_instance_valid(item.modelo):continue
   var medida:Vector2=item.medida_original()
   var escala_original:Vector3=item.global_transform.basis.get_scale()
   var h:float=medida.y*escala_original.y
@@ -36,17 +41,17 @@ func montar(parent:Node3D,layout:Node3D,nivel):
   # La sustitución es solo visual: no se elimina nodo, escala o colisión.
   var ancho=clampf((medida.x*escala_original.x/h)/.85,.75,1.30)
   var espejo=posmod(hash(str(item.name)),2)==1
-  arboles.append({"ancho":ancho,"espejo":espejo,"n":item,"modelo":item.modelo,"visible_original":item.modelo.visible,"p":item.global_position,"local":parent.to_local(item.global_position),"h":h,"estado":0,"t":0.})
+  arboles.append({"especie":especie,"ancho":ancho,"espejo":espejo,"n":item,"modelo":item.modelo,"visible_original":item.modelo.visible,"p":item.global_position,"local":parent.to_local(item.global_position),"h":h,"estado":0,"t":0.})
   item.modelo.hide()
  raiz=MultiMeshInstance3D.new();raiz.name="NaranjosIncendioArcade"
  raiz.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- var mat=ShaderMaterial.new();mat.shader=preload("res://noche/arcade/naranjo_incendio.gdshader");mat.set_shader_parameter("atlas",textura)
+ var mat=ShaderMaterial.new();mat.shader=preload("res://noche/arcade/naranjo_incendio.gdshader");mat.set_shader_parameter("atlas",textura);mat.set_shader_parameter("filas",float(familias_disponibles*2))
  var quad=QuadMesh.new();quad.size=TAM/REF;quad.material=mat
  lote=MultiMesh.new();lote.transform_format=MultiMesh.TRANSFORM_3D;lote.use_custom_data=true;lote.mesh=quad
  lote.instance_count=arboles.size();lote.visible_instance_count=0;raiz.multimesh=lote
  parent.add_child(raiz)
  refrescar_lote()
- print("NARANJOS ARCADE · ",arboles.size()," modelos; máximo ",MAX_ACTIVOS," incendios activos")
+ print("ÁRBOLES ARCADE · ",arboles.size()," modelos; máximo ",MAX_ACTIVOS," incendios activos")
 
 func estado_visual(row:Dictionary,estado:int):
  # Cada fase utiliza su fila real del atlas; ni la malla original ni
@@ -109,7 +114,7 @@ func refrescar_lote():
   var center:Vector3=row.local+Vector3.UP*(ANCLA_Y-TAM.y*.5)*row.h/REF
   var basis=Basis().scaled(Vector3.ONE*row.h)
   lote.set_instance_transform(i,Transform3D(basis,center))
-  lote.set_instance_custom_data(i,Color(float(row.estado)/5.,(row.ancho-.75)/.55,1. if row.espejo else 0.,1.))
+  lote.set_instance_custom_data(i,Color(float(row.estado)/5.,(row.ancho-.75)/.55,1. if row.espejo else 0.,float(row.especie)/3.))
   i+=1
  lote.visible_instance_count=i
 

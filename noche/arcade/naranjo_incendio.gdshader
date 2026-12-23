@@ -1,11 +1,14 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled,depth_draw_opaque;
 uniform sampler2D atlas:source_color,filter_nearest,repeat_disable;
+uniform float filas=4.;
 varying flat float etapa;
+varying flat float celda;
 varying flat float pulso;
 varying flat float espejo;
 void vertex(){
  etapa=floor(INSTANCE_CUSTOM.r*5.+.5);
+ celda=etapa+6.*floor(INSTANCE_CUSTOM.a*3.+.5);
  vec3 right=normalize(vec3(INV_VIEW_MATRIX[0].x,0.,INV_VIEW_MATRIX[0].z));
  float x=VERTEX.x*(.75+.55*INSTANCE_CUSTOM.g);
  // Copa sana: brisa mínima en vértices superiores, base del árbol fija.
@@ -15,7 +18,7 @@ void vertex(){
  pulso=etapa>0. && etapa<4.?1.+.11*sin(TIME*9.+MODEL_MATRIX[3].x*.67):1.;
 }
 void fragment(){
- vec2 uv=(vec2(mix(UV.x,1.-UV.x,espejo),UV.y)+vec2(mod(etapa,3.),floor(etapa/3.)))/vec2(3.,2.);
+ vec2 uv=(vec2(mix(UV.x,1.-UV.x,espejo),UV.y)+vec2(mod(celda,3.),floor(celda/3.)))/vec2(3.,filas);
  vec4 c=texture(atlas,uv);
  if(c.a<.32)discard;
  ALBEDO=c.rgb*pulso;

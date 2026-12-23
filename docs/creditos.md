@@ -81,4 +81,4 @@ Diseño visual de Sebastián y su equipo para Andújar, a partir de las hojas de
 
 ### Recursos gráficos propios de Andújar
 Diseños suministrados por Sebastián para munición, premios, medallas, iconos y barriles animados. En la edición distribuible únicamente se incluyen los recortes preparados para el motor; no las láminas de trabajo completas.
-La secuencia visual de incendio de los naranjos también parte de una lámina propia suministrada por Sebastián.
+La secuencia visual de incendio de naranjos y plátanos de sombra también parte de láminas propias suministradas por Sebastián.
