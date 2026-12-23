@@ -64,7 +64,7 @@ func draw_arena(town):
 
 func _ready():
 	var opts=OS.get_cmdline_user_args()
-	arcade_mode=has_node("Centro") and (opts.is_empty() or "--arcade" in opts)
+	arcade_mode=has_node("Centro") and (opts.is_empty() or "--arcade" in opts or (opts.size()==1 and "--tactil" in opts))
 	pvp="--dm" in opts
 	sync_test="--net-test" in opts
 	if sync_test:
@@ -547,7 +547,71 @@ func elegir_resaca(index:int):
 		arsenal=sim.players[1].owned
 		hud.queue_redraw()
 
+# Captura nativa de pantalla táctil para Arcade; conserva entrada de ratón,
+# teclado y mando fuera del modo táctil. IDs independientes, también cuando
+# otro dedo suelta un botón o llega una cancelación del navegador.
+var ultimo_toque_arcade:=-10000
+func entrada_tactil_arcade(event)->bool:
+	if not arcade_mode:return false
+	if event is InputEventMouseButton or event is InputEventMouseMotion:
+		# Algunos navegadores mandan además el puntero sintético del mismo toque.
+		if touch and (event.device==InputEvent.DEVICE_ID_EMULATION or Time.get_ticks_msec()-ultimo_toque_arcade<420):return true
+		return false
+	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):return false
+	touch=true;ultimo_toque_arcade=Time.get_ticks_msec();firing=false
+	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+	if pad_input.layout(hud.size):jump=false
+	if event is InputEventScreenTouch and (event.canceled or not event.pressed):
+		if event.canceled:
+			if pad_input.fire_id==event.index:pad_input.shot=false
+			if pad_input.jump_id==event.index:jump=false
+		pad_input.release(event.index)
+		return true
+	if hud.size.y>hud.size.x:
+		clear_input()
+		return true
+	if event is InputEventScreenDrag:
+		if state=="play" and not sim.arcade.resaca.pendiente():rotate_aim(pad_input.drag(event.index,event.position))
+		return true
+	if state=="won":
+		if pad_input.rect_fin(0).has_point(event.position):sim.finished=false;clear_input();begin()
+		elif pad_input.rect_fin(1).has_point(event.position):prepare();begin()
+		return true
+	if state=="dead":
+		if pad_input.rect_fin(2).has_point(event.position):prepare();begin()
+		return true
+	if state=="title":
+		clear_input();begin();return true
+	if state=="pause":
+		if pad_input.menu_action(event.position):clear_input();begin()
+		return true
+	if state!="play":return true
+	if sim.arcade.resaca.pendiente():
+		var opcion=pad_input.oferta_en(event.position)
+		if opcion>=0:elegir_resaca(opcion)
+		return true
+	var accion=pad_input.press(event.index,event.position,false)
+	match accion:
+		"pause":stop("pause")
+		"jump":jump=true
+		"reload":request_reload()
+		"weapon":swap(1)
+		"interact":
+			if sim.arcade.zonas.cerca(sim.players[1].p):comprar_acceso_arcade()
+			else:acciones_pulsadas.shield=true
+		"kick","grenade","light","dual","shield":acciones_pulsadas[accion]=true
+		"roll_left":acciones_pulsadas.roll=-1
+		"roll_right":acciones_pulsadas.roll=1
+	if accion.begins_with("arma_"):
+		var id=accion.substr(5).to_int()
+		if id>=0 and id<Arms.ARCADE_COUNT and arsenal&(1<<id):select_weapon(id)
+	return true
+
 func _input(event):
+	if arcade_mode and not automatic and not screenshots and entrada_tactil_arcade(event):
+		hud.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if arcade_mode and state=="won":
 		var seguir=(event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_E) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_Y)
 		var repetir=(event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ENTER) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_A)
@@ -664,6 +728,7 @@ func _input(event):
 	if portada and state=="pause" and not portada.visible:portada.pausar()
 
 func _physics_process(dt):
+	if arcade_mode and touch and hud.size.y>hud.size.x:return
 	if arcade_mode and state=="play" and sim.arcade.resaca.pendiente():
 		return
 	if cajas and cajas.showing>=0:return
@@ -700,9 +765,9 @@ func _physics_process(dt):
 	if arcade_mode:
 		control.merge(acciones_pulsadas,true)
 		acciones_pulsadas.clear()
-		control.ads=Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
-		control.crouch=Input.is_key_pressed(KEY_CTRL) or agachado_mando
-		control.sprint=Input.is_key_pressed(KEY_SHIFT)
+		control.ads=Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or (touch and pad_input.apuntando)
+		control.crouch=Input.is_key_pressed(KEY_CTRL) or agachado_mando or (touch and pad_input.agachado)
+		control.sprint=Input.is_key_pressed(KEY_SHIFT) or (touch and pad_input.sprinting())
 		if not Input.get_connected_joypads().is_empty():
 			var pad=Input.get_connected_joypads()[0]
 			control.ads=control.ads or Input.get_joy_axis(pad,JOY_AXIS_TRIGGER_LEFT)>.4

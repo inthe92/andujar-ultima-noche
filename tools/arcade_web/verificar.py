@@ -72,6 +72,17 @@ func _initialize():
    if not (load(shader) is Shader):
     print("Falta el shader de atlas propio "+shader);quit(8);return
   print("ATLAS PROPIOS OK")
+  var armas_propias_path=propios+"armas_propias.json"
+  if not FileAccess.file_exists(armas_propias_path):
+   print("Falta el manifiesto de armas propias");quit(8);return
+  var armas_propias=JSON.parse_string(FileAccess.get_file_as_string(armas_propias_path))
+  if not armas_propias is Dictionary or not ["pistola","escopeta","sierra","fusil"].all(func(alias):return armas_propias.get("sets",{}).has(alias)):
+   print("Manifiesto de armas propias inválido");quit(8);return
+  for alias in armas_propias.sets:
+   for frame in armas_propias.sets[alias].frames.values():
+    if not (load(propios+str(frame.file)) is Texture2D):
+     print("No se pudo cargar un sprite de arma propia "+alias);quit(8);return
+  print("ARMAS PROPIAS OK")
   if weapons.get("sounds",{}).is_empty():
    print("No hay sonidos Freedoom");quit(9);return
   for f in weapons.sounds.values():

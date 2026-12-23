@@ -9,7 +9,7 @@ const read=name=>readFileSync(new URL('../../sitio/dist/'+name,import.meta.url))
 const release=JSON.parse(read('version.json'))
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
 
-function run(fault,{expireFirst=false,touch=false}={}){
+function run(fault,{expireFirst=false,touch=false,safe=false}={}){
  const requests=new Map(),progress=[]
  let concurrent=0,peak=0,started=false
  const status={},label={},retry={hidden:true}
@@ -19,10 +19,11 @@ function run(fault,{expireFirst=false,touch=false}={}){
  const window={release,playSolo:true,DecompressionStream,innerWidth:393,innerHeight:852,
   devicePixelRatio:3,matchMedia:()=>({matches:touch}),
   addEventListener(name,fn){listeners[name]=fn}}
+ if(safe)elements.surface={getBoundingClientRect:()=>({width:window.innerWidth-(window.innerWidth>window.innerHeight?90:0),height:window.innerHeight})}
  class Engine {
   constructor({args,canvasResizePolicy}){
    assert.equal(canvasResizePolicy,touch?0:2)
-   assert.deepEqual([...args],['--main-pack','index.pck'])
+   assert.deepEqual([...args],touch?['--main-pack','index.pck','--','--tactil']:['--main-pack','index.pck'])
   }
   static getMissingFeatures(){return []}
   static async load(){
@@ -116,4 +117,17 @@ test('El lienzo táctil respeta la pantalla al girar y al volver desde el histor
  listeners.pageshow({persisted:true})
  await new Promise(resolve=>setImmediate(resolve))
  assert.deepEqual([canvas.width,canvas.height],[540,905])
+})
+
+
+test('La zona segura del móvil mantiene los controles lejos de la cámara y bordes',async()=>{
+ const {window,canvas,listeners,started,label}=await run(()=>null,{touch:true,safe:true})
+ assert.equal(started,true,label)
+ assert.equal(window.arcadeTouchMode,true)
+ window.innerWidth=852
+ window.innerHeight=393
+ listeners.resize()
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.deepEqual([canvas.width,canvas.height],[1047,540])
+ assert.deepEqual(canvas.style,{width:'762px',height:'393px'})
 })

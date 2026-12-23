@@ -119,6 +119,7 @@ def pruebas():
                              ("arcade_acciones", "ARCADE ACCIONES · 0 fallos"),
                              ("arcade_objetos", "ARCADE OBJETOS · 0 fallos"),
                              ("arcade_naranjos", "ARCADE ARBOLADO · 0 fallos"),
+                             ("arcade_tactil", "ARCADE TÁCTIL · 0 fallos"),
                              ("arcade_audio", "ARCADE AUDIO · 0 fallos"),
                              ("impulsos_arcade", "IMPULSOS · 0 fallos"),
                              ("arcade_vehiculos", "ARCADE VEHÍCULOS · 0 fallos"),
@@ -127,7 +128,8 @@ def pruebas():
             result = run(godot, "--headless", "--script",
                          f"tools/prueba_{test}.gd", "--", "--centro",
                          *(["--visita"] if test == "arbolado_y_contenedores_3d" else ["--arcade"]),
-                         *([] if test in ("arcade_audio", "arbolado_y_contenedores_3d") else ["--solo"]), check=False)
+                         *([] if test in ("arcade_audio", "arbolado_y_contenedores_3d") else ["--solo"]),
+                         *(["--tactil"] if test == "arcade_tactil" else []), check=False)
             success = (result.returncode == 0 and marker in result.stdout
                        and "SCRIPT ERROR:" not in result.stdout)
             print(test, "OK" if success else "FALLO", flush=True)

@@ -1,15 +1,17 @@
 extends RefCounted
-## Vista 2D de Arcade: recursos locales opcionales o sprites Freedoom BSD. No simulación.
+## Vista 2D de Arcade: ilustraciones propias prioritarias, con respaldo local o Freedoom BSD. No simulación.
 ## dibujar() se llama desde el evento draw del CanvasItem; devuelve false para
 ## que el juego use su representación habitual si faltan recursos.
 const Arms=preload("res://noche/armas.gd")
 const ROOT="res://noche/arcade/recursos_brutal/"
 const ROOT_LIBRE="res://noche/arcade/recursos_freedoom/"
+const ROOT_PROPIO="res://noche/arcade/recursos_propios/"
 const ALIAS=["pistola","escopeta","sierra","hacha","fusil","revolver","doble","minigun","plasma","bfg"]
 const LONA=Vector2(320,168)
 var ruta_recursos:=ROOT
 var manifest:Dictionary={}
 var cache:Dictionary={}
+var grupos_propios:Dictionary={}
 var cache_sonidos:Dictionary={}
 var revisado:=false
 
@@ -22,7 +24,23 @@ func cargar()->bool:
  if not FileAccess.file_exists(p):return false
  var d=JSON.parse_string(FileAccess.get_file_as_string(p))
  if d is Dictionary:manifest=d
+ if not manifest.is_empty():
+  var p_propio=ROOT_PROPIO+"armas_propias.json"
+  if FileAccess.file_exists(p_propio):
+   var propias=JSON.parse_string(FileAccess.get_file_as_string(p_propio))
+   if propias is Dictionary:
+    for alias in propias.get("sets",{}):
+     var grupo:Dictionary=propias.sets[alias]
+     var reposo:Array=grupo.get("states",{}).get("idle",[])
+     if reposo.is_empty() or grupo.get("frames",{}).is_empty():continue
+     var cuadro:Dictionary=grupo.frames.get(str(reposo[0]),{})
+     if cuadro.is_empty() or not ResourceLoader.exists(ROOT_PROPIO+str(cuadro.get("file","")),"Texture2D"):continue
+     manifest.sets[alias]=grupo
+     grupos_propios[alias]=true
  return not manifest.is_empty()
+
+func raiz_grupo(grupo:String)->String:
+ return ROOT_PROPIO if grupos_propios.has(grupo) else ruta_recursos
 
 func disponible(kind:int)->bool:
  if kind<0 or kind>=ALIAS.size() or not cargar():return false
@@ -35,9 +53,10 @@ func _textura(grupo:String,nombre:String)->Texture2D:
  if cache.has(clave):return cache[clave]
  var fotograma:Dictionary=manifest.get("sets",{}).get(grupo,{}).get("frames",{}).get(nombre,{})
  if fotograma.is_empty():return null
- var ruta=ruta_recursos+str(fotograma.file)
+ var origen=raiz_grupo(grupo)
+ var ruta=origen+str(fotograma.file)
  var tex:Texture2D
- if ruta_recursos==ROOT_LIBRE and ResourceLoader.exists(ruta):
+ if origen in [ROOT_LIBRE,ROOT_PROPIO] and ResourceLoader.exists(ruta):
   tex=load(ruta) as Texture2D
  elif not OS.has_feature("web") and FileAccess.file_exists(ruta):
   var img=Image.load_from_file(ProjectSettings.globalize_path(ruta))

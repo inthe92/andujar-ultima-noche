@@ -105,6 +105,7 @@ func lost_focus():
 	if touch and state=="play" and not automatic and not screenshots:stop("pause")
 
 func _ready():
+	pad_input.arcade=arcade_mode
 	fit_window()
 	var index=read("route.json")
 	for name_ in index.segments:data.append(read("data/"+name_))
@@ -166,7 +167,7 @@ func _ready():
 	hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	if arcade_mode:hud.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	hud.draw.connect(paint)
-	touch=DisplayServer.is_touchscreen_available()
+	touch=DisplayServer.is_touchscreen_available() or (arcade_mode and (OS.has_feature("mobile") or "--tactil" in OS.get_cmdline_user_args()))
 	pad_input.layout(hud.size)
 	get_window().focus_exited.connect(lost_focus)
 	for key in ["pistola","bomba","herida","recoge","grito","paso","salto","impacto","cerrojo","cartucho","cargador","laton","descarga","cabezal_roto"]:
@@ -1009,8 +1010,12 @@ func draw_settings(cx,cy):
 	hud.draw_rect(menu.resume,Color("913125"))
 	hud.draw_rect(menu.resume,GOLD,false,2.)
 	txt("CONTINUAR",cx,cy+149,20)
-	txt("Toca la brújula para nivelar la vista",cx,cy+220,17,GOLD)
-	txt("Cambia de arma en la barra inferior",cx,cy+244,16)
+	if arcade_mode:
+		txt("Joystick izquierdo · arrastra a la derecha para mirar",cx,cy+220,16,GOLD)
+		txt("Mantén FUEGO; ACCIONES abre el arsenal",cx,cy+244,15)
+	else:
+		txt("Toca la brújula para nivelar la vista",cx,cy+220,17,GOLD)
+		txt("Cambia de arma en la barra inferior",cx,cy+244,16)
 
 func draw_pad():
 	var d=pad_input

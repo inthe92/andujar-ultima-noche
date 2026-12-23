@@ -21,3 +21,5 @@ La compilación web ajusta además exclusivamente su copia temporal para mantene
 Prueba visual opcional con Playwright en un Chromium de prueba distinto del navegador personal: `node tools/arcade_web/prueba_navegador.cjs` (requiere Playwright y Chromium instalado). El test solo abre un servidor local, verifica WebGL 2, arranca el aviso, inicia una partida, manda una entrada de teclado y guarda capturas temporales. No mide rendimiento en un dispositivo real.
 
 Doom y sus personajes y marcas pertenecen a sus titulares, incluido id Software. Proyecto fan independiente inspirado en Doom/Brutal Doom, sin afiliación ni respaldo oficial. Los créditos de Freedoom y el aviso BSD se conservan también en los archivos exportados.
+
+En las pantallas táctiles se mantiene una resolución de lienzo acotada y se inicia la interfaz adaptada a pulgares. El archivo `armas_propias.json` sustituye únicamente la presentación visual de las armas con dibujos propios; los demás recursos libres de Freedoom siguen disponibles para completar el arsenal.

@@ -75,7 +75,7 @@ def empaquetar():
  'FS.writeFile(path,new Uint8Array(buffer))':'FS.writeFile(path,new Uint8Array(buffer),{canOwn:path==="index.pck" && buffer instanceof ArrayBuffer})',
  # El navegador puede rechazar pointer lock (p. ej. ventana no activa).
  # No cambiar la semántica: Godot puede volver a solicitarlo al hacer clic.
- 'if(canvas.requestPointerLock){canvas.requestPointerLock()}':'if(canvas.requestPointerLock){const request=canvas.requestPointerLock();if(request&&request.catch)request.catch(()=>{})}',
+ 'if(canvas.requestPointerLock){canvas.requestPointerLock()}':'if(canvas.requestPointerLock&&!window.arcadeTouchMode){const request=canvas.requestPointerLock();if(request&&request.catch)request.catch(()=>{})}',
  }
  for old,new in hooks.items():
   if s.count(old)!=1:raise SystemExit('Revisar hooks de la plantilla web Godot 4.7.2: '+old)

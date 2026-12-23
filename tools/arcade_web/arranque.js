@@ -83,7 +83,9 @@ async function startEngine(engine){
 // En pantallas táctiles el navegador escala el lienzo. Godot recibe la relación
 // de aspecto real y traduce las coordenadas del rectángulo CSS a este búfer.
 function fitTouchCanvas(canvas){
- const w=window.innerWidth,h=window.innerHeight
+ const surface=document.getElementById("surface")
+ const rect=surface?.getBoundingClientRect?.()
+ const w=rect?.width||window.innerWidth,h=rect?.height||window.innerHeight
  if(!(w>0 && h>0))return
  const ratio=Math.min(window.devicePixelRatio||1,540/Math.min(w,h),1152/Math.max(w,h))
  const width=Math.max(1,Math.round(w*ratio)),height=Math.max(1,Math.round(h*ratio))
@@ -93,7 +95,10 @@ function fitTouchCanvas(canvas){
  canvas.style.height=h+'px'
 }
 function configureSurface(){
- if(!window.matchMedia?.('(pointer: coarse)').matches && !('ontouchstart' in window))return 2
+ const isTouch=!!(window.matchMedia?.('(pointer: coarse)')?.matches||('ontouchstart' in window)||((window.navigator?.maxTouchPoints||0)>0&&window.matchMedia?.('(hover: none)')?.matches))
+ window.arcadeTouchMode=isTouch
+ if(!isTouch)return 2
+ document.documentElement?.classList?.add('arcade-touch')
  const canvas=document.getElementById('canvas')
  let frame=0
  const resize=()=>{
@@ -103,12 +108,16 @@ function configureSurface(){
  fitTouchCanvas(canvas)
  window.addEventListener('resize',resize)
  window.addEventListener('pageshow',resize)
+ window.visualViewport?.addEventListener('resize',resize)
  return 0
 }
 async function boot(){
  if(!window.DecompressionStream||Engine.getMissingFeatures({threads:false}).length)throw Error('Abre el juego en un navegador reciente con WebGL 2.')
  // Sin argumentos de usuario: la escena nativa selecciona la edición Arcade y su aviso.
- const engine=new Engine({args:['--main-pack','index.pck'],executable:'index',canvas:document.getElementById('canvas'),canvasResizePolicy:configureSurface(),focusCanvas:true,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false})
+ const resizePolicy=configureSurface()
+ const args=['--main-pack','index.pck']
+ if(window.arcadeTouchMode)args.push('--','--tactil')
+ const engine=new Engine({args,executable:'index',canvas:document.getElementById('canvas'),canvasResizePolicy:resizePolicy,focusCanvas:true,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false})
  await startEngine(engine)
  statusNode.remove()
  document.getElementById('canvas').focus?.()

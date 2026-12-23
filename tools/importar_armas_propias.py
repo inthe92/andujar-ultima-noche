@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Extrae dibujos propios de primera persona para Andújar Arcade.
+
+Uso: python3 tools/importar_armas_propias.py
+Solo presentación ficticia: no modifica simulación ni genera dibujos nuevos.
+"""
+from pathlib import Path
+from collections import deque
+import json
+import argparse
+from importar_romera_infernal import read_rgb, png
+
+ROOT=Path(__file__).resolve().parents[1]/'noche/arcade/recursos_propios'
+SRC=ROOT/'fuentes';OUT=ROOT/'armas'
+SCALE=.42
+LONA=(320,168)
+BASE=774
+TOP=350
+# Los nombres describen exclusivamente la pose dibujada en cada celda.
+SPEC={
+ 'pistola':(['reposo','reposo2','prepara','destello','retroceso','recobra','carga1','carga2','carga3','lista'],
+    {'idle':['reposo','reposo2'],'fire':['destello','retroceso','recobra','prepara','lista'],'reload':['carga1','carga2','carga3','lista'],'select':['reposo','lista']}),
+ 'escopeta':(['reposo','prepara','destello','retroceso','abre','inserta','cierra','lista'],
+    {'idle':['reposo'],'fire':['destello','retroceso','abre','cierra','lista'],'open':['abre'],'insert':['inserta'],'close':['cierra','lista'],'reload':['abre','inserta','cierra','lista'],'select':['prepara','reposo']}),
+ 'sierra':(['reposo','comienza','chispas','contacto1','contacto2','chispas2','recobra','reposo2'],
+    {'idle':['reposo','reposo2'],'fire':['comienza','chispas','contacto1','contacto2','chispas2','recobra'],'select':['recobra','reposo']}),
+ 'fusil':(['reposo','destello1','destello2','recobra','carga1','carga2','carga3','lista'],
+    {'idle':['reposo'],'fire':['destello1','destello2','recobra','lista'],'reload':['carga1','carga2','carga3','lista'],'select':['lista','reposo']})
+}
+# Fuegos dibujados: se mantiene el núcleo luminoso sin blanco de fondo.
+PROTECT={('pistola','destello'):(688,535,28,25),('escopeta','destello'):(603,517,35,28),('fusil','destello1'):(338,527,40,37),('fusil','destello2'):(589,528,36,33)}
+# Humo de la celda siguiente en el margen superior izquierdo de su vecino.
+IGNORE={('escopeta','destello'):[(750,350,768,439)]}
+# Rectángulos ya instalados, para mantener los offsets y dimensiones exactos
+# durante la mejora de transparencia (lona x,y, anchura, altura).
+FIJOS={('pistola','destello'):(118,35,84,133),('escopeta','destello'):(106,16,106,152),
+       ('fusil','destello1'):(108,20,104,148),('fusil','destello2'):(107,20,105,148),
+       ('sierra','reposo'):(108,41,104,127),('sierra','comienza'):(107,38,106,130),
+       ('sierra','chispas'):(106,32,107,136),('sierra','contacto1'):(107,24,105,144),
+       ('sierra','contacto2'):(107,28,106,140),('sierra','chispas2'):(107,26,105,142),
+       ('sierra','recobra'):(107,39,106,129),('sierra','reposo2'):(107,41,101,127)}
+
+
+def cut_view(img, bounds, protect=None, ignore=(), anchorx=None, smoke_edge=False):
+    W,H,source=img;x0,y0,x1,y1=bounds
+    w,h=round((x1-x0)*SCALE),round((y1-y0)*SCALE)
+    rgb=[];protected=[];coords=[]
+    for y in range(h):
+        sy=min(y1-1,y0+int((y+.5)*(y1-y0)/h))
+        for x in range(w):
+            sx=min(x1-1,x0+int((x+.5)*(x1-x0)/w));i=(sy*W+sx)*3
+            rgb.append((255,255,255) if any(a<=sx<c and b<=sy<d for a,b,c,d in ignore) else tuple(source[i:i+3]))
+            coords.append((sx,sy))
+            protected.append(protect is not None and ((sx-protect[0])/protect[2])**2+((sy-protect[1])/protect[3])**2<=1.)
+    # El blanco brillante del fogonazo no es fondo. Recuperar las islas
+    # luminosas encerradas dentro del fuego que rodea el núcleo protegido.
+    # Nunca se conserva un componente que alcanza el borde de la celda.
+    if protect is not None:
+        blanco={i for i,c in enumerate(rgb) if not protected[i] and min(c)>=240 and max(c)-min(c)<=20}
+        while blanco:
+            start=blanco.pop();region=[start];todo=[start];borde=False
+            while todo:
+                i=todo.pop();x=i%w;y=i//w
+                borde |= x==0 or x==w-1 or y==0 or y==h-1
+                for j in (i-1 if x else -1,i+1 if x<w-1 else -1,i-w if y else -1,i+w if y<h-1 else -1):
+                    if j in blanco:blanco.remove(j);todo.append(j);region.append(j)
+            if borde or len(region)>180:continue
+            if not all(abs(coords[i][0]-protect[0])<=58 and abs(coords[i][1]-protect[1])<=59 for i in region):continue
+            # Componente luminoso pequeño y encerrado cerca del destello real.
+            # Protección exacta de estos píxeles, sin rellenar la sombra ni
+            # modificar los colores del dibujo original.
+            for i in region:protected[i]=True
+    # Los píxeles débiles conectados al exterior son humo/difusión y el blanco
+    # del JPEG. El cuerpo sólido (manos, metal y madera) conserva su color.
+    light=[not protected[i] and min(c)>=152 and max(c)-min(c)<=83 for i,c in enumerate(rgb)]
+    exterior=bytearray(w*h);todo=deque()
+    for i in range(w*h):
+        x,y=i%w,i//w
+        if light[i] and (x==0 or x==w-1 or y==0 or y==h-1):exterior[i]=1;todo.append(i)
+    while todo:
+        i=todo.popleft();x,y=i%w,i//w
+        for j in (i-1 if x else -1,i+1 if x<w-1 else -1,i-w if y else -1,i+w if y<h-1 else -1):
+            if j>=0 and light[j] and not exterior[j]:exterior[j]=1;todo.append(j)
+    # Blanco neutro desconectado = hueco (p. ej. entre brazos o empuñadura).
+    # En el núcleo del fogonazo se conserva el blanco pintado.
+    background=[not protected[i] and min(c)>=240 and max(c)-min(c)<=20 for i,c in enumerate(rgb)]
+    rgba=bytearray(w*h*4)
+    for i,c in enumerate(rgb):
+        if background[i]:continue
+        x,y=i%w,i//w
+        neighbors=[yy*w+xx for yy in range(max(0,y-1),min(h,y+2)) for xx in range(max(0,x-1),min(w,x+2))]
+        near=any(background[j] or exterior[j] for j in neighbors)
+        alpha=1.
+        # En las hojas de motosierra la voluta azul/gris llega al límite
+        # derecho recortado por la cuadrícula. Aplicar una transición
+        # únicamente a ese humo neutral; las manos, dientes y carcasa cálida
+        # permanecen sólidas y con sus posiciones intactas.
+        humo_borde=smoke_edge and coords[i][1]<705 and x>=w-17 and max(c)-min(c)<=70 and c[2]>=c[0]-8
+        if not protected[i] and (exterior[i] or (near and min(c)>110) or humo_borde):
+            # Descontaminar el blanco usando alfa variable. El humo conserva
+            # translucidez real en CanvasItem, no una caja blanca opaca.
+            alpha=max(0.,min(1.,(255-min(c))/126.))
+            if alpha<.035:continue
+            c=tuple(max(0,min(255,round(255-(255-v)/alpha))) for v in c)
+            # Un borde de celda de humo no debe verse como una tira cortada.
+            if exterior[i]:alpha*=min(1.,(x+1)/4.,(w-x)/4.)
+            if humo_borde:
+                f=max(0.,min(1.,(w-x-1)/13.));alpha*=f*f*(3.-2.*f)
+        rgba[i*4:i*4+4]=bytes((*c,round(255*alpha)))
+    visible=[i for i in range(w*h) if rgba[i*4+3]>=10]
+    if not visible:raise ValueError(f'Celda vacía {bounds}')
+    l=max(0,min(i%w for i in visible)-1);r=min(w,max(i%w for i in visible)+2)
+    t=max(0,min(i//w for i in visible)-1);b=min(h,max(i//w for i in visible)+2)
+    # Eje en el centro de cada celda y baseline de todas las manos en y=774.
+    # Nunca se centra por caja visible: el giro de las manos permanece real.
+    ox=160-round(w/2 if anchorx is None else (anchorx-x0)*w/(x1-x0))+l;oy=168-h+t
+    trim=bytes(bytearray().join(rgba[(y*w+l)*4:(y*w+r)*4] for y in range(t,b)))
+    # Se conserva la lona, aunque la parte más alta del humo deba recortarse.
+    if oy<0:
+        skip=-oy;trim=trim[skip*(r-l)*4:];t+=skip;oy=0
+    return r-l,b-t,ox,oy,trim
+
+
+def conservar_lona(frame,layout):
+    if layout is None:return frame
+    w,h,x,y,rgba=frame;X,Y,W,H=layout
+    if (x,y,w,h)==layout:return frame
+    out=bytearray(W*H*4)
+    l=max(x,X);r=min(x+w,X+W);t=max(y,Y);b=min(y+h,Y+H)
+    for i in range(t,b):
+        a=((i-y)*w+l-x)*4;dst=((i-Y)*W+l-X)*4
+        out[dst:dst+(r-l)*4]=rgba[a:a+(r-l)*4]
+    return W,H,X,Y,bytes(out)
+
+
+def build(only=None):
+    OUT.mkdir(parents=True,exist_ok=True)
+    path=ROOT/'armas_propias.json'
+    old=json.loads(path.read_text()).get('sets',{}) if path.exists() else {}
+    # Permite ampliar el paquete sin tocar otras armas ya versionadas.
+    manifest={'version':1,'origin':'Hojas de arte proporcionadas por Sebastián','sets':dict(old),'sounds':{}}
+    captures={}
+    for alias,(names,states) in SPEC.items():
+        if only is not None and alias not in only:continue
+        img=read_rgb(SRC/f'arma-{alias}.jpg');assert img[:2]==(2048,1152)
+        frames={};captures[alias]=[]
+        for i,name in enumerate(names):
+            x0=round(2048*i/len(names));x1=round(2048*(i+1)/len(names));anchor=(x0+x1)/2
+            if alias=='escopeta' and name=='retroceso':x0=752
+            w,h,x,y,rgba=conservar_lona(cut_view(img,(x0,TOP,x1,BASE),PROTECT.get((alias,name)),IGNORE.get((alias,name),()),anchor,alias=='sierra'),FIJOS.get((alias,name)))
+            target=OUT/alias/(name+'.png');target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(png(w,h,rgba))
+            frames[name]={'file':f'armas/{alias}/{name}.png','x':x,'y':y}
+            captures[alias].append((w,h,x,y,rgba))
+            assert x>=0 and y>=0 and x+w<=320 and y+h<=168,(alias,name,x,y,w,h)
+        manifest['sets'][alias]={'frames':frames,'states':states}
+        for obsolete in old.get(alias,{}).get('frames',{}).keys()-frames.keys():
+            if not isinstance(obsolete,str) or '/' in obsolete or '..' in obsolete:continue
+            obsolete_file=OUT/alias/(obsolete+'.png');obsolete_file.unlink(missing_ok=True);obsolete_file.with_suffix('.png.import').unlink(missing_ok=True)
+    path.write_text(json.dumps(manifest,separators=(',',':'),ensure_ascii=False))
+    # Hoja de control: offsets exactamente los de la lona de HUD, fondo oscuro.
+    cols=5;cw,ch=LONA;rows=sum((len(a)+cols-1)//cols for a in captures.values());W=cols*cw;H=rows*ch
+    board=bytearray(bytes((34,32,38,255))*(W*H));row0=0
+    for sprites in captures.values():
+        for n,(w,h,x,y,rgba) in enumerate(sprites):
+            cx=(n%cols)*cw+x;cy=(row0+n//cols)*ch+y
+            for yy in range(h):
+                for xx in range(w):
+                    aidx=(yy*w+xx)*4;a=rgba[aidx+3]/255;bid=((cy+yy)*W+cx+xx)*4
+                    board[bid:bid+3]=bytes(round(rgba[aidx+k]*a+board[bid+k]*(1-a)) for k in range(3))
+        row0+=(len(sprites)+cols-1)//cols
+    qa=Path('/tmp/armas-propias-qa.png' if only is None else '/tmp/arma-'+'-'.join(only)+'-qa.png')
+    qa.write_bytes(png(W,H,board))
+    print('Armas propias:',len(captures),'· fotogramas:',sum(map(len,captures.values())),'· QA',qa)
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--only',action='append',choices=SPEC)
+    build(parser.parse_args().only)

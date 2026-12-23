@@ -82,3 +82,6 @@ Diseño visual de Sebastián y su equipo para Andújar, a partir de las hojas de
 ### Recursos gráficos propios de Andújar
 Diseños suministrados por Sebastián para munición, premios, medallas, iconos y barriles animados. En la edición distribuible únicamente se incluyen los recortes preparados para el motor; no las láminas de trabajo completas.
 La secuencia visual de incendio de naranjos y plátanos de sombra también parte de láminas propias suministradas por Sebastián.
+
+### Arsenal visual propio
+Ilustraciones de primera persona suministradas por Sebastián para pistola, escopeta, motosierra y fusil; recortes y animaciones de presentación del videojuego. Los originales completos permanecen locales. Los demás sprites del arsenal publicado y los sonidos libres mantienen su atribución BSD Freedoom.

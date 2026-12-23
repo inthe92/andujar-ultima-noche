@@ -2,7 +2,9 @@ extends Label
 const MAP="res://noche/centro.tscn"
 func _ready():
  RenderingServer.set_default_clear_color(Color("080909"))
- if not OS.get_cmdline_user_args().is_empty():
+ # --tactil sólo selecciona controles; no cambia el mapa ni el aviso inicial.
+ var ruta=Array(OS.get_cmdline_user_args()).filter(func(arg):return arg!="--tactil")
+ if not ruta.is_empty():
   get_tree().change_scene_to_file.call_deferred("res://noche/arena.tscn")
   return
  ResourceLoader.load_threaded_request(MAP)

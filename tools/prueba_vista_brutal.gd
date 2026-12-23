@@ -36,6 +36,12 @@ func run()->void:
   check(not vista.disponible(0),"Fallback sin recursos locales")
   print("VISTA BRUTAL · ",errores," fallos")
   quit(errores);return
+ if FileAccess.file_exists(Brutal.ROOT_PROPIO+"armas_propias.json"):
+  var propias=JSON.parse_string(FileAccess.get_file_as_string(Brutal.ROOT_PROPIO+"armas_propias.json"))
+  for alias in propias.sets:
+   check(vista.raiz_grupo(alias)==Brutal.ROOT_PROPIO,"Arte propio prioritario: "+alias)
+   for nombre in propias.sets[alias].frames:
+    check(vista._textura(alias,nombre)!=null,"Fotograma propio importado: "+alias+"/"+nombre)
  for k in Arms.ARCADE_COUNT:
   check(vista.disponible(k),"Recursos de arma "+str(k))
   var p={"arcade":true,"gun":k,"swap_time":0.,"swap_from":k,"stage_r":0,"progress":0.,"cool":0.,"shot":0.,"shots":0}
