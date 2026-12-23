@@ -60,6 +60,7 @@ func draw_arena(town):
 
 func _ready():
 	var opts=OS.get_cmdline_user_args()
+	arcade_mode=has_node("Centro") and (opts.is_empty() or "--arcade" in opts)
 	pvp="--dm" in opts
 	sync_test="--net-test" in opts
 	if sync_test:
@@ -82,10 +83,11 @@ func _ready():
 		return
 	if has_node("Centro"):
 		district=preload("res://noche/centro.gd").new($Centro)
-		terror_psicologico=preload("res://noche/terror_psicologico.gd").new()
-		terror_psicologico.name="TerrorPsicologicoLocal"
-		add_child(terror_psicologico)
-		terror_psicologico.preparar(self)
+		if not arcade_mode:
+			terror_psicologico=preload("res://noche/terror_psicologico.gd").new()
+			terror_psicologico.name="TerrorPsicologicoLocal"
+			add_child(terror_psicologico)
+			terror_psicologico.preparar(self)
 		siege=preload("res://noche/ambiente/asedio.gd").new()
 		add_child(siege)
 		siege.setup(district)
@@ -97,7 +99,7 @@ func _ready():
 		facing=district.origin_yaw
 		var joining=Array(opts).any(func(arg):return arg.begins_with("--join="))
 		tour="--visita" in opts and "--host" not in opts and not joining
-		if sin_npc and not tour and not joining and not pvp and "--host" not in opts and ("--historia" in opts or (opts.is_empty() and get_tree().current_scene==self)):
+		if sin_npc and not arcade_mode and not tour and not joining and not pvp and "--host" not in opts and ("--historia" in opts or (opts.is_empty() and get_tree().current_scene==self)):
 			story_view=preload("res://noche/relato.gd").new()
 			add_child(story_view)
 		if story_view or (tour and ("--visita-fusilero" in opts or "--visita-peregrino" in opts)):
@@ -109,11 +111,14 @@ func _ready():
 			beacon=preload("res://noche/baliza.gd").new()
 			add_child(beacon)
 			beacon.setup(district)
-		if not tour and not joining and "--host" not in opts and not pvp and (sin_npc or beacon):
+		if not arcade_mode and not tour and not joining and "--host" not in opts and not pvp and (sin_npc or beacon):
 			developer=preload("res://noche/desarrollador.gd").new()
 			if story_view:developer.story()
 			elif sin_npc:developer.exploration()
 	sim=Match.new(district,sin_npc and not pvp)
+	if arcade_mode:
+		sim.activar_arcade()
+		arcade_hud=preload("res://noche/arcade/hud.gd").new()
 	if pvp:
 		sim.deathmatch()
 		arsenal=1
@@ -214,7 +219,7 @@ func build_arena_items():
 	for item in sim.items:crates.append(cache_box(item.kind))
 
 func prepare():
-	if terror_psicologico:terror_psicologico.reiniciar()
+	if terror_psicologico and not arcade_mode:terror_psicologico.reiniciar()
 	if story_view:story_view.limpiar_agentes()
 	if siege:siege.reset()
 	if lines:lines.reset()
@@ -231,6 +236,7 @@ func prepare():
 	enemy_sounds.clear()
 	var previous=sim
 	sim=Match.new(district,sin_npc and not pvp)
+	if arcade_mode:sim.activar_arcade()
 	if district and sim.empty_city and (encuentros_aislados or story_view) and not tour:
 		if story_view:
 			sim.rescue=preload("res://noche/historia.gd").new()
@@ -259,7 +265,7 @@ func prepare():
 	last_chapter=0
 	seen_secrets=0
 	sim.spawn(1)
-	if district and sim.empty_city and not tour and not net and not pvp:
+	if district and sim.empty_city and not arcade_mode and not tour and not net and not pvp:
 		var start=$InicioJuegoPelotas
 		sim.players[1].p=start.global_position
 		facing=atan2(-start.global_basis.z.x,start.global_basis.z.z)
@@ -323,7 +329,10 @@ func prepare():
 			seen_stage=sim.rescue.stage()
 		arsenal=sim.players[1].owned
 	if beacon:sim.rescue.save_checkpoint(sim,previewing())
-	next_gun=sync_weapon if sync_weapon>=0 else (0 if beacon or pvp or sin_npc else Arms.SHOTGUN)
+	next_gun=Arms.SHOTGUN if arcade_mode else (sync_weapon if sync_weapon>=0 else (0 if beacon or pvp or sin_npc else Arms.SHOTGUN))
+	if arcade_mode:
+		arsenal=31
+		if arcade_hud:arcade_hud.reiniciar()
 	yaw=PI if beacon and sim.rescue.chapter else facing
 	pitch=sim.players[1].dir.y if visita_actor else 0.
 	if previewing():
@@ -351,6 +360,8 @@ func retry_mission():
 func begin():
 	if state=="title":yaw=PI if beacon and sim.rescue.chapter else facing
 	super.begin()
+	if arcade_mode:
+		say("¡QUE EMPIECE LA RESACA!",2.);return
 	if previewing() or sim.empty_city:msg_time=0.
 	elif beacon and sim.rescue.chapter:say("REFUGIO  ·  ZONA SEGURA",2.)
 	elif beacon and sim.rescue.retries:say("CONTROL  ·  "+Mission.STAGES[sim.rescue.stage()],1.8)
@@ -495,6 +506,19 @@ func cerrar_san_miguel():
 	say("SAN MIGUEL · JARDINES",1.3)
 
 func _input(event):
+	if arcade_mode and event is InputEventJoypadButton and event.pressed:
+		if state!="play" and event.button_index in [JOY_BUTTON_A,JOY_BUTTON_START]:
+			if state=="dead":prepare()
+			begin();return
+		if state=="play":
+			match event.button_index:
+				JOY_BUTTON_START:stop("pause")
+				JOY_BUTTON_A:jump=true
+				JOY_BUTTON_X:request_reload()
+				JOY_BUTTON_LEFT_SHOULDER:swap(-1)
+				JOY_BUTTON_RIGHT_SHOULDER:swap(1)
+			return
+	if arcade_mode and event is InputEventKey and event.keycode in [KEY_M,KEY_TAB]:return
 	var entrada_tecla=event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_E
 	var entrada_mando=event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_Y
 	if (entrada_tecla or entrada_mando) and cerca_san_miguel() and not automatic:
@@ -558,6 +582,15 @@ func _physics_process(dt):
 	if not browsing:pitch=clampf(pitch+dt*1.77*(float(Input.is_key_pressed(KEY_PAGEUP))-float(Input.is_key_pressed(KEY_PAGEDOWN))),-1.19,1.19)
 	var axes=pad_input.stick+Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	var gatillo=false
+	if arcade_mode and not browsing and state=="play" and not Input.get_connected_joypads().is_empty():
+		var pad=Input.get_connected_joypads()[0]
+		var stick=Vector2(Input.get_joy_axis(pad,JOY_AXIS_LEFT_X),Input.get_joy_axis(pad,JOY_AXIS_LEFT_Y))
+		var aimed=Vector2(Input.get_joy_axis(pad,JOY_AXIS_RIGHT_X),Input.get_joy_axis(pad,JOY_AXIS_RIGHT_Y))
+		if stick.length()>.15:axes+=stick
+		if aimed.length()>.15:
+			yaw+=aimed.x*dt*2.7
+			pitch=clampf(pitch-aimed.y*dt*1.9,-1.19,1.19)
+		gatillo=Input.get_joy_axis(pad,JOY_AXIS_TRIGGER_RIGHT)>.4
 	if portada and not browsing and state=="play":
 		axes+=portada.pad.axes(JOY_AXIS_LEFT_X)
 		var giro=portada.pad.axes(JOY_AXIS_RIGHT_X)*dt*portada.prefs.gain()
@@ -656,7 +689,10 @@ func reflect():
 	hurt=p.hurt
 	elapsed=sim.timer
 	steps=p.step
-	if local_stats[0]<p.shots and Arms.firearm(gun):audio("bomba" if gun in [Arms.SHOTGUN,Arms.RIFLE] else "pistola",-3.,1.22 if gun==Arms.RIFLE else 1.)
+	if local_stats[0]<p.shots:
+		if arcade_mode and gun==Arms.RIFLE and voices.has("fusil_arcade"):audio("fusil_arcade",-4.)
+		elif arcade_mode and gun==Arms.SHAKER and voices.has("hacha_arcade"):audio("hacha_arcade",-5.)
+		elif Arms.firearm(gun):audio("bomba" if gun in [Arms.SHOTGUN,Arms.RIFLE] else "pistola",-3.,1.22 if gun==Arms.RIFLE else 1.)
 	if local_stats[1]<p.collect:
 		audio("recoge",-5.,.85)
 		say("CABEZAL DE REPUESTO +1" if spare_gained else p.msg)
@@ -670,7 +706,7 @@ func reflect():
 				next_gun=i
 				say(Arms.NAMES[i]+" CONSEGUIDA")
 	if local_stats[2]<p.leaps:audio("salto")
-	if not story_view and local_stats[3]<p.kills:
+	if not story_view and not arcade_mode and local_stats[3]<p.kills:
 		audio("grito",-15.,.72)
 		if lines and not story_view and state=="play" and not tour and not muted and not map:lines.combat()
 	local_stats=[p.shots,p.collect,p.leaps,p.kills]
@@ -697,7 +733,7 @@ func reflect():
 	stage=Mission.count(bell_mask)
 	foes=sim.enemies
 	for i in crystals.size():
-		crystals[i].visible=sim.duel.cooldown[i]<=0. if pvp else not sim.empty_city and not beacon and not tour and ((not bool(bell_mask&(1<<i))) if i<3 else stage==3)
+		crystals[i].visible=sim.duel.cooldown[i]<=0. if pvp else not arcade_mode and not sim.empty_city and not beacon and not tour and ((not bool(bell_mask&(1<<i))) if i<3 else stage==3)
 	for i in crates.size():
 		crates[i].visible=not (story_view and sim.items[i].kind in [0,1]) and not tour and not (sim.empty_city and sim.items[i].kind==2) and sim.items[i].wait<=0
 		if not district:crates[i].position=sim.items[i].p+Vector3.UP*.38
@@ -740,7 +776,9 @@ func reflect():
 		pitch=0.
 		begin()
 	if state=="play":
-		if hp<=0 and not net:stop("dead")
+		if hp<=0 and not net:
+			if arcade_mode and arcade_hud:arcade_hud.guardar(sim.arcade.puntuacion)
+			stop("dead")
 		if sim.finished:
 			ending_at=clock
 			stop("won")
@@ -963,6 +1001,8 @@ func standings(final):
 	txt(prompt,cx,y+260*sc,int(13*sc),GOLD)
 
 func paint():
+	if arcade_mode and arcade_hud:
+		arcade_hud.dibujar(self);return
 	if portada and portada.visible:return
 	if cajas and cajas.showing>=0:
 		cajas.paint(self)

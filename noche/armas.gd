@@ -71,7 +71,7 @@ static func loaded(p):
 
 static func can_load(p):
 	match p.gun:
-		RIFLE:return p.rifle<CLIP and p.reserve>0
+		RIFLE:return p.rifle<(30 if p.get("arcade",false) else CLIP) and p.reserve>0
 		SHOTGUN:return p.tube<mini(TUBE,p.ammo)
 		BRUSH:return p.brush_left==0 and p.brush_spares>0
 		SHAKER:return false
@@ -127,10 +127,10 @@ static func step(p,dt,want,down,request):
 		if p.gun==SHOTGUN and (down or pressed) and stage!=CLOSE:p.stop_load=true
 		if pressed and p.gun==SHOTGUN:p.buffer=.82
 		var old=p.progress
-		p.progress+=dt
+		p.progress+=dt*(1.7 if p.get("arcade",false) and stage!=HEAD_SWAP else 1.)
 		if stage==MAG and old<.64 and p.progress>=.64:
 			if p.gun==RIFLE:
-				var take=mini(CLIP-p.rifle,p.reserve)
+				var take=mini((30 if p.get("arcade",false) else CLIP)-p.rifle,p.reserve)
 				p.rifle+=take
 				p.reserve-=take
 			elif p.has("balas"):
@@ -171,20 +171,22 @@ static func step(p,dt,want,down,request):
 	return (down or p.buffer>0.) and loaded(p)>0
 
 static func cadencia(p,gun):
+	if p.get("arcade",false):return [.13,.38,.12,.50,.105][gun]*(.72 if p.get("arcade_caos",false) else 1.)
 	return RATE_PISTOLA_HISTORIA if gun==SIDEARM and p.has("balas") else RATE[gun]
 
 static func consume(p):
 	if loaded(p)<=0 or p.stage_r!=IDLE or p.cool>.0001:return false
 	p.cool=cadencia(p,p.gun)
-	p.shot=.115 if firearm(p.gun) else RATE[p.gun]+.025
+	p.shot=.115 if firearm(p.gun) else cadencia(p,p.gun)+.025
 	p.buffer=0.
 	p.shots+=1
+	if p.get("arcade_caos",false) and firearm(p.gun):return true
 	if p.gun==SHOTGUN:
 		p.ammo-=1
 		p.tube-=1
 	elif p.gun==RIFLE:p.rifle-=1
 	elif p.gun==SIDEARM:p.mag-=1
-	elif p.gun==SHAKER:
+	elif p.gun==SHAKER and not p.get("arcade",false):
 		p.shaker_battery=maxf(0.,p.shaker_battery-SHAKER_COST)
 		p.shaker_recover=SHAKER_REST
 	return true
@@ -196,6 +198,7 @@ static func shaking(p):
 	return p.get("gun",SIDEARM)==SHAKER and p.get("shot",0.)>0. and p.get("swap_time",0.)<=0.
 
 static func mark_kill(p):
+	if p.get("arcade",false):return
 	if p.gun==BRUSH:
 		p.brush_blood=1
 		p.brush_left=maxi(0,p.brush_left-1)
@@ -258,9 +261,13 @@ static func trace(rows,p):
 		# candidates in both the arena and the route.
 		for row in rows:
 			if target_in_range(BRUSH,row[0],row[1],row[2],row[3],row[4]):
-				return [[row[5],BRUSH_DAMAGE,0,1,row[0]]]
+				return [[row[5],35. if p.get("arcade",false) else BRUSH_DAMAGE,0,1,row[0]]]
 		return []
 	if p.gun==SHAKER:
+		if p.get("arcade",false):
+			for row in rows:
+				if row[0]<2.5 and target_in_range(SHAKER,row[0],row[1],row[2],row[3],row[4]):return [[row[5],65.,0,1,row[0]]]
+			return []
 		# Each oscillating comb can strike one visible body beside the other.
 		# Bodies directly behind the first one cannot be hit by the second comb.
 		var contacts=[]
@@ -287,7 +294,7 @@ static func trace(rows,p):
 			var head=row[6] if row.size()>6 else (aim>row[4]*.79 and offset<row[3]*.76)
 			if not result.has(e.id):result[e.id]=[e,0.,0,0,d,0.,0.]
 			var hit=result[e.id]
-			hit[1]+=(10. if p.gun==SHOTGUN else (105. if p.gun==RIFLE else 25.))*(1.85 if head else 1.)
+			hit[1]+=(10. if p.gun==SHOTGUN else ((27. if p.get("arcade",false) else 105.) if p.gun==RIFLE else 25.))*(1.85 if head else 1.)
 			hit[2]+=int(head)
 			hit[3]+=1
 			hit[5]+=aim

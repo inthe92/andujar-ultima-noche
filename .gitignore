@@ -15,3 +15,6 @@ __pycache__/
 
 /Godot_v4*.exe
 /Godot.exe
+
+# Recursos de Brutal Doom aportados por el usuario: prueba local, sin redistribución.
+/noche/arcade/recursos_brutal/

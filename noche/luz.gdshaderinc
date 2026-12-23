@@ -6,7 +6,7 @@ vec3 luz(vec3 c,vec3 p,vec3 eye,bool floor_tile){
  float v=.9+.094*sin(TIME*9.+em.y*12.)+.045*cos(21.*TIME+p.x*.72);
  v=mix(v,1.,smoothstep(.98,1.,em.y));
  float warm=em.x*v*max(.35,1.-max(0.,p.y-4.)*.073);
- vec3 noct=c*mix(vec3(.21,.31,.52),vec3(.105,.18,.31),noche_cine)+mix(vec3(.005,.008,.024),vec3(.003,.005,.014),noche_cine);
+ vec3 noct=c*mix(vec3(.21,.31,.52),vec3(.28,.35,.45),noche_cine)+mix(vec3(.005,.008,.024),vec3(.012,.014,.025),noche_cine);
  float d=distance(eye,p);
  float beam=(1.-smoothstep(1.,13.,d))*mix(.32,.095,noche_cine);
  vec3 hot=vec3(1.,.317,.076);

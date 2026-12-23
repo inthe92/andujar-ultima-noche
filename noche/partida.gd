@@ -21,6 +21,12 @@ var next_id=0
 var rng=RandomNumberGenerator.new()
 var bolts=[]
 var wave=0.
+var arcade
+
+func activar_arcade():
+	arcade=preload("res://noche/arcade/director.gd").new()
+	arcade.preparar(self)
+	empty_city=false
 var online=false
 var tour=false
 const Arms=preload("res://noche/armas.gd")
@@ -163,6 +169,7 @@ func spawn(id):
 	players[id]={"p":at,"v":Vector3.ZERO,"vy":0.,"dir":Vector2.ZERO,"hp":100,"armour":0 if empty_city else 25,"gun":0 if rescue or empty_city else 1,"owned":players[id].owned if players.has(id) else (1 if rescue else 15),"ammo":16,"kills":kills,"cool":0.,"shot":0.,"hurt":0.,"shocked":false,"hit":0.,"angle":0.,"step":0.,"safe":2.,"respawn":3.,"collect":0,"shots":0,"leaps":0,"msg":"","note":0.}
 
 	Arms.init(players[id])
+	if arcade:arcade.equipar(players[id])
 	if id==1:
 		energia_sprint=1.
 		sprint_agotado=false
@@ -207,7 +214,7 @@ func step(inputs,dt):
 		var underground=rescue and rescue.chapter and p.p.y<0.
 		var ground=p.p.y if underground or p.elevated else level.surface(p.p.x,p.p.z,p.p.y)
 		var landed=p.p.y<=ground+.025
-		p.v=Walk.velocity(p.v,input.axes,p.dir.x,landed,dt,sprint_historia(input,landed,dt))
+		p.v=Walk.velocity(p.v,input.axes,p.dir.x,landed,dt,sprint_historia(input,landed,dt) or arcade!=null)
 		var grabbed=false
 		if empty_city and rescue:
 			for e in enemies:
@@ -271,7 +278,7 @@ func step(inputs,dt):
 			p.dir=direccion_base
 		if p.p.y<0.:continue
 		if duel and finished:return
-		if not empty_city and not rescue and not duel:
+		if not empty_city and not rescue and not duel and not arcade:
 			for i in 3:
 				if not (bells&(1<<i)) and level.GOALS[i].distance_to(p.p)<1.86:
 					bells|=1<<i
@@ -297,8 +304,9 @@ func step(inputs,dt):
 				if p.hp==100:continue
 				p.hp=mini(100,p.hp+35)
 			if item.kind==1:
-				if p.ammo>=48:continue
-				p.ammo=mini(48,p.ammo+9)
+				if p.ammo>=(120 if arcade else 48) and (not arcade or p.reserve>=360):continue
+				p.ammo=mini(120 if arcade else 48,p.ammo+(22 if arcade else 9))
+				if arcade:p.reserve=mini(360,p.reserve+45)
 			if item.kind==2:
 				if empty_city or p.armour==100:continue
 				p.armour=mini(100,p.armour+40)
@@ -311,8 +319,10 @@ func step(inputs,dt):
 			else:
 				item.wait=[22.,12.,31.,Arms.HEAD_RESPAWN][item.kind]
 	for item in items:item.wait=maxf(0.,item.wait-dt)
+	if arcade:arcade.actualizar(self,dt)
 	if duel:duel.advance(self,dt)
 	elif isolated or not empty_city or rescue:monsters(dt)
+	if arcade:arcade.tras_tick(self)
 	if rescue and not tour and players.values().any(func(p):return p.hp>0):rescue.advance(self,dt)
 
 var cristal:Callable
@@ -391,6 +401,7 @@ func shoot(p,front,right):
 			e.death=Arms.death_kind(p.gun,h)
 			e.dead=1.15 if es_historia() and e.has("mordisco") else .66
 			p.kills+=1
+			if arcade:arcade.baja(p,e)
 			if rescue:
 				rescue.kills+=1
 				if not empty_city and e.has("k"):drop_loot(e)
@@ -438,7 +449,7 @@ func monsters(dt):
 			fly(e,dt)
 			continue
 		var target=null
-		var best=ENCOUNTERS[e.id][2] if isolated else 27.
+		var best=ENCOUNTERS[e.id][2] if isolated else (40. if arcade else 27.)
 		for player in players.values():
 			if player.hp<=0 or player.p.y<0.:continue
 			if empty_city and rescue:
@@ -450,19 +461,22 @@ func monsters(dt):
 			if distance<best and level.visible(e.p+UP*1.12,player.p+UP*1.08):
 				target=player
 				best=distance
+		if arcade and players.has(1) and players[1].hp>0:
+			e.last_seen=players[1].p
+			e.memory=60.
 		e.awake=target!=null or e.memory>0.
 		if e.has("mordisco"):
 			e.mordisco.mover(self,e,target,best,dt)
 			continue
-		var action=Behavior.attack(e,best,target!=null,target.p+UP*1.08 if target!=null else Vector3.ZERO,dt)
+		var action=Behavior.attack(e,best,target!=null and (not arcade or e.k in [Clan.POLICE,Clan.RESCUE] or best<2.1),target.p+UP*1.08 if target!=null else Vector3.ZERO,dt)
 		if action==2:enemy_attack(e,target,best)
 		if e.get("sentry",false):continue
 		var walk=Vector3.ZERO
 		if action==0:
-			if target!=null and (e.k!=Clan.HORSE or best<=6.):
+			if target!=null and (arcade or e.k!=Clan.HORSE or best<=6.):
 				e.last_seen=target.p
 				e.memory=3.0
-				walk=combat_heading(e,target.p,best,dt)
+				walk=seek(e,target.p,dt) if arcade and e.k not in [Clan.POLICE,Clan.RESCUE] and best>1.45 else combat_heading(e,target.p,best,dt)
 			elif target==null and e.memory>0. and e.p.distance_to(e.last_seen)>.65:
 				walk=seek(e,e.last_seen,dt)
 			elif not isolated:
@@ -473,6 +487,9 @@ func monsters(dt):
 	step_bolts(dt)
 
 func enemy_attack(e,target,distance):
+	if arcade and e.k not in [Clan.POLICE,Clan.RESCUE]:
+		if target!=null and distance<2.1:wound(target,Clan.BITE[e.k],e.p-target.p)
+		return
 	var kind=Clan.projectile(e.k)
 	if kind<0:
 		if target!=null and distance<1.8:

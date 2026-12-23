@@ -1,0 +1,120 @@
+extends RefCounted
+## Vista 2D opcional de Arcade. Sólo recursos locales del usuario, no simulación.
+## dibujar() se llama desde el evento draw del CanvasItem; devuelve false para
+## que el juego use su representación habitual si faltan recursos.
+const Arms=preload("res://noche/armas.gd")
+const ROOT="res://noche/arcade/recursos_brutal/"
+const ALIAS=["pistola","escopeta","sierra","hacha","fusil"]
+const LONA=Vector2(320,168)
+var ruta_recursos:=ROOT
+var manifest:Dictionary={}
+var cache:Dictionary={}
+var cache_sonidos:Dictionary={}
+var revisado:=false
+
+func cargar()->bool:
+ if revisado:return not manifest.is_empty()
+ revisado=true
+ var p=ProjectSettings.globalize_path(ruta_recursos+"manifest.json")
+ if not FileAccess.file_exists(p):return false
+ var d=JSON.parse_string(FileAccess.get_file_as_string(p))
+ if d is Dictionary:manifest=d
+ return not manifest.is_empty()
+
+func disponible(kind:int)->bool:
+ if kind<0 or kind>=ALIAS.size() or not cargar():return false
+ var grupo:Dictionary=manifest.get("sets",{}).get(ALIAS[kind],{})
+ var idle:Array=grupo.get("states",{}).get("idle",[])
+ return not idle.is_empty() and _textura(ALIAS[kind],str(idle[0]))!=null
+
+func _textura(grupo:String,nombre:String)->Texture2D:
+ var clave=grupo+"/"+nombre
+ if cache.has(clave):return cache[clave]
+ var fotograma:Dictionary=manifest.get("sets",{}).get(grupo,{}).get("frames",{}).get(nombre,{})
+ if fotograma.is_empty():return null
+ var ruta=ProjectSettings.globalize_path(ruta_recursos+str(fotograma.file))
+ if not FileAccess.file_exists(ruta):return null
+ var img=Image.load_from_file(ruta)
+ if img==null or img.is_empty():return null
+ var tex=ImageTexture.create_from_image(img)
+ cache[clave]=tex
+ return tex
+
+func _elegir(lista:Array,progreso:float)->String:
+ if lista.is_empty():return ""
+ return str(lista[clampi(int(progreso*lista.size()),0,lista.size()-1)])
+
+## Estado visual reproducible a partir de los datos ya existentes del arma.
+func fotograma(p:Dictionary,kind:int,reloj:float)->String:
+ if not disponible(kind):return ""
+ var s:Dictionary=manifest.sets[ALIAS[kind]].states
+ var reposo:Array=s.get("idle",[])
+ var estado="idle"
+ var fase=0.
+ var cambio=float(p.get("swap_time",0.))
+ var recarga=int(p.get("stage_r",0))
+ var shot=float(p.get("shot",0.))
+ var cooldown=float(p.get("cool",0.))
+ if cambio>0.:
+  if cambio<=.105:
+   estado="select";fase=1.-cambio/.105
+  else:
+   estado="select";fase=(cambio-.105)/.105
+ elif recarga>0 and recarga<Arms.TIMES.size():
+  estado={Arms.OPEN:"open",Arms.INSERT:"insert",Arms.CLOSE:"close"}.get(recarga,"reload")
+  fase=clampf(float(p.get("progress",0.))/float(Arms.TIMES[recarga]),0.,.999)
+ elif kind in [Arms.BRUSH,Arms.SHAKER] and shot>0.:
+  estado="fire"
+  fase=1.-clampf(shot/(float(Arms.RATE[kind])+.025),0.,1.)
+ elif kind in [Arms.SIDEARM,Arms.SHOTGUN,Arms.RIFLE] and cooldown>0. and int(p.get("shots",0))>0:
+  var cadencia=float(Arms.cadencia(p,kind))
+  var tiempo=maxf(0.,cadencia-cooldown)
+  var duracion=cadencia if kind==Arms.SHOTGUN else minf(.21,cadencia)
+  if tiempo<duracion:
+   estado="fire";fase=clampf(tiempo/duracion,0.,.999)
+ elif kind==Arms.BRUSH:
+  fase=fposmod(reloj*8.,1.)
+ var lista:Array=s.get(estado,reposo)
+ var nombre=_elegir(lista,fase)
+ return nombre if nombre!="" else _elegir(reposo,0.)
+
+func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float,reloj:float,pasos:float,velocidad:float,tactil:bool=false)->bool:
+ if p.is_empty():return false
+ var kind:int=Arms.displayed(p,gun)
+ if not disponible(kind):return false
+ var nombre=fotograma(p,kind,reloj)
+ var grupo=ALIAS[kind]
+ var tex=_textura(grupo,nombre)
+ if tex==null:return false
+ var frame:Dictionary=manifest.sets[grupo].frames[nombre]
+ var escala=minf(minf(w,h)*.00365,w/320.)
+ var bob=clampf(velocidad/8.0,0.,1.)
+ var x=(w-LONA.x*escala)*.5+bob*cos(pasos)*5.
+ var y=bottom-LONA.y*escala+bob*absf(sin(pasos))*5.
+ if tactil and w<h and kind==Arms.SIDEARM:x-=15.*escala
+ var cambio=float(p.get("swap_time",0.))
+ if cambio>0.:y+=sin(PI*clampf(cambio/.21,0.,1.))*minf(w,h)*.18
+ var offset=Vector2(float(frame.x),float(frame.y))
+ # Respeta los offsets originales grAb. Limita la parte que atravesaría la
+ # barra inferior y conserva su alineación entre fotogramas de distinto tamaño.
+ var dibujo=Rect2(Vector2(x,y)+offset*escala,Vector2(tex.get_width(),tex.get_height())*escala)
+ var clip=dibujo.intersection(Rect2(0,0,w,minf(h,bottom+1.)))
+ if not clip.has_area():return true
+ var region=Rect2((clip.position-dibujo.position)/escala,clip.size/escala)
+ canvas.draw_texture_rect_region(tex,clip,region)
+ return true
+
+## Carga de audio local para integración opcional; nunca se reproduce de forma
+## automática (el juego conserva su propio sistema de eventos y volumen).
+func sonido(nombre:String)->AudioStream:
+ if not cargar():return null
+ if cache_sonidos.has(nombre):return cache_sonidos[nombre]
+ var rel=str(manifest.get("sounds",{}).get(nombre,""))
+ if rel.is_empty():return null
+ var ruta=ProjectSettings.globalize_path(ruta_recursos+rel)
+ if not FileAccess.file_exists(ruta):return null
+ var stream:AudioStream
+ if rel.ends_with(".ogg"):stream=AudioStreamOggVorbis.load_from_file(ruta)
+ elif rel.ends_with(".wav"):stream=AudioStreamWAV.load_from_file(ruta)
+ if stream!=null:cache_sonidos[nombre]=stream
+ return stream

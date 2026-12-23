@@ -107,6 +107,20 @@ def pruebas():
     godot = os.environ.get("GODOT") or shutil.which("godot") or shutil.which("godot4")
     if not godot:
         sys.exit("Indica en GODOT la ruta del ejecutable de Godot.")
+    if git("branch", "--show-current").strip().startswith("arcade/"):
+        failed = False
+        for test, marker in [("arcade_olas", "ARCADE · 0 fallos"),
+                             ("vista_brutal", "VISTA BRUTAL · 0 fallos")]:
+            result = run(godot, "--headless", "--script",
+                         f"tools/prueba_{test}.gd", "--", "--centro", "--arcade",
+                         "--solo", check=False)
+            success = (result.returncode == 0 and marker in result.stdout
+                       and "SCRIPT ERROR:" not in result.stdout)
+            print(test, "OK" if success else "FALLO", flush=True)
+            if not success:
+                print(result.stdout)
+                failed = True
+        return int(failed)
     cases = [("historia", ["--otro-orden"]), ("historia", ["--tactil"])]
     if (ROOT / "tools/prueba_cuerpos.gd").exists():
         cases.append(("cuerpos", []))

@@ -40,7 +40,7 @@ vec3 rebote_atrezzo(vec3 ink,vec3 ojo){
  // Realce moderado de tonos medios: incluso las hojas oscuras mantienen
  // su color verde y silueta, sin llevar el pavimento o fachadas a claridad diurna.
  vec3 alzados=mix(ink,pow(max(ink,vec3(0.)),vec3(.69)),.48);
- vec3 frio=vec3(.23,.30,.42)*forma+vec3(.055,.066,.080)*cercania+vec3(.042,.047,.058)*tipo_contenedor;
+ vec3 frio=vec3(.35,.41,.50)*forma+vec3(.055,.066,.080)*cercania+vec3(.042,.047,.058)*tipo_contenedor;
  vec3 caliente=vec3(.79,.43,.20)*warm*(.62+.38*max(.0,dot(n,normalize(vec3(.34,-.88,.18)))));
  vec3 reflejo=tipo_contenedor*vec3(.018,.021,.027)*(.20+.80*lunar)*sqrt(max(ink,vec3(0.)));
  return (alzados*(frio+caliente)+reflejo)*intensidad_modelo;

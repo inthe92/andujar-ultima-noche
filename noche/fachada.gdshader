@@ -124,7 +124,7 @@ void fragment() {
 	float fire = glow.x * flicker * max(0.26, 1.0 - max(0.0, world.y - 3.0) * 0.103);
 	float fire_response = 0.63 + 0.37 * max(0.0, dot(normal, normalize(face - vec3(0.0, 1.15, 0.0))));
 	float near_fill = (1.0 - smoothstep(0.9, 14.0, length(eye_ray))) * mix(0.31,0.09,noche_cine);
-	vec3 moon = albedo * (mix(vec3(0.30,0.39,0.55),vec3(0.145,0.215,0.34),noche_cine) * lunar + vec3(0.7, 0.79, 0.88) * near_fill);
+	vec3 moon = albedo * (mix(vec3(0.30,0.39,0.55),vec3(0.33,0.40,0.50),noche_cine) * lunar + vec3(0.7, 0.79, 0.88) * near_fill);
 	vec3 ember = (albedo * 0.92 + vec3(0.025, 0.016, 0.012)) * vec3(1.0, 0.45, 0.22) * fire * fire_response;
 	float reflection = pow(max(0.0, dot(normal, normalize(eye_ray))), 4.0);
 	vec3 glass = (vec3(0.26, 0.105, 0.052) * fire * reflection

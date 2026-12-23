@@ -140,8 +140,9 @@ func preparar_proximas():
  proximas.name="LucesCercanas"
  add_child(proximas)
  proximas.preparar(self)
- rasante=preload("res://noche/ambiente/niebla_rasante.gd").new()
- rasante.preparar(self,get_parent().city.cam)
+ if niebla_rasante:
+  rasante=preload("res://noche/ambiente/niebla_rasante.gd").new()
+  rasante.preparar(self,get_parent().city.cam)
  red=preload("res://noche/ambiente/red_electrica.gd").new()
  red.preparar(self)
 

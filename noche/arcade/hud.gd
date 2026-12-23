@@ -1,0 +1,75 @@
+extends RefCounted
+const Arms=preload("res://noche/armas.gd")
+const GOLD=Color("#ffce57")
+const WHITE=Color("#fff2db")
+const RED=Color("#ff5a37")
+const DARK=Color("#170c17ee")
+const GUNS=["PISTOLA","ESCOPETA","MOTOSIERRA","HACHA","AMETRALLADORA"]
+const RECORD="user://arcade-record.txt"
+var record:=0
+func _init():
+ if FileAccess.file_exists(RECORD):record=maxi(0,int(FileAccess.get_file_as_string(RECORD)))
+func reiniciar():pass
+func guardar(score:int):
+ if score<=record:return
+ record=score
+ var f=FileAccess.open(RECORD,FileAccess.WRITE)
+ if f:f.store_string(str(record))
+func dibujar(g):
+ var w:float=g.hud.size.x;var h:float=g.hud.size.y
+ var cx=w*.5
+ var d=g.sim.arcade
+ if d==null:return
+ if g.state=="title":
+  g.bar(0,0,w,h,Color("#12030f77"))
+  g.txt("A N D Ú J A R   /   A R C A D E",cx,h*.22,20,GOLD)
+  g.txt("LA ÚLTIMA RESACA",cx,h*.36,clampi(int(w/17.),26,54),WHITE)
+  g.txt("OLEADAS INFINITAS · SIN EXCUSAS",cx,h*.45,17,RED)
+  g.bar(cx-128,h*.64,256,47,Color("#942c22"))
+  g.txt("EMPEZAR LA FIESTA",cx,h*.64+30,20,WHITE)
+  g.txt("INTRO / CLIC / A",cx,h*.77,15,GOLD)
+  g.txt("Récord: %d"%record,cx,h*.86,18,WHITE)
+  return
+ var pad=72.
+ var y=h-pad
+ if g.state=="play":
+  g.draw_gun(w,h,y)
+  g.screen_damage.veil(g.hud,Vector2(w,y),g.hp,g.clock)
+  g.draw_reticle()
+  # Upper score and wave only; no compass, objectives or long text.
+  g.bar(cx-minf(160.,w*.38),4.,minf(320.,w*.76),49.,DARK)
+  g.txt("OLA %02d   ·   RESTAN %d"%[d.ronda,d.restantes(g.sim)],cx,24.,18,GOLD)
+  g.txt("%07d PTS"%d.puntuacion,cx,45.,19,WHITE)
+  if d.combo>1 and d.combo_tiempo>0.:
+   g.txt("RACHA ×%d"%d.combo,cx,82.,28,RED)
+   g.bar(cx-64,87,128.*d.combo_tiempo/3.7,4.,GOLD)
+  if d.caos_tiempo>0.:
+   var x=minf(w*.24,120.)
+   g.txt("CAOS  ×2",x,28.,23,RED)
+   g.bar(x-48,34.,96.*d.caos_tiempo/8.,6.,GOLD)
+  if d.aviso>0.:
+   g.txt(d.anuncio,cx,115.,clampi(int(w/41.),12,20),WHITE)
+  g.bar(0,y,w,pad,DARK)
+  g.bar(0,y,w,3.,RED)
+  var p=g.weapon
+  var municion="∞"
+  match g.gun:
+   Arms.SHOTGUN:municion="%d / %d"%[p.tube,maxi(0,p.ammo-p.tube)]
+   Arms.RIFLE:municion="%d / %d"%[p.rifle,p.reserve]
+   Arms.SIDEARM:municion="%d / ∞"%p.mag
+   Arms.BRUSH:municion="∞"
+   Arms.SHAKER:municion="∞"
+  for i in 4:
+   var at=w*(float(i)+.5)/4.
+   g.txt(["VIDA","ARMADURA",GUNS[g.gun],"BAJAS"][i],at,y+22,13,GOLD)
+   g.txt([str(g.hp),str(g.armour),municion,str(g.killed)][i],at,y+51,25,RED if i==0 and g.hp<30 else WHITE)
+  if d.caos_tiempo>0.:
+   g.bar(0,y-3,w,3.,GOLD)
+  if g.touch:g.draw_pad()
+  return
+ g.bar(0,0,w,h,Color("#100817ed"))
+ g.txt("PAUSA" if g.state=="pause" else "TE HAS QUEDADO SECO",cx,h*.29,clampi(int(w/17.),24,44),RED)
+ g.txt("%07d PUNTOS"%d.puntuacion,cx,h*.42,30,GOLD)
+ g.txt("OLA %d   ·   %d BAJAS   ·   RACHA %d"%[d.ronda,g.killed,d.mejor_combo],cx,h*.53,16,WHITE)
+ g.txt("RÉCORD %d"%record,cx,h*.62,17,GOLD)
+ g.txt("INTRO / A PARA "+("CONTINUAR" if g.state=="pause" else "OTRA RONDA"),cx,h*.78,17,WHITE)

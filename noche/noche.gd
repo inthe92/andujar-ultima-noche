@@ -7,6 +7,9 @@ var carnage=preload("res://noche/impactos.gd").new()
 const Arms=preload("res://noche/armas.gd")
 var hands:Texture2D
 var vista_armas:Node3D
+var arcade_mode:=false
+var vista_brutal
+var arcade_hud
 const BRUSH_HANDS=preload("res://noche/desbrozadora.png")
 const SHAKER_HANDS=preload("res://noche/vareador.png")
 const HEAD_ITEM=preload("res://noche/cabezal_repuesto.png")
@@ -116,6 +119,8 @@ func _ready():
 	vista_armas=preload("res://noche/viewmodel/vista.gd").new()
 	camera.add_child(vista_armas)
 	vista_armas.preparar(self)
+	if arcade_mode and ResourceLoader.exists("res://noche/arcade/vista_brutal.gd"):
+		vista_brutal=load("res://noche/arcade/vista_brutal.gd").new()
 	if not has_node("Centro"):
 		fire_mesh.size=Vector2(1,1)
 		for i in 9:
@@ -158,18 +163,28 @@ func _ready():
 	layer.add_child(hud)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	if arcade_mode:hud.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	hud.draw.connect(paint)
 	touch=DisplayServer.is_touchscreen_available()
 	pad_input.layout(hud.size)
 	get_window().focus_exited.connect(lost_focus)
 	for key in ["pistola","bomba","herida","recoge","grito","paso","salto","impacto","cerrojo","cartucho","cargador","laton","descarga","cabezal_roto"]:
 		voices[key]=load("res://noche/"+key+".wav")
+	if arcade_mode and vista_brutal:
+		for pair in [["pistola","pistola"],["bomba","escopeta"],["fusil_arcade","fusil"],["cerrojo","cerrojo"],["cartucho","cartucho"],["cargador","cargador"],["hacha_arcade","hacha"]]:
+			var snd:AudioStream=vista_brutal.sonido(pair[1])
+			if snd:voices[pair[0]]=snd
 	for i in 10:
 		var pl=AudioStreamPlayer.new()
 		add_child(pl)
 		fx.append(pl)
 	brush_motor=looping_motor("res://noche/desbrozadora.wav")
 	shaker_motor=looping_motor("res://noche/vareador.wav")
+	if arcade_mode and vista_brutal:
+		var motor:AudioStream=vista_brutal.sonido("sierra_loop")
+		if motor:
+			if motor is AudioStreamOggVorbis:motor.loop=true
+			brush_motor.stream=motor
 	lines=preload("res://noche/frases.gd").new(self)
 	music=AudioStreamPlayer.new()
 	music.name="MusicaFondo"
@@ -853,7 +868,7 @@ func _process(delta):
 	if screenshots:return
 	var dt=minf(delta,.05)
 	clock+=dt
-	if lines:lines.advance(dt,state=="play" and not muted and not automatic and not map and hp>0)
+	if lines and not arcade_mode:lines.advance(dt,state=="play" and not muted and not automatic and not map and hp>0)
 	screen_damage.advance(dt)
 	if state=="play":
 		var times=90 if automatic else 1
@@ -1039,7 +1054,7 @@ func update_tool_motors(dt):
 	head_break_fx=maxf(0.,head_break_fx-dt)
 	var audible=state=="play" and hp>0 and not muted and not automatic and not screenshots and not map
 	motor_ramp(brush_motor,audible and Arms.cutting(weapon),-8.,.72,dt)
-	motor_ramp(shaker_motor,audible and Arms.shaking(weapon),-10.,.82,dt)
+	motor_ramp(shaker_motor,audible and Arms.shaking(weapon) and not arcade_mode,-10.,.82,dt)
 
 func motor_ramp(motor,active,volume,start_pitch,dt):
 	if active:
@@ -1147,6 +1162,7 @@ func draw_mauser(w,h,y):
 	hud.draw_set_transform(Vector2.ZERO)
 
 func draw_gun(w,h,y):
+	if arcade_mode and vista_brutal and vista_brutal.dibujar(hud,weapon,gun,w,h,y,clock,steps,speed.length(),touch):return
 	# La representación del equipo es una malla 3D junto a la cámara.
 	if is_instance_valid(vista_armas):return
 	if pos.y<-.01 and has_node("Centro"):

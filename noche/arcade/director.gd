@@ -1,0 +1,164 @@
+extends RefCounted
+# Olas sin límite de tiempo, presupuesto finito de actores simultáneos.
+const Arms=preload("res://noche/armas.gd")
+const Clan=preload("res://noche/cofradia.gd")
+const MAX_VIVOS=36
+const NOMBRES=["¡SE HA ACABADO LA BARRA LIBRE!","ROMEROS DEL MÁS ALLÁ","LA CUADRILLA DE LOS IMPOSIBLES","CORTEJO FÚNEBRE","EL ÚLTIMO TERCIO"]
+var ronda:=0
+var pendientes:=0
+var pausa:=.6
+var siguiente:=0.
+var puntuacion:=0
+var combo:=0
+var combo_tiempo:=0.
+var mejor_combo:=0
+var caos_tiempo:=0.
+var caos_activaciones:=0
+var anuncio:=""
+var aviso:=0.
+var rng:=RandomNumberGenerator.new()
+var natal:Vector3
+var puntos:Array[Vector3]=[]
+func preparar(sim):
+ rng.randomize()
+ sim.enemies.clear()
+ sim.bolts.clear()
+ sim.drops.clear()
+ sim.next_id=0
+ sim.bells=0
+ # Elegir solo puntos navegables de la componente donde comienza la partida.
+ var l=sim.level
+ natal=Vector3(-31,0,72)
+ var origin=l.nodes.get_closest_point(natal)
+ if origin<0:return
+ natal=l.nodes.get_point_position(origin)
+ var seen={origin:true}
+ var cola:Array[int]=[origin]
+ var i=0
+ while i<cola.size():
+  var id=cola[i];i+=1
+  puntos.append(l.nodes.get_point_position(id))
+  for j in l.nodes.get_point_connections(id):
+   if not seen.has(j):seen[j]=true;cola.append(j)
+func equipar(p):
+ p.arcade=true
+ p.arcade_caos=false
+ p.p=natal
+ p.owned=31
+ p.gun=Arms.SHOTGUN
+ p.ammo=64
+ p.tube=Arms.TUBE
+ p.mag=Arms.PISTOL
+ p.rifle=30
+ p.reserve=180
+ p.armour=45
+ p.brush_spares=2
+ p.safe=2.
+func vivos(sim)->int:
+ var n=0
+ for e in sim.enemies:
+  if e.life>0:n+=1
+ return n
+func restantes(sim)->int:return pendientes+vivos(sim)
+func empezar(p):
+ ronda+=1
+ pendientes=mini(12+5*ronda+(8 if ronda%5==0 else 0),180)
+ siguiente=.01
+ pausa=0.
+ if ronda>1:
+  p.hp=mini(100,p.hp+15)
+  p.armour=mini(100,p.armour+8)
+  p.ammo=mini(120,p.ammo+18)
+  p.reserve=mini(360,p.reserve+50)
+  p.brush_spares=mini(2,p.brush_spares+1)
+ anuncio="OLEADA %02d · %s"%[ronda,NOMBRES[(ronda-1)%NOMBRES.size()]]
+ if ronda%5==0:anuncio="OLEADA %02d · ¡NOCHE DE LOCURA!"%ronda
+ aviso=2.7
+func punto(sim,p)->Vector3:
+ if puntos.is_empty():return Vector3.INF
+ var candidato=Vector3.INF
+ var mejor=-INF
+ # Muestreo acotado: cerca, en el mismo mapa navegable y sin solapar.
+ for i in 200:
+  var q=puntos[rng.randi_range(0,puntos.size()-1)]
+  var d=q.distance_to(p.p)
+  if d<9. or d>29. or sim.level.blocked(q,.54):continue
+  var libre=true
+  for e in sim.enemies:
+   if e.life>0 and e.p.distance_squared_to(q)<2.25:libre=false;break
+  if not libre:continue
+  var score=30.-absf(d-16.)+rng.randf()*6.
+  if sim.level.visible(q+Vector3.UP,p.p+Vector3.UP):score+=4.
+  if score>mejor:mejor=score;candidato=q
+ if candidato!=Vector3.INF:return candidato
+ # Incluso si el jugador se mete en un extremo, no bloquear las olas.
+ for i in 400:
+  var q=puntos[rng.randi_range(0,puntos.size()-1)]
+  var d=q.distance_to(p.p)
+  if d>7.5 and d<55. and not sim.level.blocked(q,.54) and not sim.enemies.any(func(e):return e.life>0 and e.p.distance_squared_to(q)<2.25):return q
+ return Vector3.INF
+func actualizar(sim,dt):
+ if not sim.players.has(1):return
+ var p=sim.players[1]
+ if p.hp<=0:return
+ aviso=maxf(0.,aviso-dt)
+ caos_tiempo=maxf(0.,caos_tiempo-dt)
+ p.arcade_caos=caos_tiempo>0.
+ combo_tiempo=maxf(0.,combo_tiempo-dt)
+ if combo_tiempo<=0.:combo=0
+ if restantes(sim)==0:
+  if ronda>0 and pausa<=0.:
+   tras_tick(sim)
+   return
+  pausa-=dt
+  if pausa<=0.:empezar(p)
+  return
+ siguiente-=dt
+ if pendientes<=0 or siguiente>0. or vivos(sim)>=MAX_VIVOS:return
+ siguiente=maxf(.21,.60-.023*ronda)*(.68 if ronda%5==0 else 1.)
+ var cantidad=mini(pendientes,mini(4+int(ronda/4),MAX_VIVOS-vivos(sim)))
+ for i in cantidad:
+  var at=punto(sim,p)
+  if at==Vector3.INF:break
+  var tipos=[0,1,7,8,6,9,10,11,2,5,4,3]
+  var n=mini(tipos.size(),5+int(ronda/2.))
+  var k:int=tipos[rng.randi_range(0,n-1)]
+  if ronda%5==0 and rng.randf()<.68:k=[1,7,8][rng.randi_range(0,2)]
+  sim.add_enemy(at,k)
+  var e=sim.enemies.back()
+  e.arcade=true
+  e.life=roundi(Clan.HP[k]*minf(1.7,.70+.045*ronda))
+  e.delay=.6+rng.randf()*.7
+  e.last_seen=p.p
+  e.memory=60.
+  e.awake=true
+  pendientes-=1
+func baja(p,e):
+ combo=mini(99,combo+1)
+ combo_tiempo=3.7
+ mejor_combo=maxi(mejor_combo,combo)
+ puntuacion+=(100*mini(6,1+int(combo/4))+(50 if e.k in [2,3,4,5,9,10,11] else 0))*(2 if caos_tiempo>0. else 1)
+ # Recompensa frecuente para mantener el tiroteo; no se necesita inventario.
+ p.ammo=mini(120,p.ammo+2)
+ p.reserve=mini(360,p.reserve+5)
+ if combo%8==0 and caos_tiempo<=0.:
+  caos_activaciones+=1
+  caos_tiempo=8.
+  p.arcade_caos=true
+  p.mag=Arms.PISTOL
+  p.tube=Arms.TUBE
+  p.ammo=maxi(p.ammo,Arms.TUBE)
+  p.rifle=30
+  p.armour=mini(100,p.armour+8)
+  anuncio="¡CAOS!  MUNICIÓN GRATIS · PUNTOS ×2"
+  aviso=2.8
+ elif p.kills%7==0:
+  p.hp=mini(100,p.hp+6)
+  anuncio="COMBO %d · RONDA INVITADA"%combo
+  aviso=1.1
+func tras_tick(sim):
+ if ronda>0 and restantes(sim)==0 and pausa<=0.:
+  pausa=3.2
+  puntuacion+=ronda*250
+  anuncio="¡OLEADA LIMPIA!  +%d"% (ronda*250)
+  aviso=3.2

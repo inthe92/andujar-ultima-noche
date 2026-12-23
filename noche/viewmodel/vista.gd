@@ -167,6 +167,8 @@ func _process(delta:float)->void:
   iniciado=false;inercia=Vector2.ZERO
   return
  var p:Dictionary=juego.weapon
+ if juego.arcade_mode and juego.vista_brutal and not p.is_empty() and juego.vista_brutal.disponible(Arms.displayed(p,juego.gun)):
+  hide();return
  if p.is_empty():
   hide()
   return
