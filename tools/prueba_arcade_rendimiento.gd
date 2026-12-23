@@ -11,6 +11,7 @@ func run():
  g.begin()
  var fx=g.get_node("Atmosfera")
  check(fx.arcade_ligero and not fx.halos and not fx.environment.glow_enabled and not fx.environment.fog_enabled and not fx.niebla_rasante,"Sin halos, bloom ni niebla")
+ check(is_equal_approx(fx.environment.adjustment_brightness,.78) and is_equal_approx(fx.environment.ambient_light_energy,.24) and not fx.environment.ssao_enabled and fx.post_rect==null,"Noche menos luminosa con el ajuste integrado, sin post adicional")
  check(fx.proximas==null and not fx.is_processing(),"Sin focos, sombras dinámicas ni reconstrucción de iluminación en cada frame")
  var fuego=0
  for n in g.find_children("*","Sprite3D",true,false):
