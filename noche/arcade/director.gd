@@ -14,9 +14,11 @@ var combo_tiempo:=0.
 var mejor_combo:=0
 var caos_tiempo:=0.
 var caos_activaciones:=0
+var elite_pendiente:=false
 var anuncio:=""
 var aviso:=0.
 var rng:=RandomNumberGenerator.new()
+var resaca=preload("res://noche/arcade/resaca.gd").new()
 var zonas=preload("res://noche/arcade/zonas.gd").new()
 var natal:Vector3
 var puntos:Array[Vector3]=[]
@@ -72,6 +74,7 @@ func empezar(p):
  pendientes=mini(12+5*ronda+(8 if ronda%5==0 else 0),180)
  siguiente=.01
  pausa=0.
+ elite_pendiente=ronda%5==0
  if ronda>1:
   p.hp=mini(100,p.hp+15)
   p.armour=mini(100,p.armour+8)
@@ -111,6 +114,8 @@ func actualizar(sim,dt):
  aviso=maxf(0.,aviso-dt)
  caos_tiempo=maxf(0.,caos_tiempo-dt)
  p.arcade_caos=caos_tiempo>0.
+ resaca.actualizar(sim,self,p,dt)
+ if resaca.pendiente():return
  combo_tiempo=maxf(0.,combo_tiempo-dt)
  if combo_tiempo<=0.:combo=0
  if restantes(sim)==0:
@@ -131,17 +136,25 @@ func actualizar(sim,dt):
   var n=mini(tipos.size(),5+int(ronda/2.))
   var k:int=tipos[rng.randi_range(0,n-1)]
   if ronda%5==0 and rng.randf()<.68:k=[1,7,8][rng.randi_range(0,2)]
+  var elite=elite_pendiente
+  if elite:k=9;elite_pendiente=false
   sim.add_enemy(at,k)
   var e=sim.enemies.back()
   e.arcade=true
   e.life=roundi(Clan.HP[k]*minf(1.7,.70+.045*ronda))
+  if elite:
+   e.elite_arcade=true
+   e.life*=4
+   anuncio="¡EL REY DE LA ROMERÍA! +500 CR Y CRISTAL GIGANTE"
+   aviso=3.
   e.delay=.6+rng.randf()*.7
   e.last_seen=p.p
   e.memory=60.
   e.awake=true
   pendientes-=1
 func baja(p,e):
- zonas.creditos+=100
+ zonas.creditos+=resaca.credito()+(500 if e.get("elite_arcade",false) else 0)
+ resaca.baja(p,e)
  combo=mini(99,combo+1)
  combo_tiempo=3.7
  mejor_combo=maxi(mejor_combo,combo)
@@ -169,5 +182,6 @@ func tras_tick(sim):
   pausa=3.2
   puntuacion+=ronda*250
   zonas.creditos+=250
+  resaca.recoger_todo()
   anuncio="¡OLEADA LIMPIA!  +%d"% (ronda*250)
   aviso=3.2

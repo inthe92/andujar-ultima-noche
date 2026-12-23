@@ -249,7 +249,9 @@ func prepare():
 	if arcade_mode:
 		sim.activar_arcade()
 		if sim.impulsos and city.is_inside_tree():sim.impulsos.montar(city)
-		if city.is_inside_tree():sim.arcade.zonas.montar(city)
+		if city.is_inside_tree():
+			sim.arcade.zonas.montar(city)
+			sim.arcade.resaca.montar(city)
 		facing=2.46
 	if district and sim.empty_city and (encuentros_aislados or story_view) and not tour:
 		if story_view:
@@ -523,7 +525,29 @@ func comprar_acceso_arcade():
 	if sim.arcade.zonas.comprar(sim.arcade,sim.players[1]):audio("recoge",-5.)
 	hud.queue_redraw()
 
+func elegir_resaca(index:int):
+	if sim.arcade.resaca.elegir(index,sim.players[1],sim.arcade):
+		audio("recoge",-4.,1.4)
+		clear_input()
+		if not sim.arcade.resaca.pendiente() and not touch:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+		hud.queue_redraw()
+
 func _input(event):
+	if arcade_mode and state=="play" and sim.arcade.resaca.pendiente():
+		var r=sim.arcade.resaca
+		if event is InputEventKey and event.pressed and not event.echo:
+			if event.keycode in [KEY_1,KEY_2,KEY_3]:elegir_resaca(event.keycode-KEY_1)
+			elif event.keycode in [KEY_LEFT,KEY_A]:r.seleccion=posmod(r.seleccion-1,3)
+			elif event.keycode in [KEY_RIGHT,KEY_D]:r.seleccion=posmod(r.seleccion+1,3)
+			elif event.keycode in [KEY_ENTER,KEY_SPACE]:elegir_resaca(r.seleccion)
+		elif event is InputEventJoypadButton and event.pressed:
+			if event.button_index in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_LEFT_SHOULDER]:r.seleccion=posmod(r.seleccion-1,3)
+			elif event.button_index in [JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_RIGHT_SHOULDER]:r.seleccion=posmod(r.seleccion+1,3)
+			elif event.button_index==JOY_BUTTON_A:elegir_resaca(r.seleccion)
+		elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+			var choice=clampi(int(event.position.x/maxf(1.,hud.size.x)*3.),0,2)
+			if event.position.y>hud.size.y*.32 and event.position.y<hud.size.y*.78:elegir_resaca(choice)
+		hud.queue_redraw();return
 	if arcade_mode and event is InputEventJoypadButton and event.pressed:
 		if state!="play" and event.button_index in [JOY_BUTTON_A,JOY_BUTTON_START]:
 			if state=="dead":prepare()
@@ -591,6 +615,8 @@ func _input(event):
 	if portada and state=="pause" and not portada.visible:portada.pausar()
 
 func _physics_process(dt):
+	if arcade_mode and state=="play" and sim.arcade.resaca.pendiente():
+		return
 	if cajas and cajas.showing>=0:return
 	if screenshots or (client and waiting):return
 	if sync_test:
@@ -635,7 +661,12 @@ func _physics_process(dt):
 		inputs[1]=control
 		for id in inputs.keys():
 			if id!=1 and sim.tick-inputs[id].tick>14:inputs.erase(id)
+		var xp_previa=sim.arcade.resaca.recogidos if arcade_mode else 0
 		sim.step(inputs,dt)
+		if arcade_mode and sim.arcade.resaca.recogidos>xp_previa:audio("recoge",-15.,1.7)
+		if arcade_mode and sim.arcade.resaca.pendiente():
+			clear_input()
+			if not touch:Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 		if portada and not previewing():portada.archivo.registrar(sim)
 		for entry in inputs.values():entry.reload=false
 		if net and (sim.tick%3==0 or sim.finished):
@@ -892,6 +923,7 @@ func _process(dt):
 					time_since_cry=0
 					break
 	var fiesta=story_view and sim.rescue.fiesta_activa()
+	if arcade_mode and sim.players.has(1):sim.arcade.resaca.render(sim.players[1])
 	if musica_arcade:musica_arcade.avanzar(self,dt)
 	else:update_music(dt,fiesta,story_view and sim.rescue.reading)
 	update_tool_motors(dt)

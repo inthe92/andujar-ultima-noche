@@ -26,6 +26,7 @@ func run():
  check(sim.enemies.all(func(e):return not sim.level.blocked(e.p,.12)), "Enemigos en espacio navegable")
  var peak=d.vivos(sim)
  for i in 8500:
+  while d.resaca.pendiente():d.resaca.elegir(0,p,d)
   p.safe=20.
   var best=INF
   var target=null

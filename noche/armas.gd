@@ -127,7 +127,7 @@ static func step(p,dt,want,down,request):
 		if p.gun==SHOTGUN and (down or pressed) and stage!=CLOSE:p.stop_load=true
 		if pressed and p.gun==SHOTGUN:p.buffer=.82
 		var old=p.progress
-		p.progress+=dt*(1.7 if p.get("arcade",false) and stage!=HEAD_SWAP else 1.)
+		p.progress+=dt*(1.7*p.get("arcade_ritmo",1.) if p.get("arcade",false) and stage!=HEAD_SWAP else 1.)
 		if stage==MAG and old<.64 and p.progress>=.64:
 			if p.gun==RIFLE:
 				var take=mini((30 if p.get("arcade",false) else CLIP)-p.rifle,p.reserve)
@@ -171,7 +171,7 @@ static func step(p,dt,want,down,request):
 	return (down or p.buffer>0.) and loaded(p)>0
 
 static func cadencia(p,gun):
-	if p.get("arcade",false):return [.13,.38,.12,.50,.105][gun]*(.72 if p.get("arcade_caos",false) else 1.)
+	if p.get("arcade",false):return [.13,.38,.12,.50,.105][gun]*(.72 if p.get("arcade_caos",false) else 1.)/p.get("arcade_ritmo",1.)
 	return RATE_PISTOLA_HISTORIA if gun==SIDEARM and p.has("balas") else RATE[gun]
 
 static func consume(p):

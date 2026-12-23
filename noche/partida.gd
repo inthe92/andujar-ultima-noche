@@ -191,7 +191,7 @@ func spawn(id):
 	elif rescue:rescue.place_player(players[id],players.keys().find(id))
 
 func step(inputs,dt):
-	if finished:return
+	if finished or (arcade and arcade.resaca.pendiente()):return
 	tick+=1
 	if rescue and online and not players.is_empty() and players.values().all(func(p):return p.hp<=0):
 		var first=players.values()[0]
@@ -254,7 +254,7 @@ func step(inputs,dt):
 			if rescue:p.p=rescue.guiar(previous,rescue.limit_move(previous,p.p),p)
 		elif rescue:
 			p.p=rescue.Roof.move(p,p.v*dt,level,rescue.held>=rescue.HOLD,input.axes.y,dt)
-		else:p.p=level.slide(p.p,p.v*dt)
+		else:p.p=level.slide(p.p,p.v*dt*(p.get("arcade_velocidad",1.) if arcade and not p.get("impulso_aire",false) else 1.))
 		if p.on_ladder:p.step+=absf(p.p.y-previous.y)*2.15
 		elif landed:p.step+=Vector2(p.p.x-previous.x,p.p.z-previous.z).length()*Walk.STRIDE
 		p.vy-=21.5*dt
@@ -327,7 +327,9 @@ func step(inputs,dt):
 			else:
 				item.wait=[22.,12.,31.,Arms.HEAD_RESPAWN][item.kind]
 	for item in items:item.wait=maxf(0.,item.wait-dt)
-	if arcade:arcade.actualizar(self,dt)
+	if arcade:
+		arcade.actualizar(self,dt)
+		if arcade.resaca.pendiente():return
 	if duel:duel.advance(self,dt)
 	elif isolated or not empty_city or rescue:monsters(dt)
 	if arcade:arcade.tras_tick(self)
@@ -387,7 +389,7 @@ func shoot(p,front,right):
 		var corredor=e.has("mordisco") and e.mordisco.corredor
 		# El infectado de Historia acusa el impacto completo; no absorbe
 		# arbitrariamente un cartucho de escopeta como si fuera una bala.
-		e.life-=h[1] if es_historia() else (minf(h[1],e.mordisco.MAX_IMPACTO) if corredor else h[1])
+		e.life-=h[1] if es_historia() else (minf(h[1],e.mordisco.MAX_IMPACTO) if corredor else h[1]*p.get("arcade_dano",1.))
 		if es_historia() and e.has("mordisco"):
 			var alto=e.mordisco.altura()
 			var y=clampf(h[5]/maxi(1,h[3]),.08,alto-.04) if h.size()>5 else alto*.63

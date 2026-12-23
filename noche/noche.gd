@@ -834,6 +834,7 @@ func update_view():
 		if e.flash>0.:sp.modulate=Color(1.95,1.13,.91)
 		elif e.release>0. and e.k==Clan.RESCUE:sp.modulate=Color(1.,1.54,1.95)
 		elif e.charge>0. and e.k==Clan.RESCUE:sp.modulate=Color(.91,1.25,1.42)
+		elif e.get("elite_arcade",false):sp.modulate=Color(1.65,.78,1.40)
 		elif pose==Clan.Pose.FIRE:sp.modulate=Color(1.44,1.26,.94)
 		Clan.equipment(pair[2],e,p,yaw,clock,visual_scale)
 		pair[1].position=p+Vector3.UP*.048

@@ -112,6 +112,7 @@ def pruebas():
         for test, marker in [("arcade_olas", "ARCADE · 0 fallos"),
                              ("vista_brutal", "VISTA BRUTAL · 0 fallos"),
                              ("arcade_zonas", "ARCADE ZONAS · 0 fallos"),
+                             ("arcade_resaca", "ARCADE RESACA · 0 fallos"),
                              ("arcade_audio", "ARCADE AUDIO · 0 fallos"),
                              ("impulsos_arcade", "IMPULSOS · 0 fallos"),
                              ("arbolado_y_contenedores_3d", "MODELOS 3D · árboles 67 · contenedores 4 · fallos 0"),

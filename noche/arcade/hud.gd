@@ -79,7 +79,19 @@ func dibujar(g):
    g.txt([str(g.hp),str(g.armour),municion,str(g.killed)][i],at,y+51,25,RED if i==0 and g.hp<30 else WHITE)
   if d.caos_tiempo>0.:
    g.bar(0,y-3,w,3.,GOLD)
-  if g.touch:g.draw_pad()
+  var r=d.resaca
+  var x2=w*.13;var ancho=minf(176.,w*.23)
+  g.txt("NV %d · %d/%d XP"%[r.nivel,r.xp,r.coste()],x2,53.,14,Color("#4de6ff"))
+  g.bar(x2-ancho*.5,58.,ancho,5.,DARK)
+  g.bar(x2-ancho*.5,58.,ancho*clampf(float(r.xp)/r.coste(),0.,1.),5.,Color("#4de6ff"))
+  var j=0
+  for i in range(3,8):
+   if r.rangos[i]==0:continue
+   g.txt(("%s ★"%r.EVOLUCIONES[i][1]) if r.evolucionados.has(i) else "%s %d"%[r.TITULOS[i],r.rangos[i]],w-minf(w*.17,125.),48.+18.*j,clampi(int(w/90.),9,13),r.color(i))
+   j+=1
+  if r.aviso_t>0.:g.txt(r.aviso,cx,h*.25,clampi(int(w/34.),12,24),Color("#4de6ff"))
+  if r.pendiente():dibujar_ofertas(g,r,w,h)
+  elif g.touch:g.draw_pad()
   return
  g.bar(0,0,w,h,Color("#100817ed"))
  g.txt("PAUSA" if g.state=="pause" else "TE HAS QUEDADO SECO",cx,h*.29,clampi(int(w/17.),24,44),RED)
@@ -87,3 +99,21 @@ func dibujar(g):
  g.txt("OLA %d   ·   %d BAJAS   ·   RACHA %d"%[d.ronda,g.killed,d.mejor_combo],cx,h*.53,16,WHITE)
  g.txt("RÉCORD %d"%record,cx,h*.62,17,GOLD)
  g.txt("INTRO / A PARA "+("CONTINUAR" if g.state=="pause" else "OTRA RONDA"),cx,h*.78,17,WHITE)
+
+func dibujar_ofertas(g,r,w:float,h:float):
+ g.bar(0,0,w,h,Color("#0c0819f2"))
+ g.txt("¡SUBES DE NIVEL!",w*.5,h*.14,clampi(int(w/24.),24,48),GOLD)
+ g.txt("NIVEL %d · ELIGE TU PRÓXIMA LOCURA"%r.nivel,w*.5,h*.24,clampi(int(w/40.),13,23),WHITE)
+ for i in r.ofertas.size():
+  var id:int=r.ofertas[i]
+  var left=w*(float(i)/3.+.025);var cw=w*.283
+  var centre=left+cw*.5;var top=h*.32;var height=h*.43
+  var col=r.color(id)
+  g.bar(left-3,top-3,cw+6,height+6,col if i==r.seleccion else Color("#63566b"))
+  g.bar(left,top,cw,height,Color("#1c1729"))
+  g.txt(str(i+1),centre,top+height*.19,clampi(int(w/27.),21,40),col)
+  g.txt(r.titulo(id),centre,top+height*.43,clampi(int(w/68.),11,19),col)
+  g.txt(r.rango_texto(id),centre,top+height*.57,clampi(int(w/62.),12,20),WHITE)
+  g.txt(r.descripcion(id),centre,top+height*.72,clampi(int(w/80.),10,16),WHITE)
+  if not r.pista(id).is_empty():g.txt(r.pista(id),centre,top+height*.88,clampi(int(w/96.),9,13),Color("#92b5cd"))
+ g.txt("1 / 2 / 3  ·  CLIC  ·  ← → + A",w*.5,h*.86,clampi(int(w/49.),12,21),GOLD)
