@@ -884,8 +884,8 @@ func enemy_attack_sound(e,point,pose):
 	var distance=pos.distance_to(point)
 	if distance>24.:return
 	var volume=-7.-distance*.45
-	if arcade_mode and e.get("brutal","") in ["romero","romera"] and cue==Clan.Pose.FIRE:
-		audio("bomba",volume-3.,.82 if e.brutal=="romero" else .99)
+	if arcade_mode and e.get("brutal","") in ["romero","romera","cofrade"] and cue==Clan.Pose.FIRE:
+		audio("bomba",volume-3.,{"romero":.82,"romera":.99,"cofrade":.70}.get(e.brutal,.9))
 		return
 	match Clan.projectile(e.k):
 		Clan.BALA:

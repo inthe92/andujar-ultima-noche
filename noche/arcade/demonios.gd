@@ -6,7 +6,8 @@ extends RefCounted
 const ROOT_PROPIO="res://noche/arcade/recursos_propios/"
 const ESPECIES={
  "romero":{"nombre":"ROMERO INFERNAL","ola":1,"k":0,"hp":64,"alto":2.14,"radio":.42,"vel":2.80,"lanz":true,"alcance":15.,"hold":7.5,"cd":2.55,"bolt":4,"dmg":11},
- "romera":{"nombre":"ROMERA INFERNAL","ola":2,"k":1,"hp":76,"alto":2.02,"radio":.40,"vel":3.25,"lanz":true,"alcance":16.,"hold":8.,"cd":2.48,"bolt":5,"dmg":13}
+ "romera":{"nombre":"ROMERA INFERNAL","ola":2,"k":1,"hp":76,"alto":2.02,"radio":.40,"vel":3.25,"lanz":true,"alcance":16.,"hold":8.,"cd":2.48,"bolt":5,"dmg":13},
+ "cofrade":{"nombre":"COFRADE INFERNAL","ola":4,"k":2,"hp":125,"alto":2.52,"radio":.54,"vel":2.35,"lanz":true,"alcance":16.,"hold":9.,"cd":3.10,"bolt":4,"dmg":18}
 }
 const MAX_CADAVERES=16
 var manifest:Dictionary={}

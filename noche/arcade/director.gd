@@ -154,7 +154,7 @@ func sacar_jefe(sim,p)->bool:
   k=9;alias=demonios.elegir(ronda,1,rng,true)
  elif ronda%3!=1:
   var candidatos:Array[String]=[]
-  for a in ["romero","romera"]:
+  for a in demonios.ESPECIES:
    if demonios.manifest.has(a) and demonios.ESPECIES[a].ola<=ronda:candidatos.append(a)
   if not candidatos.is_empty():alias=candidatos[(ronda+1)%candidatos.size()] if ronda>=11 else candidatos.back()
  if not alias.is_empty():k=demonios.ESPECIES[alias].k

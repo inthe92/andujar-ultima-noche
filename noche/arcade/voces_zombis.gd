@@ -64,6 +64,7 @@ func sonar(g,e,clips:Array,urgente:bool,db:float,seguir:bool=true)->bool:
  f.pitch_scale=rng.randf_range(.85,1.14)*(1.08 if e.k in [1,7,8] else .93 if e.k in [2,3] else 1.)
  if especie=="romero":f.pitch_scale*=.78
  elif especie=="romera":f.pitch_scale*=1.08
+ elif especie=="cofrade":f.pitch_scale*=.66
  if e.get("jefe_arcade",false):f.pitch_scale*=.82
  f.attenuation_filter_cutoff_hz=8500. if visible else 1300.
  f.attenuation_filter_db=-8. if visible else -20.

@@ -11,20 +11,20 @@ func run():
  await process_frame;g.begin()
  Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
  var sim=g.sim;var d=sim.arcade;var dem=d.demonios;var p=sim.players[1]
- if dem.manifest.size()!=2:
-  check(false,"Faltan sprites de los dos demonios propios")
+ if dem.manifest.size()!=3:
+  check(false,"Faltan sprites de tres demonios propios")
   print("ARCADE DEMONIOS · ",errores," fallos");g.queue_free();await process_frame;quit(errores);return
- check(dem.manifest.has("romero") and dem.manifest.has("romera") and dem.ESPECIES.size()==2 and dem.raiz_recursos==dem.ROOT_PROPIO,"Solo dos demonios de Andújar, sin arte prestado")
+ check(dem.manifest.has("romero") and dem.manifest.has("romera") and dem.manifest.has("cofrade") and dem.ESPECIES.size()==3 and dem.raiz_recursos==dem.ROOT_PROPIO,"Solo tres demonios de Andújar, sin arte prestado")
  var num_frames=0
  for dato in dem.manifest.values():num_frames+=dato.files.size()
  var texturas=dem.cache.keys().filter(func(k):return k.begins_with(dem.raiz_recursos))
- check(num_frames>=64 and texturas.size()==num_frames,"Todos los sprites propios precargados: "+str(num_frames))
+ check(num_frames>=150 and texturas.size()==num_frames,"Todos los sprites propios precargados: "+str(num_frames))
  var vistos:Dictionary={}
  for ola in range(1,21):
   for i in 45:
    var alias=dem.elegir(ola,45-i,d.rng,ola%5==0 and i==0)
    if not alias.is_empty():vistos[alias]=true
- check(vistos.size()==2 and vistos.has("romero") and vistos.has("romera"),"Solo los demonios propios entran durante veinte olas")
+ check(vistos.size()==3 and vistos.has("romero") and vistos.has("romera") and vistos.has("cofrade"),"Solo los demonios propios entran durante veinte olas")
  check(dem.elegir(15,45,d.rng,true)=="romero" and dem.elegir(20,45,d.rng,true)=="romera","Jefes élite propios del final")
  var vecinos=d.puntos.filter(func(q):return q.distance_to(p.p)<14. and q.distance_to(p.p)>4. and sim.level.visible(p.p+Vector3.UP,q+Vector3.UP))
  for alias in dem.ESPECIES:
@@ -61,7 +61,7 @@ func run():
   var usados=[]
   var i=0
   for alias in dem.ESPECIES:
-   var ancho=(float(i)-.5)*3.8
+   var ancho:float=[-4.8,-2.0,3.8][i]
    var ref=p.p+Vector3(ancho,0,8.+floori(float(i)/4.)*4.)
    var pts=d.puntos.filter(func(q):return q.distance_to(ref)<7. and q.distance_to(p.p)>5. and sim.level.visible(p.p+Vector3.UP*1.48,q+Vector3.UP) and not usados.any(func(ocupado):return ocupado.distance_squared_to(q)<4.))
    if pts.is_empty():i+=1;continue
@@ -75,6 +75,6 @@ func run():
   g.reflect();g.yaw=PI;g.pitch=0.;g.update_view();g.hud.queue_redraw()
   for frame in 20:await RenderingServer.frame_post_draw
   root.get_texture().get_image().save_png("/tmp/arcade-demonios-propios.png")
-  check(sim.enemies.size()==2,"Los dos demonios propios visibles en escena real")
+  check(sim.enemies.size()==3,"Los tres demonios propios visibles en escena real")
  g.queue_free();await process_frame
  print("ARCADE DEMONIOS · ",errores," fallos");quit(errores)
