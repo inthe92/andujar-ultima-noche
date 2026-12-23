@@ -149,7 +149,7 @@ func pie_tactil(g,d,w:float,h:float,y:float):
  elif g.gun==Arms.SHOTGUN:ammo+=" / %d"%maxi(0,p.ammo-p.tube)
  elif g.gun==Arms.RIFLE:ammo+=" / %d"%p.reserve
  elif g.gun>=Arms.COUNT and Arms.firearm(g.gun):ammo+=" / %d"%p.arcade_reserva[g.gun]
- var municion=ArteRomero.icono(ArteRomero.CARTUCHOS if g.gun in [Arms.SHOTGUN,Arms.DOBLE] else (ArteRomero.CELULAS if g.gun in [Arms.PLASMA,Arms.BFG] else ArteRomero.BALAS))
+ var municion=ArteRomero.icono(ArteRomero.CARTUCHOS if g.gun in [Arms.SHOTGUN,Arms.DOBLE] else (2 if g.gun in [Arms.PLASMA,Arms.BFG,Arms.LANZACOHETES] else ArteRomero.BALAS))
  var arma:Texture2D=g.vista_brutal.icono(g.gun) if g.vista_brutal else null
  var salud=RED if g.hp<30 else Color("#84c46d")
  var blindaje=Color("#93b4bb")

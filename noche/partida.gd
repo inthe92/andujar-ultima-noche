@@ -341,12 +341,16 @@ var cristal:Callable
 func shoot(p,front,right):
 	if arcade and not p.gun in Arms.ARCADE_ACTIVAS:return
 	if rescue and rescue.entrance>0.:return
+	if arcade and p.gun==Arms.LANZACOHETES and not arcade.cohetes.puede_lanzar():return
 	if p.owned==0 or not Arms.consume(p):return
 	if es_historia() and Arms.firearm(p.gun):
 		oir_disparo(p)
 		retroceso_historia=minf(.17,retroceso_historia+(.095 if p.gun==Arms.SHOTGUN else .058))
 	var rows=[]
 	var eye=p.p+UP*p.get("arcade_eye",1.48)
+	if arcade and p.gun==Arms.LANZACOHETES:
+		arcade.cohetes.lanzar(eye,front+UP*tan(p.dir.y))
+		return
 	if duel:
 		duel.fire(self,p,eye,front,right)
 		return

@@ -84,4 +84,4 @@ Diseños suministrados por Sebastián para munición, premios, medallas, iconos 
 La secuencia visual de incendio de naranjos y plátanos de sombra también parte de láminas propias suministradas por Sebastián.
 
 ### Arsenal visual propio
-Ilustraciones de primera persona suministradas por Sebastián para pistola, escopeta, motosierra, fusil, escopeta doble y desbrozadora infernal; recortes y animaciones de presentación del videojuego. Los originales completos permanecen locales. Los demás sprites del arsenal publicado y los sonidos libres mantienen su atribución BSD Freedoom.
+Ilustraciones de primera persona suministradas por Sebastián para pistola, escopeta, motosierra, fusil, escopeta doble, desbrozadora infernal y lanzacohetes de arcade; recortes y animaciones de presentación del videojuego. Los originales completos permanecen locales. Los demás sprites del arsenal publicado y los sonidos libres mantienen su atribución BSD Freedoom.

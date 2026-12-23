@@ -86,7 +86,7 @@ func _initialize():
   if not FileAccess.file_exists(armas_propias_path):
    print("Falta el manifiesto de armas propias");quit(8);return
   var armas_propias=JSON.parse_string(FileAccess.get_file_as_string(armas_propias_path))
-  if not armas_propias is Dictionary or not ["pistola","escopeta","sierra","fusil","doble","desbrozadora"].all(func(alias):return armas_propias.get("sets",{}).has(alias)):
+  if not armas_propias is Dictionary or not ["pistola","escopeta","sierra","fusil","doble","desbrozadora","lanzacohetes"].all(func(alias):return armas_propias.get("sets",{}).has(alias)):
    print("Manifiesto de armas propias inválido");quit(8);return
   for alias in armas_propias.sets:
    for frame in armas_propias.sets[alias].frames.values():

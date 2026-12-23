@@ -37,7 +37,9 @@ func run():
  r_dummy(d,p)
  p.gun=Arms.DOBLE;p.arcade_cargas[Arms.DOBLE]=0;p.arcade_reserva[Arms.DOBLE]=0
  check(not Arms.can_load(p),"Doble escopeta sin reserva no recarga")
- b.caja(p.p,2);check(b.cajas.is_empty(),"No quedan células de armas retiradas")
+ var cohetes=p.arcade_reserva[Arms.LANZACOHETES]
+ b.caja(p.p,2);b.actualizar(sim,p,.11)
+ check(p.arcade_reserva[Arms.LANZACOHETES]==cohetes+1 and p.arcade_reserva[Arms.PLASMA]==0,"La caja propia repone un cohete, nunca células")
  b.caja(p.p,0);b.actualizar(sim,p,.11)
  check(p.arcade_reserva[Arms.DOBLE]==4,"Cartuchos reponen doble escopeta")
  p.cool=0.;p.stage_r=0

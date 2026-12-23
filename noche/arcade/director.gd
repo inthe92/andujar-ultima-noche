@@ -37,6 +37,7 @@ var acciones=preload("res://noche/arcade/brutal_acciones.gd").new()
 var demonios=preload("res://noche/arcade/demonios.gd").new()
 var pickups=preload("res://noche/arcade/pickups.gd").new()
 var botin=preload("res://noche/arcade/botin_municion.gd").new()
+var cohetes=preload("res://noche/arcade/cohetes.gd").new()
 var resaca=preload("res://noche/arcade/resaca.gd").new()
 var zonas=preload("res://noche/arcade/zonas.gd").new()
 var naranjos=preload("res://noche/arcade/naranjos.gd").new()
@@ -253,6 +254,7 @@ func actualizar(sim,dt):
  botin.actualizar(sim,p,dt)
  pickups.actualizar(sim,p,botin,dt)
  resaca.actualizar(sim,self,p,dt)
+ cohetes.actualizar(sim,self,p,dt)
  combo_tiempo=maxf(0.,combo_tiempo-dt)
  if combo_tiempo<=0.:combo=0
  if restantes(sim)==0:

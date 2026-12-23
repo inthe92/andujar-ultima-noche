@@ -65,7 +65,7 @@ func dibujar(g,d,w:float,h:float,y:float):
  var x=w*.10
  placa(g,0,y+11,w*.20,"MUNICIÓN",f)
  if w>=h and w*.20>135.:
-  var municion=Arte.icono(Arte.CARTUCHOS if g.gun in [Arms.SHOTGUN,Arms.DOBLE] else (Arte.CELULAS if g.gun in [Arms.PLASMA,Arms.BFG] else Arte.BALAS))
+  var municion=Arte.icono(Arte.CARTUCHOS if g.gun in [Arms.SHOTGUN,Arms.DOBLE] else (2 if g.gun in [Arms.PLASMA,Arms.BFG,Arms.LANZACOHETES] else Arte.BALAS))
   if municion:g.hud.draw_texture_rect(municion,Rect2(8,y+8,26,26),false)
  var actual="∞";var reserva="CUERPO A CUERPO"
  match g.gun:

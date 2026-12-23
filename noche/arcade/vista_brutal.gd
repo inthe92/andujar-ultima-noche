@@ -6,7 +6,7 @@ const Arms=preload("res://noche/armas.gd")
 const ROOT="res://noche/arcade/recursos_brutal/"
 const ROOT_LIBRE="res://noche/arcade/recursos_freedoom/"
 const ROOT_PROPIO="res://noche/arcade/recursos_propios/"
-const ALIAS=["pistola","escopeta","sierra","hacha","fusil","revolver","doble","minigun","plasma","bfg","desbrozadora"]
+const ALIAS=["pistola","escopeta","sierra","hacha","fusil","revolver","doble","minigun","plasma","bfg","desbrozadora","lanzacohetes"]
 const LONA=Vector2(320,168)
 var ruta_recursos:=ROOT
 var manifest:Dictionary={}
@@ -104,7 +104,7 @@ func fotograma(p:Dictionary,kind:int,reloj:float)->String:
  elif Arms.firearm(kind) and cooldown>0. and int(p.get("shots",0))>0:
   var cadencia=float(Arms.cadencia(p if p.get("arcade",false) or kind<Arms.COUNT else {"arcade":true},kind))
   var tiempo=maxf(0.,cadencia-cooldown)
-  var duracion=cadencia if kind==Arms.SHOTGUN else minf(.21,cadencia)
+  var duracion=cadencia if kind==Arms.SHOTGUN else minf(.48 if kind==11 else .21,cadencia)
   if tiempo<duracion:
    estado="fire";fase=clampf(tiempo/duracion,0.,.999)
  elif kind==Arms.BRUSH:
@@ -130,6 +130,11 @@ const DESBROZADORA_DESPLAZA=Vector2(56,66)
 func aplicar_encuadre_desbrozadora(logica:Vector2,origen:Vector2,escala:float)->Vector2:
  return origen+(SIERRA_PIVOTE+DESBROZADORA_DESPLAZA+(logica-SIERRA_PIVOTE).rotated(DESBROZADORA_ANGULO)*DESBROZADORA_AUMENTO)*escala
 
+# Ilustración propia del lanzacohetes arcade: encuadre uniforme que mantiene
+# ambos antebrazos bajo el HUD. La textura conserva dos muestras por punto.
+func aplicar_encuadre_lanzacohetes(logica:Vector2,origen:Vector2,escala:float)->Vector2:
+ return origen+(SIERRA_PIVOTE+Vector2(25,26)+(logica-SIERRA_PIVOTE)*1.12)*escala
+
 func aplicar_encuadre_sierra(logica:Vector2,origen:Vector2,escala:float)->Vector2:
  return origen+(SIERRA_PIVOTE+SIERRA_DESPLAZA+(logica-SIERRA_PIVOTE).rotated(SIERRA_ANGULO)*SIERRA_AUMENTO)*escala
 
@@ -142,7 +147,7 @@ func contorno_sierra(frame:Dictionary,tam:Vector2,origen:Vector2,escala:float,cl
  var logico=tam/maxf(1.,float(frame.get("density",1)))
  for uv in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]:
   var pos=Vector2(frame.x,frame.y)+uv*logico
-  var at=aplicar_encuadre_desbrozadora(pos,origen,escala) if grupo=="desbrozadora" else aplicar_encuadre_sierra(pos,origen,escala)
+  var at=aplicar_encuadre_desbrozadora(pos,origen,escala) if grupo=="desbrozadora" else (aplicar_encuadre_lanzacohetes(pos,origen,escala) if grupo=="lanzacohetes" else aplicar_encuadre_sierra(pos,origen,escala))
   pol.append({"p":at,"uv":uv})
  for borde in 4:
   var eje:int=borde/2
@@ -203,7 +208,7 @@ func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float
  if cambio>0.:y+=sin(PI*clampf(cambio/.21,0.,1.))*minf(w,h)*.18
  if grupo=="accion_patada":y-=sin(PI*p.arcade_kick_fx/.3)*minf(w,h)*.125
  if p.get("arcade_ads",false):y-=minf(w,h)*.015
- if grupo in ["sierra","desbrozadora"] and grupos_propios.has(grupo):
+ if grupo in ["sierra","desbrozadora","lanzacohetes"] and grupos_propios.has(grupo):
   dibujar_sierra(canvas,tex,frame,Vector2(x,y),escala,Rect2(0,0,w,minf(h,bottom+1.)),grupo)
   return true
  var offset=Vector2(float(frame.x),float(frame.y))

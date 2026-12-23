@@ -2,8 +2,8 @@ extends RefCounted
 const Arms=preload("res://noche/armas.gd")
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const MAX_CAJAS=36
-const NOMBRES=["CARTUCHOS","BALAS"]
-const COLORES=[Color("#b43d29"),Color("#e2b950")]
+const NOMBRES=["CARTUCHOS","BALAS","COHETES"]
+const COLORES=[Color("#b43d29"),Color("#e2b950"),Color("#eb683d")]
 var cajas:Array=[]
 var bajas:=0
 var recogidas:=0
@@ -17,16 +17,21 @@ func _init():rng.randomize()
 func tipo(gun:int)->int:
  if gun in [Arms.SHOTGUN,Arms.DOBLE]:return 0
  if gun==Arms.RIFLE:return 1
+ if gun==Arms.LANZACOHETES:return 2
  return -1
 func baja(p,e):
  bajas+=1
  if bajas%2!=1 and not e.get("elite_arcade",false) and not e.get("jefe_arcade",false):return
  var k=tipo(p.gun)
+ # Nunca autofinancia cohetes con sus propias bajas. Sólo premios escasos.
+ if k==2:k=-1
  var disponible=1
  if k<0 or rng.randf()<.35:k=rng.randi_range(0,disponible)
  var at:Vector3=e.get("p",p.p)
  caja(at,k)
- if e.get("elite_arcade",false):caja(at+Vector3(.55,0,.3),rng.randi_range(0,disponible))
+ if e.get("elite_arcade",false):
+  var extra_tipo=2 if p.owned&(1<<Arms.LANZACOHETES) and rng.randf()<.35 else rng.randi_range(0,disponible)
+  caja(at+Vector3(.55,0,.3),extra_tipo)
 func caja(at:Vector3,k:int):
  if k<0 or k>=NOMBRES.size():return
  if cajas.size()>=MAX_CAJAS:cajas.pop_front()
@@ -43,9 +48,12 @@ func reponer(p,k:int)->bool:
    var previo:int=p.reserve
    p.reserve=mini(210,p.reserve+22)
    cambio=p.reserve>previo
+  2:
+   cambio=extra(p,Arms.LANZACOHETES,1)
  return cambio
 func extra(p,gun:int,cuanto:int)->bool:
- if gun!=Arms.DOBLE:return false
+ if gun not in [Arms.DOBLE,Arms.LANZACOHETES]:return false
+ if gun==Arms.LANZACOHETES and not p.owned&(1<<gun):return false
  var previo:int=p.arcade_reserva[gun]
  p.arcade_reserva[gun]=mini(Arms.ARCADE_RES_MAX[gun],previo+cuanto)
  return p.arcade_reserva[gun]>previo

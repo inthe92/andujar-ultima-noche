@@ -9,24 +9,25 @@ const SHAKER=3
 const RIFLE=4
 const COUNT=5
 # Ranuras exclusivas de Arcade, la campaña conserva su contrato de 5.
-const ARCADE_COUNT=11
+const ARCADE_COUNT=12
 const REVOLVER=5
 const DOBLE=6
 const MINIGUN=7
 const PLASMA=8
 const BFG=9
 const DESBROZADORA=10
+const LANZACOHETES=11
 # Sólo conjuntos propios aprobados; identificadores antiguos se conservan
 # para recursos y compatibilidad interna, pero no son equipables en Arcade.
-const ARCADE_ACTIVAS=[SIDEARM,SHOTGUN,BRUSH,RIFLE,DOBLE,DESBROZADORA]
-const ARCADE_MASCARA=(1<<SIDEARM)|(1<<SHOTGUN)|(1<<BRUSH)|(1<<RIFLE)|(1<<DOBLE)|(1<<DESBROZADORA)
-const ARCADE_NAMES=["PISTOLA","ESCOPETA","MOTOSIERRA","HACHA","FUSIL","REVÓLVER","ESCOPETA DOBLE","MINIGUN","PLASMA","BFG","DESBROZADORA"]
-const ARCADE_CARGA=[0,0,0,0,0,6,2,40,25,3,0]
-const ARCADE_RES_MAX=[0,0,0,0,0,36,28,150,90,9,0]
-const ARCADE_RES_INI=[0,0,0,0,0,12,8,50,24,3,0]
-const ARCADE_CAD=[.19,.44,.12,.50,.105,.36,.83,.075,.16,1.35,.32]
-const ARCADE_DANO_EXTRA=[0,0,0,0,0,65,125,23,52,180,48]
-const ARCADE_ALCANCE=[30.,22.,2.2,3.35,45.,32.,24.,35.,38.,48.,3.2]
+const ARCADE_ACTIVAS=[SIDEARM,SHOTGUN,BRUSH,RIFLE,DOBLE,DESBROZADORA,LANZACOHETES]
+const ARCADE_MASCARA=(1<<SIDEARM)|(1<<SHOTGUN)|(1<<BRUSH)|(1<<RIFLE)|(1<<DOBLE)|(1<<DESBROZADORA)|(1<<LANZACOHETES)
+const ARCADE_NAMES=["PISTOLA","ESCOPETA","MOTOSIERRA","HACHA","FUSIL","REVÓLVER","ESCOPETA DOBLE","MINIGUN","PLASMA","BFG","DESBROZADORA","LANZACOHETES"]
+const ARCADE_CARGA=[0,0,0,0,0,6,2,40,25,3,0,1]
+const ARCADE_RES_MAX=[0,0,0,0,0,36,28,150,90,9,0,3]
+const ARCADE_RES_INI=[0,0,0,0,0,12,8,50,24,3,0,1]
+const ARCADE_CAD=[.19,.44,.12,.50,.105,.36,.83,.075,.16,1.35,.32,1.10]
+const ARCADE_DANO_EXTRA=[0,0,0,0,0,65,125,23,52,180,48,115]
+const ARCADE_ALCANCE=[30.,22.,2.2,3.35,45.,32.,24.,35.,38.,48.,3.2,20.]
 const CLIP=5
 const NAMES=["PISTOLA","ESCOPETA","DESBROZADORA","VAREADOR","MÁUSER 1893"]
 const RATE=[.18333,.70,.16,.14,.95]
@@ -101,7 +102,7 @@ static func can_load(p):
 		_:return p.mag<PISTOL and p.get("balas",1)>0
 
 static func firearm(gun):
-	return gun in [SIDEARM,SHOTGUN,RIFLE] or (gun>=COUNT and gun<DESBROZADORA)
+	return gun in [SIDEARM,SHOTGUN,RIFLE,LANZACOHETES] or (gun>=COUNT and gun<DESBROZADORA)
 
 static func collect_head(p):
 	if p.brush_spares>=MAX_HEADS:return false
@@ -214,7 +215,7 @@ static func consume(p):
 	p.arcade_doble_disparo=dual_activo(p)
 	var gasto=2 if p.arcade_doble_disparo else 1
 	if p.get("arcade",false) and p.gun==DESBROZADORA:return true
-	if p.get("arcade_caos",false) and firearm(p.gun):return true
+	if p.get("arcade_caos",false) and firearm(p.gun) and p.gun!=LANZACOHETES:return true
 	if p.get("arcade",false) and p.gun>=COUNT:
 		p.arcade_cargas[p.gun]-=gasto
 	elif p.gun==SHOTGUN:

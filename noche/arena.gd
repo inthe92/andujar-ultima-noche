@@ -265,6 +265,7 @@ func prepare():
 			sim.arcade.zonas.montar(city)
 			sim.arcade.naranjos.montar(city,$Centro,district)
 			sim.arcade.resaca.montar(city)
+			sim.arcade.cohetes.montar(city)
 			sim.arcade.botin.montar(city)
 			sim.arcade.pickups.montar(city)
 			sim.arcade.demonios.montar(city)
@@ -575,6 +576,7 @@ func entrar_iglesia_arcade()->bool:
 	d.botin.cajas.clear();d.acciones.granadas.clear();d.acciones.premios.clear()
 	d.acciones.barriles.clear();d.acciones.barril_desde.clear()
 	d.resaca.efectos.clear()
+	d.cohetes.limpiar()
 	d.demonios.montar(city)
 	d.naranjos.desmontar()
 	for offset in [Vector3(-8,0,9),Vector3(8,0,-9),Vector3(8,0,9),Vector3(-8,0,-9)]:
@@ -1080,6 +1082,7 @@ func _process(dt):
 	if arcade_mode and sim.players.has(1):
 		sim.arcade.demonios.avanzar_muertes(dt,pos,clock,sim.level)
 		sim.arcade.resaca.render(sim.players[1])
+		sim.arcade.cohetes.render()
 		sim.arcade.botin.render()
 		sim.arcade.pickups.render()
 		if sim.arcade.acciones.raiz:sim.arcade.acciones.render(sim.players[1])

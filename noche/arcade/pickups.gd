@@ -3,8 +3,8 @@ extends RefCounted
 const Arms=preload("res://noche/armas.gd")
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const TEX="res://noche/arcade/recursos_propios/pickups_armas.png"
-const MAX_ARMAS=5
-const MAX_SUMINISTROS=29
+const MAX_ARMAS=6
+const MAX_SUMINISTROS=31
 const SECRETOS=[Vector3(-19,0,-58),Vector3(53,0,-35),Vector3(-24,0,20),Vector3(55,0,67),Vector3(-45,0,86)]
 const ARTE_SECRETOS=[Arte.CRUZ,Arte.BAUL,Arte.ESCUDO,Arte.COMBUSTIBLE,Arte.ARMADURA]
 const RADIO=1.35
@@ -30,9 +30,9 @@ func agregar(l,puntos,at,gun:int,k:int,espera:float,min_dist:float):
  objetos.append({"p":q,"gun":gun,"k":k,"espera":espera,"t":0.})
 func preparar(l,puntos:Array,natal:Vector3):
  objetos.clear();tiempo=0.;acumulado=0.
- # Cinco armas propias en calles separadas, pistola inicial.
- var ids=[Arms.SHOTGUN,Arms.BRUSH,Arms.RIFLE,Arms.DOBLE,Arms.DESBROZADORA]
- var sitios=[0,2,4,8,6]
+ # Seis armas propias en calles separadas, pistola inicial.
+ var ids=[Arms.SHOTGUN,Arms.BRUSH,Arms.RIFLE,Arms.DOBLE,Arms.DESBROZADORA,Arms.LANZACOHETES]
+ var sitios=[0,2,4,8,6,7]
  for i in ids.size():
   agregar(l,puntos,ANCLAS[sitios[i]],ids[i],-1,0.,6.)
  for i in ANCLAS.size():
@@ -44,6 +44,8 @@ func preparar(l,puntos:Array,natal:Vector3):
  agregar(l,puntos,Vector3(20,0,35),-1,Arte.MEDALLA,80.,3.)
  # Tesoros de un solo uso, alejados de la línea principal de suministros.
  # La búsqueda se restringe a puntos conectados y libres como los pickups normales.
+ agregar(l,puntos,Vector3(24,0,78),-1,2,0.,4.)
+ agregar(l,puntos,Vector3(-36,0,108),-1,2,0.,4.)
  for i in SECRETOS.size():
   var q=libre(l,puntos,SECRETOS[i],7.)
   if q!=Vector3.INF and q.distance_squared_to(natal)>15.*15.:
@@ -55,6 +57,7 @@ func interior(l,puntos:Array,natal:Vector3):
   agregar(l,puntos,natal+Vector3((i-1)*5.,0,-21.),-1,(i+1)%2,58.,2.)
  agregar(l,puntos,natal+Vector3(0,0,-11.),-1,Arte.BOTIQUIN,65.,2.)
  agregar(l,puntos,natal+Vector3(0,0,-29.),-1,Arte.MEDALLA,80.,2.)
+ agregar(l,puntos,natal+Vector3(5,0,-24.),-1,2,0.,2.)
 func ganar_arma(p,gun:int)->bool:
  if gun==Arms.SIDEARM or not gun in Arms.ARCADE_ACTIVAS or p.owned&(1<<gun):return false
  p.owned|=1<<gun
@@ -104,7 +107,7 @@ func render():
   if d.t!=0.:continue
   var at:Vector3=d.p+Vector3.UP*(.40+.085*sin(tiempo*2.+d.p.x))
   if d.gun>=0 and armas:
-   Arte.poner(armas,ai,2 if d.gun==Arms.DESBROZADORA else d.gun-1,at,Vector2(1.25,1.25),cam);ai+=1
+   Arte.poner(armas,ai,2 if d.gun==Arms.DESBROZADORA else (4 if d.gun==Arms.LANZACOHETES else d.gun-1),at,Vector2(1.25,1.25),cam);ai+=1
   elif d.gun<0 and suministros:
    var celda:int=Arte.CHALECO if d.k==Arte.MEDALLA else d.k
    if d.k==Arte.BOTIQUIN and int(absf(d.p.x))%2==0:celda=Arte.CALIZ
