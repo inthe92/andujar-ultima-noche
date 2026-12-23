@@ -46,7 +46,7 @@ FIJOS={('pistola','destello'):(118,35,84,133),('escopeta','destello'):(106,16,10
        ('sierra','recobra'):(107,39,106,129),('sierra','reposo2'):(107,41,101,127)}
 
 
-def cut_view(img, bounds, protect=None, ignore=(), anchorx=None, smoke_edge=False, scale=SCALE):
+def cut_view(img, bounds, protect=None, ignore=(), anchorx=None, smoke_edge=False, scale=SCALE, protect_polygon=()):
     W,H,source=img;x0,y0,x1,y1=bounds
     w,h=round((x1-x0)*scale),round((y1-y0)*scale)
     rgb=[];protected=[];coords=[]
@@ -64,6 +64,11 @@ def cut_view(img, bounds, protect=None, ignore=(), anchorx=None, smoke_edge=Fals
                 poly=((91,146),(101,150),(112,151),(120,148),(116,157),(113,164),(105,165),(97,169),(94,174),(93,164),(89,157),(95,155))
                 inside=False
                 for a,b in zip(poly,poly[1:]+poly[:1]):
+                    if (a[1]>sy)!=(b[1]>sy) and sx<(b[0]-a[0])*(sy-a[1])/(b[1]-a[1])+a[0]:inside=not inside
+                core|=inside
+            if protect_polygon:
+                inside=False
+                for a,b in zip(protect_polygon,protect_polygon[1:]+protect_polygon[:1]):
                     if (a[1]>sy)!=(b[1]>sy) and sx<(b[0]-a[0])*(sy-a[1])/(b[1]-a[1])+a[0]:inside=not inside
                 core|=inside
             protected.append(core)

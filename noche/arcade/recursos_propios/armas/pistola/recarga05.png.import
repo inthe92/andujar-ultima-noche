@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bepbgf6u5lx06"
-path="res://.godot/imported/reposo2.png-cb8a912e29829c72711fdd47b58e9957.ctex"
+uid="uid://tn84543wm0t5"
+path="res://.godot/imported/recarga05.png-109419eb1f0a61deb12fdbafc6a5ce58.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://noche/arcade/recursos_propios/armas/pistola/reposo2.png"
-dest_files=["res://.godot/imported/reposo2.png-cb8a912e29829c72711fdd47b58e9957.ctex"]
+source_file="res://noche/arcade/recursos_propios/armas/pistola/recarga05.png"
+dest_files=["res://.godot/imported/recarga05.png-109419eb1f0a61deb12fdbafc6a5ce58.ctex"]
 
 [params]
 
