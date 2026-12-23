@@ -46,7 +46,7 @@ FIJOS={('pistola','destello'):(118,35,84,133),('escopeta','destello'):(106,16,10
        ('sierra','recobra'):(107,39,106,129),('sierra','reposo2'):(107,41,101,127)}
 
 
-def cut_view(img, bounds, protect=None, ignore=(), anchorx=None, smoke_edge=False, scale=SCALE, protect_polygon=()):
+def cut_view(img, bounds, protect=None, ignore=(), anchorx=None, smoke_edge=False, scale=SCALE, protect_polygon=(), density=1):
     W,H,source=img;x0,y0,x1,y1=bounds
     w,h=round((x1-x0)*scale),round((y1-y0)*scale)
     rgb=[];protected=[];coords=[]
@@ -115,7 +115,7 @@ def cut_view(img, bounds, protect=None, ignore=(), anchorx=None, smoke_edge=Fals
         # derecho recortado por la cuadrícula. Aplicar una transición
         # únicamente a ese humo neutral; las manos, dientes y carcasa cálida
         # permanecen sólidas y con sus posiciones intactas.
-        humo_borde=smoke_edge and coords[i][1]<705 and x>=w-17 and max(c)-min(c)<=70 and c[2]>=c[0]-8
+        humo_borde=smoke_edge and coords[i][1]<705 and x>=w-17*density and max(c)-min(c)<=70 and c[2]>=c[0]-8
         if not protected[i] and (exterior[i] or (near and min(c)>110) or humo_borde):
             # Descontaminar el blanco usando alfa variable. El humo conserva
             # translucidez real en CanvasItem, no una caja blanca opaca.
@@ -123,9 +123,9 @@ def cut_view(img, bounds, protect=None, ignore=(), anchorx=None, smoke_edge=Fals
             if alpha<(.12 if scale>1 else .035):continue
             c=tuple(max(0,min(255,round(255-(255-v)/alpha))) for v in c)
             # Un borde de celda de humo no debe verse como una tira cortada.
-            if exterior[i]:alpha*=min(1.,(x+1)/4.,(w-x)/4.)
+            if exterior[i]:alpha*=min(1.,(x+1)/(4.*density),(w-x)/(4.*density))
             if humo_borde:
-                f=max(0.,min(1.,(w-x-1)/13.));alpha*=f*f*(3.-2.*f)
+                f=max(0.,min(1.,(w-x-1)/(13.*density)));alpha*=f*f*(3.-2.*f)
         rgba[i*4:i*4+4]=bytes((*c,round(255*alpha)))
     if scale>1:
         # La miniatura tiene puntos de compresión/difusión dispersos por el
@@ -147,7 +147,7 @@ def cut_view(img, bounds, protect=None, ignore=(), anchorx=None, smoke_edge=Fals
     t=max(0,min(i//w for i in visible)-1);b=min(h,max(i//w for i in visible)+2)
     # Eje en el centro de cada celda y baseline de todas las manos en y=774.
     # Nunca se centra por caja visible: el giro de las manos permanece real.
-    ox=160-round(w/2 if anchorx is None else (anchorx-x0)*w/(x1-x0))+l;oy=168-h+t
+    ox=160*density-round(w/2 if anchorx is None else (anchorx-x0)*w/(x1-x0))+l;oy=168*density-h+t
     trim=bytes(bytearray().join(rgba[(y*w+l)*4:(y*w+r)*4] for y in range(t,b)))
     # Se conserva la lona, aunque la parte más alta del humo deba recortarse.
     if oy<0:
@@ -210,6 +210,10 @@ def build(only=None):
         else:
             img=read_rgb(SRC/f'arma-{alias}.jpg');assert img[:2]==(2048,1152)
             top,base,scale=TOP,BASE,SCALE
+        # La motosierra se muestra ampliada; conservar dos muestras de la
+        # ilustración original por píxel lógico. No reescalar el PNG anterior.
+        density=2 if alias=='sierra' else 1
+        scale*=density
         frames={};captures[alias]=[]
         for i,name in enumerate(names):
             x0=round(img[0]*i/len(names));x1=round(img[0]*(i+1)/len(names));anchor=(x0+x1)/2
@@ -217,11 +221,22 @@ def build(only=None):
                 edges=(0,76,157,239,320,402,484,568,640)
                 x0,x1=edges[i:i+2]
             if alias=='escopeta' and name=='retroceso':x0=752
-            w,h,x,y,rgba=conservar_lona(cut_view(img,(x0,top,x1,base),PROTECT.get((alias,name)),IGNORE.get((alias,name),()),anchor,alias=='sierra',scale),FIJOS.get((alias,name)))
+            layout=FIJOS.get((alias,name))
+            if layout is not None:layout=tuple(v*density for v in layout)
+            w,h,x,y,rgba=conservar_lona(cut_view(img,(x0,top,x1,base),PROTECT.get((alias,name)),IGNORE.get((alias,name),()),anchor,alias=='sierra',scale,density=density),layout)
             target=OUT/alias/(name+'.png');target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(png(w,h,rgba))
-            frames[name]={'file':f'armas/{alias}/{name}.png','x':x,'y':y}
-            captures[alias].append((w,h,x,y,rgba))
-            assert x>=0 and y>=0 and x+w<=320 and y+h<=168,(alias,name,x,y,w,h)
+            frames[name]={'file':f'armas/{alias}/{name}.png','x':x//density,'y':y//density}
+            if density>1:
+                assert all(v%density==0 for v in (w,h,x,y))
+                frames[name]['density']=density
+                # QA lógica a escala común; PNG de juego conserva 2x reales.
+                low=bytearray()
+                for yy in range(0,h,density):
+                    for xx in range(0,w,density):
+                        i=(yy*w+xx)*4;low.extend(rgba[i:i+4])
+                captures[alias].append((w//density,h//density,x//density,y//density,bytes(low)))
+            else:captures[alias].append((w,h,x,y,rgba))
+            assert x>=0 and y>=0 and x+w<=320*density and y+h<=168*density,(alias,name,x,y,w,h)
         manifest['sets'][alias]={'frames':frames,'states':states}
         for obsolete in old.get(alias,{}).get('frames',{}).keys()-frames.keys():
             if not isinstance(obsolete,str) or '/' in obsolete or '..' in obsolete:continue

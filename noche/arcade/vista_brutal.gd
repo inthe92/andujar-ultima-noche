@@ -108,12 +108,13 @@ func fotograma(p:Dictionary,kind:int,reloj:float)->String:
  return nombre if nombre!="" else _elegir(reposo,0.)
 
 # Encuadre exclusivo de la motosierra propia. Transformación uniforme de la
-# lona original: al inclinar la hoja a la izquierda, el borde del antebrazo
-# entra por debajo del HUD. El icono y las texturas originales no cambian.
-const SIERRA_ANGULO=-37.*PI/180.
+# lona original: giro y desplazamiento equilibrados para que los dos bordes
+# de los guantes (incluido el extremo inferior derecho) queden detrás del HUD.
+# El icono conserva su orientación y proporciones.
+const SIERRA_ANGULO=-25.*PI/180.
 const SIERRA_AUMENTO=1.45
 const SIERRA_PIVOTE=Vector2(160,168)
-const SIERRA_DESPLAZA=Vector2(40,18)
+const SIERRA_DESPLAZA=Vector2(25,40)
 
 func aplicar_encuadre_sierra(logica:Vector2,origen:Vector2,escala:float)->Vector2:
  return origen+(SIERRA_PIVOTE+SIERRA_DESPLAZA+(logica-SIERRA_PIVOTE).rotated(SIERRA_ANGULO)*SIERRA_AUMENTO)*escala
@@ -123,8 +124,10 @@ func aplicar_encuadre_sierra(logica:Vector2,origen:Vector2,escala:float)->Vector
 # depende de que el color del HUD tape lo que queda por debajo.
 func contorno_sierra(frame:Dictionary,tam:Vector2,origen:Vector2,escala:float,clip:Rect2)->Array:
  var pol:Array=[]
+ # PNG de detalle 2x, posición y tamaño de la lona siguen en puntos lógicos.
+ var logico=tam/maxf(1.,float(frame.get("density",1)))
  for uv in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]:
-  pol.append({"p":aplicar_encuadre_sierra(Vector2(frame.x,frame.y)+uv*tam,origen,escala),"uv":uv})
+  pol.append({"p":aplicar_encuadre_sierra(Vector2(frame.x,frame.y)+uv*logico,origen,escala),"uv":uv})
  for borde in 4:
   var eje:int=borde/2
   var menor=borde%2==0

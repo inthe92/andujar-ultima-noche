@@ -61,6 +61,19 @@ func run():
     var anchor=Vector2(w*.5-160.*scale-5.,bottom-168.*scale-minf(w,h)*.015)
     var pol=g.vista_brutal.contorno_sierra(f,tex.get_size(),anchor,scale,Rect2(0,0,w,bottom+1.))
     check(pol.size()>=3 and pol.all(func(v):return v.p.x>=-.01 and v.p.x<=w+.01 and v.p.y>=-.01 and v.p.y<=bottom+1.01 and v.uv.x>=-.001 and v.uv.x<=1.001 and v.uv.y>=-.001 and v.uv.y<=1.001),"Recorte HUD y UV: "+orientacion+" / "+nombre)
+    var density:float=f.get("density",1.)
+    check(density==2. and tex.get_width()>200 and tex.get_height()>240,"Detalle de la hoja original: "+nombre)
+    var img=tex.get_image()
+    var oculta=true
+    # El borde de la mano del lado derecho de la pantalla corresponde al
+    # borde inferior original, que por el giro ascendía y volvía a verse.
+    for xx in img.get_width():
+     for yy in range(img.get_height()-2,img.get_height()):
+      if img.get_pixel(xx,yy).a<.10:continue
+      var at=g.vista_brutal.aplicar_encuadre_sierra(Vector2(f.x+float(xx)/density,f.y+float(yy)/density),anchor,scale)
+      if at.y<bottom+1.:oculta=false
+    var corte=g.vista_brutal.aplicar_encuadre_sierra(Vector2(109,120),anchor,scale)
+    check(oculta and corte.y>=bottom+1.,"Ambos bordes de guante fuera del HUD: "+orientacion+" / "+nombre)
   for i in 6:
    p.shot=ciclo*(1.-(i+.5)/6.)
    vistos[g.vista_brutal.fotograma(p,Arms.BRUSH,0.)]=true
