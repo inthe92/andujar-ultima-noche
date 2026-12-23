@@ -108,8 +108,14 @@ func empezar(p):
  anuncio="OLEADA %02d · %s"%[ronda,NOMBRES[(ronda-1)%NOMBRES.size()]]
  if ronda%5==0:anuncio="OLEADA %02d · ¡NOCHE DE LOCURA!"%ronda
  aviso=2.7
+func sector_aparicion(q:Vector3,p:Vector3)->int:
+ return posmod(roundi(atan2(q.z-p.z,q.x-p.x)/(TAU/8.)),8)
+
 func punto(sim,p)->Vector3:
  if puntos.is_empty():return Vector3.INF
+ var sectores=[0,0,0,0,0,0,0,0]
+ for e in sim.enemies:
+  if e.life>0:sectores[sector_aparicion(e.p,p.p)]+=1
  var candidato=Vector3.INF
  var mejor=-INF
  # Muestreo acotado: cerca, en el mismo mapa navegable y sin solapar.
@@ -121,7 +127,9 @@ func punto(sim,p)->Vector3:
   for e in sim.enemies:
    if e.life>0 and e.p.distance_squared_to(q)<2.25:libre=false;break
   if not libre:continue
-  var score=30.-absf(d-16.)+rng.randf()*6.
+  var score=30.-absf(d-16.)+rng.randf()*8.
+  # Favorecer distintos cruces sin recorrer la horda por cada candidato.
+  score-=1.4*sectores[sector_aparicion(q,p.p)]
   if sim.level.visible(q+Vector3.UP,p.p+Vector3.UP):score+=4.
   if score>mejor:mejor=score;candidato=q
  if candidato!=Vector3.INF:return candidato
@@ -208,11 +216,8 @@ func actualizar(sim,dt):
   pausa-=dt
   if pausa<=0.:
    if not iglesia and ronda==FINAL_OLA-1:
-    # La última ola no empieza fuera del interior, ni antes de desbloquear
-    # la ruta. El jugador puede seguir avanzando durante esta tregua.
-    if not zonas.final_abierto() or p.p.z<=80. or p.p.x>=-15.:
-     anuncio="ÚLTIMA MISA · LLEGA AL AYUNTAMIENTO";aviso=1.5
-     return
+    # La ruta es libre: tras la 19 se pasa directamente a San Miguel
+    # desde cualquier calle, sin obligar a atravesar la ciudad.
     if not abrir_iglesia.is_valid() or not abrir_iglesia.call():
      anuncio="PREPARANDO SAN MIGUEL";aviso=1.5;return
     iglesia=true

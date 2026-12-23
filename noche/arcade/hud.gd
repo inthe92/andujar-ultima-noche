@@ -56,15 +56,8 @@ func dibujar(g):
    if demonio:g.hud.draw_texture_rect(demonio,Rect2(cx-ancho*.5-29.,base-1.,27.,27.),false)
    g.bar(cx-ancho*.5,base+15.,ancho*clampf(float(boss.life)/float(boss.jefe_vida),0.,1.),7.,RED)
    g.txt("%s · %d / %d"%[boss.jefe_nombre,maxi(0,ceili(boss.life)),boss.jefe_vida],cx,base+12.,clampi(int(w/83.),10,15),GOLD)
-  var z=d.zonas
-  var ruta="%d/5 · %s"%[z.zona+1,z.NOMBRES[z.zona]]
-  if not z.final_abierto():ruta+="  →  %s · %d CR"%[z.siguiente(),z.precio()]
-  else:ruta="SAN MIGUEL · "+("SUPERVIVENCIA INFINITA" if d.victoria else "ÚLTIMA MISA") if d.iglesia else ruta+" · SAN MIGUEL EN OLA 20"
+  var ruta="SAN MIGUEL · "+("SUPERVIVENCIA INFINITA" if d.victoria else "ÚLTIMA MISA") if d.iglesia else g.sim.level.district(g.sim.players[1].p)+" · CIUDAD ABIERTA"
   g.txt(ruta,cx,y-29.,clampi(int(w/55.),10,16),GOLD)
-  if z.cerca(g.sim.players[1].p):
-   var prompt="E / Y · ABRIR POR %d CR"%z.precio() if z.creditos>=z.precio() else "FALTAN %d CR"% (z.precio()-z.creditos)
-   if d.superadas<z.requisito():prompt="SUPERA LA OLA %d"%z.requisito()
-   g.txt(prompt,cx,h*.58,clampi(int(w/32.),14,23),WHITE)
   if g.weapon.get("impulso_aire",false):
    g.txt("¡IMPULSO!",cx,h*.67,20,Color("#48ebff"))
   decor.dibujar(g,d,w,h,y)
@@ -117,7 +110,7 @@ func cabecera_tactil(g,d,w:float)->float:
  var row=44.
  var r=d.resaca
  var segundos=int(g.sim.timer)
- var datos=["%d CR · Z%d/5"%[d.zonas.creditos,d.zonas.zona+1],"NV %d · %d/%d XP"%[r.nivel,r.xp,r.coste()],"OLA %d/%d · %d"%[d.ronda,d.FINAL_OLA,d.restantes(g.sim)],"%d PTS · ×%d"%[d.puntuacion,d.combo],"%02d:%02d"%[segundos/60,segundos%60]]
+ var datos=["%d CR"%d.zonas.creditos,"NV %d · %d/%d XP"%[r.nivel,r.xp,r.coste()],"OLA %d/%d · %d"%[d.ronda,d.FINAL_OLA,d.restantes(g.sim)],"%d PTS · ×%d"%[d.puntuacion,d.combo],"%02d:%02d"%[segundos/60,segundos%60]]
  if d.victoria:datos[2]="OLA %d ∞ · %d"%[d.ronda,d.restantes(g.sim)]
  var limites=[0.,.20,.43,.65,.85,1.]
  g.bar(0,0,w,row,Color("#1c1813e8"))
@@ -168,8 +161,6 @@ func mandos_tactil(g,d):
   g.hud.draw_circle(at,radius,Color("#a43722ce") if active else (Color("#75291ba8") if k=="fire" else Color("#211b17ad")))
   g.hud.draw_arc(at,radius,0.,TAU,36,c,2.)
   g.txt("FUEGO" if k=="fire" else "SALTO",at.x,at.y+5.,17,WHITE)
- if d.zonas.cerca(g.sim.players[1].p):
-  boton(g,p.buttons.interact,"ABRIR",GOLD,true)
  boton(g,p.buttons.pause,"PAUSA",GOLD,false)
 
 func dibujar_tactil(g,d,w:float,h:float):
@@ -220,16 +211,8 @@ func dibujar_tactil(g,d,w:float,h:float):
  if d.aviso>0.:decor.texto_fino(g,d.anuncio,cx,banner+50.,w*.51,19,WHITE)
  var r=d.resaca
  if r.aviso_t>0.:decor.texto_fino(g,r.aviso,cx,banner+73.,w*.53,16,Color("#4de6ff"))
- var z=d.zonas
- var ruta="%d/5 · %s"%[z.zona+1,z.NOMBRES[z.zona]]
- if not z.final_abierto():ruta+=" → %d CR"%z.precio()
- elif d.victoria:ruta="SAN MIGUEL · INFINITO" if d.iglesia else ruta+" · INFINITO"
- else:ruta="SAN MIGUEL · ÚLTIMA MISA" if d.iglesia else ruta+" · SAN MIGUEL EN OLA 20"
+ var ruta="SAN MIGUEL · "+("INFINITO" if d.victoria else "ÚLTIMA MISA") if d.iglesia else g.sim.level.district(g.sim.players[1].p)+" · CIUDAD ABIERTA"
  decor.texto_fino(g,ruta,cx,y-32.,w*.45,15,GOLD)
- if z.cerca(g.sim.players[1].p):
-  var prompt="TOCA ABRIR · %d CR"%z.precio() if z.creditos>=z.precio() else "FALTAN %d CR"%(z.precio()-z.creditos)
-  if d.superadas<z.requisito():prompt="SUPERA LA OLEADA %d"%z.requisito()
-  decor.texto_fino(g,prompt,cx,h*.58,w*.52,22,WHITE)
  var estado=""
  if g.weapon.get("arcade_berserk",0.)>0.:estado="BERSERK"
  if g.weapon.get("arcade_invul",0.)>0.:estado+=(" · " if not estado.is_empty() else "")+"INVULNERABLE"

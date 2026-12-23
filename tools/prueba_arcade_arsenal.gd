@@ -61,14 +61,10 @@ func run():
     jefes[d.ronda]=e.jefe_nombre
    p.kills+=1;d.baja(p,e)
   sim.enemies.clear();d.tras_tick(sim)
-  if not d.zonas.final_abierto() and d.superadas>=d.zonas.requisito() and d.zonas.creditos>=d.zonas.precio():
-   var accesos=d.puntos.filter(func(q):return d.zonas.cerca(q))
-   if not accesos.is_empty():p.p=accesos[0];d.zonas.comprar(d,p)
-   if d.zonas.final_abierto():p.p=sim.level.nodes.get_point_position(sim.level.nodes.get_closest_point(Vector3(-33,0,105)))
   if sim.finished:break
  print("RITMO IDEAL: ",sim.timer," s / ",d.superadas," olas / ",p.kills," bajas / NV ",r.nivel)
  check(sim.finished and d.superadas>=20 and d.victoria and sim.timer>=1100. and sim.timer<=1250.,"Final cerca de 20 minutos con ejecución ideal")
- check(d.zonas.final_abierto() and p.owned==1023,"Ruta completa y arsenal desbloqueado")
+ check(d.zonas.final_abierto() and p.owned==1023,"Ciudad abierta y arsenal desbloqueado")
  check(jefes.size()==20 and orden_jefes and jefes_rango,"Un jefe gigante, de ataque a distancia y al final de las veinte olas")
  check(jefes.get(5,"")=="REY DE LA ROMERÍA" and jefes.get(10,"")=="REY DE LA ROMERÍA","Rey de la Romería conserva sus dos grandes finales")
  if d.demonios.manifest.size()>=2:check(jefes.get(15,"")=="CAPATAZ DEL INFIERNO" and jefes.get(20,"")=="SEÑORA DE LAS BRASAS","Jefes propios en olas 15 y 20")

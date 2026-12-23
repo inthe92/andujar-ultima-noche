@@ -580,10 +580,6 @@ func entrar_iglesia_arcade()->bool:
 	print("SAN MIGUEL ARCADE · ",d.puntos.size()," nodos alcanzables")
 	return true
 
-func comprar_acceso_arcade():
-	if sim.arcade.zonas.comprar(sim.arcade,sim.players[1]):audio("recoge",-5.)
-	hud.queue_redraw()
-
 func clear_input():
 	super.clear_input()
 	acciones_pulsadas.clear()
@@ -641,14 +637,12 @@ func entrada_tactil_arcade(event)->bool:
 		var opcion=pad_input.oferta_en(event.position)
 		if opcion>=0:elegir_resaca(opcion)
 		return true
-	var accion=pad_input.press(event.index,event.position,sim.arcade.zonas.cerca(sim.players[1].p))
+	var accion=pad_input.press(event.index,event.position,false)
 	match accion:
 		"pause":stop("pause")
 		"jump":jump=true
 		"reload":request_reload()
 		"weapon":swap(1)
-		"interact":
-			if sim.arcade.zonas.cerca(sim.players[1].p):comprar_acceso_arcade()
 	return true
 
 func _input(event):
@@ -686,9 +680,7 @@ func _input(event):
 				JOY_BUTTON_START:stop("pause")
 				JOY_BUTTON_A:jump=true
 				JOY_BUTTON_X:request_reload()
-				JOY_BUTTON_Y:
-					if sim.arcade.zonas.cerca(sim.players[1].p):comprar_acceso_arcade()
-					else:acciones_pulsadas.shield=true
+				JOY_BUTTON_Y:acciones_pulsadas.shield=true
 				JOY_BUTTON_B:acciones_pulsadas.kick=true
 				JOY_BUTTON_DPAD_UP:acciones_pulsadas.grenade=true
 				JOY_BUTTON_DPAD_DOWN:acciones_pulsadas.light=true
@@ -719,8 +711,7 @@ func _input(event):
 		select_weapon(9 if event.keycode==KEY_0 else event.keycode-KEY_1);return
 	if arcade_mode and event is InputEventKey and event.keycode==KEY_E:
 		if event.pressed and not event.echo and state=="play":
-			if sim.arcade.zonas.cerca(sim.players[1].p):comprar_acceso_arcade()
-			else:acciones_pulsadas.shield=true
+			acciones_pulsadas.shield=true
 		return
 	var entrada_tecla=event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_E
 	var entrada_mando=event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_Y

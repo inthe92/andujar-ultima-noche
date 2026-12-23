@@ -164,7 +164,7 @@ func superior(g,d,w:float,h:float,mostrar_fps:bool,siguiente:String)->float:
  var fps=Engine.get_frames_per_second()
  var col_tiempo=VERDE if mostrar_fps and fps>=120 else VIVO
  if mostrar_fps:tiempo+=" · %d FPS"%fps
- var creditos="%d CR · Z%d/5"%[d.zonas.creditos,d.zonas.zona+1]
+ var creditos="%d CR"%d.zonas.creditos
  if d.caos_tiempo>0.:creditos="%d CR · CAOS ×2"%d.zonas.creditos
  var oleada=("OLA %02d ∞ · %d RESTAN"%[d.ronda,d.restantes(g.sim)]) if d.victoria else ("OLA %02d/%02d · %d RESTAN"%[d.ronda,d.FINAL_OLA,d.restantes(g.sim)])
  var score="%07d PTS"%d.puntuacion

@@ -92,8 +92,7 @@ func layout_arcade():
 	buttons={
 		"pause":Rect2(size.x-seguro-unit*.135,54.,unit*.135,unit*.087),
 		"reload":Rect2(seguro+ancho*.18,size.y-limite_hud,ancho*.21,limite_hud),
-		"weapon":Rect2(seguro+ancho*.39,size.y-limite_hud,ancho*.27,limite_hud),
-		"interact":Rect2(size.x-seguro-unit*.215,base-unit*.215,unit*.215,unit*.088)
+		"weapon":Rect2(seguro+ancho*.39,size.y-limite_hud,ancho*.27,limite_hud)
 	}
 
 func oferta_en(p:Vector2)->int:
@@ -108,9 +107,8 @@ func rect_fin(index:int)->Rect2:
 	if index==2:return Rect2(size.x*.5-w*.5,size.y*.70,w,h)
 	return Rect2(size.x*.5+(float(index)-1.)*w+(float(index)-.5)*16.,size.y*.70,w,h)
 
-func press_arcade(id,p:Vector2,cerca:bool)->String:
-	for key in ["pause","reload","weapon","interact"]:
-		if key=="interact" and not cerca:continue
+func press_arcade(id,p:Vector2,_cerca:bool)->String:
+	for key in ["pause","reload","weapon"]:
 		if buttons[key].has_point(p):
 			return key
 	if p.distance_to(centers.fire)<radii.fire*1.04:

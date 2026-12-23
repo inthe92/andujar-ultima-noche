@@ -101,9 +101,7 @@ func run():
  await foto("cambio-directo")
  check(not pad.buttons.has("extra") and not pad.buttons.has("kick") and pad.buttons.weapon.position.y>=pad.size.y-pad.limite_hud and pad.buttons.reload.position.y>=pad.size.y-pad.limite_hud,"Sin acciones extra ni botones flotantes de arma/recarga")
  g.acciones_pulsadas.clear()
- if not d.zonas.cerca(p.p):
-  boton(23,"interact")
-  check(not g.acciones_pulsadas.get("shield",false),"Tocar área de ABRIR lejos de acceso no activa escudo")
+ check(not pad.buttons.has("interact") and d.zonas.final_abierto(),"No hay botón ABRIR ni accesos en móvil")
  # La elección de nivel no cae en el manejo de ratón ni activa disparo.
  d.resaca.xp=d.resaca.coste()
  d.resaca.elegir_ofertas()
@@ -112,12 +110,7 @@ func run():
  var rango=d.resaca.rangos[eleccion] if eleccion<d.resaca.rangos.size() else -1
  toque(26,Vector2(g.hud.size.x*.83,g.hud.size.y*.52));toque(26,Vector2(g.hud.size.x*.83,g.hud.size.y*.52),false)
  check(not d.resaca.pendiente() and (rango<0 or d.resaca.rangos[eleccion]==rango+1),"Tocar tarjeta elige mejora exacta")
- var cercanos=d.puntos.filter(func(q):return d.zonas.cerca(q))
- check(not cercanos.is_empty(),"Acceso de créditos alcanzable")
- if not cercanos.is_empty():
-  p.p=cercanos[0];d.zonas.creditos=d.zonas.precio()+5;d.superadas=d.zonas.requisito()
-  boton(27,"interact")
-  check(d.zonas.zona==1 and d.zonas.creditos==5,"Botón ABRIR compra acceso con créditos reales")
+ check(d.puntos.size()>1850,"Toda la ciudad disponible en móvil")
  toque(30,pad.centers.move);arrastra(30,pad.centers.move-Vector2(0,30))
  boton(31,"pause")
  check(g.state=="pause" and pad.move_id<0 and pad.stick==Vector2.ZERO,"Pausa libera todos los controles")
@@ -133,7 +126,7 @@ func run():
  g.state="dead"
  var otra=pad.rect_fin(2).get_center()
  toque(36,otra);toque(36,otra,false)
- check(g.state=="play" and g.sim.arcade.zonas.zona==0,"Fin de partida permite volver a jugar con toque")
+ check(g.state=="play" and g.sim.arcade.zonas.final_abierto(),"Fin de partida permite volver a jugar con toque")
  # Las acciones retiradas del táctil siguen accesibles en PC y mando.
  g.touch=false;g.acciones_pulsadas.clear()
  var tecla=InputEventKey.new();tecla.keycode=KEY_Q;tecla.pressed=true

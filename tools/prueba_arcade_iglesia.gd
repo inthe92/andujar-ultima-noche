@@ -21,22 +21,10 @@ func run():
  p.owned=1023;p.gun=4;p.rifle=21;p.reserve=90
  d.resaca.nivel=18;d.resaca.xp=12;d.resaca.rangos[0]=4
  g.next_gun=4
- g._physics_process(1./60.)
- check(d.ronda==19 and not d.iglesia and not sim.finished and d.puntuacion==43210,"La última ola espera la ruta, no regala créditos ni victoria")
- # Aperturas por el mismo input que usa escritorio/móvil.
- for i in 4:
-  var accesos=d.puntos.filter(func(q):return d.zonas.cerca(q))
-  if accesos.is_empty():check(false,"Acceso alcanzable");quit(1);return
-  p.p=accesos[0]
-  if g.touch:toque(g,g.pad_input.buttons.interact.get_center())
-  else:
-   var ev=InputEventKey.new();ev.keycode=KEY_E;ev.pressed=true
-   g._input(ev)
- check(d.zonas.final_abierto(),"Apertura real de los cuatro accesos")
+ check(d.zonas.final_abierto() and not g.city.has_node("AccesosArcade"),"Toda la ciudad está abierta incluso antes de la última ola")
  var saldo=d.zonas.creditos
- g._physics_process(1./60.)
- check(not d.iglesia and d.ronda==19,"No teletransporta antes de llegar al Ayuntamiento")
- p.p=sim.level.nodes.get_point_position(sim.level.nodes.get_closest_point(Vector3(-33,0,105)))
+ # Pasa a la iglesia desde cualquier calle: no hay paseo obligatorio.
+ p.p=d.natal
  g._physics_process(1./60.)
  check(d.iglesia and d.ronda==20 and d.pendientes==90 and not sim.finished,"Ola 20 comienza sólo dentro de San Miguel")
  if not d.iglesia:quit(1);return
@@ -104,6 +92,6 @@ func run():
   if d.ronda>20:break
  check(g.state=="play" and d.ronda==21 and d.iglesia and not sim.finished and sim.level==l,"Modo infinito continúa en la misma iglesia")
  g.prepare()
- check(not is_instance_valid(l.escena) and g.iglesia_arcade==null and not g.sim.arcade.iglesia and g.sim.arcade.zonas.zona==0,"Nueva partida vuelve a Ollerías, sin iglesia residual")
+ check(not is_instance_valid(l.escena) and g.iglesia_arcade==null and not g.sim.arcade.iglesia and g.sim.arcade.zonas.final_abierto(),"Nueva partida vuelve a Ollerías, sin iglesia residual")
  g.queue_free();await process_frame
  print("ARCADE IGLESIA · ",errores," fallos");quit(errores)
