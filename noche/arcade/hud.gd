@@ -1,16 +1,18 @@
 extends RefCounted
 const Arms=preload("res://noche/armas.gd")
 const ArteRomero=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
-const GOLD=Color("#ffce57")
-const WHITE=Color("#fff2db")
-const RED=Color("#ff5a37")
+const GOLD=Color("#fff0cf")
+const WHITE=Color("#fff0cf")
+const RED=Color("#e2373b")
 const DARK=Color("#25221ded")
 const GUNS=Arms.ARCADE_NAMES
-var decor=preload("res://noche/arcade/hud_romero.gd").new()
+var decor=preload("res://noche/arcade/hud_comic.gd").new()
 var mostrar_fps:=true
 var records=preload("res://noche/arcade/records.gd").new()
 
-func reiniciar():records.reiniciar()
+func reiniciar():
+ records.reiniciar()
+ decor.reiniciar_cara()
 func guardar(score:int,ola:int,combo:int,victoria_ms:int=0):
  records.guardar(score,ola,combo,victoria_ms)
 
@@ -94,6 +96,7 @@ func dibujar(g):
    if fuego:g.hud.draw_texture_rect(fuego,Rect2(w-38.,y-36.,32.,32.),false)
   return
  g.bar(0,0,w,h,Color("#100817ed"))
+ if g.state=="dead":decor.retrato_tactil(g,Rect2(cx-42.,h*.045,84.,h*.18),0.)
  g.txt("PAUSA" if g.state=="pause" else ("¡ANDÚJAR CONQUISTADA!" if g.state=="won" else "TE HAS QUEDADO SECO"),cx,h*.29,clampi(int(w/17.),24,44),RED)
  g.txt("%07d PUNTOS"%d.puntuacion,cx,h*.42,30,GOLD)
  g.txt("OLA %d   ·   %d BAJAS   ·   RACHA %d"%[d.ronda,g.killed,d.mejor_combo],cx,h*.53,16,WHITE)
@@ -104,8 +107,7 @@ func dibujar(g):
 # Marco superior e inferior compactos de la misma paleta; el centro de
 # pantalla queda libre para orientar el arma y leer a los enemigos.
 func boton(g,rect:Rect2,etiqueta:String,col:Color=GOLD,activo=false,font=16):
- g.hud.draw_rect(rect,Color("#5b3024de") if activo else Color("#211b17b8"))
- g.hud.draw_rect(rect,col,false,2.)
+ decor.panel(g,rect,activo)
  decor.texto_fino(g,etiqueta,rect.get_center().x,rect.get_center().y+font*.33,rect.size.x,font,col)
 
 func cabecera_tactil(g,d,w:float)->float:
@@ -117,7 +119,7 @@ func cabecera_tactil(g,d,w:float)->float:
  if d.victoria:datos[2]="OLA %d ∞ · %d"%[d.ronda,d.restantes(g.sim)]
  if g.pad_input.size.y>g.pad_input.size.x:
   row=39.
-  g.bar(0,0,w,row*2.,Color("#1c1813e8"))
+
   var anchos=[.26,.28,.46]
   var a=0.
   for i in 3:
@@ -132,7 +134,7 @@ func cabecera_tactil(g,d,w:float)->float:
    decor.texto_fino(g,datos[i+3],x+cw*.5,row+25.,cw,17,GOLD)
   return row*2.
  var limites=[0.,.20,.43,.65,.85,1.]
- g.bar(0,0,w,row,Color("#1c1813e8"))
+
  for i in datos.size():
   var x=safe+ancho*limites[i]
   var cw=ancho*(limites[i+1]-limites[i])
@@ -150,13 +152,13 @@ func pie_tactil(g,d,w:float,h:float,y:float):
  elif g.gun==Arms.RIFLE:ammo+=" / %d"%p.reserve
  elif g.gun>=Arms.COUNT and Arms.firearm(g.gun):ammo+=" / %d"%p.arcade_reserva[g.gun]
  var municion=ArteRomero.icono(ArteRomero.CARTUCHOS if g.gun in [Arms.SHOTGUN,Arms.DOBLE] else (2 if g.gun in [Arms.PLASMA,Arms.BFG,Arms.LANZACOHETES] else ArteRomero.BALAS))
- var arma:Texture2D=g.vista_brutal.icono(g.gun) if g.vista_brutal else null
- var salud=RED if g.hp<30 else Color("#84c46d")
- var blindaje=Color("#93b4bb")
+ var arma:Texture2D=decor.icono(g,g.gun)
+ var salud=WHITE
+ var blindaje=WHITE
  var recarga:Rect2=g.pad_input.buttons.reload
  var cambiar:Rect2=g.pad_input.buttons.weapon
- g.bar(0,y,w,h-y,Color("#201b16"))
- g.bar(safe,y,ancho,2.,GOLD)
+ g.bar(0,h-8.,w,8.,Color("#151014"))
+ g.bar(0,h-9.,w,2.,RED)
  if h>w:
   # Tres secciones, retrato central a caballo entre las dos filas.
   # A izquierda salud y munición; a derecha blindaje/bajas y arma.
@@ -171,28 +173,26 @@ func pie_tactil(g,d,w:float,h:float,y:float):
    decor.marco_fino(g,rect.position.x,rect.position.y,rect.size.x,rect.size.y)
    decor.texto_fino(g,data[1],rect.get_center().x,rect.position.y+25.,rect.size.x,15,data[2])
    if data[3]>=0.:decor.medidor(g,rect.position.x+10.,rect.end.y-8.,rect.size.x-20.,3.,data[3],data[2])
-  decor.celda_tactil(g,recarga,"MUNICIÓN ↻",ammo,WHITE,municion)
-  decor.celda_tactil(g,cambiar,"ARMA ↻",Arms.ARCADE_NAMES[g.gun],WHITE,arma)
+  decor.celda_tactil(g,recarga,"MUNICIÓN",ammo,WHITE,municion)
+  decor.celda_tactil(g,cambiar,"ARMA",Arms.ARCADE_NAMES[g.gun],WHITE,arma)
   decor.retrato_tactil(g,portrait,4.)
   return
- var portrait=Rect2(safe+ancho*.435,y,ancho*.13,h-y)
- var salud_r=Rect2(safe+ancho*.20,y,ancho*.235,h-y)
- var blindaje_r=Rect2(safe+ancho*.79,y,ancho*.11,h-y)
- var bajas_r=Rect2(safe+ancho*.90,y,ancho*.10,h-y)
- decor.celda_tactil(g,recarga,"MUNICIÓN ↻",ammo,WHITE,municion)
- decor.celda_tactil(g,salud_r,"SALUD","%d%%"%g.hp,salud,ArteRomero.icono(ArteRomero.BOTIQUIN),float(g.hp)/100.)
- decor.celda_tactil(g,cambiar,"ARMA ↻",Arms.ARCADE_NAMES[g.gun],WHITE,arma)
- decor.celda_tactil(g,blindaje_r,"BLINDAJE","%d%%"%g.armour,blindaje,null,float(g.armour)/100.)
- decor.celda_tactil(g,bajas_r,"BAJAS",str(g.killed),GOLD)
+ var portrait=Rect2(safe+ancho*.405,y,ancho*.19,h-y)
+ var salud_r=Rect2(safe,y,ancho*.23,h-y)
+ var blindaje_r=Rect2(safe+ancho*.23,y,ancho*.175,h-y)
+ decor.celda_tactil(g,recarga,"MUNICIÓN",ammo,WHITE,municion)
+ decor.celda_tactil(g,salud_r,"VIDA",str(g.hp),salud,ArteRomero.icono(ArteRomero.BOTIQUIN),float(g.hp)/100.)
+ decor.celda_tactil(g,cambiar,"ARMA",Arms.ARCADE_NAMES[g.gun],WHITE,arma)
+ decor.celda_tactil(g,blindaje_r,"ARMADURA",str(g.armour),blindaje,null,float(g.armour)/100.)
  decor.retrato_tactil(g,portrait,16.)
 
 func mandos_tactil(g,d):
  var p=g.pad_input
  var start=p.origin if p.move_id!=-1 else p.centers.move
  var r:float=p.radii.move
- g.hud.draw_circle(start,r,Color("#17141180"))
- g.hud.draw_arc(start,r,0.,TAU,40,GOLD if p.sprinting() else Color("#d0bfa1b6"),2.)
- g.hud.draw_circle(start+p.stick*r*.70,r*.40,Color("#e4c487a7"))
+ g.hud.draw_circle(start,r,Color("#10101480"))
+ g.hud.draw_arc(start,r,0.,TAU,40,GOLD if p.sprinting() else Color("#fff0cfb6"),2.)
+ g.hud.draw_circle(start+p.stick*r*.70,r*.40,Color("#fff0cfa7"))
  if p.move_id<0:g.txt("MOVER",start.x,start.y+5.,15,WHITE)
  elif p.sprinting():g.txt("CORRER",start.x,start.y-r-8.,14,GOLD)
  for k in ["fire","jump"]:
@@ -227,6 +227,7 @@ func dibujar_tactil(g,d,w:float,h:float):
   return
  if g.state!="play":
   g.bar(0,0,w,h,Color("#100817ed"))
+  if g.state=="dead":decor.retrato_tactil(g,Rect2(cx-42.,h*.045,84.,h*.18),0.)
   g.txt("¡ANDÚJAR CONQUISTADA!" if g.state=="won" else "TE HAS QUEDADO SECO",cx,h*.27,clampi(int(w/17.),24,44),RED)
   g.txt("%07d PUNTOS"%d.puntuacion,cx,h*.41,30,GOLD)
   g.txt("OLA %d · %d BAJAS · RACHA %d"%[d.ronda,g.killed,d.mejor_combo],cx,h*.53,19,WHITE)
@@ -241,9 +242,10 @@ func dibujar_tactil(g,d,w:float,h:float):
  g.screen_damage.veil(g.hud,Vector2(w,y),g.hp,g.clock)
  g.draw_reticle()
  var banner=cabecera_tactil(g,d,w)
+ decor.compass(g,Vector2(g.pad_input.seguro+25.,banner+32.),22.)
  var boss=null if g.sim.visita_iglesia else d.jefe(g.sim)
  if boss!=null:
-  var ancho=minf(w*(.85 if h>w else .43),380.)
+  var ancho=minf(w*(.72 if h>w else .43),380.)
   g.bar(cx-ancho*.5,banner+5.,ancho,25.,Color("#21110de8"))
   g.bar(cx-ancho*.5,banner+23.,ancho*clampf(float(boss.life)/float(boss.jefe_vida),0.,1.),5.,RED)
   decor.texto_fino(g,boss.jefe_nombre+" · "+str(maxi(0,ceili(boss.life))),cx,banner+22.,ancho,16,GOLD)

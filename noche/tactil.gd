@@ -118,8 +118,8 @@ func layout_arcade():
 		return
 	buttons={
 		"pause":Rect2(size.x-seguro-unit*.135,54.,unit*.135,unit*.087),
-		"reload":Rect2(seguro,size.y-limite_hud,ancho*.20,limite_hud),
-		"weapon":Rect2(seguro+ancho*.565,size.y-limite_hud,ancho*.225,limite_hud)
+		"reload":Rect2(seguro+ancho*.80,size.y-limite_hud,ancho*.20,limite_hud),
+		"weapon":Rect2(seguro+ancho*.595,size.y-limite_hud,ancho*.205,limite_hud)
 	}
 
 func rect_fin(index:int)->Rect2:

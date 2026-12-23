@@ -13,7 +13,7 @@ func run():
  if not v.disponible(11):quit(1);return
  var s=v.manifest.sets.lanzacohetes
  check(s.frames.size()==8 and s.states.fire.size()==3 and s.states.reload.size()==4,"Ocho fases reales de reposo/destello/humo/recarga")
- check(Arte.icono(Arte.COHETES).region==Rect2(256,0,128,128),"Celda 2 del atlas sin ampliarlo")
+ check(Arte.icono(Arte.COHETES).region==Rect2(384,0,192,192),"Celda 2 del atlas HD desde el original")
  for n in s.frames:
   var tex=v._textura("lanzacohetes",n);var f=s.frames[n]
   check(tex!=null and tex.get_width()==212 and tex.get_height()==312 and f.density==2,"Detalle desde hoja: "+n)
