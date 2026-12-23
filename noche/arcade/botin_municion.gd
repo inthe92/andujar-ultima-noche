@@ -2,8 +2,8 @@ extends RefCounted
 const Arms=preload("res://noche/armas.gd")
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const MAX_CAJAS=36
-const NOMBRES=["CARTUCHOS","BALAS","CÉLULAS"]
-const COLORES=[Color("#b43d29"),Color("#e2b950"),Color("#6fdbad")]
+const NOMBRES=["CARTUCHOS","BALAS"]
+const COLORES=[Color("#b43d29"),Color("#e2b950")]
 var cajas:Array=[]
 var bajas:=0
 var recogidas:=0
@@ -16,19 +16,19 @@ var rng=RandomNumberGenerator.new()
 func _init():rng.randomize()
 func tipo(gun:int)->int:
  if gun in [Arms.SHOTGUN,Arms.DOBLE]:return 0
- if gun in [Arms.RIFLE,Arms.REVOLVER,Arms.MINIGUN]:return 1
- if gun in [Arms.PLASMA,Arms.BFG]:return 2
+ if gun==Arms.RIFLE:return 1
  return -1
 func baja(p,e):
  bajas+=1
  if bajas%2!=1 and not e.get("elite_arcade",false) and not e.get("jefe_arcade",false):return
  var k=tipo(p.gun)
- var disponible=2 if p.owned&(1<<Arms.PLASMA) else 1
+ var disponible=1
  if k<0 or rng.randf()<.35:k=rng.randi_range(0,disponible)
  var at:Vector3=e.get("p",p.p)
  caja(at,k)
  if e.get("elite_arcade",false):caja(at+Vector3(.55,0,.3),rng.randi_range(0,disponible))
 func caja(at:Vector3,k:int):
+ if k<0 or k>=NOMBRES.size():return
  if cajas.size()>=MAX_CAJAS:cajas.pop_front()
  cajas.append({"p":at,"k":k,"t":70.})
 func reponer(p,k:int)->bool:
@@ -43,13 +43,9 @@ func reponer(p,k:int)->bool:
    var previo:int=p.reserve
    p.reserve=mini(210,p.reserve+22)
    cambio=p.reserve>previo
-   cambio=extra(p,Arms.REVOLVER,6) or cambio
-   cambio=extra(p,Arms.MINIGUN,30) or cambio
-  2:
-   cambio=extra(p,Arms.PLASMA,15)
-   cambio=extra(p,Arms.BFG,1) or cambio
  return cambio
 func extra(p,gun:int,cuanto:int)->bool:
+ if gun!=Arms.DOBLE:return false
  var previo:int=p.arcade_reserva[gun]
  p.arcade_reserva[gun]=mini(Arms.ARCADE_RES_MAX[gun],previo+cuanto)
  return p.arcade_reserva[gun]>previo

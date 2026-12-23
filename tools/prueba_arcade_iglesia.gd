@@ -1,4 +1,5 @@
 extends SceneTree
+const Arms=preload("res://noche/armas.gd")
 var errores:=0
 func _initialize():run.call_deferred()
 func check(ok:bool,desc:String):
@@ -18,8 +19,8 @@ func run():
  # Estado de llegada desde las primeras 19 olas (probadas en arsenal).
  d.ronda=19;d.superadas=19;d.pausa=0.;d.jefe_derrotado=true
  d.zonas.creditos=50000;d.puntuacion=43210
- p.owned=1023;p.gun=4;p.rifle=21;p.reserve=90
- g.next_gun=4;g.arsenal=1023
+ p.owned=Arms.ARCADE_MASCARA;p.gun=4;p.rifle=21;p.reserve=90
+ g.next_gun=4;g.arsenal=Arms.ARCADE_MASCARA
  check(d.zonas.final_abierto() and not g.city.has_node("AccesosArcade"),"Toda la ciudad está abierta incluso antes de la última ola")
  var saldo=d.zonas.creditos
  # Pasa a la iglesia desde cualquier calle: no hay paseo obligatorio.
@@ -29,7 +30,7 @@ func run():
  if not d.iglesia:quit(1);return
  var l=sim.level
  check(g.iglesia_arcade==l and l.escena.has_node("BancosDeLaNave") and not l.escena.has_node("Visitante") and g.city.cam.current,"Escena real de San Miguel, cámara y controles de Arcade")
- check(d.zonas.creditos==saldo and d.puntuacion==43210 and p.owned==1023 and p.reserve==90 and p.rifle==21,"Equipo, reserva, crédito, puntuación intactos")
+ check(d.zonas.creditos==saldo and d.puntuacion==43210 and p.owned==Arms.ARCADE_MASCARA and p.reserve==90 and p.rifle==21,"Equipo, reserva, crédito, puntuación intactos")
  check(l.dentro(p.p,.34) and l.blocked(l.ORIGEN+Vector3(-4.95,0,4.52)) and l.blocked(l.ORIGEN+Vector3(2.79,0,4.65)) and not l.blocked(l.ORIGEN+Vector3(0,0,2.)), "Suelo, bancos y pilares físicos, pasillo libre")
  check(d.puntos.size()>300 and d.puntos.all(func(q):return l.dentro(q,.54) and not l.blocked(q,.54)),"Navegación conectada a toda la nave, sin spawns externos")
  check(not l.visible(l.ORIGEN+Vector3(-4.95,1.3,1),l.ORIGEN+Vector3(-4.95,1.3,8)),"Pilar oculta línea de visión")

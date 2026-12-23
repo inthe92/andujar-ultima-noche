@@ -110,15 +110,16 @@ func dibujar(g,d,w:float,h:float,y:float):
   g.txt("ROMERO",w*.5,y+alto*.6,clampi(int(w/65.),12,20),ORO)
  placa(g,w*.565,y+11,w*.225,"ARMAS",f)
  var gw=(w*.225-16.)/5.
- var gh=(alto-38.)/2.
- for i in Arms.ARCADE_COUNT:
-  var gx=w*.565+8.+(i%5)*gw
-  var gy=y+31.+floori(float(i)/5.)*gh
+ var gh=alto-38.
+ for slot in Arms.ARCADE_ACTIVAS.size():
+  var i:int=Arms.ARCADE_ACTIVAS[slot]
+  var gx=w*.565+8.+slot*gw
+  var gy=y+31.
   var propio=bool(p.owned&(1<<i))
   var sel=g.gun==i
   g.bar(gx+1,gy+1,gw-2,gh-2,LATON if propio else Color("#514b3d"))
   g.bar(gx+3,gy+3,gw-6,gh-6,Color("#725936") if sel else SOMBRA)
-  var clave="0" if i==9 else str(i+1)
+  var clave=str(slot+1)
   var tex:Texture2D=g.vista_brutal.icono(i) if g.vista_brutal else null
   if tex and w>=h:
    var tam=tex.get_size()
@@ -169,9 +170,9 @@ func superior(g,d,w:float,h:float,mostrar_fps:bool)->float:
  var score="%07d PTS"%d.puntuacion
  if d.combo>1 and d.combo_tiempo>0.:score+=" · ×%d"%d.combo
  var armas=0
- for i in Arms.ARCADE_COUNT:
+ for i in Arms.ARCADE_ACTIVAS:
   if int(g.weapon.get("owned",1))&(1<<i):armas+=1
- var exp="ARMAS %d/%d · EXPLORA"%[armas,Arms.ARCADE_COUNT]
+ var exp="ARMAS %d/%d · EXPLORA"%[armas,Arms.ARCADE_ACTIVAS.size()]
  var datos=[creditos,exp,oleada,score,tiempo]
  var cols=[ROJO if d.caos_tiempo>0. else VIVO,ORO,VIVO,ROJO if d.combo>1 else VIVO,col_tiempo]
  for i in 5:

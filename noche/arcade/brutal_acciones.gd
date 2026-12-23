@@ -114,9 +114,7 @@ func entrada(sim,d,p,input,dt,landed,front,right):
  if input.get("light",false):p.arcade_linterna=not p.arcade_linterna
  if input.get("unload",false):descargar(p)
  if input.get("dropammo",false):d.botin.soltar(p,front,sim.level)
- if input.get("dual",false):
-  if p.gun in [0,4,8]:p.arcade_dual=not p.arcade_dual
-  else:p.msg="DUAL: PISTOLA / FUSIL / PLASMA";p.note=1.5
+ p.arcade_dual=false
  if input.get("taunt",false) and p.arcade_burla_cd<=0.:
   p.arcade_burla_cd=5.;p.arcade_taunt_fx=.56
   d.anuncio=["¡VENGA, QUE CIERRA EL BAR!","¡A RECOGER, ROMEROS!","¡OTRA RONDITA!"][p.kills%3];d.aviso=1.6

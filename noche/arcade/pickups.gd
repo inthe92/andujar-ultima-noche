@@ -3,7 +3,7 @@ extends RefCounted
 const Arms=preload("res://noche/armas.gd")
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const TEX="res://noche/arcade/recursos_propios/pickups_armas.png"
-const MAX_ARMAS=9
+const MAX_ARMAS=4
 const MAX_SUMINISTROS=24
 const RADIO=1.35
 # Recorrido aproximado desde Ollerías hasta Plaza de España y ramales.
@@ -28,11 +28,13 @@ func agregar(l,puntos,at,gun:int,k:int,espera:float,min_dist:float):
  objetos.append({"p":q,"gun":gun,"k":k,"espera":espera,"t":0.})
 func preparar(l,puntos:Array,natal:Vector3):
  objetos.clear();tiempo=0.;acumulado=0.
- for i in MAX_ARMAS:
-  # Escopeta a pocos pasos; arsenal pesado requiere recorrer la ciudad.
-  agregar(l,puntos,ANCLAS[i],i+1,-1,0.,6.)
- for i in MAX_ARMAS:
-  var k:int=[0,0,1,1,1,0,1,2,2][i]
+ # Cuatro armas propias en calles separadas, pistola inicial.
+ var ids=[Arms.SHOTGUN,Arms.BRUSH,Arms.RIFLE,Arms.DOBLE]
+ var sitios=[0,2,4,8]
+ for i in ids.size():
+  agregar(l,puntos,ANCLAS[sitios[i]],ids[i],-1,0.,6.)
+ for i in ANCLAS.size():
+  var k:int=[0,0,1,1,1,0,1,1,0][i]
   agregar(l,puntos,ANCLAS[i]+Vector3(4 if i%2==0 else -4,0,3),-1,k,48.,3.)
   agregar(l,puntos,ANCLAS[i]+Vector3(-6 if i%2==0 else 6,0,-4),-1,k,58.,3.)
  for i in [0,2,4,6,8]:
@@ -41,12 +43,12 @@ func preparar(l,puntos:Array,natal:Vector3):
 func interior(l,puntos:Array,natal:Vector3):
  objetos.clear();tiempo=0.;acumulado=0.
  for i in range(3):
-  agregar(l,puntos,natal+Vector3((i-1)*3.,0,-3.),-1,i,42.,2.)
-  agregar(l,puntos,natal+Vector3((i-1)*5.,0,-21.),-1,i,58.,2.)
+  agregar(l,puntos,natal+Vector3((i-1)*3.,0,-3.),-1,i%2,42.,2.)
+  agregar(l,puntos,natal+Vector3((i-1)*5.,0,-21.),-1,(i+1)%2,58.,2.)
  agregar(l,puntos,natal+Vector3(0,0,-11.),-1,Arte.BOTIQUIN,65.,2.)
  agregar(l,puntos,natal+Vector3(0,0,-29.),-1,Arte.MEDALLA,80.,2.)
 func ganar_arma(p,gun:int)->bool:
- if gun<=0 or gun>=Arms.ARCADE_COUNT or p.owned&(1<<gun):return false
+ if gun==Arms.SIDEARM or not gun in Arms.ARCADE_ACTIVAS or p.owned&(1<<gun):return false
  p.owned|=1<<gun
  match gun:
   Arms.SHOTGUN:p.tube=Arms.TUBE;p.ammo=mini(96,p.ammo+16)

@@ -271,7 +271,7 @@ func step(inputs,dt):
 		p.p.y=maxf(floor_y,y)
 		if tour:continue
 		var want=int(input.gun)
-		if want<0 or want>=(Arms.ARCADE_COUNT if arcade else Arms.COUNT) or not p.owned&(1<<want):want=p.gun
+		if want<0 or want>=(Arms.ARCADE_COUNT if arcade else Arms.COUNT) or not p.owned&(1<<want) or (arcade and not want in Arms.ARCADE_ACTIVAS):want=p.gun
 		if es_historia():retroceso_historia=move_toward(retroceso_historia,0.,dt*.38)
 		var preparado=p.owned!=0 and Arms.step(p,dt,want,input.fire and p.p.y>=0.,input.get("reload",false)) and p.p.y>=0.
 		if es_historia():
@@ -339,6 +339,7 @@ func step(inputs,dt):
 
 var cristal:Callable
 func shoot(p,front,right):
+	if arcade and not p.gun in Arms.ARCADE_ACTIVAS:return
 	if rescue and rescue.entrance>0.:return
 	if p.owned==0 or not Arms.consume(p):return
 	if es_historia() and Arms.firearm(p.gun):

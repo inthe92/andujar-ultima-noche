@@ -21,10 +21,10 @@ func run():
  var cam=g.city.cam
  var frente=Vector3(sin(2.46),0,-cos(2.46));var derecha=Vector3(cos(2.46),0,sin(2.46))
  b.cajas.clear();a.premios.clear()
- for i in 3:b.caja(p.p+frente*3.4+derecha*(i-1)*1.1,i)
+ for i in 2:b.caja(p.p+frente*3.4+derecha*(i-1)*1.1,i)
  for i in 4:a.premios.append({"p":p.p+frente*5.+derecha*(float(i)-1.5)*.8,"k":i,"t":45.})
  b.render();a.render(p)
- check(b.cuerpo.multimesh.visible_instance_count==3 and celda(b.cuerpo.multimesh,0,0) and celda(b.cuerpo.multimesh,1,1) and celda(b.cuerpo.multimesh,2,2),"Cartuchos, balas y células: tres celdas distintas")
+ check(b.cuerpo.multimesh.visible_instance_count==2 and celda(b.cuerpo.multimesh,0,0) and celda(b.cuerpo.multimesh,1,1),"Cartuchos y balas: dos celdas distintas")
  check(a.bonus.multimesh.visible_instance_count==4 and celda(a.bonus.multimesh,0,Arte.BOTA) and celda(a.bonus.multimesh,1,Arte.BOTIQUIN) and celda(a.bonus.multimesh,2,Arte.CALIZ) and celda(a.bonus.multimesh,3,Arte.SELLO),"Premios: bota Berserk, botiquín megasalud, cáliz invulnerabilidad, sello Caos")
  check(a.PREMIOS_ARTE==[Arte.BOTA,Arte.BOTIQUIN,Arte.CALIZ,Arte.SELLO],"Correspondencia fija de los premios y celdas")
  check(a.barriles.size()>0 and a.barriles.size()<=8 and a.bidones.multimesh.visible_instance_count==a.barriles.size(),"Pool de barriles sin sobrepasar 8 plazas")

@@ -33,7 +33,7 @@ func run():
   if dem.ESPECIES.has(alias):dem.configurar(e,alias,8)
   e.p.y+=e.get("brutal_flota",0.)
   e.life=1
-  p.gun=Arms.SIDEARM;p.mag=15;p.cool=0.;p.stage_r=0;p.swap_time=0.;p.owned=1023
+  p.gun=Arms.SIDEARM;p.mag=15;p.cool=0.;p.stage_r=0;p.swap_time=0.;p.owned=Arms.ARCADE_MASCARA
   var front:Vector3=e.p-p.p;front.y=0.;front=front.normalized()
   var right=Vector3(-front.z,0,front.x)
   var objetivo=e.p+Vector3.UP*float(e.get("brutal_altura",1.94))*.56

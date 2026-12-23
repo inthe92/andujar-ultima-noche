@@ -473,14 +473,22 @@ func selected_weapon():
 
 func swap(direction=1):
 	var choice=selected_weapon()
-	var cantidad=Arms.ARCADE_COUNT if arcade_mode else Arms.COUNT
-	for i in cantidad:
-		choice=posmod(choice+direction,cantidad)
-		if arsenal&(1<<choice) and Arms.available(choice,shells,arcade_mode):
-			select_weapon(choice)
-			return
+	if arcade_mode:
+		var opciones=Arms.ARCADE_ACTIVAS
+		var actual=maxi(0,opciones.find(choice))
+		for i in opciones.size():
+			actual=posmod(actual+direction,opciones.size())
+			choice=opciones[actual]
+			if arsenal&(1<<choice) and Arms.available(choice,shells,true):
+				select_weapon(choice);return
+		return
+	for i in Arms.COUNT:
+		choice=posmod(choice+direction,Arms.COUNT)
+		if arsenal&(1<<choice) and Arms.available(choice,shells,false):
+			select_weapon(choice);return
 
 func request_weapon(desired):
+	if arcade_mode and not desired in Arms.ARCADE_ACTIVAS:return
 	if not arsenal&(1<<desired):
 		say("BUSCA EL ARMA EN LA CIUDAD")
 		return
@@ -660,7 +668,6 @@ func _input(event):
 				JOY_BUTTON_DPAD_DOWN:acciones_pulsadas.light=true
 				JOY_BUTTON_DPAD_LEFT:acciones_pulsadas.roll=-1
 				JOY_BUTTON_DPAD_RIGHT:acciones_pulsadas.roll=1
-				JOY_BUTTON_RIGHT_STICK:acciones_pulsadas.dual=true
 				JOY_BUTTON_BACK:agachado_mando=not agachado_mando
 				JOY_BUTTON_LEFT_SHOULDER:swap(-1)
 				JOY_BUTTON_RIGHT_SHOULDER:swap(1)
@@ -671,7 +678,6 @@ func _input(event):
 				KEY_Q:acciones_pulsadas.kick=true;return
 				KEY_G:acciones_pulsadas.grenade=true;return
 				KEY_F:acciones_pulsadas.light=true;return
-				KEY_X:acciones_pulsadas.dual=true;return
 				KEY_Z:acciones_pulsadas.roll=-1;return
 				KEY_C:acciones_pulsadas.roll=1;return
 				KEY_V:acciones_pulsadas.shield=true;return
@@ -681,8 +687,9 @@ func _input(event):
 				KEY_O:acciones_pulsadas.dropammo=true;return
 		if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:return
 	if arcade_mode and event is InputEventKey and event.keycode in [KEY_M,KEY_TAB]:return
-	if arcade_mode and event is InputEventKey and event.pressed and not event.echo and state=="play" and event.keycode in [KEY_6,KEY_7,KEY_8,KEY_9,KEY_0]:
-		select_weapon(9 if event.keycode==KEY_0 else event.keycode-KEY_1);return
+	if arcade_mode and event is InputEventKey and event.pressed and not event.echo and state=="play" and event.keycode in [KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_0]:
+		if event.keycode>=KEY_1 and event.keycode<=KEY_5:select_weapon(Arms.ARCADE_ACTIVAS[event.keycode-KEY_1])
+		return
 	if arcade_mode and event is InputEventKey and event.keycode==KEY_E:
 		if event.pressed and not event.echo and state=="play":
 			acciones_pulsadas.shield=true
@@ -883,7 +890,7 @@ func reflect():
 	if arcade_mode:
 		var gained=p.owned & ~arsenal
 		arsenal=p.owned
-		for i in range(1,Arms.ARCADE_COUNT):
+		for i in Arms.ARCADE_ACTIVAS:
 			if gained&(1<<i):next_gun=i
 	elif story_view:arsenal=p.owned
 	if (beacon or pvp) and arsenal!=p.owned:

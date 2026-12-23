@@ -62,7 +62,6 @@ func dibujar(g):
   decor.dibujar(g,d,w,h,y)
   var p=g.weapon
   var status="G / ↑: %d PETARDOS"%p.get("arcade_granadas",0)
-  if p.get("arcade_dual",false):status+=" · DUAL"
   if p.get("arcade_berserk",0.)>0.:status+=" · BERSERK"
   if p.get("arcade_invul",0.)>0.:status+=" · INVULNERABLE"
   if p.get("arcade_escudo",-1)>=0:
@@ -105,7 +104,7 @@ func cabecera_tactil(g,d,w:float)->float:
  var ancho=w-2.*safe
  var row=44.
  var segundos=int(g.sim.timer)
- var datos=["%d CR"%d.zonas.creditos,"ARMAS %d/%d"%[contar_armas(g.weapon.get("owned",1)),Arms.ARCADE_COUNT],"OLA %d/%d · %d"%[d.ronda,d.FINAL_OLA,d.restantes(g.sim)],"%d PTS · ×%d"%[d.puntuacion,d.combo],"%02d:%02d"%[segundos/60,segundos%60]]
+ var datos=["%d CR"%d.zonas.creditos,"ARMAS %d/%d"%[contar_armas(g.weapon.get("owned",1)),Arms.ARCADE_ACTIVAS.size()],"OLA %d/%d · %d"%[d.ronda,d.FINAL_OLA,d.restantes(g.sim)],"%d PTS · ×%d"%[d.puntuacion,d.combo],"%02d:%02d"%[segundos/60,segundos%60]]
  if d.victoria:datos[2]="OLA %d ∞ · %d"%[d.ronda,d.restantes(g.sim)]
  var limites=[0.,.20,.43,.65,.85,1.]
  g.bar(0,0,w,row,Color("#1c1813e8"))
@@ -216,6 +215,6 @@ func dibujar_tactil(g,d,w:float,h:float):
 
 func contar_armas(mask:int)->int:
  var n=0
- for i in Arms.ARCADE_COUNT:
+ for i in Arms.ARCADE_ACTIVAS:
   if mask&(1<<i):n+=1
  return n

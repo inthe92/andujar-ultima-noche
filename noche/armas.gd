@@ -15,6 +15,10 @@ const DOBLE=6
 const MINIGUN=7
 const PLASMA=8
 const BFG=9
+# Sólo conjuntos propios aprobados; identificadores antiguos se conservan
+# para recursos y compatibilidad interna, pero no son equipables en Arcade.
+const ARCADE_ACTIVAS=[SIDEARM,SHOTGUN,BRUSH,RIFLE,DOBLE]
+const ARCADE_MASCARA=(1<<SIDEARM)|(1<<SHOTGUN)|(1<<BRUSH)|(1<<RIFLE)|(1<<DOBLE)
 const ARCADE_NAMES=["PISTOLA","ESCOPETA","MOTOSIERRA","HACHA","FUSIL","REVÓLVER","ESCOPETA DOBLE","MINIGUN","PLASMA","BFG"]
 const ARCADE_CARGA=[0,0,0,0,0,6,2,40,25,3]
 const ARCADE_RES_MAX=[0,0,0,0,0,36,28,150,90,9]
@@ -102,7 +106,7 @@ static func collect_head(p):
 	return true
 
 static func available(gun,ammo,arcade=false):
-	return gun>=0 and gun<(ARCADE_COUNT if arcade else COUNT) and (gun!=SHOTGUN or ammo>0)
+	return (gun in ARCADE_ACTIVAS if arcade else gun>=0 and gun<COUNT) and (gun!=SHOTGUN or ammo>0)
 
 static func next_weapon(gun,ammo,direction=1):
 	var desired=posmod(gun+direction,RIFLE)

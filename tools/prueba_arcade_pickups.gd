@@ -11,13 +11,14 @@ func run():
  await process_frame;g.begin()
  var sim=g.sim;var d=sim.arcade;var pick=d.pickups;var p=sim.players[1]
  check(p.owned==1 and p.mag==Arms.PISTOL,"Pistola inicial")
- check(pick.objetos.size()==33 and pick.objetos.filter(func(q):return q.gun>=0).size()==9,"9 armas y 24 suministros fijos")
+ check(pick.objetos.size()==28 and pick.objetos.filter(func(q):return q.gun>=0).size()==4,"4 armas por encontrar y 24 suministros fijos")
  var inicial=p.p
  var validos=true
  for q in pick.objetos:
   validos=validos and not sim.level.blocked(q.p,.48) and d.puntos.has(q.p)
   print("PICKUP ", q.gun," ",q.k," ",q.p)
  check(validos,"Todos los objetos sobre puntos navegables y no bloqueados")
+ check(pick.objetos.all(func(q):return (q.gun in Arms.ARCADE_ACTIVAS if q.gun>=0 else q.k in [0,1,3,7])),"Sólo armas propias y munición compatible en la ciudad")
  var a=pick.objetos[0]
  check(a.p.distance_to(inicial)>3. and a.p.distance_to(inicial)<24.,"Escopeta accesible cerca del inicio")
  if DisplayServer.get_name()!="headless":
@@ -41,7 +42,7 @@ func run():
  for q in pick.objetos:
   if q.gun<2:continue
   p.p=q.p;pick.actualizar(sim,p,d.botin,.2)
- check(p.owned==1023,"Encuentra las nueve armas pasando físicamente por cada sitio")
+ check(p.owned==Arms.ARCADE_MASCARA,"Encuentra las cuatro armas pasando físicamente por cada sitio")
  var caja=pick.objetos.filter(func(q):return q.k==0)[0]
  p.p=caja.p;p.ammo=0;p.tube=0
  pick.actualizar(sim,p,d.botin,.2)
@@ -59,12 +60,12 @@ func run():
  p.armour=45;p.p=armor.p;pick.actualizar(sim,p,d.botin,.2)
  check(p.armour==70,"Medalla de blindaje restaura 25")
  pick.render()
- check(pick.armas.multimesh.instance_count==9 and pick.suministros.multimesh.instance_count==24,"Dos lotes acotados, sin entidades físicas adicionales")
+ check(pick.armas.multimesh.instance_count==4 and pick.suministros.multimesh.instance_count==24,"Dos lotes acotados, sin entidades físicas adicionales")
  var arsenal=p.owned;var reserva=p.reserve
  check(g.entrar_iglesia_arcade(),"Transición de entrada real a iglesia")
  check(p.owned==arsenal and p.reserve==reserva,"Conserva equipo y reservas en la iglesia")
- check(pick.objetos.size()==8 and pick.objetos.all(func(q):return q.p.x>480 and q.gun<0),"Sólo suministros del interior; no quedan objetos de ciudad")
+ check(pick.objetos.size()==8 and pick.objetos.all(func(q):return q.p.x>480 and q.gun<0 and q.k in [0,1,3,7]),"Sólo suministros del interior; no quedan objetos de ciudad")
  check(pick.objetos.all(func(q):return not sim.level.blocked(q.p,.48) and d.puntos.has(q.p)),"Cajas iglesia alcanzables")
  g.prepare();sim=g.sim;d=sim.arcade;p=sim.players[1]
- check(p.owned==1 and d.pickups.objetos.size()==33 and d.pickups.objetos.all(func(q):return q.t==0.),"Nueva partida restaura todos los pickups y pistola inicial")
+ check(p.owned==1 and d.pickups.objetos.size()==28 and d.pickups.objetos.all(func(q):return q.t==0.),"Nueva partida restaura todos los pickups y pistola inicial")
  print("ARCADE PICKUPS · ",errores," fallos");g.queue_free();await process_frame;quit(errores)

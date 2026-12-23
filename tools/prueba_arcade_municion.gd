@@ -33,16 +33,17 @@ func run():
  b.cajas.clear();b.caja(p.p,0);b.actualizar(sim,p,.11)
  check(p.ammo==8 and p.arcade_reserva[Arms.DOBLE]==4 and b.cajas.is_empty(),"Recoge cartuchos físicamente")
  b.caja(p.p,1);b.actualizar(sim,p,.11)
- check(p.reserve==22 and p.arcade_reserva[Arms.MINIGUN]==30,"Recoge balas físicamente")
+ check(p.reserve==22 and p.arcade_reserva[Arms.MINIGUN]==0,"Recoge balas físicamente")
  r_dummy(d,p)
- p.gun=Arms.BFG;p.arcade_cargas[Arms.BFG]=0;p.arcade_reserva[Arms.BFG]=0
- check(not Arms.can_load(p),"BFG sin reserva no recarga")
- b.caja(p.p,2);b.actualizar(sim,p,.11)
- check(p.arcade_reserva[Arms.BFG]==1,"Células reponen BFG")
+ p.gun=Arms.DOBLE;p.arcade_cargas[Arms.DOBLE]=0;p.arcade_reserva[Arms.DOBLE]=0
+ check(not Arms.can_load(p),"Doble escopeta sin reserva no recarga")
+ b.caja(p.p,2);check(b.cajas.is_empty(),"No quedan células de armas retiradas")
+ b.caja(p.p,0);b.actualizar(sim,p,.11)
+ check(p.arcade_reserva[Arms.DOBLE]==4,"Cartuchos reponen doble escopeta")
  p.cool=0.;p.stage_r=0
- for i in 120:Arms.step(p,1./60.,Arms.BFG,false,true)
- check(p.arcade_cargas[Arms.BFG]==1 and p.arcade_reserva[Arms.BFG]==0,"Recarga BFG consume reserva real")
- for i in 100:b.caja(cerca[i%cerca.size()],i%3)
+ for i in 120:Arms.step(p,1./60.,Arms.DOBLE,false,true)
+ check(p.arcade_cargas[Arms.DOBLE]==2 and p.arcade_reserva[Arms.DOBLE]==2,"Recarga de doble consume reserva real")
+ for i in 100:b.caja(cerca[i%cerca.size()],i%2)
  check(b.cajas.size()==36,"Botín acotado a 36 cajas")
  b.render()
  check(b.cuerpo.multimesh.visible_instance_count==36 and (b.cuerpo.multimesh.use_custom_data or (is_instance_valid(b.cinta) and b.cinta.multimesh.visible_instance_count==36)),"Lotes ligeros de cajas, 36 instancias como máximo")
@@ -54,7 +55,7 @@ func run():
   var frente=Vector3(sin(2.46),0,-cos(2.46))
   q=q.filter(func(a):return (a-p.p).normalized().dot(frente)>.72)
   q.sort_custom(func(a,v):return a.distance_squared_to(p.p+frente*4.)<v.distance_squared_to(p.p+frente*4.))
-  for i in mini(3,q.size()):b.caja(q[i],i)
+  for i in mini(3,q.size()):b.caja(q[i],i%2)
   b.render();g.reflect()
   g.yaw=2.46;g.pitch=-.025
   g.arcade_hud.mostrar_fps=false
@@ -69,4 +70,4 @@ func run():
  g.queue_free();await process_frame
  print("ARCADE MUNICION · ",errores," fallos");quit(errores)
 func r_dummy(d,p):
- for k in range(1,Arms.ARCADE_COUNT):d.pickups.ganar_arma(p,k)
+ for k in Arms.ARCADE_ACTIVAS:d.pickups.ganar_arma(p,k)
