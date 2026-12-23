@@ -34,7 +34,7 @@ def limpiar_islas(name,img):
         components.append(region)
     components.sort(key=len,reverse=True)
     for comp in components[1:]:
-        if len(comp)<ISLAS[name]:continue
+        if len(comp)<round(ISLAS[name]*(1/.73)**2):continue
         for i in comp:rgba[i*4:i*4+4]=b'\x00'*4
     visible=[i for i in range(w*h) if rgba[i*4+3]>=102]
     l=max(0,min(i%w for i in visible)-1);r=min(w,max(i%w for i in visible)+2)
@@ -47,7 +47,7 @@ def build():
     assert march[:2]==(1152,1536) and action[:2]==(1536,2048)
     # Cuadrúpedo de perfil ~155px; poses de reposo de la hoja grande ~345px.
     # El caballo se eleva físicamente sobre las patas traseras en el ataque.
-    march_scale=.73;action_scale=.34;death_scale=.34
+    march_scale=1.;action_scale=.465753;death_scale=.465753
     OUT.mkdir(parents=True,exist_ok=True)
     files={};frames={};walk=[];heights=[];images={}
     previous=ROOT/'caballo.json'
@@ -114,7 +114,7 @@ def build():
     march_rows=[[f'MARCHA{col+1}_{row+1}' for col in range(4)] for row in range(8)]
     action_rows=[first_names,second_names,pain+['REPOSO'],death]
     def render(rows,path):
-        tw,th=195,171;W=tw*max(map(len,rows));H=th*len(rows)
+        tw,th=280,245;W=tw*max(map(len,rows));H=th*len(rows)
         board=bytearray(bytes((34,32,38,255))*(W*H))
         for y,row in enumerate(rows):
             for x,name in enumerate(row):

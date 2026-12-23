@@ -27,7 +27,7 @@ func run():
  for nombre in grupo.frames:
   var tex=vista._textura("pistola",nombre)
   var frame=grupo.frames[nombre]
-  check(tex!=null and frame.x>=0 and frame.y>=0 and frame.x+tex.get_width()<=320 and frame.y+tex.get_height()<=168,"Textura y ancla "+nombre)
+  check(tex!=null and frame.x>=0 and frame.y>=0 and frame.x+frame.logical_size[0]<=320 and frame.y+frame.logical_size[1]<=168 and is_equal_approx(frame.density,1.6),"Textura nativa y ancla lógica "+nombre)
  check(vista.fotograma(p,0,0.)=="reposo","Reposo nuevo")
  await captura(g,"reposo")
  var click=InputEventMouseButton.new();click.button_index=MOUSE_BUTTON_LEFT;click.pressed=true

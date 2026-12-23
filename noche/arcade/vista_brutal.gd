@@ -214,10 +214,14 @@ func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float
  var offset=Vector2(float(frame.x),float(frame.y))
  # Respeta los offsets originales grAb. Limita la parte que atravesaría la
  # barra inferior y conserva su alineación entre fotogramas de distinto tamaño.
- var dibujo=Rect2(Vector2(x,y)+offset*escala,Vector2(tex.get_width(),tex.get_height())*escala)
+ var density=maxf(1.,float(frame.get("density",1)))
+ var logico=Vector2(tex.get_size())/density
+ if frame.has("logical_size"):logico=Vector2(float(frame.logical_size[0]),float(frame.logical_size[1]))
+ var dibujo=Rect2(Vector2(x,y)+offset*escala,logico*escala)
  var clip=dibujo.intersection(Rect2(0,0,w,minf(h,bottom+1.)))
  if not clip.has_area():return true
- var region=Rect2((clip.position-dibujo.position)/escala,clip.size/escala)
+ var pixels_por_punto=Vector2(tex.get_size())/dibujo.size
+ var region=Rect2((clip.position-dibujo.position)*pixels_por_punto,clip.size*pixels_por_punto)
  canvas.draw_texture_rect_region(tex,clip,region)
  return true
 

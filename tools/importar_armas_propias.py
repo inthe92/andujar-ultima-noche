@@ -47,6 +47,25 @@ FIJOS={('pistola','destello'):(118,35,84,133),('escopeta','destello'):(106,16,10
        ('sierra','contacto2'):(107,28,106,140),('sierra','chispas2'):(107,26,105,142),
        ('sierra','recobra'):(107,39,106,129),('sierra','reposo2'):(107,41,101,127)}
 
+# Marcos lógicos anteriores, conservados exactamente para las muestras HD.
+FIJOS.update({
+    ('escopeta','reposo'):(109,69,88,99),
+    ('escopeta','prepara'):(108,64,100,104),
+    ('escopeta','destello'):(106,16,106,152),
+    ('escopeta','retroceso'):(100,5,112,163),
+    ('escopeta','abre'):(107,25,105,143),
+    ('escopeta','inserta'):(107,27,105,141),
+    ('escopeta','cierra'):(107,34,105,134),
+    ('escopeta','lista'):(107,69,87,99),
+    ('fusil','reposo'):(109,68,79,100),
+    ('fusil','destello1'):(108,20,104,148),
+    ('fusil','destello2'):(107,20,105,148),
+    ('fusil','recobra'):(107,17,105,151),
+    ('fusil','carga1'):(107,42,105,126),
+    ('fusil','carga2'):(107,42,105,126),
+    ('fusil','carga3'):(107,42,105,126),
+    ('fusil','lista'):(108,68,79,100),
+})
 
 def cut_view(img, bounds, protect=None, ignore=(), anchorx=None, smoke_edge=False, scale=SCALE, protect_polygon=(), density=1):
     W,H,source=img;x0,y0,x1,y1=bounds
@@ -86,8 +105,8 @@ def cut_view(img, bounds, protect=None, ignore=(), anchorx=None, smoke_edge=Fals
                 borde |= x==0 or x==w-1 or y==0 or y==h-1
                 for j in (i-1 if x else -1,i+1 if x<w-1 else -1,i-w if y else -1,i+w if y<h-1 else -1):
                     if j in blanco:blanco.remove(j);todo.append(j);region.append(j)
-            if borde or len(region)>180:continue
-            if not all(abs(coords[i][0]-protect[0])<=58*SCALE/scale and abs(coords[i][1]-protect[1])<=59*SCALE/scale for i in region):continue
+            if borde or len(region)>180*density*density:continue
+            if not all(abs(coords[i][0]-protect[0])<=58*SCALE*density/scale and abs(coords[i][1]-protect[1])<=59*SCALE*density/scale for i in region):continue
             # Componente luminoso pequeño y encerrado cerca del destello real.
             # Protección exacta de estos píxeles, sin rellenar la sombra ni
             # modificar los colores del dibujo original.
@@ -214,7 +233,7 @@ def build(only=None):
             top,base,scale=TOP,BASE,SCALE
         # La motosierra se muestra ampliada; conservar dos muestras de la
         # ilustración original por píxel lógico. No reescalar el PNG anterior.
-        density=2 if alias=='sierra' else (3 if alias=='desbrozadora' else 1)
+        density=2 if alias in ('sierra','escopeta','fusil') else (3 if alias=='desbrozadora' else 1)
         if alias=='desbrozadora':
             # Hoja más alta: 8 celdas de 256 × 560, baseline siempre en
             # y=856 (excluir la franja gris inferior). Muestreo nativo 90%.

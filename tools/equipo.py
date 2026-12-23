@@ -116,6 +116,7 @@ def pruebas():
                              ("arcade_records", "ARCADE RECORDS · 0 fallos"),
                              ("arcade_records_integracion", "ARCADE RECORDS INTEGRACION · 0 fallos"),
                              ("vista_brutal", "VISTA BRUTAL · 0 fallos"),
+                             ("arcade_fpp_hd", "ARCADE FPP HD · 0 fallos"),
                              ("arcade_zonas", "ARCADE ZONAS · 0 fallos"),
                              ("arcade_resaca", "ARCADE RESACA · 0 fallos"),
                              ("arcade_arsenal", "ARCADE ARSENAL · 0 fallos"),

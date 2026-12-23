@@ -19,6 +19,20 @@ func run():
  for dato in dem.manifest.values():num_frames+=dato.files.size()
  var texturas=dem.cache.keys().filter(func(k):return k.begins_with(dem.raiz_recursos))
  check(num_frames>=245 and texturas.size()==num_frames,"Todos los sprites propios precargados: "+str(num_frames))
+ # Referencias relativas a las hojas originales de los seis enemigos:
+ # paloma y caballo ya alcanzan la resolución nativa del recorte de marcha.
+ var min_ref={"romero":200,"romera":205,"cofrade":205,"caballo":155,"paloma":140,"cofrade_maza":244}
+ var bytes_rgba=0
+ for alias in dem.ESPECIES:
+  var dato=dem.manifest[alias]
+  var dimensiones=true
+  for nombre in dato.files:
+   var frame=dato.files[nombre]
+   var t=dem.cache.get(dem.raiz_recursos+alias+"/"+nombre)
+   dimensiones=dimensiones and t!=null and t.get_size()==Vector2(frame.w,frame.h)
+   bytes_rgba+=int(frame.w)*int(frame.h)*4
+  check(dimensiones and dato.ref>=min_ref[alias],"Texturas HD importadas con dimensiones reales: "+alias)
+ check(bytes_rgba<=33*1048576,"Presupuesto de imágenes RGBA de los seis enemigos: %.2f MiB"% (bytes_rgba/1048576.))
  var vistos:Dictionary={}
  for ola in range(1,21):
   for i in 45:

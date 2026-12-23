@@ -4,10 +4,10 @@ extends SceneTree
 const ROOT="res://noche/arcade/recursos_propios/"
 const FUENTE=ROOT+"fuentes/paloma-marcha.jpg"
 const ACCIONES=ROOT+"fuentes/paloma-acciones.jpg"
-const REF=112.
+const REF=140.
 const PADDING=2
-const MARCHA_ESCALA=.80
-const ACCION_ESCALA=.58
+const MARCHA_ESCALA=1.0
+const ACCION_ESCALA=.725
 const LIMITES=[165,381,575,770,993]
 # Ejes del torso medidos en coordenadas de la hoja de vuelo por cada vista.
 const EJES=[
@@ -224,7 +224,7 @@ func acciones_originales()->bool:
  return true
 
 func rejilla():
- var cw=178;var ch=165
+ var cw=242;var ch=214
  var out=Image.create(cw*4,ch*8,false,Image.FORMAT_RGBA8);out.fill(Color("#161c24"))
  for angle in range(1,9):
   for frame in range(1,5):

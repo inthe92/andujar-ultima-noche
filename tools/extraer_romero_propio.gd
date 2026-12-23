@@ -6,7 +6,7 @@ extends SceneTree
 const ROOT="res://noche/arcade/recursos_propios/"
 const FUENTE=ROOT+"fuentes/romero-marcha.jpg"
 const ACCIONES=ROOT+"fuentes/romero-acciones.jpg"
-const REF=112.
+const REF=202.
 const PADDING=2
 var files={}
 var frames={}
@@ -196,6 +196,7 @@ func acciones_originales()->bool:
   for c in filas[i]:alturas.append(c.main.size.y)
  alturas.sort()
  var escala=REF/float(alturas[alturas.size()/2])
+ if escala>1.:push_error("No ampliar hoja de acciones");return false
  print("ROMERO ACCIONES ORIGINALES · alturas de pie ",alturas," · escala ",escala)
  for i in 5:
   action_registrar("A%d_F"%(i+1),filas[0][i],escala)
@@ -216,7 +217,7 @@ func acciones_originales()->bool:
  return true
 
 func rejilla():
- var cw=162;var ch=132
+ var cw=320;var ch=256
  var out=Image.create(cw*4,ch*8,false,Image.FORMAT_RGBA8);out.fill(Color("#161c24"))
  for angle in range(1,9):
   for frame in range(1,5):
@@ -251,6 +252,7 @@ func run():
    hojas.append(cell);boxes.append(bbox);anchors.append(common_axis(cell,bbox));alturas.append(bbox.size.y)
  var ordenadas=alturas.duplicate();ordenadas.sort()
  var escala=REF/float(ordenadas[ordenadas.size()/2])
+ if escala>1.:push_error("No ampliar hoja de marcha");quit(1);return
  print("ROMERO PROPIO · alturas originales ",alturas," · escala ",escala)
  var walk:Array=[]
  for frame in range(1,5):

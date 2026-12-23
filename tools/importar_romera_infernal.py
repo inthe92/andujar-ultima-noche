@@ -56,6 +56,7 @@ def cell(image, columns, rows, col, row):
 def cut(image, bounds, scale, anchor=None, ignore=(), protect=()):
     W, H, src = image
     x0, y0, x1, y1 = bounds
+    assert 0 < scale <= 1, "No ampliar el arte original"
     w, h = round((x1-x0)*scale), round((y1-y0)*scale)
     # Muestreo nítido de la hoja de pixel art, sin suavizar las líneas.
     rgb = []
@@ -125,9 +126,9 @@ def build():
     assert action[:2]==(1536,2048), action[:2]
     # Cuerpo de marcha ~240 píxeles y cuerpo de acción ~398 píxeles.
     # Las fases de caída son ligeramente menores en la hoja nueva.
-    march_scale=.49
-    action_scale=.295
-    death_scale=.335
+    march_scale=.882
+    action_scale=.531
+    death_scale=.603
     OUT.mkdir(parents=True,exist_ok=True)
     files={};frames={};walk=[];heights=[];images={}
     previous=ROOT/'romera.json'
@@ -175,7 +176,7 @@ def build():
     death=[]
     muertos=[((28,1560,285,1980),159,((270,1830,285,1980),)),
              ((259,1560,521,1980),404,((259,1560,285,1885),)),
-             ((507,1560,803,1980),662,((766,1560,803,1880),)),
+             ((507,1560,803,1980),662,((507,1560,522,1780),(766,1560,803,1880))),
              ((757,1560,1032,1980),897,((757,1870,803,1980),)),
              ((1031,1560,1271,1980),1152,()),((1272,1560,1525,1980),1398,())]
     for i,(rect,cx,mask) in enumerate(muertos):
@@ -192,7 +193,7 @@ def build():
     march_rows=[[f'MARCHA{col+1}_{row+1}' for col in range(4)] for row in range(8)]
     action_rows=[frontal_names,side_names,pain+['REPOSO'],death]
     def render(rows,path):
-        tw,th=176,144;W=tw*max(map(len,rows));H=th*len(rows)
+        tw,th=334,274;W=tw*max(map(len,rows));H=th*len(rows)
         board=bytearray(bytes((34,32,38,255))*(W*H))
         for y, row in enumerate(rows):
             for x, name in enumerate(row):

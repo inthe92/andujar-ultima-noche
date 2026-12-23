@@ -19,7 +19,7 @@ def build():
     action=read_rgb(SRC/'cofrade-acciones.jpg')
     assert march[:2]==action[:2]==(1536,2048)
     # Capirote/pies de marcha (~245 px) y ataques (~440 px), misma escala final.
-    march_scale=.48;action_scale=.265;death_scale=.320
+    march_scale=.864;action_scale=.477;death_scale=.576
     OUT.mkdir(parents=True,exist_ok=True)
     files={};frames={};walk=[];heights=[];images={}
     previous=ROOT/'cofrade.json'
@@ -80,7 +80,7 @@ def build():
     march_rows=[[f'MARCHA{col+1}_{row+1}' for col in range(4)] for row in range(8)]
     action_rows=[frontal_names,side_names,pain+['REPOSO'],death]
     def render(rows,path):
-        tw,th=176,144;W=tw*max(map(len,rows));H=th*len(rows)
+        tw,th=335,274;W=tw*max(map(len,rows));H=th*len(rows)
         board=bytearray(bytes((34,32,38,255))*(W*H))
         for y,row in enumerate(rows):
             for x,name in enumerate(row):
