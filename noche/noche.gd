@@ -176,10 +176,14 @@ func _ready():
 			if snd:voices[pair[0]]=snd
 	for i in 10:
 		var pl=AudioStreamPlayer.new()
+		if arcade_mode:pl.bus="ArcadeFX"
 		add_child(pl)
 		fx.append(pl)
 	brush_motor=looping_motor("res://noche/desbrozadora.wav")
 	shaker_motor=looping_motor("res://noche/vareador.wav")
+	if arcade_mode:
+		brush_motor.bus="ArcadeFX"
+		shaker_motor.bus="ArcadeFX"
 	if arcade_mode and vista_brutal:
 		var motor:AudioStream=vista_brutal.sonido("sierra_loop")
 		if motor:

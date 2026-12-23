@@ -45,6 +45,9 @@ func run():
  if not m.canciones.is_empty():
   g.begin();m.avanzar(g,.016)
   check(m.actual==0 and m.players[m.canal].playing,"Metal entra al jugar")
+  check(m.players[m.canal].volume_db>=-5. and m.entradas[0]>=3.,"Metal presente y comienzo en el riff")
+  check(g.fx.all(func(f):return f.bus=="ArcadeFX") and AudioServer.get_bus_volume_db(AudioServer.get_bus_index("ArcadeFX"))<=-8.,"Efectos separados para no tapar el metal")
+  check(AudioServer.get_bus_effect(0,0) is AudioEffectHardLimiter,"Limitador arcade protege contra saturación")
   g.stop("pause");m.avanzar(g,.016)
   check(m.players[m.canal].stream_paused,"Metal en pausa conserva posición")
   g.begin();m.avanzar(g,.016)
