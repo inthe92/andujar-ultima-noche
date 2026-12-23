@@ -57,6 +57,10 @@ var musica_arcade
 var diagnostico_arcade_tiempo=0.
 var diagnostico_arcade_web
 var iglesia_arcade
+var visita_arcade_retorno={}
+var visita_arcade_armada=true
+var visita_arcade_salida_armada=false
+var puerta_arcade:Label3D
 var ambiente_antes_iglesia:Environment
 var san_miguel_overlay:CanvasLayer
 var san_miguel_music_paused=false
@@ -235,6 +239,9 @@ func build_arena_items():
 	for item in sim.items:crates.append(cache_box(item.kind))
 
 func prepare():
+	visita_arcade_retorno.clear()
+	visita_arcade_armada=true
+	visita_arcade_salida_armada=false
 	if iglesia_arcade:
 		if is_instance_valid(iglesia_arcade.escena):iglesia_arcade.escena.free()
 		city.cam.environment=ambiente_antes_iglesia
@@ -262,6 +269,17 @@ func prepare():
 	if arcade_mode:
 		sim.activar_arcade()
 		sim.arcade.abrir_iglesia=entrar_iglesia_arcade
+		if not is_instance_valid(puerta_arcade):
+			puerta_arcade=Label3D.new()
+			puerta_arcade.text="SAN MIGUEL · ENTRADA"
+			puerta_arcade.font_size=42
+			puerta_arcade.pixel_size=.012
+			puerta_arcade.modulate=Color("#e7bd77")
+			puerta_arcade.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+			puerta_arcade.visibility_range_end=18.
+			city.add_child(puerta_arcade)
+			puerta_arcade.position=entrada_san_miguel()+Vector3.UP*2.35
+		puerta_arcade.show()
 		if sim.impulsos and city.is_inside_tree():sim.impulsos.montar(city)
 		if city.is_inside_tree():
 			sim.arcade.zonas.montar(city)
@@ -551,8 +569,73 @@ func cerrar_san_miguel():
 	clear_input()
 	say("SAN MIGUEL · JARDINES",1.3)
 
+func actualizar_puerta_arcade():
+	if not arcade_mode or sim.finished or sim.arcade.iglesia or state!="play" or map:return
+	var p=sim.players[1]
+	if p.hp<=0:return
+	if sim.visita_iglesia:
+		if sim.arcade.ronda==19 and sim.arcade.superadas>=19:
+			if entrar_iglesia_arcade():sim.arcade.iglesia=true
+			return
+		var d=p.p.distance_to(iglesia_arcade.ENTRADA)
+		if d>3.0:visita_arcade_salida_armada=true
+		if visita_arcade_salida_armada and d<1.6 and p.p.z>iglesia_arcade.ENTRADA.z-.65:
+			salir_visita_arcade()
+		return
+	var puerta=entrada_san_miguel()
+	var distancia=p.p.distance_to(puerta)
+	if distancia>3.1:visita_arcade_armada=true
+	if visita_arcade_armada and distancia<1.45 and p.p.y<.65 and district.visible(p.p+Vector3.UP,puerta+Vector3.UP):
+		if sim.arcade.ronda==19 and sim.arcade.superadas>=19:
+			if entrar_iglesia_arcade():sim.arcade.iglesia=true
+		else:entrar_visita_arcade()
+
+func entrar_visita_arcade()->bool:
+	if iglesia_arcade or sim.arcade.iglesia:return false
+	var nivel=preload("res://noche/arcade/iglesia_final.gd").new()
+	nivel.montar(city)
+	if nivel.puntos.size()<40 or nivel.blocked(nivel.ENTRADA):
+		nivel.escena.free();return false
+	var p=sim.players[1]
+	visita_arcade_retorno={"p":p.p,"dir":p.dir,"v":p.v,"vy":p.vy,"step":p.step}
+	iglesia_arcade=nivel
+	ambiente_antes_iglesia=city.cam.environment
+	city.cam.environment=nivel.ambiente
+	sim.level=nivel
+	sim.visita_iglesia=true
+	visita_arcade_armada=false
+	visita_arcade_salida_armada=false
+	p.p=nivel.ENTRADA;p.v=Vector3.ZERO;p.vy=0.;p.dir=Vector2.ZERO
+	yaw=0.;pitch=0.
+	var salida=Label3D.new()
+	salida.text="SALIDA A LA CIUDAD"
+	salida.font_size=42;salida.pixel_size=.012
+	salida.modulate=Color("#e7bd77")
+	salida.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	nivel.escena.add_child(salida)
+	salida.position=nivel.ENTRADA-nivel.ORIGEN+Vector3.UP*2.4+Vector3.BACK*.9
+	clear_input()
+	say("SAN MIGUEL · OLEADA EN PAUSA",2.)
+	return true
+
+func salir_visita_arcade():
+	if not sim.visita_iglesia:return
+	var p=sim.players[1]
+	for k in visita_arcade_retorno:p[k]=visita_arcade_retorno[k]
+	p.v=Vector3.ZERO;p.vy=0.
+	yaw=p.dir.x;pitch=p.dir.y
+	sim.level=district
+	sim.visita_iglesia=false
+	city.cam.environment=ambiente_antes_iglesia
+	iglesia_arcade.escena.free()
+	iglesia_arcade=null
+	visita_arcade_retorno.clear()
+	clear_input()
+	say("VUELTA A LA CALLE",1.3)
+
 func entrar_iglesia_arcade()->bool:
-	if iglesia_arcade:return true
+	if iglesia_arcade and not sim.visita_iglesia:return true
+	if sim.visita_iglesia:salir_visita_arcade()
 	var nivel=preload("res://noche/arcade/iglesia_final.gd").new()
 	nivel.montar(city)
 	var d=sim.arcade
@@ -563,6 +646,7 @@ func entrar_iglesia_arcade()->bool:
 		nivel.escena.free();d.natal=anterior;d.refrescar_puntos(sim.level)
 		return false
 	iglesia_arcade=nivel
+	if is_instance_valid(puerta_arcade):puerta_arcade.hide()
 	ambiente_antes_iglesia=city.cam.environment
 	city.cam.environment=nivel.ambiente
 	var p=sim.players[1]
@@ -818,6 +902,7 @@ func _physics_process(dt):
 		for id in inputs.keys():
 			if id!=1 and sim.tick-inputs[id].tick>14:inputs.erase(id)
 		sim.step(inputs,dt)
+		if arcade_mode:actualizar_puerta_arcade()
 		if portada and not previewing():portada.archivo.registrar(sim)
 		for entry in inputs.values():entry.reload=false
 		if net and (sim.tick%3==0 or sim.finished):
@@ -941,14 +1026,14 @@ func reflect():
 			say("REFUGIO · ZONA SEGURA",2.)
 	bell_mask=sim.bells
 	stage=Mission.count(bell_mask)
-	foes=sim.enemies
+	foes=[] if sim.visita_iglesia else sim.enemies
 	for i in crystals.size():
 		crystals[i].visible=sim.duel.cooldown[i]<=0. if pvp else not arcade_mode and not sim.empty_city and not beacon and not tour and ((not bool(bell_mask&(1<<i))) if i<3 else stage==3)
 	for i in crates.size():
 		crates[i].visible=not (arcade_mode and sim.items[i].kind==1) and not (story_view and sim.items[i].kind in [0,1]) and not tour and not (sim.empty_city and sim.items[i].kind==2) and sim.items[i].wait<=0
 		if not district:crates[i].position=sim.items[i].p+Vector3.UP*.38
 	for j in orbs.size():
-		orbs[j].visible=j<sim.bolts.size()
+		orbs[j].visible=not sim.visita_iglesia and j<sim.bolts.size()
 		if orbs[j].visible:Clan.animate(orbs[j],sim.bolts[j],camera,clock)
 	if net:
 		for id in avatars:avatars[id].visible=false
@@ -1081,7 +1166,7 @@ func _process(dt):
 					time_since_cry=0
 					break
 	var fiesta=story_view and sim.rescue.fiesta_activa()
-	if arcade_mode and sim.players.has(1):
+	if arcade_mode and sim.players.has(1) and not sim.visita_iglesia:
 		# Informe local limitado: el navegador conserva la última fotografía del
 		# estado por si recarga inesperadamente. No se envía al servidor.
 		if OS.has_feature("web") and state=="play":

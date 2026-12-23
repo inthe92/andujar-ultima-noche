@@ -22,6 +22,7 @@ var rng=RandomNumberGenerator.new()
 var bolts=[]
 var wave=0.
 var arcade
+var visita_iglesia=false
 var impulsos
 
 func activar_arcade(restringir=true):
@@ -192,6 +193,26 @@ func spawn(id):
 
 func step(inputs,dt):
 	if finished:return
+	# Visita libre antes de la misa final: congelar el combate exterior,
+	# incluidos proyectiles, tiempos, botín y reservas. Sólo navegar.
+	if visita_iglesia:
+		var p=players[1]
+		var input=inputs.get(1,{})
+		if input.is_empty():return
+		p.dir=input.dir
+		var floor_y=level.surface(p.p.x,p.p.z,p.p.y)
+		var landed=p.p.y<=floor_y+.025
+		p.v=Walk.velocity(p.v,input.axes,p.dir.x,landed,dt,true,true)
+		var anterior=p.p
+		p.p=level.slide(p.p,p.v*dt)
+		if landed:
+			p.step+=Vector2(p.p.x-anterior.x,p.p.z-anterior.z).length()*Walk.STRIDE
+			if input.jump:p.vy=8.75
+		p.vy-=21.5*dt
+		floor_y=level.surface(p.p.x,p.p.z,p.p.y)
+		p.p.y=maxf(floor_y,p.p.y+p.vy*dt)
+		if p.p.y<=floor_y:p.vy=0.
+		return
 	tick+=1
 	if rescue and online and not players.is_empty() and players.values().all(func(p):return p.hp<=0):
 		var first=players.values()[0]

@@ -53,9 +53,9 @@ func dibujar(g):
   g.draw_reticle()
   # Estadísticas dentro de un marco continuo del mismo material inferior.
   var banner=decor.superior(g,d,w,h,mostrar_fps)
-  if d.aviso>0.:
+  if d.aviso>0. and not g.sim.visita_iglesia:
    g.txt(d.anuncio,cx,banner+25.,clampi(int(w/41.),12,20),WHITE)
-  var boss=d.jefe(g.sim)
+  var boss=null if g.sim.visita_iglesia else d.jefe(g.sim)
   if boss!=null:
    var ancho=minf(w*.48,440.);var base=banner+38. if d.aviso>0. else banner+9.
    g.bar(cx-ancho*.5-2.,base,ancho+4.,24.,Color("#21110de8"))
@@ -64,7 +64,7 @@ func dibujar(g):
    if demonio:g.hud.draw_texture_rect(demonio,Rect2(cx-ancho*.5-29.,base-1.,27.,27.),false)
    g.bar(cx-ancho*.5,base+15.,ancho*clampf(float(boss.life)/float(boss.jefe_vida),0.,1.),7.,RED)
    g.txt("%s · %d / %d"%[boss.jefe_nombre,maxi(0,ceili(boss.life)),boss.jefe_vida],cx,base+12.,clampi(int(w/83.),10,15),GOLD)
-  var ruta="SAN MIGUEL · "+("SUPERVIVENCIA INFINITA" if d.victoria else "ÚLTIMA MISA") if d.iglesia else g.sim.level.district(g.sim.players[1].p)+" · CIUDAD ABIERTA"
+  var ruta="SAN MIGUEL · OLEADA EN PAUSA" if g.sim.visita_iglesia else "SAN MIGUEL · "+("SUPERVIVENCIA INFINITA" if d.victoria else "ÚLTIMA MISA") if d.iglesia else g.sim.level.district(g.sim.players[1].p)+" · CIUDAD ABIERTA"
   g.txt(ruta,cx,y-29.,clampi(int(w/55.),10,16),GOLD)
   if g.weapon.get("impulso_aire",false):
    g.txt("¡IMPULSO!",cx,h*.67,20,Color("#48ebff"))
@@ -241,14 +241,14 @@ func dibujar_tactil(g,d,w:float,h:float):
  g.screen_damage.veil(g.hud,Vector2(w,y),g.hp,g.clock)
  g.draw_reticle()
  var banner=cabecera_tactil(g,d,w)
- var boss=d.jefe(g.sim)
+ var boss=null if g.sim.visita_iglesia else d.jefe(g.sim)
  if boss!=null:
   var ancho=minf(w*(.85 if h>w else .43),380.)
   g.bar(cx-ancho*.5,banner+5.,ancho,25.,Color("#21110de8"))
   g.bar(cx-ancho*.5,banner+23.,ancho*clampf(float(boss.life)/float(boss.jefe_vida),0.,1.),5.,RED)
   decor.texto_fino(g,boss.jefe_nombre+" · "+str(maxi(0,ceili(boss.life))),cx,banner+22.,ancho,16,GOLD)
- if d.aviso>0.:decor.texto_fino(g,d.anuncio,cx,banner+50.,w*(.9 if h>w else .51),19,WHITE)
- var ruta="SAN MIGUEL · "+("INFINITO" if d.victoria else "ÚLTIMA MISA") if d.iglesia else g.sim.level.district(g.sim.players[1].p)+" · CIUDAD ABIERTA"
+ if d.aviso>0. and not g.sim.visita_iglesia:decor.texto_fino(g,d.anuncio,cx,banner+50.,w*(.9 if h>w else .51),19,WHITE)
+ var ruta="SAN MIGUEL · OLEADA EN PAUSA" if g.sim.visita_iglesia else "SAN MIGUEL · "+("INFINITO" if d.victoria else "ÚLTIMA MISA") if d.iglesia else g.sim.level.district(g.sim.players[1].p)+" · CIUDAD ABIERTA"
  decor.texto_fino(g,ruta,cx,banner+81. if h>w else y-32.,w*.9 if h>w else w*.45,15,GOLD)
  var estado=""
  if g.weapon.get("arcade_berserk",0.)>0.:estado="BERSERK"
