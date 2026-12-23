@@ -24,6 +24,7 @@ var shot=false
 var arcade=false
 var seguro=12.
 var limite_hud=69.
+var limite_cabecera=49.
 
 
 func _init():
@@ -82,13 +83,29 @@ func layout(view):
 # adicional para el notch en pantallas 19.5:9 y 20:9.
 func layout_arcade():
 	seguro=clampf((size.x/unit-1.72)*85.,14.,55.) if size.x>=size.y else 12.
-	limite_hud=68.
+	var vertical=size.y>size.x
+	limite_hud=102. if vertical else 68.
+	limite_cabecera=78. if vertical else 49.
 	var abajo=size.y-limite_hud-8.
 	var base=abajo-unit*.108
 	var derecha=size.x-seguro-unit*.100
 	centers={"move":Vector2(seguro+unit*.124,base),"fire":Vector2(derecha,base),"jump":Vector2(derecha-unit*.200,base)}
 	radii={"move":unit*.108,"fire":unit*.097,"jump":unit*.067}
 	var ancho=size.x-2.*seguro
+	if vertical:
+		# Dos filas: estado no interactivo encima, dos celdas grandes de arma debajo.
+		# Pulgares descansan dentro de la vista, no encima de los indicadores.
+		var altura=size.y-limite_hud
+		centers.move=Vector2(seguro+unit*.144,altura-unit*.145)
+		centers.fire=Vector2(size.x-seguro-unit*.125,altura-unit*.145)
+		centers.jump=centers.fire+Vector2(-unit*.012,-unit*.235)
+		radii={"move":unit*.123,"fire":unit*.112,"jump":unit*.081}
+		buttons={
+			"pause":Rect2(seguro+ancho*.72,39.,ancho*.28,39.),
+			"reload":Rect2(seguro,altura+44.,ancho*.45,58.),
+			"weapon":Rect2(seguro+ancho*.45,altura+44.,ancho*.55,58.)
+		}
+		return
 	buttons={
 		"pause":Rect2(size.x-seguro-unit*.135,54.,unit*.135,unit*.087),
 		"reload":Rect2(seguro+ancho*.18,size.y-limite_hud,ancho*.21,limite_hud),
@@ -98,6 +115,9 @@ func layout_arcade():
 func rect_fin(index:int)->Rect2:
 	# Dos botones de final de partida suficientemente grandes para pulgares.
 	var w=minf(size.x*.35,unit*.58);var h=unit*.104
+	if size.y>size.x:
+		w=size.x*.76;h=maxf(52.,unit*.12)
+		return Rect2(size.x*.5-w*.5,size.y*.69+(float(index)* (h+12.) if index<2 else 0.),w,h)
 	if index==2:return Rect2(size.x*.5-w*.5,size.y*.70,w,h)
 	return Rect2(size.x*.5+(float(index)-1.)*w+(float(index)-.5)*16.,size.y*.70,w,h)
 
@@ -114,7 +134,7 @@ func press_arcade(id,p:Vector2,_cerca:bool)->String:
 			jump_id=id;return "jump"
 		return ""
 	# Un toque en la barra inferior o el marcador no puede mover la cámara.
-	if p.y>size.y-limite_hud or p.y<49.:return ""
+	if p.y>size.y-limite_hud or p.y<limite_cabecera:return ""
 	if p.x<size.x*.42 and p.y>=size.y*.51:
 		if move_id<0:
 			move_id=id;origen_dedo=p;stick=Vector2.ZERO

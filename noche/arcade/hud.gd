@@ -106,6 +106,22 @@ func cabecera_tactil(g,d,w:float)->float:
  var segundos=int(g.sim.timer)
  var datos=["%d CR"%d.zonas.creditos,"ARMAS %d/%d"%[contar_armas(g.weapon.get("owned",1)),Arms.ARCADE_ACTIVAS.size()],"OLA %d/%d · %d"%[d.ronda,d.FINAL_OLA,d.restantes(g.sim)],"%d PTS · ×%d"%[d.puntuacion,d.combo],"%02d:%02d"%[segundos/60,segundos%60]]
  if d.victoria:datos[2]="OLA %d ∞ · %d"%[d.ronda,d.restantes(g.sim)]
+ if g.pad_input.size.y>g.pad_input.size.x:
+  row=39.
+  g.bar(0,0,w,row*2.,Color("#1c1813e8"))
+  var anchos=[.26,.28,.46]
+  var a=0.
+  for i in 3:
+   var cw=ancho*anchos[i]
+   decor.marco_fino(g,safe+ancho*a,0.,cw,row)
+   decor.texto_fino(g,datos[i],safe+ancho*a+cw*.5,25.,cw,17,GOLD)
+   a+=anchos[i]
+  var limites2=[0.,.45,.72]
+  for i in 2:
+   var x=safe+ancho*limites2[i];var cw=ancho*(limites2[i+1]-limites2[i])
+   decor.marco_fino(g,x,row,cw,row)
+   decor.texto_fino(g,datos[i+3],x+cw*.5,row+25.,cw,17,GOLD)
+  return row*2.
  var limites=[0.,.20,.43,.65,.85,1.]
  g.bar(0,0,w,row,Color("#1c1813e8"))
  for i in datos.size():
@@ -126,6 +142,21 @@ func pie_tactil(g,d,w:float,h:float,y:float):
  elif g.gun>=Arms.COUNT and Arms.firearm(g.gun):ammo+=" / %d"%p.arcade_reserva[g.gun]
  var etiquetas=["SALUD","MUNICIÓN ↻","ARMA ↻","BLINDAJE","BAJAS"]
  var valores=["%d%%"%g.hp,ammo,Arms.ARCADE_NAMES[g.gun],"%d%%"%g.armour,str(g.killed)]
+ if h>w:
+  g.bar(0,y,w,h-y,Color("#1c1813f4"))
+  var estados=[0,3,4]
+  for i in estados.size():
+   var j=estados[i];var cw=ancho/3.;var x=safe+cw*i
+   decor.marco_fino(g,x,y,cw,44.)
+   decor.texto_fino(g,etiquetas[j]+" "+valores[j],x+cw*.5,y+24.,cw,15,RED if j==0 and g.hp<30 else GOLD)
+   if j==0 or j==3:
+    decor.medidor(g,x+10.,y+35.,cw-20.,3.,float(g.hp if j==0 else g.armour)/100.,Color("#84c46d") if j==0 else Color("#93b4bb"))
+  for i in [1,2]:
+   var rect:Rect2=g.pad_input.buttons.reload if i==1 else g.pad_input.buttons.weapon
+   decor.marco_fino(g,rect.position.x,rect.position.y,rect.size.x,rect.size.y)
+   decor.texto_fino(g,etiquetas[i],rect.get_center().x,rect.position.y+18.,rect.size.x,15,GOLD)
+   decor.texto_fino(g,valores[i],rect.get_center().x,rect.position.y+43.,rect.size.x,21,WHITE)
+  return
  var limites=[0.,.18,.39,.66,.84,1.]
  g.bar(0,y,w,h-y,Color("#1c1813f4"))
  for i in etiquetas.size():
@@ -160,18 +191,15 @@ func dibujar_tactil(g,d,w:float,h:float):
  var p=g.pad_input
  p.layout(g.hud.size)
  var cx=w*.5
- if h>w:
-  g.bar(0,0,w,h,Color("#100817ed"))
-  g.txt("GIRA EL MÓVIL",cx,h*.40,clampi(int(w/15.),19,32),GOLD)
-  g.txt("Juega en horizontal",cx,h*.50,18,WHITE)
-  g.txt("La partida espera mientras giras.",cx,h*.57,14,WHITE)
-  return
  if g.state=="title":
   g.bar(0,0,w,h,Color("#090609"))
   g.txt("AVISO IMPORTANTÍSIMO",cx,h*.20,clampi(int(w/22.),22,40),RED)
-  g.txt("Este juego es ficción y humor negro.",cx,h*.35,24,WHITE)
+  if h>w:
+   g.txt("Este juego es ficción",cx,h*.32,21,WHITE)
+   g.txt("y humor negro.",cx,h*.36,21,WHITE)
+  else:g.txt("Este juego es ficción y humor negro.",cx,h*.35,24,WHITE)
   g.txt("Si alguien se siente ofendido,",cx,h*.45,24,WHITE)
-  g.txt("lo sentimos muchísimo. De verdad.",cx,h*.51,24,WHITE)
+  g.txt("lo sentimos muchísimo. De verdad.",cx,h*.51,20 if h>w else 24,WHITE)
   g.txt("Bueno… que os den.",cx,h*.64,30,GOLD)
   boton(g,Rect2(cx-150.,h*.70,300.,65.),"TOCA PARA JUGAR",GOLD,true,22)
   g.txt("MÚSICA: DAVID KBD · CC BY 4.0",cx,h*.96,12,Color("#a69c96"))
@@ -197,13 +225,13 @@ func dibujar_tactil(g,d,w:float,h:float):
  var banner=cabecera_tactil(g,d,w)
  var boss=d.jefe(g.sim)
  if boss!=null:
-  var ancho=minf(w*.43,380.)
+  var ancho=minf(w*(.85 if h>w else .43),380.)
   g.bar(cx-ancho*.5,banner+5.,ancho,25.,Color("#21110de8"))
   g.bar(cx-ancho*.5,banner+23.,ancho*clampf(float(boss.life)/float(boss.jefe_vida),0.,1.),5.,RED)
   decor.texto_fino(g,boss.jefe_nombre+" · "+str(maxi(0,ceili(boss.life))),cx,banner+22.,ancho,16,GOLD)
- if d.aviso>0.:decor.texto_fino(g,d.anuncio,cx,banner+50.,w*.51,19,WHITE)
+ if d.aviso>0.:decor.texto_fino(g,d.anuncio,cx,banner+50.,w*(.9 if h>w else .51),19,WHITE)
  var ruta="SAN MIGUEL · "+("INFINITO" if d.victoria else "ÚLTIMA MISA") if d.iglesia else g.sim.level.district(g.sim.players[1].p)+" · CIUDAD ABIERTA"
- decor.texto_fino(g,ruta,cx,y-32.,w*.45,15,GOLD)
+ decor.texto_fino(g,ruta,cx,banner+81. if h>w else y-32.,w*.9 if h>w else w*.45,15,GOLD)
  var estado=""
  if g.weapon.get("arcade_berserk",0.)>0.:estado="BERSERK"
  if g.weapon.get("arcade_invul",0.)>0.:estado+=(" · " if not estado.is_empty() else "")+"INVULNERABLE"

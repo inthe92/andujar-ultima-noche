@@ -615,9 +615,6 @@ func entrada_tactil_arcade(event)->bool:
 			if pad_input.jump_id==event.index:jump=false
 		pad_input.release(event.index)
 		return true
-	if hud.size.y>hud.size.x:
-		clear_input()
-		return true
 	if event is InputEventScreenDrag:
 		if state=="play":rotate_aim(pad_input.drag(event.index,event.position))
 		return true
@@ -744,7 +741,6 @@ func _input(event):
 	if portada and state=="pause" and not portada.visible:portada.pausar()
 
 func _physics_process(dt):
-	if arcade_mode and touch and hud.size.y>hud.size.x:return
 	if cajas and cajas.showing>=0:return
 	if screenshots or (client and waiting):return
 	if sync_test:

@@ -125,10 +125,11 @@ func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float
  if tex==null:return false
  var frame:Dictionary=manifest.sets[grupo].frames[nombre]
  var escala=minf(minf(w,h)*.00365,w/320.)
+ if tactil and w<h:escala*=.86
  var bob=clampf(velocidad/8.0,0.,1.)
  var x=(w-LONA.x*escala)*.5+bob*cos(pasos)*5.
  var y=bottom-LONA.y*escala+bob*absf(sin(pasos))*5.
- if tactil and w<h and kind==Arms.SIDEARM:x-=15.*escala
+
  var cambio=float(p.get("swap_time",0.))
  if cambio>0.:y+=sin(PI*clampf(cambio/.21,0.,1.))*minf(w,h)*.18
  if grupo=="accion_patada":y-=sin(PI*p.arcade_kick_fx/.3)*minf(w,h)*.125

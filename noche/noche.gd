@@ -794,7 +794,7 @@ func update_view():
 	var vert=hud.size.y>hud.size.x
 	if touch:
 		# Keep the reticle aligned with the shot. Recoil animates the weapon only.
-		camera.fov=96 if vert else 68
+		camera.fov=(104 if arcade_mode else 96) if vert else 68
 		camera.position=pos+Vector3.UP*(weapon.get("arcade_eye",1.48)+rise)
 		var partida=get("sim")
 		var retro=partida.retroceso_historia if partida and partida.es_historia() else 0.
@@ -1012,7 +1012,7 @@ func draw_settings(cx,cy):
 	txt("CONTINUAR",cx,cy+149,20)
 	if arcade_mode:
 		txt("Joystick izquierdo · arrastra a la derecha para mirar",cx,cy+220,16,GOLD)
-		txt("Mantén FUEGO; ACCIONES abre el arsenal",cx,cy+244,15)
+		txt("Mantén FUEGO · toca ARMA para cambiar",cx,cy+244,15)
 	else:
 		txt("Toca la brújula para nivelar la vista",cx,cy+220,17,GOLD)
 		txt("Cambia de arma en la barra inferior",cx,cy+244,16)
