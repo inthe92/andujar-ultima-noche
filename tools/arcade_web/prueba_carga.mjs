@@ -236,3 +236,17 @@ test('Un ajuste pequeño que cambia la geometría no deforma la imagen',async()=
  setGeometry(0,0);await new Promise(resolve=>setImmediate(resolve))
  assert.deepEqual([canvas.width,canvas.height],before)
 })
+
+
+test('Diagnóstico local conserva la última oleada y entidades tras pérdida WebGL',async()=>{
+ const {window,canvasEvents,storage}=await run(()=>null,{touch:true,safe:true})
+ window.arcadeRuntimeDiagnostic.update(JSON.stringify({wave:7,alive:4,pending:12,entities:9,seconds:340,fps:56,textureMB:240,memoryMB:100,private:'omitido'}))
+ canvasEvents.webglcontextlost()
+ const diag=JSON.parse(storage.get('andujar.arcade.ultima-ejecucion'))
+ assert.equal(diag.state,'webglcontextlost')
+ assert.equal(diag.runtime.wave,7)
+ assert.equal(diag.runtime.entities,9)
+ assert.equal(diag.runtime.alive,4)
+ assert.equal(diag.runtime.pending,12)
+ assert.equal(diag.runtime.private,undefined)
+})

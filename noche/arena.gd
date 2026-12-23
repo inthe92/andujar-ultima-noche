@@ -54,6 +54,8 @@ var was_pause=false
 var terror_psicologico
 var voces_arcade
 var musica_arcade
+var diagnostico_arcade_tiempo=0.
+var diagnostico_arcade_web
 var iglesia_arcade
 var ambiente_antes_iglesia:Environment
 var san_miguel_overlay:CanvasLayer
@@ -1080,6 +1082,16 @@ func _process(dt):
 					break
 	var fiesta=story_view and sim.rescue.fiesta_activa()
 	if arcade_mode and sim.players.has(1):
+		# Informe local limitado: el navegador conserva la última fotografía del
+		# estado por si recarga inesperadamente. No se envía al servidor.
+		if OS.has_feature("web") and state=="play":
+			diagnostico_arcade_tiempo+=dt
+			if diagnostico_arcade_tiempo>=10.:
+				diagnostico_arcade_tiempo=0.
+				if diagnostico_arcade_web==null:diagnostico_arcade_web=JavaScriptBridge.get_interface("arcadeRuntimeDiagnostic")
+				if diagnostico_arcade_web!=null:
+					var d=sim.arcade
+					diagnostico_arcade_web.update(JSON.stringify({"wave":d.ronda,"alive":d.vivos(sim),"pending":d.pendientes,"entities":sim.enemies.size(),"seconds":int(sim.timer),"fps":Engine.get_frames_per_second(),"textureMB":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)/1048576.,"memoryMB":OS.get_static_memory_usage()/1048576.}))
 		sim.arcade.demonios.avanzar_muertes(dt,pos,clock,sim.level)
 		sim.arcade.resaca.render(sim.players[1])
 		sim.arcade.cohetes.render()

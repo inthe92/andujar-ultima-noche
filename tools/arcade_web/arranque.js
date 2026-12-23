@@ -121,12 +121,28 @@ const quality=new URLSearchParams(location.search).get('calidad')
 const maxShort=quality==='1080'?1080:quality==='720'?720:900
 const maxLong=Math.round(maxShort*13/6)
 const diagnosticKey='andujar.arcade.ultima-ejecucion'
-let sessionStarted=false,contextLost=false
+let sessionStarted=false,contextLost=false,lastRuntime=null
 function noteDiagnostic(state,canvas){
  // Sólo una marca local en esta pestaña; no hay telemetría ni envío.
  try{
-  window.localStorage?.setItem(diagnosticKey,JSON.stringify({state,time:Date.now(),width:canvas.width,height:canvas.height,quality:maxShort}))
+  window.localStorage?.setItem(diagnosticKey,JSON.stringify({state,time:Date.now(),width:canvas.width,height:canvas.height,quality:maxShort,runtime:lastRuntime}))
  }catch(_){}
+}
+// Un pequeño diagnóstico local cada pocos segundos: sobrevive si el
+// navegador recarga. No guarda datos personales ni realiza peticiones.
+window.arcadeRuntimeDiagnostic={
+ update(json){
+  try{
+   const data=JSON.parse(json)
+   const clean={}
+   for(const key of ['wave','alive','pending','entities','seconds','fps','textureMB','memoryMB']){
+    const n=Number(data[key])
+    if(Number.isFinite(n))clean[key]=Math.max(0,Math.min(10000000,Math.round(n)))
+   }
+   lastRuntime=clean
+   if(sessionStarted&&!contextLost)noteDiagnostic('playing',document.getElementById('canvas'))
+  }catch(_){}
+ }
 }
 // En pantallas táctiles el navegador escala el lienzo. Godot recibe la relación
 // de aspecto real y traduce las coordenadas del rectángulo CSS a este búfer.

@@ -13,6 +13,10 @@ try{
  if(old&&Date.now()-old.time<3600000&&['playing','webglcontextlost'].includes(old.state)){
   const el=document.getElementById('diagnostico')
   el.textContent=(old.state==='webglcontextlost'?'WebGL perdió el contexto en la sesión anterior.':'La sesión anterior pudo interrumpirse.')+' Resolución '+old.width+'×'+old.height+'. '
+  if(old.runtime&&Number.isFinite(old.runtime.wave)){
+   const r=old.runtime
+   el.textContent+='Ola '+r.wave+', '+r.alive+' vivos / '+r.pending+' por salir, '+r.entities+' entidades, '+r.fps+' FPS, '+r.seconds+' s. '
+  }
   const link=document.createElement('a');link.href='?calidad=720';link.textContent='Probar modo estable (720p)';el.append(link);el.hidden=false
  }
 }catch(_){}

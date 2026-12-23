@@ -211,7 +211,7 @@ func advance(dt,game):
 			limpieza_tiempo=0.
 			var vivos:Dictionary={}
 			for e in game.foes:vivos[e.id]=true
-			for tabla in [seen,previous,impactos_previos]:
+			for tabla in [seen,previous,impactos_previos,game.enemy_sounds]:
 				for id in tabla.keys():
 					if not vivos.has(id):tabla.erase(id)
 	for i in range(settling.size()-1,-1,-1):
