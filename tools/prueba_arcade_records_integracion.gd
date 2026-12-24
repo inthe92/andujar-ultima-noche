@@ -28,7 +28,7 @@ func run():
  var base=OS.get_temp_dir().path_join("andujar-registros-integracion-"+str(Time.get_ticks_usec())+".json")
  g.arcade_hud.records=Records.new(base,base+".viejo")
  var r=g.arcade_hud.records
- if g.state=="title":tap(g.hud.size*.5)
+ if g.state=="title":tap(g.menu_arcade.rectangulo(g,0).get_center())
  else:g.begin()
  check(g.state=="play" and g.arcade_mode and g.touch,"Entrada real Arcade táctil")
  var sim=g.sim;var d=sim.arcade

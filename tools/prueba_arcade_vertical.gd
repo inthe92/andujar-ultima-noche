@@ -34,7 +34,7 @@ func run():
  check(g.arcade_mode and g.touch and pad.size.y/pad.size.x>1.95,"Entrada real táctil en vertical 9:19.5")
  if OS.get_cmdline_user_args()==PackedStringArray(["--tactil"]):check(g.state=="title","Argumento del lanzamiento web muestra aviso al iniciar")
  await foto("aviso")
- tap(1,pad.size*.5)
+ tap(1,g.menu_arcade.rectangulo(g,0).get_center())
  check(g.state=="play","Título vertical inicia la partida")
  var sim=g.sim;var d=sim.arcade;var p=sim.players[1]
  p.safe=999.;d.pausa=500.;d.ronda=0
@@ -73,7 +73,7 @@ func run():
  tap(8,pad.buttons.pause.get_center())
  check(g.state=="pause","Pausa vertical")
  await foto("pausa")
- tap(9,pad.menu.resume.get_center())
+ tap(9,g.menu_arcade.rectangulo(g,0).get_center())
  check(g.state=="play","Continuar en vertical")
  # Rotar durante fuego + movimiento cancela pulsaciones, no cambia estado.
  toque(10,pad.centers.move);drag(10,pad.centers.move+Vector2(0,-25));toque(11,pad.centers.fire)

@@ -67,6 +67,7 @@ var musica_arcade
 var diagnostico_arcade_tiempo=0.
 var diagnostico_arcade_web
 var checkpoint_arcade
+var menu_arcade=preload("res://noche/arcade/menu_principal.gd").new()
 var iglesia_arcade
 var visita_arcade_retorno={}
 var visita_arcade_armada=true
@@ -89,7 +90,7 @@ func _ready():
 	arcade_mode=has_node("Centro") and (opts.is_empty() or "--arcade" in opts or (opts.size()==1 and "--tactil" in opts))
 	if arcade_mode:
 		# Las ejecuciones automáticas de QA no escriben ni leen partidas reales.
-		if not Array(opts).any(func(arg):return arg in ["--solo","--bot","--review","--net-test"]):
+		if not Array(opts).any(func(arg):return arg in ["--solo","--bot","--review","--net-test"]) and "--script" not in OS.get_cmdline_args():
 			checkpoint_arcade=preload("res://noche/arcade/checkpoint.gd").new()
 		giroscopio.configurar()
 		perfil_deck=PerfilDeck.disponible(opts,(OS.has_feature("linux") or OS.has_feature("macos") or OS.has_feature("windows")) and not OS.has_feature("web"),(OS.get_environment("SteamDeck")=="1" or OS.has_feature("arcade_deck"))) and "--tactil" not in opts
@@ -191,6 +192,7 @@ func _ready():
 		hud.add_child(rueda_deck);rueda_deck.preparar(self)
 		deck.configurar(self,opts)
 		Input.joy_connection_changed.connect(_deck_mando_conexion)
+	if arcade_mode:menu_arcade.configurar(self,checkpoint_arcade!=null)
 	if visitantes:visitantes.preparar(sprites[0][1].mesh)
 	if district and sim.empty_city and not tour:
 		inventory=preload("res://noche/inventario.gd").new()
@@ -473,11 +475,25 @@ func iniciar_arcade(continuar:bool):
 
 # Rectángulos compartidos por render e input para que no haya taps ambiguos.
 func checkpoint_rect(index:int)->Rect2:
+	if state=="title":return menu_arcade.rectangulo(self,1 if index==0 else 0)
 	var w:float=hud.size.x;var h:float=hud.size.y
 	var alto=clampf(h*.10,44.,62.)
 	var ancho=minf(w*.43,340.) if w>=h else w*.76
 	if w>=h:return Rect2(w*.5-ancho-7. if index==0 else w*.5+7.,h*.73,ancho,alto)
 	return Rect2((w-ancho)*.5,h*.71+float(index)*(alto+8.),ancho,alto)
+
+func volver_menu_arcade():
+	# Conservar el último checkpoint; no convertir la pelea en guardado.
+	stop("title")
+	prepare()
+	menu_arcade.reiniciar(self)
+	hud.queue_redraw()
+
+func salir_arcade():
+	if OS.has_feature("web"):
+		# Regresar a la portada del navegador, sin cerrar pestaña ni tocar la caché.
+		JavaScriptBridge.eval("window.location.reload()",true)
+	else:get_tree().quit()
 
 func start_over():
 	if client:return
@@ -496,6 +512,7 @@ func stop(mode):
 	if qa_local and mode=="pause":qa_local.recordar_pausa(self)
 	if arcade_mode:haptica_arcade.cancelar()
 	super.stop(mode)
+	if arcade_mode and mode in ["title","pause"]:menu_arcade.reiniciar(self)
 
 func begin():
 	if qa_local:qa_local.olvidar_pausa()
@@ -818,14 +835,13 @@ func entrada_tactil_arcade(event)->bool:
 		if pad_input.rect_fin(0).has_point(event.position):sim.finished=false;clear_input();begin()
 		elif pad_input.rect_fin(1).has_point(event.position):prepare();begin()
 		return true
-	if state in ["title","dead"]:
+	if state in ["title","pause"]:
+		menu_arcade.puntero(self,event.position);return true
+	if state=="dead":
 		if checkpoint_disponible():
 			if checkpoint_rect(0).has_point(event.position):iniciar_arcade(true)
 			elif checkpoint_rect(1).has_point(event.position):iniciar_arcade(false)
-		elif state=="title" or pad_input.rect_fin(2).has_point(event.position):iniciar_arcade(false)
-		return true
-	if state=="pause":
-		if pad_input.menu_action(event.position):clear_input();begin()
+		elif pad_input.rect_fin(2).has_point(event.position):iniciar_arcade(false)
 		return true
 	if state!="play":return true
 	var accion=pad_input.press(event.index,event.position,false)
@@ -862,6 +878,11 @@ func _input(event):
 		if event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_Y and cerca_san_miguel() and not automatic:
 			if abrir_san_miguel():return
 	if arcade_mode and not automatic and not screenshots and entrada_tactil_arcade(event):
+		hud.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
+	if arcade_mode and state in ["title","pause"] and not automatic and not screenshots:
+		menu_arcade.entrada(self,event)
 		hud.queue_redraw()
 		get_viewport().set_input_as_handled()
 		return
@@ -904,6 +925,10 @@ func _input(event):
 				JOY_BUTTON_RIGHT_SHOULDER:swap(1)
 			return
 	if arcade_mode and state=="play":
+		if event is InputEventMouseMotion and not touch:
+			if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED or event.button_mask&MOUSE_BUTTON_MASK_LEFT:
+				rotate_aim(event.relative*.00255*Vector2(pad_input.GAIN[pad_input.sensitivity[0]],pad_input.GAIN[pad_input.sensitivity[1]]*(-1. if pad_input.invert else 1.)))
+			return
 		if event is InputEventKey and event.pressed and not event.echo:
 			match event.keycode:
 				KEY_Q:acciones_pulsadas.kick=true;return
@@ -981,7 +1006,8 @@ func _physics_process(dt):
 		acciones_pulsadas.clear();jump=false;reload_pressed=false
 		return
 	if arcade_mode:
-		var giro=giroscopio.procesar(state,touch and not automatic and not screenshots)
+		var estado_gyro=("pause" if menu_arcade.vista=="ajustes" and state in ["title","pause"] else ("title" if state=="pause" else state))
+		var giro=giroscopio.procesar(estado_gyro,touch and not automatic and not screenshots)
 		aplicar_giroscopio(giro)
 	if cajas and cajas.showing>=0:return
 	if screenshots or (client and waiting):return
@@ -1010,15 +1036,15 @@ func _physics_process(dt):
 			if perfil_deck:
 				axes+=PerfilDeck.stick(stick,.13)
 				var giro_deck=PerfilDeck.stick(aimed,.12,1.65)
-				yaw+=giro_deck.x*dt*3.1
-				pitch=clampf(pitch-giro_deck.y*dt*2.3,-1.19,1.19)
+				yaw+=giro_deck.x*dt*3.1*pad_input.GAIN[pad_input.sensitivity[0]]
+				pitch=clampf(pitch-giro_deck.y*dt*2.3*pad_input.GAIN[pad_input.sensitivity[1]]*(-1. if pad_input.invert else 1.),-1.19,1.19)
 				var delta_gyro:Vector2=deck.gyro(pad,dt)
-				yaw=wrapf(yaw+delta_gyro.x,-PI,PI);pitch=clampf(pitch+delta_gyro.y,-1.19,1.19)
+				yaw=wrapf(yaw+delta_gyro.x,-PI,PI);pitch=clampf(pitch+delta_gyro.y*(-1. if pad_input.invert else 1.),-1.19,1.19)
 			else:
 				if stick.length()>.15:axes+=stick
 				if aimed.length()>.15:
-					yaw+=aimed.x*dt*2.7
-					pitch=clampf(pitch-aimed.y*dt*1.9,-1.19,1.19)
+					yaw+=aimed.x*dt*2.7*pad_input.GAIN[pad_input.sensitivity[0]]
+					pitch=clampf(pitch-aimed.y*dt*1.9*pad_input.GAIN[pad_input.sensitivity[1]]*(-1. if pad_input.invert else 1.),-1.19,1.19)
 		gatillo=Input.get_joy_axis(pad,JOY_AXIS_TRIGGER_RIGHT)>.4
 	if portada and not browsing and state=="play":
 		axes+=portada.pad.axes(JOY_AXIS_LEFT_X)

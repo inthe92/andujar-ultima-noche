@@ -31,7 +31,7 @@ func run():
  var pad=g.pad_input
  check(g.arcade_mode and g.touch and pad.arcade and g.hud.size.x>g.hud.size.y,"Modo táctil explícito, paisaje lógico real")
  if g.state=="title":
-  toque(99,g.hud.size*.5);toque(99,g.hud.size*.5,false)
+  toque(99,g.menu_arcade.rectangulo(g,0).get_center());toque(99,g.menu_arcade.rectangulo(g,0).get_center(),false)
  else:g.begin()
  check(g.state=="play","Toque inicia partida")
  var sim=g.sim;var d=sim.arcade;var p=sim.players[1]
@@ -111,11 +111,11 @@ func run():
  toque(30,pad.centers.move);arrastra(30,pad.centers.move-Vector2(0,30))
  boton(31,"pause")
  check(g.state=="pause" and pad.move_id<0 and pad.stick==Vector2.ZERO,"Pausa libera todos los controles")
- var continuar=pad.menu.resume.get_center();toque(32,continuar);toque(32,continuar,false)
+ var continuar=g.menu_arcade.rectangulo(g,0).get_center();toque(32,continuar);toque(32,continuar,false)
  check(g.state=="play","Pausa regresa con toque directo")
  toque(33,pad.centers.fire);g.lost_focus()
  check(g.state=="pause" and pad.fire_id<0 and not pad.firing_now(),"Perder foco pausa y limpia fuego")
- toque(34,pad.menu.resume.get_center());toque(34,pad.menu.resume.get_center(),false)
+ toque(34,g.menu_arcade.rectangulo(g,0).get_center());toque(34,g.menu_arcade.rectangulo(g,0).get_center(),false)
  g.state="won";sim.finished=true
  var infinito=pad.rect_fin(0).get_center()
  toque(35,infinito);toque(35,infinito,false)

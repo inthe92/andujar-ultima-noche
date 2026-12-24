@@ -1,0 +1,165 @@
+extends RefCounted
+## Menú exclusivo de Arcade. Usa los mismos rectángulos para dibujo e input.
+const PERFIL="user://arcade-ajustes.cfg"
+var vista="principal"
+var seleccionado=0
+var aviso=""
+var confirmar=""
+var volumen=10
+var persistir=true
+var stick_menu=Vector2.ZERO
+var prefs_ruta=PERFIL
+
+func configurar(g,guardar:bool):
+ persistir=guardar
+ if persistir:
+  var cfg=ConfigFile.new()
+  if cfg.load(prefs_ruta)==OK:
+   volumen=clampi(int(cfg.get_value("audio","volumen",10)),0,10)
+   if g.deck:g.deck.gyro_activo=g.deck.gyro_activo and bool(cfg.get_value("deck","gyro",true))
+  aplicar_volumen(g)
+ reiniciar(g)
+
+func reiniciar(g):
+ vista="principal";confirmar="";aviso="";stick_menu=Vector2.ZERO
+ seleccionado=1 if g.state=="title" and g.checkpoint_disponible() else 0
+
+func guardar_prefs(g):
+ if not persistir:return
+ var cfg=ConfigFile.new()
+ cfg.set_value("audio","volumen",volumen)
+ if g.deck:cfg.set_value("deck","gyro",g.deck.gyro_activo)
+ else:
+  var previa=ConfigFile.new()
+  if previa.load(prefs_ruta)==OK:cfg.set_value("deck","gyro",bool(previa.get_value("deck","gyro",true)))
+ cfg.save(prefs_ruta)
+ g.pad_input.save()
+
+func aplicar_volumen(g):
+ AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.00001,float(volumen)*.1)))
+ # Si el jugador ajusta el volumen, no le deja accidentalmente silenciado.
+ g.muted=false;AudioServer.set_bus_mute(0,false)
+
+func opciones(g)->Array:
+ if vista=="confirmar":return [{"id":"si","txt":"CONFIRMAR"},{"id":"no","txt":"CANCELAR"}]
+ if vista=="ajustes":
+  var a=[{"id":"vol","txt":"VOLUMEN · %d%%"%(volumen*10),"ajuste":true},
+   {"id":"h","txt":"SENSIBILIDAD H · %d%%"%roundi(100*g.pad_input.GAIN[g.pad_input.sensitivity[0]]),"ajuste":true},
+   {"id":"v","txt":"SENSIBILIDAD V · %d%%"%roundi(100*g.pad_input.GAIN[g.pad_input.sensitivity[1]]),"ajuste":true},
+   {"id":"invert","txt":"INVERTIR EJE V · "+("SÍ" if g.pad_input.invert else "NO")}]
+  if g.touch:a.append({"id":"assist","txt":"AYUDA DE APUNTADO · "+("SÍ" if g.pad_input.ayuda_apuntado else "NO")})
+  if g.perfil_deck and g.deck:a.append({"id":"gyro","txt":"GIROSCOPIO · "+("SÍ" if g.deck.gyro_activo else "NO")})
+  if "clasico_arcade" in g and g.clasico_arcade:a.append({"id":"clasico","txt":"MODO CLÁSICO DOOM · "+("SÍ" if g.clasico_arcade.activo else "NO")})
+  a.append({"id":"volver","txt":"VOLVER"});return a
+ if g.state=="title":return [{"id":"nueva","txt":"NUEVA PARTIDA"},{"id":"continuar_guardado","txt":"CONTINUAR · OLA %d"%g.checkpoint_siguiente() if g.checkpoint_disponible() else "CONTINUAR · SIN GUARDADO","activo":g.checkpoint_disponible()},{"id":"ajustes","txt":"AJUSTES"},{"id":"salir","txt":"SALIR"}]
+ return [{"id":"continuar","txt":"CONTINUAR"},{"id":"guardar","txt":"GUARDAR"},{"id":"ajustes","txt":"AJUSTES"},{"id":"salir_menu","txt":"SALIR AL MENÚ"}]
+
+func rectangulo(g,i:int)->Rect2:
+ var w:float=g.hud.size.x;var h:float=g.hud.size.y
+ var cant=opciones(g).size()
+ if vista=="ajustes":
+  var ancho=minf(w*.91,570.)
+  var hueco=minf(8.,h*.014)
+  var alto=minf(clampf(h*.093,32.,62.),(h*.74-hueco*(cant-1))/cant)
+  var paso=alto+hueco
+  var inicio=(h-paso*cant+hueco)*.5+minf(20.,h*.038)
+  return Rect2((w-ancho)*.5,inicio+i*paso,ancho,alto)
+ if vista=="confirmar":
+  var ancho=minf(w*.43,280.) if w>=h else w*.76
+  var alto=clampf(h*.10,44.,62.)
+  if w>=h:return Rect2(w*.5-ancho-6. if i==0 else w*.5+6.,h*.63,ancho,alto)
+  return Rect2((w-ancho)*.5,h*.62+i*(alto+10.),ancho,alto)
+ if w>=h:
+  var ancho=minf(w*.44,340.);var alto=minf(clampf(h*.09,34.,56.),(h*.22-7.)*.5)
+  var inicio=h*.735 if g.state=="title" else h*.45
+  return Rect2(w*.5-ancho-6. if i%2==0 else w*.5+6.,inicio+floori(float(i)/2.)*(alto+7.),ancho,alto)
+ var ancho=minf(w*.82,380.);var alto=minf(clampf(h*.055,32.,59.),(h*.235-18.)*.25) if g.state=="title" else clampf(h*.075,46.,64.)
+ var inicio=h*.72 if g.state=="title" else h*.38
+ return Rect2((w-ancho)*.5,inicio+i*(alto+6.),ancho,alto)
+
+func mover(g,delta:int):
+ var filas=opciones(g)
+ for i in filas.size():
+  seleccionado=posmod(seleccionado+delta,filas.size())
+  if filas[seleccionado].get("activo",true):break
+ aviso=""
+
+func retroceder(g):
+ if vista!="principal":reiniciar(g)
+ elif g.state=="pause":g.clear_input();g.begin()
+
+func pedir_confirmacion(accion:String):
+ vista="confirmar";confirmar=accion;seleccionado=1;aviso=""
+
+func activar(g,i:int,direccion:int=0):
+ var filas=opciones(g)
+ if i<0 or i>=filas.size():return
+ var fila=filas[i];seleccionado=i
+ if not fila.get("activo",true):aviso="No hay punto de control todavía.";return
+ var id:String=fila.id
+ var paso=1 if direccion>=0 else -1
+ match id:
+  "vol":volumen=clampi(volumen+paso,0,10);aplicar_volumen(g);guardar_prefs(g)
+  "h","v":
+   var eje=0 if id=="h" else 1
+   g.pad_input.sensitivity[eje]=clampi(g.pad_input.sensitivity[eje]+paso,0,g.pad_input.GAIN.size()-1);guardar_prefs(g)
+  "invert":g.pad_input.invert=not g.pad_input.invert;guardar_prefs(g)
+  "assist":g.pad_input.ayuda_apuntado=not g.pad_input.ayuda_apuntado;guardar_prefs(g)
+  "gyro":g.deck.gyro_activo=not g.deck.gyro_activo;guardar_prefs(g)
+  "clasico":g.clasico_arcade.cambiar()
+  "ajustes":vista="ajustes";seleccionado=0;aviso=""
+  "volver","no":reiniciar(g)
+  "nueva":
+   if g.checkpoint_disponible():pedir_confirmacion("nueva")
+   else:g.iniciar_arcade(false)
+  "continuar_guardado":g.iniciar_arcade(true)
+  "continuar":g.clear_input();g.begin()
+  "guardar":
+   if g.checkpoint_arcade and g.checkpoint_arcade.guardar(g.sim):
+    aviso="PUNTO GUARDADO · OLA %d"%g.checkpoint_siguiente() if g.checkpoint_arcade.persistido else "PUNTO EN MEMORIA · SIN ALMACENAMIENTO"
+   elif g.checkpoint_disponible():aviso="Ya guardado: ola %d. Termina el combate para actualizar."%g.checkpoint_siguiente()
+   else:aviso="Termina una oleada para guardar."
+  "salir_menu":pedir_confirmacion("salir_menu")
+  "salir":g.salir_arcade()
+  "si":
+   var accion=confirmar
+   reiniciar(g)
+   if accion=="nueva":g.iniciar_arcade(false)
+   elif accion=="salir_menu":g.volver_menu_arcade()
+
+func puntero(g,p:Vector2):
+ var filas=opciones(g)
+ for i in filas.size():
+  var r=rectangulo(g,i)
+  if r.has_point(p):
+   var direccion=-1 if filas[i].get("ajuste",false) and p.x<r.get_center().x else 1
+   activar(g,i,direccion);return
+
+func entrada(g,e):
+ seleccionado=clampi(seleccionado,0,opciones(g).size()-1)
+ if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:puntero(g,e.position)
+ if e is InputEventKey and e.pressed and not e.echo:
+  match e.keycode:
+   KEY_UP: mover(g,-2 if vista=="principal" and g.hud.size.x>=g.hud.size.y else -1)
+   KEY_DOWN: mover(g,2 if vista=="principal" and g.hud.size.x>=g.hud.size.y else 1)
+   KEY_LEFT,KEY_RIGHT:
+    if vista=="ajustes" and opciones(g)[seleccionado].get("ajuste",false):activar(g,seleccionado,-1 if e.keycode==KEY_LEFT else 1)
+    else:mover(g,-1 if e.keycode==KEY_LEFT else 1)
+   KEY_ENTER,KEY_SPACE:activar(g,seleccionado)
+   KEY_ESCAPE,KEY_P:retroceder(g)
+ if e is InputEventJoypadButton and e.pressed:
+  match e.button_index:
+   JOY_BUTTON_DPAD_UP:mover(g,-2 if vista=="principal" and g.hud.size.x>=g.hud.size.y else -1)
+   JOY_BUTTON_DPAD_DOWN:mover(g,2 if vista=="principal" and g.hud.size.x>=g.hud.size.y else 1)
+   JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT:
+    if vista=="ajustes" and opciones(g)[seleccionado].get("ajuste",false):activar(g,seleccionado,-1 if e.button_index==JOY_BUTTON_DPAD_LEFT else 1)
+    else:mover(g,-1 if e.button_index==JOY_BUTTON_DPAD_LEFT else 1)
+   JOY_BUTTON_A:activar(g,seleccionado)
+   JOY_BUTTON_B,JOY_BUTTON_START:retroceder(g)
+ if e is InputEventJoypadMotion and e.axis in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y]:
+  var eje=0 if e.axis==JOY_AXIS_LEFT_X else 1
+  var anterior=stick_menu[eje];stick_menu[eje]=e.axis_value
+  if absf(anterior)<.62 and absf(e.axis_value)>=.62:
+   var delta=1 if e.axis_value>0. else -1
+   if eje==0 and vista=="ajustes" and opciones(g)[seleccionado].get("ajuste",false):activar(g,seleccionado,delta)
+   else:mover(g,delta*2 if eje==1 and vista=="principal" and g.hud.size.x>=g.hud.size.y else delta)

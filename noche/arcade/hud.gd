@@ -40,8 +40,11 @@ func dibujar(g):
  if d==null:return
  if g.touch:dibujar_tactil(g,d,w,h);return
  if g.state=="title":
-  dibujar_portada(g,w,h);return
+  if g.menu_arcade.vista=="principal":dibujar_portada(g,w,h)
+  else:cerrar_portada(g);dibujar_menu_arcade(g,w,h)
+  return
  cerrar_portada(g)
+ if g.state=="pause":dibujar_menu_arcade(g,w,h);return
  var pad=decor.altura(w,h)
  var y=h-pad
  if g.state=="play":
@@ -139,11 +142,41 @@ func dibujar_portada(g,w:float,h:float):
  decor.texto_fino(g,"Este juego es ficción y humor negro.",cx,h*.58,w*.94,fs,WHITE)
  decor.texto_fino(g,"Si alguien se siente ofendido, lo sentimos mucho.",cx,h*.62,w*.94,fs,WHITE)
  decor.texto_fino(g,"Bueno… que os den.",cx,h*.66,w*.94,fs,GOLD)
- records_portada(g,w,h,.70)
- if g.checkpoint_disponible():botones_checkpoint(g,w,h)
- elif g.touch:boton(g,Rect2(cx-minf(150.,w*.38),h*.75,minf(300.,w*.76),clampf(h*.10,44.,62.)),"TOCA PARA JUGAR",GOLD,true,fs)
- else:g.txt("A PARA JUGAR" if g.perfil_deck else "INTRO / CLIC / A PARA JUGAR",cx,h*.81,fs,WHITE)
- g.txt("MÚSICA: DAVID KBD · CC BY 4.0",cx,h*.96,12,Color("#a69c96"))
+ if g.menu_arcade.aviso.is_empty():records_portada(g,w,h,.70)
+ filas_menu(g,w,h)
+ g.txt("MÚSICA: DAVID KBD · CC BY 4.0",cx,h*.985,clampi(int(h*.024),10,12),Color("#a69c96"))
+
+func filas_menu(g,w:float,h:float):
+ var m=g.menu_arcade
+ var filas=m.opciones(g)
+ var font=clampi(int(minf(w,h)*.034),12,19)
+ for i in filas.size():
+  var fila=filas[i];var r=m.rectangulo(g,i)
+  var col=GOLD if fila.get("activo",true) else Color("#867e72")
+  var etiqueta=String(fila.txt)
+  if fila.get("ajuste",false):etiqueta="−   "+etiqueta+"   +"
+  boton(g,r,etiqueta,col,i==m.seleccionado and fila.get("activo",true),font)
+ if not m.aviso.is_empty():
+  var base=h*.705 if g.state=="title" else h*.84
+  decor.texto_fino(g,m.aviso,w*.5,base,w*.94,clampi(int(h*.029),11,16),GOLD)
+
+func dibujar_menu_arcade(g,w:float,h:float):
+ var m=g.menu_arcade;var cx=w*.5
+ g.bar(0,0,w,h,Color("#100817f1"))
+ if m.vista=="ajustes":
+  g.txt("AJUSTES",cx,h*.115,clampi(int(h*.06),22,34),GOLD)
+  if g.touch and g.giroscopio.disponible:decor.texto_fino(g,"Giroscopio web: usa el botón superior del navegador.",cx,h*.965,w*.94,clampi(int(w/55.),11,16),WHITE)
+  elif not g.touch:decor.texto_fino(g,"Flechas / D-pad · Aceptar / A · Atrás / B",cx,h*.965,w*.94,clampi(int(h*.03),10,16),WHITE)
+ elif m.vista=="confirmar":
+  g.txt("¿SEGURO?",cx,h*.28,32,RED)
+  var mensaje="La partida nueva sustituirá el guardado." if m.confirmar=="nueva" else "La pelea actual no se guarda."
+  decor.texto_fino(g,mensaje,cx,h*.43,w*.94,clampi(int(h*.043),13,22),WHITE)
+  if m.confirmar=="salir_menu":decor.texto_fino(g,"Conservarás el último punto de control.",cx,h*.49,w*.94,clampi(int(h*.036),12,18),GOLD)
+ else:
+  g.txt("PAUSA",cx,h*.22,clampi(int(h*.08),26,44),GOLD)
+  decor.texto_fino(g,"OLA %d · %d PTS"%[g.sim.arcade.ronda,g.sim.arcade.puntuacion],cx,h*.31,w*.94,clampi(int(h*.045),15,24),WHITE)
+  if g.checkpoint_disponible():decor.texto_fino(g,"Punto de control · Ola %d"%g.checkpoint_siguiente(),cx,h*.365,w*.94,clampi(int(h*.033),12,20),GOLD)
+ filas_menu(g,w,h)
 
 func botones_checkpoint(g,w:float,h:float):
  var continuar="CONTINUAR · OLA %d"%g.checkpoint_siguiente()
@@ -249,11 +282,11 @@ func dibujar_tactil(g,d,w:float,h:float):
  p.layout(g.hud.size)
  var cx=w*.5
  if g.state=="title":
-  dibujar_portada(g,w,h);return
- cerrar_portada(g)
- if g.state=="pause":
-  g.draw_settings(cx,h*.5)
+  if g.menu_arcade.vista=="principal":dibujar_portada(g,w,h)
+  else:cerrar_portada(g);dibujar_menu_arcade(g,w,h)
   return
+ cerrar_portada(g)
+ if g.state=="pause":dibujar_menu_arcade(g,w,h);return
  if g.state!="play":
   g.bar(0,0,w,h,Color("#100817ed"))
   if g.state=="dead":decor.retrato_tactil(g,Rect2(cx-42.,h*.045,84.,h*.18),0.)
