@@ -865,6 +865,8 @@ func entrada_tactil_arcade(event)->bool:
 		elif pad_input.rect_fin(2).has_point(event.position):iniciar_arcade(false)
 		return true
 	if state!="play":return true
+	if arcade_hud and arcade_hud.indicador_remate.objetivo_tactil(self)!=null and arcade_hud.indicador_remate.rect_tactil(self).has_point(event.position):
+		acciones_pulsadas.kick=true;return true
 	var accion=pad_input.press(event.index,event.position,false)
 	match accion:
 		"pause":stop("pause")

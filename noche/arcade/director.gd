@@ -348,25 +348,6 @@ func destino_rezagado(sim,p,e)->Vector3:
  var radio=maxf(.54,minf(.80,float(e.get("brutal_radio",.54))))
  return seleccionar_cercano(sim,p,radio,e.get("jefe_arcade",false),true,e.id)
 
-# Si no se exploró el mapa o se agotó la motosierra, el jefe deja una
-# desbrozadora visible y recogible en el primer derribo. Reutiliza el
-# pickup del mapa; no ocupa una séptima ranura ni regala armas al inventario.
-func herramienta_remate(sim,p,e):
- if p.owned&(1<<Arms.DESBROZADORA):return
- if p.owned&(1<<Arms.BRUSH) and (p.brush_left>0 or p.brush_spares>0):return
- if e.get("jefe_fase",0)==0:return
- var actual=null
- for d in pickups.objetos:
-  if d.gun==Arms.DESBROZADORA:actual=d;break
- if e.get("jefe_herramienta",false) and actual!=null and actual.t==0.:return
- var origen:Vector3=e.p
- var q=pickups.libre(sim.level,puntos,origen,1.8)
- if q==Vector3.INF:return
- if actual==null:pickups.objetos.append({"p":q,"gun":Arms.DESBROZADORA,"k":-1,"espera":0.,"t":0.})
- else:actual.p=q;actual.t=0.
- e.jefe_herramienta=true
- anuncio="¡DESBROZADORA · RECOGE PARA EL REMATE!";aviso=3.0
-
 func actualizar(sim,dt):
  if not sim.players.has(1):return
  var p=sim.players[1]
@@ -385,8 +366,6 @@ func actualizar(sim,dt):
  pickups.actualizar(sim,p,botin,dt)
  resaca.actualizar(sim,self,p,dt)
  cohetes.actualizar(sim,self,p,dt)
- var jefe_vivo=jefe(sim)
- if jefe_vivo!=null:herramienta_remate(sim,p,jefe_vivo)
  combo_tiempo=maxf(0.,combo_tiempo-dt)
  if combo_tiempo<=0.:combo=0
  vigilar_rezagados(sim,p,dt)

@@ -65,7 +65,7 @@ func dibujar(g):
    g.bar(cx-ancho*.5,base+15.,ancho*clampf(float(boss.life)/float(boss.jefe_vida),0.,1.),7.,RED)
    g.txt("%s · %d / %d"%[boss.jefe_nombre+(" · REMATA" if boss.get("jefe_stun",0.)>0. and boss.get("jefe_fase",0)==3 else (" · ATURDIDO" if boss.get("jefe_stun",0.)>0. else "")),maxi(0,ceili(boss.life)),boss.jefe_vida],cx,base+12.,clampi(int(w/83.),10,15),GOLD)
    if boss.get("jefe_stun",0.)>0. and boss.get("jefe_fase",0)==3:
-    g.txt("MOTOSIERRA / DESBROZADORA",cx,base+35.,clampi(int(w/83.),10,14),GOLD)
+    g.txt("ACÉRCATE Y EJECUTA · %ds"%ceili(boss.jefe_stun),cx,base+35.,clampi(int(w/83.),10,14),GOLD)
   var ruta="SAN MIGUEL · OLEADA EN PAUSA" if g.sim.visita_iglesia else "SAN MIGUEL · "+("SUPERVIVENCIA INFINITA" if d.victoria else "ÚLTIMA MISA") if d.iglesia else g.sim.level.district(g.sim.players[1].p)+" · CIUDAD ABIERTA"
   decor.texto_fino(g,ruta,cx,banner+84. if boss!=null else banner+(44. if d.aviso>0. else 16.),w*.7,clampi(int(w/68.),10,15),GOLD)
   if g.weapon.get("impulso_aire",false):
@@ -313,7 +313,7 @@ func dibujar_tactil(g,d,w:float,h:float):
   g.bar(cx-ancho*.5,banner+23.,ancho*clampf(float(boss.life)/float(boss.jefe_vida),0.,1.),5.,RED)
   decor.texto_fino(g,boss.jefe_nombre+(" · REMATA" if boss.get("jefe_stun",0.)>0. and boss.get("jefe_fase",0)==3 else (" · ATURDIDO" if boss.get("jefe_stun",0.)>0. else ""))+" · "+str(maxi(0,ceili(boss.life))),cx,banner+22.,ancho,16,GOLD)
  if boss!=null and boss.get("jefe_stun",0.)>0. and boss.get("jefe_fase",0)==3:
-  decor.texto_fino(g,"REMATA CON MOTOSIERRA O DESBROZADORA",cx,banner+50.,w*(.92 if h>w else .55),15,GOLD)
+  decor.texto_fino(g,"ACÉRCATE Y EJECUTA · %ds"%ceili(boss.jefe_stun),cx,banner+50.,w*(.92 if h>w else .55),15,GOLD)
  elif d.aviso>0. and not g.sim.visita_iglesia:decor.texto_fino(g,d.anuncio,cx,banner+50.,w*(.9 if h>w else .51),19,WHITE)
  var ruta="SAN MIGUEL · OLEADA EN PAUSA" if g.sim.visita_iglesia else "SAN MIGUEL · "+("INFINITO" if d.victoria else "ÚLTIMA MISA") if d.iglesia else g.sim.level.district(g.sim.players[1].p)+" · CIUDAD ABIERTA"
  decor.texto_fino(g,ruta,cx,banner+68. if boss!=null else banner+(65. if d.aviso>0. else 17.),w*.9 if h>w else w*.45,15,GOLD)
@@ -325,6 +325,10 @@ func dibujar_tactil(g,d,w:float,h:float):
  if g.weapon.get("impulso_aire",false):g.txt("¡IMPULSO!",cx,h*.63,20,Color("#48ebff"))
  pie_tactil(g,d,w,h,y)
  mandos_tactil(g,d)
+ var objetivo=indicador_remate.objetivo_tactil(g)
+ if objetivo!=null:
+  var r=indicador_remate.rect_tactil(g)
+  boton(g,r,"EJECUTAR" if objetivo.get("jefe_arcade",false) else "REMATAR",GOLD,true,clampi(int(r.size.x*.10),14,20))
 
 func contar_armas(mask:int)->int:
  var n=0

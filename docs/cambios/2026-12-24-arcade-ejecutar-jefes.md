@@ -1,0 +1,5 @@
+# Ejecución clara de los jefes
+- Conserva resistencia, dos primeros derribos y derrota de cada oleada. Cuando queda el 10% de vida se produce el tercer derribo, de ocho segundos. Desde los primeros 0,45 s completados, aparece EJECUTAR al acercarse y apuntar; Q, B o botón táctil, sin exigir herramienta. Si no se ejecuta vuelve a levantarse con 23% de vida.
+- El daño normal y las herramientas ya no conceden la baja final por sí solos. El aviso superior cuenta el tiempo de derribo; el mismo criterio gobierna el control y la interfaz.
+- Eliminada la necesidad de reaparecer desbrozadora junto al jefe. Moto/Desbrozadora conservan sus usos ordinarios.
+- Pruebas: jefes direccionales, toque real con pistola equipada y recompensa única, dos oleadas reales (39 bajas de la simulación), atascos, resaca, acciones, menú, checkpoint, táctil y vertical con argumentos correctos, clásico y visita. Todas sin fallos. Captura del botón hecha en Compatibility simulando controles táctiles; pendiente iPhone físico.

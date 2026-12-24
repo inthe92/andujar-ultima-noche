@@ -9,7 +9,7 @@ const LIMITE=3
 const DISTANCIA=10.
 func candidatos(g,d)->Dictionary:
  var resultado={"objetivo":null,"marcas":[]}
- if g.state!="play" or g.map or g.touch or g.remate_tercera_activo() or g.sim.visita_iglesia or not g.sim.players.has(1):return resultado
+ if g.state!="play" or g.map or g.remate_tercera_activo() or g.sim.visita_iglesia or not g.sim.players.has(1):return resultado
  var p:Dictionary=g.sim.players[1]
  if p.hp<=0:return resultado
  var ojo:Vector3=p.p+Vector3.UP*p.arcade_eye
@@ -22,7 +22,7 @@ func candidatos(g,d)->Dictionary:
   var dist=ojo.distance_squared_to(e.p+Vector3.UP*.7)
   if dist>DISTANCIA*DISTANCIA:continue
   var altura=float(e.get("brutal_altura",1.9))
-  var cabeza:Vector3=e.p+Vector3.UP*(altura+.24)
+  var cabeza:Vector3=e.p+Vector3.UP*(.80 if e.get("jefe_arcade",false) else altura+.24)
   # No hacer una consulta de visibilidad para enemigos fuera de pantalla.
   if g.camera.is_position_behind(cabeza) or not g.camera.is_position_in_frustum(cabeza):continue
   if not g.sim.level.visible(ojo,e.p+Vector3.UP*.7):continue
@@ -56,4 +56,13 @@ func dibujar(g,d,w:float,y:float):
   var cy=y*.64
   g.bar(w*.5-88.,cy-19.,176.,28.,FONDO)
   g.bar(w*.5-88.,cy+9.,176.,2.,COLOR)
-  g.txt(tecla+" · REMATAR",w*.5,cy+3.,clampi(int(w/61.),14,20),ACTIVO)
+  g.txt(tecla+(" · EJECUTAR" if datos.objetivo.get("jefe_arcade",false) else " · REMATAR"),w*.5,cy+3.,clampi(int(w/61.),14,20),ACTIVO)
+
+# Entrada y dibujo utilizan exactamente el mismo rectángulo seguro.
+func rect_tactil(g)->Rect2:
+ var w:float=g.hud.size.x;var h:float=g.hud.size.y
+ var ancho=minf(w*.43,218.);var alto=clampf(h*.10,45.,64.)
+ return Rect2((w-ancho)*.5,h*.62-alto*.5,ancho,alto)
+func objetivo_tactil(g):
+ if not g.touch or g.state!="play" or g.map or g.sim.visita_iglesia:return null
+ return g.sim.arcade.acciones.objetivo_remate(g.sim,g.sim.players[1],Vector3(sin(g.yaw),0,-cos(g.yaw)))

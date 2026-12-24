@@ -62,8 +62,8 @@ func reducir_vida(e,cantidad:float,remate=false):
  var umbrales=[.70,.35,.10]
  if e.get("jefe_stun",0.)>0.:
   if fase==3:
-   # Sólo contacto directo con una herramienta de corte durante la caída
-   # final. Proyectiles, barriles y efectos no pueden conceder ese remate.
+   # Ejecución contextual explícita durante la caída final. Ningún daño
+   # convencional, incluidas las herramientas, la concede por accidente.
    if remate and e.jefe_stun<=e.jefe_stun_total-.45:e.life=0.
    return
   var suelo:float=total*umbrales[fase]
@@ -72,12 +72,12 @@ func reducir_vida(e,cantidad:float,remate=false):
  e.life-=golpe
  if fase<3 and e.life<=total*umbrales[fase]:
   e.life=total*umbrales[fase];e.jefe_fase=fase+1
-  e.jefe_stun_total=5.0 if e.jefe_fase==3 else 2.6
+  e.jefe_stun_total=8.0 if e.jefe_fase==3 else 2.6
   e.jefe_stun=e.jefe_stun_total;e.charge=0.;e.release=0.;e.stride=0.
   e.delay=0.8
-func dano(sim,d,p,e,cantidad:float,gun=-1):
+func dano(sim,d,p,e,cantidad:float,gun=-1,ejecucion=false):
  if e.life<=0:return
- reducir_vida(e,cantidad*multiplicador(e,gun))
+ reducir_vida(e,cantidad*multiplicador(e,gun),ejecucion)
  e.flash=.15
  e.golpes=int(e.get("golpes",0))+1
  e.impacto=e.p+Vector3.UP*e.get("brutal_altura",1.75)*.6

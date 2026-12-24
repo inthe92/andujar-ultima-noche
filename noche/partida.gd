@@ -426,7 +426,7 @@ func shoot(p,front,right):
 		if arcade:
 			var dano:float=h[1]*p.get("arcade_dano",1.)*(1.7 if p.get("arcade_doble_disparo",false) else 1.)
 			if p.get("arcade_berserk",0.)>0. and p.gun in [Arms.BRUSH,Arms.DESBROZADORA]:dano+=h[1]*.70
-			arcade.resaca.reducir_vida(e,dano*arcade.resaca.multiplicador(e,p.gun),p.gun in [Arms.BRUSH,Arms.DESBROZADORA])
+			arcade.resaca.reducir_vida(e,dano*arcade.resaca.multiplicador(e,p.gun))
 		else:e.life-=h[1] if es_historia() else (minf(h[1],e.mordisco.MAX_IMPACTO) if corredor else h[1])
 		if es_historia() and e.has("mordisco"):
 			var alto=e.mordisco.altura()

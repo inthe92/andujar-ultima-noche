@@ -36,9 +36,7 @@ func run():
  for i in 12:sim.monsters(.065)
  var t1=dem.info_frame(e,p.p,0.)
  check(t0.frame!=t1.frame and e.jefe_stun>0.,"Reproduce primeros fotogramas de caída sin cenizas")
- d.herramienta_remate(sim,p,e)
- var herramienta=d.pickups.objetos.filter(func(x):return x.gun==Arms.DESBROZADORA and x.t==0.)
- check(herramienta.size()==1 and herramienta[0].p.distance_to(e.p)<8.,"Cae desbrozadora junto al jefe si falta herramienta")
+ check(not d.acciones.es_rematable(e),"Primer derribo no habilita ejecución")
  var pos=e.p
  for i in 45:sim.monsters(.065)
  check(e.life>0. and e.jefe_stun==0.,"Recuperación sin morir")
@@ -51,21 +49,28 @@ func run():
  check(e.life>0,"Disparo de daño extremo no ejecuta al jefe aturdido")
  for i in 12:sim.monsters(.065)
  # Dejar expirar el remate: el jefe revive y es posible reintentar.
- for i in 78:sim.monsters(.065)
+ for i in 125:sim.monsters(.065)
  check(e.life>=e.jefe_vida*.23 and e.jefe_fase==2 and e.jefe_stun==0.,"Si no rematas, vuelve a levantarse")
  while e.jefe_fase<3:d.resaca.reducir_vida(e,1000.)
  for i in 12:sim.monsters(.065)
- # Recoger herramienta real y atacar desde una posición visible cercana.
- p.p=herramienta[0].p;d.pickups.actualizar(sim,p,d.botin,.2)
- check(bool(p.owned&(1<<Arms.DESBROZADORA)),"Herramienta obtenida mediante pickup real")
- var cerca=d.puntos.filter(func(q):return q.distance_to(e.p)>.65 and q.distance_to(e.p)<3. and sim.level.visible(q+Vector3.UP*1.48,e.p+Vector3.UP))
- check(not cerca.is_empty(),"Zona de remate accesible")
+ # El botón ejecuta sin exigir armas especiales. La prueba atraviesa
+ # la entrada táctil real y el mismo criterio de distancia/visibilidad.
+ var cerca=d.puntos.filter(func(q):return q.distance_to(e.p)>.65 and q.distance_to(e.p)<2.35 and sim.level.visible(q+Vector3.UP*1.48,e.p+Vector3.UP*.7))
+ check(not cerca.is_empty(),"Zona de ejecución accesible")
  if not cerca.is_empty():
-  p.p=cerca[0];p.gun=Arms.DESBROZADORA;p.cool=0.;p.stage_r=0;p.swap_time=0.
+  p.p=cerca[0];p.gun=Arms.SIDEARM;p.cool=0.;p.stage_r=0;p.swap_time=0.
   var delta:Vector3=e.p-p.p
-  p.dir=Vector2(atan2(delta.x,-delta.z),atan2(.75-1.48,Vector2(delta.x,delta.z).length()))
-  sim.shoot(p,Vector3(sin(p.dir.x),0,-cos(p.dir.x)),Vector3(cos(p.dir.x),0,sin(p.dir.x)))
-  check(e.life==0. and d.jefe_derrotado,"Contacto real de herramienta de corte ejecuta al jefe")
+  g.yaw=atan2(delta.x,-delta.z);p.dir=Vector2(g.yaw,0.);g.pitch=0.;g.touch=true
+  check(d.acciones.es_rematable(e),"Último 10% y derribo habilitan ejecutar")
+  var indicador=g.arcade_hud.indicador_remate
+  check(indicador.objetivo_tactil(g)==e,"Botón contextual encuentra el jefe visible próximo")
+  var antes=p.kills
+  var boton=InputEventScreenTouch.new()
+  boton.pressed=true;boton.index=17;boton.position=indicador.rect_tactil(g).get_center()
+  g.entrada_tactil_arcade(boton)
+  check(g.acciones_pulsadas.get("kick",false),"Toque real del botón solicita ejecutar")
+  g._physics_process(1./60.)
+  check(e.life==0. and d.jefe_derrotado and p.kills==antes+1,"Ejecución con pistola equipada derrota al jefe una sola vez")
  var r=d.resaca
  var pesado={"brutal":"cofrade_maza","release":0.}
  check(r.multiplicador(pesado,Arms.SIDEARM)<r.multiplicador(pesado,Arms.BRUSH),"Pesado favorece herramienta de corte")

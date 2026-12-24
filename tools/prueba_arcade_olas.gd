@@ -52,13 +52,11 @@ func run():
    var municion=d.pickups.objetos.filter(func(x):return x.gun<0 and x.k==0 and x.t==0.)
    if not municion.is_empty():p.p=municion[0].p;d.pickups.actualizar(sim,p,d.botin,.2)
   if target!=null:
+   inp.erase("kick")
    if target.get("jefe_fase",0)==3 and target.get("jefe_stun",0.)>0.:
-    var herramientas=d.pickups.objetos.filter(func(x):return x.gun==10 and x.t==0.)
-    if not p.owned&(1<<10) and not herramientas.is_empty():
-     p.p=herramientas[0].p;d.pickups.actualizar(sim,p,d.botin,.2)
-    if p.owned&(1<<10):
-     var cerca=d.puntos.filter(func(q):return q.distance_to(target.p)>.65 and q.distance_to(target.p)<3. and sim.level.visible(q+Vector3.UP*1.48,target.p+Vector3.UP))
-     if not cerca.is_empty():p.p=cerca[0];inp.gun=10
+    var cerca=d.puntos.filter(func(q):return q.distance_to(target.p)>.65 and q.distance_to(target.p)<2.35 and sim.level.visible(q+Vector3.UP*1.48,target.p+Vector3.UP*.7))
+    if not cerca.is_empty():
+     p.p=cerca[0];inp.kick=d.acciones.es_rematable(target)
    var delta=target.p-p.p
    inp.dir=Vector2(atan2(delta.x,-delta.z),atan2(1.12-1.48,Vector2(delta.x,delta.z).length()))
    inp.fire=inp.gun==10 or i%2==0

@@ -43,31 +43,33 @@ func preparar(level,puntos:Array):
   if opciones.is_empty():continue
   opciones.sort_custom(func(a,b):return a.distance_squared_to(anchor)<b.distance_squared_to(anchor))
   barriles.append({"p":opciones[0],"vivo":true})
-func objetivo(sim,p,front:Vector3,r:float)->Variant:
+func objetivo(sim,p,front:Vector3,r:float,solo_remate=false)->Variant:
  var best=r;var target=null
  for e in sim.enemies:
-  if e.life<=0 or e.get("arcade_held",false):continue
+  if e.life<=0 or e.get("arcade_held",false) or (solo_remate and not es_rematable(e)):continue
   var dv:Vector3=e.p-p.p;dv.y=0.
   var dist=dv.length()
   if dist>best or dv.normalized().dot(front)<.40 or absf(e.p.y-p.p.y)>1.25:continue
   if not sim.level.visible(p.p+Vector3.UP*p.arcade_eye,e.p+Vector3.UP*.7):continue
   target=e;best=dist
  return target
-# Una sola regla para el golpe y el indicador. Los jefes se terminan
-# exclusivamente con las herramientas de corte previstas por sus fases.
+# Una sola regla para el golpe y el indicador, también durante el derribo final del jefe.
 func es_rematable(e)->bool:
- return e!=null and e.life>0. and e.life<=VIDA_REMATE and not e.get("arcade_held",false) and not e.get("jefe_arcade",false)
+ if e==null or e.life<=0. or e.get("arcade_held",false):return false
+ if e.get("jefe_arcade",false):
+  return e.get("jefe_fase",0)==3 and e.get("jefe_stun",0.)>0. and e.jefe_stun<=e.jefe_stun_total-.45
+ return e.life<=VIDA_REMATE
 func objetivo_remate(sim,p,front:Vector3):
  if p.get("arcade_kick",0.)>0. or p.get("arcade_remate_fx",0.)>0.:return null
- var e=objetivo(sim,p,front,DISTANCIA_REMATE)
- return e if es_rematable(e) else null
+ return objetivo(sim,p,front,DISTANCIA_REMATE,true)
 func patada(sim,d,p,front):
  if p.arcade_kick>0. or p.get("arcade_remate_fx",0.)>0.:return
+ var e=objetivo_remate(sim,p,front)
  p.arcade_kick=.55;p.arcade_kick_fx=.3;patadas+=1
- var e=objetivo(sim,p,front,DISTANCIA_REMATE)
+ if e==null:e=objetivo(sim,p,front,DISTANCIA_REMATE)
  if e==null:return
  if es_rematable(e):
-  d.resaca.dano(sim,d,p,e,e.life+1.)
+  d.resaca.dano(sim,d,p,e,e.life+1.,-1,e.get("jefe_arcade",false))
   # Las fases del jefe nunca se saltan ni se premia una baja inexistente.
   if e.life<=0.:
    remates+=1
