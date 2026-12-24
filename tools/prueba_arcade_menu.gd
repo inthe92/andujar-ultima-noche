@@ -49,6 +49,14 @@ func run():
  g.pad_input.sensitivity[0]=2;tap(idx("h"));check(g.pad_input.sensitivity[0]==3,"Sensibilidad cambia el control real")
  var inv=g.pad_input.invert;tap(idx("invert"));check(g.pad_input.invert!=inv,"Invertir eje funcional")
  var asistencia=g.pad_input.ayuda_apuntado;tap(idx("assist"));check(g.pad_input.ayuda_apuntado!=asistencia,"Ayuda táctil funcional")
+ var pref_ruta=ruta+".cfg";g.menu_arcade.persistir=true;g.menu_arcade.prefs_ruta=pref_ruta
+ var guardado_h=g.pad_input.sensitivity[0];var guardado_inv=g.pad_input.invert;var guardado_ayuda=g.pad_input.ayuda_apuntado
+ var guardado_vol=g.menu_arcade.volumen
+ g.menu_arcade.guardar_prefs(g)
+ g.pad_input.sensitivity[0]=0;g.pad_input.invert=not guardado_inv;g.pad_input.ayuda_apuntado=not guardado_ayuda;g.menu_arcade.volumen=1
+ g.menu_arcade.configurar(g,true)
+ check(g.pad_input.sensitivity[0]==guardado_h and g.pad_input.invert==guardado_inv and g.pad_input.ayuda_apuntado==guardado_ayuda and g.menu_arcade.volumen==guardado_vol,"Preferencias Arcade se recargan desde perfil independiente")
+ g.menu_arcade.persistir=false;DirAccess.remove_absolute(pref_ruta);tap(idx("ajustes"))
  for res in [Vector2i(1053,486),Vector2i(486,1053),Vector2i(1280,800)]:
   await resize(res);check(layout_ok(),"Ajustes sin solapes "+str(res));await foto("ajustes-"+str(res.x))
  tap(idx("volver"));check(g.state=="title" and g.menu_arcade.vista=="principal","Volver de ajustes conserva título")

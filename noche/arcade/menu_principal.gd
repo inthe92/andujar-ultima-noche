@@ -16,6 +16,9 @@ func configurar(g,guardar:bool):
   var cfg=ConfigFile.new()
   if cfg.load(prefs_ruta)==OK:
    volumen=clampi(int(cfg.get_value("audio","volumen",10)),0,10)
+   for i in 2:g.pad_input.sensitivity[i]=clampi(int(cfg.get_value("camara",str(i),g.pad_input.sensitivity[i])),0,g.pad_input.GAIN.size()-1)
+   g.pad_input.invert=bool(cfg.get_value("camara","invertir",g.pad_input.invert))
+   g.pad_input.ayuda_apuntado=bool(cfg.get_value("arcade","asistencia",g.pad_input.ayuda_apuntado))
    if g.deck:g.deck.gyro_activo=g.deck.gyro_activo and bool(cfg.get_value("deck","gyro",true))
   aplicar_volumen(g)
  reiniciar(g)
@@ -32,8 +35,10 @@ func guardar_prefs(g):
  else:
   var previa=ConfigFile.new()
   if previa.load(prefs_ruta)==OK:cfg.set_value("deck","gyro",bool(previa.get_value("deck","gyro",true)))
+ for i in 2:cfg.set_value("camara",str(i),g.pad_input.sensitivity[i])
+ cfg.set_value("camara","invertir",g.pad_input.invert)
+ cfg.set_value("arcade","asistencia",g.pad_input.ayuda_apuntado)
  cfg.save(prefs_ruta)
- g.pad_input.save()
 
 func aplicar_volumen(g):
  AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.00001,float(volumen)*.1)))
