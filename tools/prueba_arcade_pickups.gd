@@ -33,7 +33,13 @@ func run():
   check(is_equal_approx(pick.ancla_arma(obj.p,gun).y-pick.tam_arma(gun)*(240.-128.)/256.,obj.p.y+.025),"Base del sprite próxima al suelo: "+Arms.ARCADE_NAMES[gun])
  pick.render()
  check(pick.armas!=null and pick.armas.multimesh.visible_instance_count==6 and is_instance_valid(pick.ballesta) and pick.ballesta.visible,"Las seis armas giratorias comparten lote, ballesta con sprite original")
+ check(is_instance_valid(pick.senales) and pick.senales.multimesh.instance_count==7 and pick.senales.multimesh.visible_instance_count==7,"Siete armas con señal; no marca suministros ni secretos")
+ var malla=pick.senales.multimesh.mesh
+ check(malla.get_surface_count()==2 and malla.get_aabb().size.y>2.5,"Pentagrama en suelo y columna vertical en dos superficies compartidas")
+ check(malla.surface_get_material(0).no_depth_test==false and malla.surface_get_material(1).no_depth_test==false and pick.senales.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"Señales ocultas tras muros; sin luces ni sombras adicionales")
  if DisplayServer.get_name()!="headless":
+  for i in 7:
+   check(pick.senales.multimesh.get_instance_transform(i).origin.is_equal_approx(pick.objetos[i].p+Vector3.UP*.035),"Señal centrada en recogida")
   for i in 6:
    var obj=pick.objetos[i]
    var cell=roundi(pick.armas.multimesh.get_instance_custom_data(i).r*255.)
@@ -66,6 +72,8 @@ func run():
  check(p.owned==1,"No recoge a través de desnivel de más de dos metros")
  p.p=a.p;pick.actualizar(sim,p,d.botin,.2);g.reflect()
  check(p.owned==3 and p.tube==Arms.TUBE and g.next_gun==Arms.SHOTGUN and a.t<0.,"Paso recoge escopeta, munición inicial y autoequipa")
+ pick.render()
+ check(pick.senales.multimesh.visible_instance_count==6,"Señal desaparece al recoger el arma")
  var recogidas=p.collect
  pick.actualizar(sim,p,d.botin,100.)
  check(p.collect==recogidas and a.t<0.,"Armas únicas, nunca se regeneran")
@@ -90,7 +98,8 @@ func run():
  p.armour=45;p.p=armor.p;pick.actualizar(sim,p,d.botin,.2)
  check(p.armour==70,"Chaleco de blindaje restaura 25")
  pick.render()
- check(pick.armas.multimesh.instance_count==6 and pick.suministros.multimesh.instance_count==31,"Dos lotes acotados, sin entidades físicas adicionales")
+ check(pick.armas.multimesh.instance_count==6 and pick.suministros.multimesh.instance_count==31,"Lotes de sprites acotados, sin entidades físicas adicionales")
+ check(pick.senales.multimesh.visible_instance_count==0,"Ninguna señal permanece después de recoger todas las armas")
  var secretos=pick.objetos.filter(func(q):return q.has("secreto"))
  check(secretos.size()==5 and secretos.all(func(q):return q.espera==0. and q.p.distance_to(inicial)>15.),"Cinco secretos únicos, lejos del inicio")
  if DisplayServer.get_name()!="headless":
@@ -127,6 +136,8 @@ func run():
  check(p.owned==arsenal and p.reserve==reserva,"Conserva equipo y reservas en la iglesia")
  check(pick.objetos.size()==9 and pick.objetos.all(func(q):return q.p.x>480 and q.gun<0 and q.k in [0,1,2,3,7]),"Sólo suministros del interior; no quedan objetos de ciudad")
  check(pick.objetos.all(func(q):return not sim.level.blocked(q.p,.48) and d.puntos.has(q.p)),"Cajas iglesia alcanzables")
+ pick.render();check(pick.senales.multimesh.visible_instance_count==0,"No deja marcadores de armas al entrar en la iglesia")
  g.prepare();sim=g.sim;d=sim.arcade;p=sim.players[1]
  check(p.owned==1 and d.pickups.objetos.size()==38 and d.pickups.objetos.all(func(q):return q.t==0.),"Nueva partida restaura todos los pickups y pistola inicial")
+ d.pickups.render();check(d.pickups.senales.multimesh.visible_instance_count==7,"Nueva partida restaura las siete señales")
  print("ARCADE PICKUPS · ",errores," fallos");g.queue_free();await process_frame;quit(errores)

@@ -29,7 +29,7 @@ func activar_arcade(restringir=true):
 	arcade=preload("res://noche/arcade/director.gd").new()
 	arcade.preparar(self)
 	impulsos=preload("res://noche/arcade/impulsos.gd").new()
-	impulsos.preparar(level,arcade.puntos,arcade.natal)
+	impulsos.preparar(level,arcade.puntos,arcade.natal,arcade.pickups.objetos)
 	if restringir:arcade.zonas.aplicar(arcade)
 	empty_city=false
 var online=false

@@ -1,9 +1,9 @@
 extends RefCounted
 const Arms=preload("res://noche/armas.gd")
 const ArteRomero=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
-const GOLD=Color("#fff0cf")
-const WHITE=Color("#fff0cf")
-const RED=Color("#e2373b")
+const GOLD=Color("#ddb67c")
+const WHITE=Color("#f3dfb8")
+const RED=Color("#c04d35")
 const DARK=Color("#25221ded")
 const GUNS=Arms.ARCADE_NAMES
 var decor=preload("res://noche/arcade/hud_comic.gd").new()
@@ -141,7 +141,7 @@ func cabecera_tactil(g,d,w:float)->float:
   var x=safe+ancho*limites[i]
   var cw=ancho*(limites[i+1]-limites[i])
   decor.marco_fino(g,x,0.,cw,row)
-  decor.texto_fino(g,datos[i],x+cw*.5,25.,cw,18,RED if i==3 and d.combo>1 else GOLD)
+  decor.texto_fino(g,datos[i],x+cw*.5,25.,cw,18,WHITE if i==3 and d.combo>1 else GOLD)
  return row
 
 func pie_tactil(g,d,w:float,h:float,y:float):
@@ -153,9 +153,9 @@ func pie_tactil(g,d,w:float,h:float,y:float):
  elif g.gun==Arms.SHOTGUN:ammo+=" / %d"%maxi(0,p.ammo-p.tube)
  elif g.gun==Arms.RIFLE:ammo+=" / %d"%p.reserve
  elif g.gun>=Arms.COUNT and Arms.firearm(g.gun):ammo+=" / %d"%p.arcade_reserva[g.gun]
- var municion=ArteRomero.icono(ArteRomero.CARTUCHOS if g.gun in [Arms.SHOTGUN,Arms.DOBLE] else (2 if g.gun in [Arms.PLASMA,Arms.BFG,Arms.LANZACOHETES] else ArteRomero.BALAS))
+ var municion=ArteRomero.icono(ArteRomero.CALAVERA if g.gun==Arms.BALLESTA else (ArteRomero.CARTUCHOS if g.gun in [Arms.SHOTGUN,Arms.DOBLE] else (2 if g.gun in [Arms.PLASMA,Arms.BFG,Arms.LANZACOHETES] else ArteRomero.BALAS)))
  var arma:Texture2D=decor.icono(g,g.gun)
- var salud=WHITE
+ var salud=RED if g.hp<30 else WHITE
  var blindaje=WHITE
  var recarga:Rect2=g.pad_input.buttons.reload
  var cambiar:Rect2=g.pad_input.buttons.weapon
@@ -200,7 +200,7 @@ func mandos_tactil(g,d):
   var at:Vector2=p.centers[k];var radius:float=p.radii[k]
   var active=p.fire_id>=0 if k=="fire" else p.jump_id>=0
   var c=RED if k=="fire" else GOLD
-  g.hud.draw_circle(at,radius,Color("#a43722ce") if active else (Color("#75291ba8") if k=="fire" else Color("#211b17ad")))
+  g.hud.draw_circle(at,radius,Color("#a43722ce") if active else (Color("#45261eaa") if k=="fire" else Color("#211b17ad")))
   g.hud.draw_arc(at,radius,0.,TAU,36,c,2.)
   g.txt("FUEGO" if k=="fire" else "SALTO",at.x,at.y+5.,17,WHITE)
  boton(g,p.buttons.pause,"PAUSA",GOLD,false)
@@ -254,11 +254,11 @@ func dibujar_tactil(g,d,w:float,h:float):
   decor.texto_fino(g,"REMATA CON MOTOSIERRA O DESBROZADORA",cx,banner+50.,w*(.92 if h>w else .55),15,GOLD)
  elif d.aviso>0. and not g.sim.visita_iglesia:decor.texto_fino(g,d.anuncio,cx,banner+50.,w*(.9 if h>w else .51),19,WHITE)
  var ruta="SAN MIGUEL · OLEADA EN PAUSA" if g.sim.visita_iglesia else "SAN MIGUEL · "+("INFINITO" if d.victoria else "ÚLTIMA MISA") if d.iglesia else g.sim.level.district(g.sim.players[1].p)+" · CIUDAD ABIERTA"
- decor.texto_fino(g,ruta,cx,banner+81. if h>w else y-32.,w*.9 if h>w else w*.45,15,GOLD)
+ decor.texto_fino(g,ruta,cx,banner+81. if h>w else banner+77. if boss!=null else banner+52.,w*.9 if h>w else w*.45,15,GOLD)
  var estado=""
  if g.weapon.get("arcade_berserk",0.)>0.:estado="BERSERK %ds"%ceili(g.weapon.arcade_berserk)
  if g.weapon.get("arcade_invul",0.)>0.:estado+=(" · " if not estado.is_empty() else "")+"INVULNERABLE"
- if not estado.is_empty():decor.texto_fino(g,estado,cx,y-10.,w*.45,14,GOLD)
+ if not estado.is_empty():decor.texto_fino(g,estado,cx,banner+106. if h>w else banner+98.,w*.45,14,GOLD)
  if d.caos_tiempo>0.:g.bar(0,y-3.,w,3.,GOLD)
  if g.weapon.get("impulso_aire",false):g.txt("¡IMPULSO!",cx,h*.63,20,Color("#48ebff"))
  pie_tactil(g,d,w,h,y)

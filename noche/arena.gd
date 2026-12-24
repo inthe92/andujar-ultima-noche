@@ -322,6 +322,7 @@ func prepare():
 	last_chapter=0
 	seen_secrets=0
 	sim.spawn(1)
+	if arcade_mode:facing=sim.arcade.mirada_inicial()
 	if district and sim.empty_city and not arcade_mode and not tour and not net and not pvp:
 		var start=$InicioJuegoPelotas
 		sim.players[1].p=start.global_position

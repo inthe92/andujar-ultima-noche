@@ -7,6 +7,10 @@ func check(ok:bool,detalle:String):
 func _initialize():
  var hud=Hud.new()
  check(hud.face.get_size()==Vector2(1600,1050),"Doce recortes originales de 400×350")
+ check(hud.chapa.get_size()==Vector2(1536,864),"Chapa oxidada de la referencia nueva")
+ for digito in ["0","1","2","3","4","5","6","7","8","9"]:
+  check(hud.DIGITOS.has(digito) and hud.DIGITOS[digito].all(func(k):return k>=0 and k<=6),"Indicador digital "+digito)
+ check(hud.rectangulos_segmentos(10.,20.,20.,32.).all(func(r):return r.size.x>0. and r.size.y>0. and r.position.x>=10. and r.end.x<=30. and r.position.y>=20. and r.end.y<=52.),"Segmentos contenidos sin deformación")
  var layout=hud.plantilla.get_image()
  check(layout.get_size()==Vector2i(2048,1152) and layout.get_pixel(1024,500).a<.01 and layout.get_pixel(120,995).a>.95,"Composición original transparente y paneles conservados")
  var im=hud.face.get_image()

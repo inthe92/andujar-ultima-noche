@@ -33,7 +33,7 @@ func run():
  var sim=g.sim;var d=sim.arcade;var level=sim.level;var p=sim.players[1]
  d.zonas.zona=4;d.zonas.aplicar(d)
  var plataformas:Array=level.plataformas_vehiculos
- check(plataformas.size()>=30,"Vehículos originales con colisiones escalonadas: %d"%plataformas.size())
+ check(plataformas.size()==26 and g.get_meta("arcade_vehiculos_reordenados")=={"retirados":10,"movidos":1},"26 plataformas conservadas, diez obstáculos redundantes retirados y uno recolocado")
  var tipos={};var verificadas=0;var ejemplo={}
  for row in plataformas:
   var veh:Node3D=row.vehiculo
@@ -74,7 +74,7 @@ func run():
     if p.p.y<.2 and p.vy==0. and not level.blocked(p.p,.28):aterrizo=true;break
    check(aterrizo,"Baja del "+row.tipo+" y aterriza sin atravesarlo")
    break
- check(verificadas>=30,"Capó y techo coinciden con superficies de %d vehículos"%verificadas)
+ check(verificadas>=24,"Capó y techo coinciden con superficies de %d vehículos"%verificadas)
  check(tipos.size()==5,"Subida real en dos saltos a los cinco tipos: "+str(tipos.keys()))
  if DisplayServer.get_name()!="headless" and not ejemplo.is_empty():
   p.p=ejemplo.p;g.reflect();g.yaw=ejemplo.yaw;g.pitch=-.25;g.update_view();g.arcade_hud.mostrar_fps=false;g.hud.queue_redraw()

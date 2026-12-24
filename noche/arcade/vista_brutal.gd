@@ -199,6 +199,73 @@ func dibujar_sierra(canvas:CanvasItem,tex:Texture2D,frame:Dictionary,origen:Vect
   puntos.append(v.p);uv.append(v.uv);colores.append(Color.WHITE)
  canvas.draw_polygon(puntos,colores,uv,tex)
 
+# Encuadre por familia, constante durante todas las poses. La lona real
+# sigue siendo 320×168; no reescalamos o estiramos PNG de manera individual.
+const PERFILES={
+ # Tamaño horizontal, vertical y margen de antebrazo bajo la interfaz.
+ "pistola":Vector3(1.16,1.35,7.),
+ "escopeta":Vector3(1.16,1.43,8.),
+ "fusil":Vector3(1.19,1.45,8.),
+ "doble":Vector3(1.19,1.44,8.),
+ "ballesta":Vector3(1.11,1.38,10.),
+ "punos_berserk":Vector3(.98,1.14,9.),
+ "sierra":Vector3(1.04,.92,0.),
+ "desbrozadora":Vector3(1.04,.94,0.),
+ "lanzacohetes":Vector3(1.04,.93,0.)
+}
+# El arma no es la retícula. Offset artístico relativo al lado corto:
+# las armas de una mano a la derecha, ballesta algo a la izquierda,
+# doble y puños simétricos; máquinas largas conservan su propio giro.
+const LADO={"pistola":.10,"escopeta":.055,"fusil":.063,"doble":-.018,"ballesta":-.04,"punos_berserk":0.}
+const LADO_RECARGA={"pistola":1.,"escopeta":1.,"fusil":1.,"doble":-.85,"ballesta":-1.,"lanzacohetes":1.}
+func encuadre(grupo:String,w:float,h:float,bottom:float,tactil:bool)->Vector3:
+ var perfil:Vector3=PERFILES.get(grupo,Vector3(1.,.86,6.))
+ var vertical=tactil and w<h
+ var escala=minf(minf(w,h)*.00365,w/320.)*(perfil.y if vertical else perfil.x)
+ var centro=w*.5+minf(w,h)*float(LADO.get(grupo,0.))
+ var origen=Vector2(centro-LONA.x*escala*.5,bottom-(LONA.y-perfil.z)*escala)
+ return Vector3(origen.x,origen.y,escala)
+
+func fase_lateral(p:Dictionary)->float:
+ var stage=int(p.get("stage_r",0))
+ if stage<=0 or stage>=Arms.TIMES.size():return 0.
+ var t=clampf(float(p.get("progress",0.))/float(Arms.TIMES[stage]),0.,1.)
+ match stage:
+  Arms.OPEN:return smoothstep(0.,.72,t)
+  Arms.INSERT:return 1.
+  Arms.CLOSE:return 1.-smoothstep(.15,1.,t)
+  _:return smoothstep(0.,.20,t)*(1.-smoothstep(.78,1.,t))
+
+func encuadre_pose(grupo:String,w:float,h:float,bottom:float,tactil:bool,p:Dictionary,frame:Dictionary,logico:Vector2)->Vector3:
+ var ajuste=encuadre(grupo,w,h,bottom,tactil)
+ var perfil:Vector3=PERFILES.get(grupo,Vector3(1.,.86,6.))
+ var especial=grupo in ["sierra","desbrozadora","lanzacohetes"]
+ var lateral=fase_lateral(p) if LADO_RECARGA.has(grupo) else 0.
+ var centro=ajuste.x+LONA.x*ajuste.z*.5
+ centro+=minf(w*.13,minf(w,h)*.22)*lateral*float(LADO_RECARGA.get(grupo,0.))
+ var escala=ajuste.z*lerpf(1.,.86 if w<h else .92,lateral)
+ if not especial:
+  # Ajuste sólo de encuadre: en los brazos anchos de la recarga, el
+  # sprite se desplaza y baja sin que el PNG se deforme ni salga de pantalla.
+  var izquierda=maxf(1.,160.-float(frame.x))
+  var derecha=maxf(1.,float(frame.x)+logico.x-160.)
+  var maximo=minf((centro-6.)/izquierda,(w-centro-6.)/derecha)
+  escala=minf(escala,maximo)
+  # Mantener una silueta de tamaño razonable y permitir que el centro se
+  # corrija antes que encoger demasiado una pose lateral.
+  if escala<ajuste.z*.74:
+   escala=maxf(ajuste.z*.74,escala)
+   var limite_izq=6.+izquierda*escala;var limite_der=w-6.-derecha*escala
+   if limite_izq<=limite_der:centro=clampf(centro,limite_izq,limite_der)
+   else:
+    escala=minf(escala,(w-12.)/(izquierda+derecha))
+    centro=clampf(centro,6.+izquierda*escala,w-6.-derecha*escala)
+  # Mantener destellos dentro de la parte visible aunque la vista sea baja.
+  var alto=168.-float(frame.y)-perfil.z
+  if alto>0.:escala=minf(escala,maxf(1.,bottom-8.)/alto)
+ var y=bottom-(168.-perfil.z)*escala+lateral*minf(w,h)*.035
+ return Vector3(centro-160.*escala,y,escala)
+
 func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float,reloj:float,pasos:float,velocidad:float,tactil:bool=false)->bool:
  if p.is_empty():return false
  var kind:int=Arms.displayed(p,gun)
@@ -216,11 +283,14 @@ func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float
  var tex=_textura(grupo,nombre)
  if tex==null:return false
  var frame:Dictionary=manifest.sets[grupo].frames[nombre]
- var escala=minf(minf(w,h)*.00365,w/320.)
- if tactil and w<h:escala*=.86
+ var density=maxf(1.,float(frame.get("density",1)))
+ var logico=Vector2(tex.get_size())/density
+ if frame.has("logical_size"):logico=Vector2(float(frame.logical_size[0]),float(frame.logical_size[1]))
+ var ajuste=encuadre_pose(grupo,w,h,bottom,tactil,p,frame,logico)
+ var escala=ajuste.z
  var bob=clampf(velocidad/8.0,0.,1.)
- var x=(w-LONA.x*escala)*.5+bob*cos(pasos)*5.
- var y=bottom-LONA.y*escala+bob*absf(sin(pasos))*5.
+ var x=ajuste.x+bob*cos(pasos)*5.
+ var y=ajuste.y+bob*absf(sin(pasos))*5.
  # Confirmación táctil visual, sin mover cámara/retícula ni modificar la simulación.
  var confirmacion=clampf(float(p.get("hit",0.))/.16,0.,1.)
  if confirmacion>0. and p.get("arcade",false):
@@ -236,9 +306,6 @@ func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float
  var offset=Vector2(float(frame.x),float(frame.y))
  # Respeta los offsets originales grAb. Limita la parte que atravesaría la
  # barra inferior y conserva su alineación entre fotogramas de distinto tamaño.
- var density=maxf(1.,float(frame.get("density",1)))
- var logico=Vector2(tex.get_size())/density
- if frame.has("logical_size"):logico=Vector2(float(frame.logical_size[0]),float(frame.logical_size[1]))
  var dibujo=Rect2(Vector2(x,y)+offset*escala,logico*escala)
  var clip=dibujo.intersection(Rect2(0,0,w,minf(h,bottom+1.)))
  if not clip.has_area():return true

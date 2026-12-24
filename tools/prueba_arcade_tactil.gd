@@ -38,7 +38,7 @@ func run():
  var inventario:Dictionary=g.get_meta("arcade_limpieza",{})
  check(inventario.get("VallaPolicia",0)==28 and inventario.get("VallaJardin",0)==62 and inventario.get("Bolardo",0)==54,"Vallas y bolardos retirados de escena antes del índice")
  check(inventario.get("SillaMisa3D",0)==64 and g.get_node("Centro/PlazaEspana/TerrazaMisaDeSiete").get_child_count()==0,"Zona de mesas despejada")
- check(g.get_node("Centro/VerjaSanMiguel").get_child_count()>0 and sim.level.plataformas_vehiculos.size()>=36 and sim.impulsos.pads.size()>=4,"Verja arquitectónica, coches y plataformas conservados")
+ check(g.get_node("Centro/VerjaSanMiguel").get_child_count()>0 and sim.level.plataformas_vehiculos.size()==26 and sim.impulsos.pads.size()>=4,"Verja arquitectónica y 26 plataformas útiles conservadas")
 
  # Simulación aislada sin bajas ni daño para medir tres dedos y controles.
  p.safe=999.;d.pausa=500.;d.ronda=0

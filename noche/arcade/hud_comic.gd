@@ -1,13 +1,25 @@
 extends RefCounted
-# HUD de cómic original: tinta negra, papel crema, rojo y placas oblicuas.
-# Mantiene los controles táctiles de la partida; no contiene números rasterizados.
+# HUD de metal oscuro y bronce envejecido, en la paleta de las armas HD.
+# Conserva la hoja original y el retrato animado; todas las cifras son dinámicas.
 const Arms=preload("res://noche/armas.gd")
-const INK=Color("#101014")
-const PAPER=Color("#fff0cf")
-const RED=Color("#d92731")
-const DIM=Color("#9c9190")
-const GOLD=PAPER
+const INK=Color("#141313")
+const PAPER=Color("#f3dfb8")
+const RED=Color("#c04d35")
+const DIM=Color("#a89983")
+const GOLD=Color("#ddb67c")
+const BRONCE=Color("#8c6844")
+const SOMBRA=Color("#080707e8")
+const HIERRO=Color("#292522ef")
+const ACERO=Color("#74959b")
 var plantilla:Texture2D=preload("res://noche/arcade/recursos_propios/hud_referencia.png")
+# La segunda referencia del usuario aporta la chapa real, sin dibujar
+# encima de ella sus rótulos ni valores estáticos. Regiones sólo de metal.
+var chapa:Texture2D=preload("res://noche/arcade/recursos_propios/hud_metal_referencia.jpg")
+const CHAPA_TEXTURA=Rect2(1377,737,132,108)
+const CHAPA_BANDA=Rect2(7,686,182,32)
+const CHAPA_MARCO=Color("#36312d")
+const DISPLAY_RED=Color("#ef7259")
+
 const REG_HP=Rect2(0,895,465,257)
 const REG_ARM=Rect2(444,910,335,242)
 const REG_AMMO=Rect2(1565,900,483,252)
@@ -30,8 +42,8 @@ var iconos={}
 const FILAS={Arms.DOBLE:0,Arms.SHOTGUN:1,Arms.RIFLE:2,Arms.BRUSH:3,Arms.DESBROZADORA:4,Arms.LANZACOHETES:5}
 func _init():
  font.base_font=ThemeDB.fallback_font
- font.variation_embolden=.65
- font.variation_transform=Transform2D(Vector2(.90,0),Vector2(-.10,1.),Vector2.ZERO)
+ font.variation_embolden=.4
+ font.variation_transform=Transform2D(Vector2(.95,0),Vector2(0,1.),Vector2.ZERO)
  for i in FILAS:
   var tex=AtlasTexture.new()
   tex.atlas=icon_atlas;tex.region=Rect2(512,FILAS[i]*256+92,256,156);tex.filter_clip=true
@@ -39,7 +51,7 @@ func _init():
 func icono(g,i:int)->Texture2D:
  return iconos.get(i,g.vista_brutal.icono(i) if g.vista_brutal else null)
 func altura(w:float,h:float)->float:
- return clampf(h*.15,82.,125.)
+ return clampf(h*.105,68.,90.)
 func arte(g,dest:Rect2,src:Rect2):
  g.hud.draw_texture_rect_region(plantilla,dest,src,Color.WHITE)
 func local(dest:Rect2,src:Rect2,point:Vector2)->Vector2:
@@ -55,22 +67,70 @@ func shape(g,r:Rect2,c:Color,slant:float=9.):
  var s=minf(slant,r.size.x*.16)
  g.hud.draw_colored_polygon(PackedVector2Array([r.position+Vector2(s,0),Vector2(r.end.x,r.position.y),r.end-Vector2(s,0),Vector2(r.position.x,r.end.y)]),c)
 func panel(g,r:Rect2,active:bool=false):
- shape(g,Rect2(r.position+Vector2(4,4),r.size),RED,12.)
- shape(g,r,PAPER,12.)
- shape(g,r.grow(-3.),RED if active else INK,8.)
+ if r.size.x<8. or r.size.y<8.:return
+ # Dos regiones exactas de la chapa ilustrada suministrada por Seba.
+ # Los bordes tienen ancho fijo en píxeles de pantalla; así no se deforman
+ # los elementos del marco al cambiar de orientación.
+ var borde=clampf(r.size.y*.105,3.,8.)
+ g.hud.draw_rect(r,SOMBRA)
+ var dentro=r.grow(-1.)
+ g.hud.draw_texture_rect_region(chapa,dentro,CHAPA_TEXTURA,Color.WHITE)
+ var banda=Rect2(dentro.position,Vector2(dentro.size.x,borde))
+ g.hud.draw_texture_rect_region(chapa,banda,CHAPA_BANDA,Color.WHITE)
+ var hueco=r.grow(-borde)
+ g.hud.draw_rect(hueco,Color("#100e0da0") if not active else Color("#211611a8"))
+ g.hud.draw_line(hueco.position,Vector2(hueco.end.x,hueco.position.y),Color("#060505"),1.5)
+ g.hud.draw_line(Vector2(hueco.position.x,hueco.end.y),hueco.end,Color("#a08d75"),1.)
+ for at in [r.position+Vector2(borde*.6,borde*.6),Vector2(r.end.x-borde*.6,r.position.y+borde*.6),r.end-Vector2(borde*.6,borde*.6),Vector2(r.position.x+borde*.6,r.end.y-borde*.6)]:
+  var radio=maxf(1.0,borde*.28)
+  g.hud.draw_circle(at,radio+0.6,SOMBRA)
+  g.hud.draw_circle(at,radio,Color("#807267"))
+  g.hud.draw_line(at-Vector2(radio*.7,radio*.4),at+Vector2(radio*.7,radio*.4),CHAPA_MARCO,1.)
+ if active:
+  g.hud.draw_line(r.position+Vector2(7.,2.),Vector2(r.end.x-7.,r.position.y+2.),GOLD,2.)
+# Siete segmentos: números calculados en tiempo real, no los 50/100
+# impresos en el arte de referencia. Se comparten vida, armadura y munición.
+const DIGITOS={
+ "0":[0,1,2,3,4,5],"1":[1,2],"2":[0,1,6,4,3],"3":[0,1,2,3,6],
+ "4":[5,6,1,2],"5":[0,5,6,2,3],"6":[0,5,4,3,2,6],"7":[0,1,2],
+ "8":[0,1,2,3,4,5,6],"9":[0,1,2,3,5,6]
+}
+func rectangulos_segmentos(x:float,y:float,w:float,h:float)->Array[Rect2]:
+ var t=maxf(1.,h*.11)
+ return [Rect2(x+t,y,w-2.*t,t),Rect2(x+w-t,y+t,t,h*.5-1.6*t),Rect2(x+w-t,y+h*.5+.6*t,t,h*.5-1.6*t),Rect2(x+t,y+h-t,w-2.*t,t),Rect2(x,y+h*.5+.6*t,t,h*.5-1.6*t),Rect2(x,y+t,t,h*.5-1.6*t),Rect2(x+t,y+h*.5-t*.5,w-2.*t,t)]
+func digital(g,s:String,cx:float,base:float,ancho:float,alto:float,col:Color=DISPLAY_RED):
+ if s.is_empty() or ancho<15.:return
+ var h=minf(alto,ancho/(.73*float(s.length())))
+ if h<9.:
+  texto_fino(g,s,cx,base,ancho,maxi(8,int(alto)),col)
+  return
+ var w=h*.57;var paso=h*.73
+ var x=cx-(paso*float(s.length())-(paso-w))*.5
+ var y=base-h
+ for i in s.length():
+  var ch=s[i]
+  var dx=x+i*paso
+  if DIGITOS.has(ch):
+   var segs=rectangulos_segmentos(dx,y,w,h)
+   for k in 7:
+    g.hud.draw_rect(segs[k],col if k in DIGITOS[ch] else Color("#351b18"))
+  elif ch=="/":
+   g.hud.draw_line(Vector2(dx+w*.12,y+h*.86),Vector2(dx+w*.88,y+h*.12),col,maxf(1.,h*.055))
+  elif ch!=" ":
+   texto_fino(g,ch,dx+w*.5,base,w+4.,maxi(9,int(h)),col)
 func texto_fino(g,s:String,x:float,y:float,w:float,f:int,col:Color=PAPER):
  var sz=f
  while sz>8 and font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x>w-8.:sz-=1
  var sw=font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x
  g.hud.draw_string(font,Vector2(roundf(x-sw*.5),roundf(y)),s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz,col)
 func marco_fino(g,x:float,y:float,w:float,h:float):
- arte(g,Rect2(x+2.,y+1.,w-4.,h-2.),REG_ARMA)
-func medidor(g,x:float,y:float,w:float,h:float,f:float,_col:Color):
+ panel(g,Rect2(x+1.,y+1.,w-2.,h-2.))
+func medidor(g,x:float,y:float,w:float,h:float,f:float,col:Color):
  if w<10. or h<2.:return
- shape(g,Rect2(x,y,w,h),Color("#482027"),3.)
- for i in 10:
-  if float(i)/10.>=clampf(f,0.,1.):break
-  shape(g,Rect2(x+i*w*.1,y,maxf(1.,w*.1-2.),h),RED,2.)
+ var r=Rect2(x,y,w,h)
+ g.hud.draw_rect(r,Color("#100d0c"))
+ g.hud.draw_rect(Rect2(r.position,Vector2(w*clampf(f,0.,1.),h)),col)
+ g.hud.draw_rect(Rect2(r.position,Vector2(w*clampf(f,0.,1.),1.)),col.lightened(.23))
 func burst(g,p:Vector2,r:float):
  var a=PackedVector2Array()
  var b=PackedVector2Array()
@@ -123,13 +183,15 @@ func indice_cara(g)->int:
  var poder=bool(g.weapon.get("arcade_invul",0.)>0. or g.weapon.get("arcade_berserk",0.)>0. or g.sim.arcade.caos_tiempo>0.)
  return elegir_cara(g.hp,t<dolor_hasta,poder,t<sonrisa_hasta,g.weapon.get("shot",0.)>0.,mirada if t<mirar_hasta else 0)
 func retrato_tactil(g,r:Rect2,_extra:float):
- var width=minf(r.size.x+22.,r.size.y*1.65)
- var dest=Rect2(Vector2(r.get_center().x-width*.5,r.end.y-width*REG_CARA.size.y/REG_CARA.size.x),Vector2(width,width*REG_CARA.size.y/REG_CARA.size.x))
- if dest.size.y<16.:return
- arte(g,dest,REG_CARA)
- var p=local(dest,REG_CARA,Vector2(891,830))
- var end=local(dest,REG_CARA,Vector2(1164,1100))
- cara_en(g,Rect2(p,end-p))
+ # No retrato sobredimensionado sobre el arma: queda dentro de la barra.
+ var ancho=minf(r.size.x-4.,r.size.y*1.12)
+ var alto=minf(r.size.y-3.,ancho*350./400.)
+ if alto<12.:return
+ var rect=Rect2(Vector2(r.get_center().x-ancho*.5,r.end.y-alto),Vector2(ancho,alto))
+ panel(g,rect)
+ var frame=indice_cara(g)
+ var src=Rect2(Vector2(frame%4,frame/4)*CARA_CELDA,CARA_CELDA)
+ g.hud.draw_texture_rect_region(face,rect.grow(-2.),src,Color.WHITE)
 func ammo_text(g)->String:
  var p=g.weapon
  if not Arms.firearm(g.gun):return "∞"
@@ -138,28 +200,26 @@ func ammo_text(g)->String:
  if g.gun==Arms.RIFLE:return "%d / %d"%[p.rifle,p.reserve]
  return "%d / %d"%[Arms.loaded(p),p.arcade_reserva[g.gun]]
 func compass(g,c:Vector2,r:float):
- var src=Rect2(0,0,390,390)
- var dst=Rect2(c-Vector2(r*1.45,r*1.45),Vector2(r*2.9,r*2.9))
- arte(g,dst,src)
- # La aguja blanca original permanece; N refleja la orientación del mapa.
+ # Brújula pequeña de latón, no una pegatina gigante sobre el escenario.
+ g.hud.draw_circle(c,r,Color("#151210d4"))
+ g.hud.draw_arc(c,r,0.,TAU,32,BRONCE,1.5)
+ g.hud.draw_arc(c,r-4.,0.,TAU,32,Color("#5f4934"),1.)
+ for i in 8:
+  var dir=Vector2.from_angle(i*TAU/8.)
+  g.hud.draw_line(c+dir*(r-5.),c+dir*(r-2.),GOLD,1.)
  var n=Vector2.from_angle(-PI*.5-g.yaw)
- texto_fino(g,"N",c.x+n.x*r*.67,c.y+n.y*r*.67+4.,24.,11)
+ g.hud.draw_line(c,c+n*(r-7.),GOLD,2.)
+ texto_fino(g,"N",c.x+n.x*(r*.54),c.y+n.y*(r*.54)+3.,20.,10,GOLD)
 func superior(g,d,w:float,h:float,mostrar_fps:bool)->float:
- var dw=clampf(w*.185,128.,290.)
- var dh=dw*191./430.
- var box=Rect2(w-dw-8.,3.,dw,dh)
- arte(g,box,REG_PUNTOS)
- dato(g,box,REG_PUNTOS,Vector2(1832,119),"%07d PTS · ×%d"%[d.puntuacion,d.combo],336,43)
+ var alto=clampf(h*.045,30.,40.)
  var t=int(g.sim.timer)
- dato(g,box,REG_PUNTOS,Vector2(1858,165),"%02d:%02d%s"%[t/60,t%60," · %d FPS"%Engine.get_frames_per_second() if mostrar_fps else ""],260,35)
- var r=clampf(h*.083,38.,66.)
- compass(g,Vector2(r*1.5,r*1.45),r)
- var x=r*2.9+10.;var bw=minf(w*.23,265.)
- var panel_r=Rect2(x,10.,bw,45.)
- arte(g,panel_r,REG_ARMA)
- texto_fino(g,"OLA %d%s · %d RESTAN"%[d.ronda," ∞" if d.victoria else "/%d"%d.FINAL_OLA,d.restantes(g.sim)],x+bw*.5,29.,bw-9.,17)
- texto_fino(g,"%d CR · %d BAJAS"%[d.zonas.creditos,g.killed],x+bw*.5,44.,bw-9.,13)
- return 48.
+ var datos=["OLA %d%s · %d RESTAN"%[d.ronda," ∞" if d.victoria else "/%d"%d.FINAL_OLA,d.restantes(g.sim)],"%d CR"%d.zonas.creditos,"%07d PTS · ×%d"%[d.puntuacion,d.combo],"%d BAJAS"%g.killed,"%02d:%02d%s"%[t/60,t%60," · %d FPS"%Engine.get_frames_per_second() if mostrar_fps else ""]]
+ var limites=[0.,.26,.40,.65,.79,1.]
+ for i in datos.size():
+  var r=Rect2(w*limites[i],0.,w*(limites[i+1]-limites[i]),alto)
+  marco_fino(g,r.position.x,r.position.y,r.size.x,r.size.y)
+  texto_fino(g,datos[i],r.get_center().x,r.position.y+r.size.y*.67,r.size.x-9.,clampi(int(alto*.47),12,18),GOLD if i==0 else PAPER)
+ return alto
 func sombrear_medidor(g,dst:Rect2,src:Rect2,value:float,hp:bool):
  var f=clampf(value,0.,1.)
  if f>=1.:return
@@ -169,47 +229,54 @@ func sombrear_medidor(g,dst:Rect2,src:Rect2,value:float,hp:bool):
  var d=Vector2(268,1069) if hp else Vector2(487,1099)
  g.hud.draw_colored_polygon(PackedVector2Array([local(dst,src,a.lerp(b,f)),local(dst,src,b),local(dst,src,c),local(dst,src,d.lerp(c,f))]),Color("#211117db"))
 func dibujar(g,d,w:float,h:float,y:float):
- # Se pinta literalmente la franja de referencia cromada, sin reconstruirla.
- var src=Rect2(0,825,2048,327)
- var dst=Rect2(0,h-h*.284,w,h*.284)
- arte(g,dst,src)
- dato(g,dst,src,Vector2(164,1078),str(g.hp),176,100)
- dato(g,dst,src,Vector2(553,1055),str(g.armour),134,78)
- dato(g,dst,src,Vector2(1765,1071),ammo_text(g),305,76)
- sombrear_medidor(g,dst,src,float(g.hp)/100.,true)
- sombrear_medidor(g,dst,src,float(g.armour)/100.,false)
- var p=local(dst,src,Vector2(889,826));var e=local(dst,src,Vector2(1166,1100))
- cara_en(g,Rect2(p,e-p))
- # Reutiliza los dos recortes de las placas lateral normal/activa de la imagen.
- var fw=minf(w*.178,250.);var rh=clampf(h*.062,29.,48.)
- rh=minf(rh,maxf(24.,(y-h*.19-35.)/float(Arms.ARCADE_ACTIVAS.size())))
- var start=maxf(h*.19,y-rh*Arms.ARCADE_ACTIVAS.size()-35.)
- for slot in Arms.ARCADE_ACTIVAS.size():
-  var i:int=Arms.ARCADE_ACTIVAS[slot]
-  var selected=i==g.gun
-  var owned=bool(int(g.weapon.owned)&(1<<i))
-  var rect=Rect2(w-fw-4.,start+slot*rh,fw,rh)
-  if selected:
-   arte(g,Rect2(rect.position-Vector2(fw*.18,rh*.12),Vector2(fw*1.18,rh*1.18)),REG_ACTIVA)
-  else:arte(g,rect,REG_ARMA)
-  var tex:Texture2D=icono(g,i)
-  if tex:
-   var dim=tex.get_size()
-   dim*=minf((rh-8.)/dim.y,fw*.28/dim.x)
-   g.hud.draw_texture_rect(tex,Rect2(Vector2(rect.end.x-dim.x-12.,rect.get_center().y-dim.y*.5),dim),false,Color.WHITE if owned else Color(.6,.6,.6,.55))
-  texto_fino(g,"%d: %s"%[slot+1,Arms.ARCADE_NAMES[i]],rect.position.x+fw*.43,rect.get_center().y+4.,fw*.73,15,PAPER if owned else DIM)
+ # La misma y que usa draw_gun: ya no se superpone una franja del 28,4%.
+ var alto=h-y
+ g.hud.draw_rect(Rect2(0,y,w,alto),SOMBRA)
+ var limites=[0.,.23,.42,.55,.80,1.]
+ var rects:Array[Rect2]=[]
+ for i in 5:rects.append(Rect2(w*limites[i],y,w*(limites[i+1]-limites[i]),alto))
+ celda_tactil(g,rects[0],"VIDA",str(g.hp),RED if g.hp<30 else PAPER,null,float(g.hp)/100.)
+ celda_tactil(g,rects[1],"ARMADURA",str(g.armour),PAPER,null,float(g.armour)/100.)
+ retrato_tactil(g,rects[2],0.)
+ celda_tactil(g,rects[3],"ARMA",Arms.ARCADE_NAMES[g.gun],GOLD,icono(g,g.gun))
+ celda_tactil(g,rects[4],"MUNICIÓN",ammo_text(g),PAPER)
+ # Ocho indicadores discretos, sin columna que tape el campo visual.
+ var ancho=rects[3].size.x-18.
+ var slotw=ancho/Arms.ARCADE_ACTIVAS.size()
+ for i in Arms.ARCADE_ACTIVAS.size():
+  var arma:int=Arms.ARCADE_ACTIVAS[i]
+  var rect=Rect2(rects[3].position+Vector2(9.+i*slotw,alto-17.),Vector2(slotw-2.,12.))
+  var propio=bool(int(g.weapon.owned)&(1<<arma))
+  g.hud.draw_rect(rect,BRONCE if arma==g.gun else (Color("#514436") if propio else Color("#1b1918")))
+  texto_fino(g,str(i+1),rect.get_center().x,rect.end.y-2.,rect.size.x,10,PAPER if propio else DIM)
+
 func celda_tactil(g,r:Rect2,titulo_:String,valor:String,col:Color,icono:Texture2D=null,medida:float=-1.):
  var rect=r.grow(-2.)
- var region=REG_HP if titulo_ in ["VIDA","SALUD"] else REG_ARM if titulo_ in ["ARMADURA","BLINDAJE"] else REG_AMMO if titulo_.begins_with("MUNICIÓN") else REG_ARMA
- arte(g,rect,region)
- if region==REG_HP:
-  dato(g,rect,region,Vector2(165,1078),valor,175,101)
-  sombrear_medidor(g,rect,region,medida,true)
- elif region==REG_ARM:
-  dato(g,rect,region,Vector2(555,1055),valor,140,87)
-  sombrear_medidor(g,rect,region,medida,false)
- elif region==REG_AMMO:
-  dato(g,rect,region,Vector2(1768,1075),valor,300,90)
+ if rect.size.x<8.:return
+ panel(g,rect,titulo_=="ARMA")
+ var titulo=titulo_
+ var compacta=rect.size.y<48. and medida>=0.
+ var label_size=9 if compacta else clampi(int(rect.size.y*.23),9,15)
+ texto_fino(g,titulo,rect.get_center().x,rect.position.y+label_size+(2. if compacta else 4.),rect.size.x-10.,label_size,Color("#e6a184"))
+ var img_w=0.
+ if icono and rect.size.x>=92.:
+  var dim=Vector2(icono.get_size())
+  dim*=minf(rect.size.y*.44/dim.y,rect.size.x*.25/dim.x)
+  img_w=dim.x+8.
+  g.hud.draw_texture_rect(icono,Rect2(Vector2(rect.position.x+7.,rect.position.y+rect.size.y*.56-dim.y*.5),dim),false)
+ var valor_size=clampi(int(rect.size.y*(.38 if titulo_=="ARMA" else .45)),12,35)
+ if compacta:valor_size=clampi(valor_size,12,15)
+ var base=rect.position.y+rect.size.y*.73
+ if titulo_=="ARMA" and not g.touch:base=rect.position.y+rect.size.y*.59
+ if medida>=0. or titulo_.begins_with("MUNICIÓN"):
+  var max_alto=maxf(9.,base-(rect.position.y+label_size+(5. if compacta else 8.)))
+  var dig_alto=minf(float(valor_size),max_alto)
+  var centro=rect.get_center().x+img_w*.5
+  var pantalla=minf(rect.size.x-img_w-12.,maxf(dig_alto*1.65,dig_alto*.73*float(valor.length())+10.))
+  if pantalla>4.:
+   g.hud.draw_rect(Rect2(centro-pantalla*.5,base-dig_alto-2.,pantalla,dig_alto+4.),Color("#0c0a09dc"))
+  digital(g,valor,centro,base,rect.size.x-img_w-10.,dig_alto,DISPLAY_RED)
  else:
-  texto_fino(g,titulo_,rect.get_center().x,rect.position.y+rect.size.y*.32,rect.size.x-8.,13,PAPER)
-  texto_fino(g,valor,rect.get_center().x,rect.position.y+rect.size.y*.73,rect.size.x-10.,clampi(int(rect.size.y*.34),14,23),col)
+  texto_fino(g,valor,rect.get_center().x+img_w*.5,base,rect.size.x-img_w-10.,valor_size,col)
+ if medida>=0.:
+  medidor(g,rect.position.x+10.,rect.end.y-9.,rect.size.x-20.,4.,medida,ACERO if titulo_=="ARMADURA" else RED)

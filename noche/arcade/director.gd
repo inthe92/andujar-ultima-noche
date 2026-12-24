@@ -73,13 +73,20 @@ func preparar(sim):
  # Elegir solo puntos navegables de la componente donde comienza la partida.
  var l=sim.level
  zonas.preparar(l)
- natal=Vector3(-8,0,-88)
+ natal=Vector3(8,0,-72) # tramo abierto, dentro del sector inicial
  var origin=l.nodes.get_closest_point(natal)
  if origin<0:return
  natal=l.nodes.get_point_position(origin)
  refrescar_puntos(l)
  acciones.preparar(l,puntos)
  pickups.preparar(l,puntos,natal)
+func mirada_inicial()->float:
+ for obj in pickups.objetos:
+  if obj.gun==Arms.SHOTGUN:
+   var delta:Vector3=obj.p-natal
+   return atan2(delta.x,-delta.z)
+ return 2.46
+
 func refrescar_puntos(l):
  puntos.clear();nodos_aparicion.clear();vecinos_aparicion.clear();distancias_aparicion.clear();ancla_aparicion=-1
  var origin=l.nodes.get_closest_point(natal)

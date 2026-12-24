@@ -11,6 +11,9 @@ const GIRO_PERIODO=1.8
 const FILA_ARMA={Arms.DOBLE:0,Arms.SHOTGUN:1,Arms.RIFLE:2,Arms.BRUSH:3,Arms.DESBROZADORA:4,Arms.LANZACOHETES:5}
 const TAM_ARMA={Arms.DOBLE:1.45,Arms.SHOTGUN:1.45,Arms.RIFLE:1.60,Arms.BRUSH:1.15,Arms.DESBROZADORA:1.65,Arms.LANZACOHETES:1.55}
 const MAX_ARMAS=6
+const MAX_SENALES=7
+const RADIO_SENAL=.82
+const ALTURA_SENAL=2.65
 const MAX_SUMINISTROS=31
 const SECRETOS=[Vector3(-19,0,-58),Vector3(53,0,-35),Vector3(-24,0,20),Vector3(55,0,67),Vector3(-45,0,86)]
 const ARTE_SECRETOS=[Arte.CRUZ,Arte.BAUL,Arte.ESCUDO,Arte.COMBUSTIBLE,Arte.ARMADURA]
@@ -25,6 +28,7 @@ var vista:Node3D
 var armas:MultiMeshInstance3D
 var suministros:MultiMeshInstance3D
 var ballesta:Sprite3D
+var senales:MultiMeshInstance3D
 func libre(l,puntos:Array,at:Vector3,min_dist:float)->Vector3:
  var mejor=Vector3.INF;var score=INF
  for q in puntos:
@@ -54,8 +58,9 @@ func preparar(l,puntos:Array,natal:Vector3):
  # La búsqueda se restringe a puntos conectados y libres como los pickups normales.
  agregar(l,puntos,Vector3(24,0,78),-1,2,0.,4.)
  agregar(l,puntos,Vector3(-36,0,108),-1,2,0.,4.)
+ var puntos_secretos=puntos.filter(func(q):return q.distance_squared_to(natal)>15.*15.)
  for i in SECRETOS.size():
-  var q=libre(l,puntos,SECRETOS[i],7.)
+  var q=libre(l,puntos_secretos,SECRETOS[i],7.)
   if q!=Vector3.INF and q.distance_squared_to(natal)>15.*15.:
    objetos.append({"p":q,"gun":-1,"k":ARTE_SECRETOS[i],"secreto":i,"espera":0.,"t":0.})
 func interior(l,puntos:Array,natal:Vector3):
@@ -113,6 +118,57 @@ static func tam_arma(gun:int)->float:return TAM_ARMA.get(gun,1.35)
 static func ancla_arma(base:Vector3,gun:int)->Vector3:
  # Celdas cuadradas y ancla inferior común; no sobrevolar las calles.
  return base+Vector3.UP*(tam_arma(gun)*(240.-128.)/256.+.025)
+# Geometría propia: círculo y estrella de cinco puntas sobre el suelo,
+# más una columna translúcida que se desvanece arriba. Sin luces, partículas
+# ni texturas adicionales. La profundidad del mundo oculta ambos tras paredes.
+static func material_senal(aditivo:bool)->StandardMaterial3D:
+ var m=StandardMaterial3D.new()
+ m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+ m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+ m.blend_mode=BaseMaterial3D.BLEND_MODE_ADD if aditivo else BaseMaterial3D.BLEND_MODE_MIX
+ m.cull_mode=BaseMaterial3D.CULL_DISABLED
+ m.vertex_color_use_as_albedo=true
+ return m
+static func quad_senal(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,d:Vector3,ab:Color,cd:Color):
+ for v in [a,b,c,a,c,d]:
+  st.set_color(ab if v==a or v==b else cd)
+  st.add_vertex(v)
+static func trazo_senal(st:SurfaceTool,a:Vector3,b:Vector3,ancho:float,col:Color):
+ var perpendicular=(b-a).cross(Vector3.UP).normalized()*ancho*.5
+ quad_senal(st,a-perpendicular,b-perpendicular,b+perpendicular,a+perpendicular,col,col)
+static func punto_senal(angulo:float,radio:float,y:=.0)->Vector3:
+ return Vector3(cos(angulo)*radio,y,sin(angulo)*radio)
+static func malla_senal()->ArrayMesh:
+ var st=SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES);st.set_material(material_senal(true))
+ var rojo=Color(1.,.045,.025,.78)
+ var halo=Color(1.,.025,.01,.16)
+ for i in 32:
+  var a=TAU*float(i)/32.;var b=TAU*float(i+1)/32.
+  trazo_senal(st,punto_senal(a,RADIO_SENAL),punto_senal(b,RADIO_SENAL),.045,rojo)
+  trazo_senal(st,punto_senal(a,RADIO_SENAL+.06),punto_senal(b,RADIO_SENAL+.06),.04,halo)
+ for i in 5:
+  var a=-PI*.5+TAU*float(i)/5.;var b=-PI*.5+TAU*float((i+2)%5)/5.
+  trazo_senal(st,punto_senal(a,RADIO_SENAL-.10),punto_senal(b,RADIO_SENAL-.10),.07,halo)
+  trazo_senal(st,punto_senal(a,RADIO_SENAL-.10,.002),punto_senal(b,RADIO_SENAL-.10,.002),.035,rojo)
+ var mesh=st.commit()
+ # Indicador vertical de baja opacidad: brillante en la base, invisible
+ # arriba. No oculta el sprite ni aumenta el coste al número de enemigos.
+ st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES);st.set_material(material_senal(false))
+ var bandas=[Vector2(.025,.25),Vector2(.35,.15),Vector2(1.65,.075),Vector2(ALTURA_SENAL,0.)]
+ for i in 16:
+  var a=TAU*float(i)/16.;var b=TAU*float(i+1)/16.
+  for j in bandas.size()-1:
+   var bajo:Vector2=bandas[j];var alto:Vector2=bandas[j+1]
+   quad_senal(st,punto_senal(a,RADIO_SENAL-.06,bajo.x),punto_senal(b,RADIO_SENAL-.06,bajo.x),punto_senal(b,RADIO_SENAL-.06,alto.x),punto_senal(a,RADIO_SENAL-.06,alto.x),Color(1.,.06,.025,bajo.y),Color(1.,.06,.025,alto.y))
+ st.commit(mesh)
+ return mesh
+func montar_senales():
+ var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=malla_senal()
+ mm.instance_count=MAX_SENALES;mm.visible_instance_count=0
+ senales=MultiMeshInstance3D.new();senales.name="SenalesArmas";senales.multimesh=mm
+ senales.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ vista.add_child(senales)
 func montar(parent:Node3D):
  if parent.has_node("PickupsMapa"):parent.get_node("PickupsMapa").free()
  vista=Node3D.new();vista.name="PickupsMapa";parent.add_child(vista)
@@ -123,13 +179,16 @@ func montar(parent:Node3D):
  if ballesta.texture:ballesta.pixel_size=1.35/ballesta.texture.get_width()
  ballesta.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y;ballesta.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
  ballesta.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;vista.add_child(ballesta);ballesta.hide()
+ montar_senales()
 func render():
  if not is_instance_valid(vista):return
  var cam=vista.get_viewport().get_camera_3d()
- var ai=0;var si=0
+ var ai=0;var si=0;var mi=0
  if is_instance_valid(ballesta):ballesta.hide()
  for d in objetos:
   if d.t!=0.:continue
+  if d.gun>=0 and is_instance_valid(senales) and mi<MAX_SENALES:
+   senales.multimesh.set_instance_transform(mi,Transform3D(Basis.IDENTITY,d.p+Vector3.UP*.035));mi+=1
   var at:Vector3=d.p+Vector3.UP*(.40+.085*sin(tiempo*2.+d.p.x))
   if d.gun==Arms.BALLESTA and is_instance_valid(ballesta):
    ballesta.position=d.p+Vector3.UP*(.60+.08*sin(tiempo*2.));ballesta.show()
@@ -143,5 +202,6 @@ func render():
    if d.k==Arte.BOTIQUIN and int(absf(d.p.x))%2==0:celda=Arte.CALIZ
    var tam:=.95 if d.has("secreto") else .75
    Arte.poner(suministros,si,celda,at,Vector2(tam,tam),cam);si+=1
+ if is_instance_valid(senales):senales.multimesh.visible_instance_count=mi
  if armas:armas.multimesh.visible_instance_count=ai
  if suministros:suministros.multimesh.visible_instance_count=si

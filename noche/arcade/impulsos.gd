@@ -5,9 +5,12 @@ const VELOCIDAD=8.5
 const VERTICAL=12.8
 const GRAVEDAD=21.5
 const RADIO=1.02
-const ANCLAS=[Vector3(0,0,-78),Vector3(-32,0,78),Vector3(-33,0,105),Vector3(0,0,48),Vector3(25,0,12),Vector3(48,0,39),Vector3(10,0,-55),Vector3(65,0,-14)]
+# Cinco tramos distintos del circuito arcade: inicio, zona central, dos
+# conexiones y plaza. Los últimos son alternativas si falta un sitio seguro.
+const ANCLAS=[Vector3(8,0,-78),Vector3(48,0,-30),Vector3(8,0,10),Vector3(-20,0,34),Vector3(-32,0,78),Vector3(48,0,39),Vector3(10,0,-55),Vector3(-33,0,105)]
 var pads:Array=[]
 var nivel
+var componente:Dictionary={}
 func piso(p:Vector3)->float:return nivel.surface(p.x,p.z,0.)
 func seguro(p:Vector3,d:Vector3)->bool:
  var q=p
@@ -24,26 +27,74 @@ func seguro(p:Vector3,d:Vector3)->bool:
    if nivel.blocked(q,.70) or nivel.blocked(q+UP*1.4,.70):return false
    for side in [-1.,1.]:
     if nivel.blocked(q+d.cross(UP)*side*.64,.42):return false
+   # El punto de llegada debe pertenecer también a la parte jugable de la
+   # red, no quedarse aislado detrás de la escenografía.
+   if not componente.is_empty():
+    var id=nivel.nodes.get_closest_point(Vector3(q.x,0.,q.z))
+    if not componente.has(id) or nivel.nodes.get_point_position(id).distance_to(Vector3(q.x,0.,q.z))>3.:return false
    return true
  return false
-func preparar(l,puntos:Array,natal:Vector3):
- nivel=l;pads.clear()
+func distancia_recogida(p:Vector3,recogidas:Array)->float:
+ var d=INF
+ for item in recogidas:d=minf(d,p.distance_to(item.p))
+ return d
+
+func abanico(p:Vector3)->Array[Vector3]:
+ var salidas:Array[Vector3]=[]
+ for i in 12:
+  var dir=Vector3.RIGHT.rotated(UP,TAU*float(i)/12.)
+  if seguro(p,dir):salidas.append(dir)
+ return salidas
+
+func robusto(p:Vector3,dir:Vector3)->bool:
+ return seguro(p+dir*.72,dir) and seguro(p-dir*.72,dir) and seguro(p+dir.cross(UP)*.72,dir) and seguro(p-dir.cross(UP)*.72,dir)
+
+func preparar(l,puntos:Array,natal:Vector3,recogidas:Array=[]):
+ nivel=l;pads.clear();componente.clear()
+ for q:Vector3 in puntos:componente[nivel.nodes.get_closest_point(q)]=true
  for anchor in ANCLAS:
   if pads.size()>=5:break
-  var candidatos=puntos.duplicate()
-  candidatos.sort_custom(func(a,b):return a.distance_squared_to(anchor)<b.distance_squared_to(anchor))
-  var puesto=false
-  for i in mini(55,candidatos.size()):
-   var p:Vector3=candidatos[i];p.y=piso(p)
-   if p.distance_to(anchor)>22. or p.distance_to(natal)<4. or nivel.blocked(p,1.12):continue
-   if pads.any(func(row):return row.p.distance_to(p)<13.):continue
-   for a in range(0,12):
-    var angle=TAU*float(a)/12.
-    var dir=Vector3(cos(angle),0,sin(angle))
-    if seguro(p,dir) and seguro(p+dir*.72,dir) and seguro(p-dir*.72,dir) and seguro(p+dir.cross(UP)*.72,dir) and seguro(p-dir.cross(UP)*.72,dir):
-     pads.append({"p":p});puesto=true;break
-   if puesto:break
- print("IMPULSOS ARCADE · ",pads.size())
+  # Los puntos ya medidos se revalidan en tiempo de arranque. Buscar de
+  # nuevo sólo si cambió el mapa, para no penalizar la carga en móvil.
+  var id=nivel.nodes.get_closest_point(anchor)
+  if componente.has(id):
+   var fijado:Vector3=nivel.nodes.get_point_position(id);fijado.y=piso(fijado)
+   if fijado.distance_to(anchor)<.25 and fijado.distance_to(natal)>=5. and not nivel.blocked(fijado,1.12) and distancia_recogida(fijado,recogidas)>=3.3 and not pads.any(func(row):return row.p.distance_to(fijado)<19.):
+    var salidas=abanico(fijado)
+    if salidas.size()>=4 and salidas.any(func(dir):return robusto(fijado,dir)):
+     pads.append({"p":fijado,"salidas":salidas.size()});continue
+  var candidatos=[]
+  for q:Vector3 in puntos:
+   var p=q;p.y=piso(p)
+   var dist=p.distance_to(anchor)
+   if dist>22. or p.distance_to(natal)<5. or nivel.blocked(p,1.12):continue
+   if pads.any(func(row):return row.p.distance_to(p)<19.):continue
+   if distancia_recogida(p,recogidas)<3.3:continue
+   # Puntuar de forma económica la anchura disponible antes de simular saltos.
+   var ancho=0.
+   for r in [1.5,2.,2.7,3.4,4.]:
+    if nivel.blocked(p,r):break
+    ancho=r
+   candidatos.append({"p":p,"dist":dist,"base":ancho*3.-dist*.32})
+  candidatos.sort_custom(func(a,b):return a.base>b.base)
+  var mejor={}
+  var puntuacion=-INF
+  # Probar primero los espacios abiertos. Las direcciones son evaluaciones
+  # de seguridad, jamás una dirección impuesta al jugador.
+  for i in mini(20,candidatos.size()):
+   var candidato=candidatos[i];var p:Vector3=candidato.p
+   var salidas=abanico(p)
+   if salidas.size()<3:continue
+   var score=salidas.size()*3.-candidato.dist*.22+candidato.base*.25
+   if score<=puntuacion:continue
+   var seguro_alguno=false
+   for dir in salidas:
+    if robusto(p,dir):seguro_alguno=true;break
+   if not seguro_alguno:continue
+   mejor={"p":p,"salidas":salidas.size()};puntuacion=score
+   if salidas.size()>=10 and candidato.dist<6.:break
+  if not mejor.is_empty():pads.append(mejor)
+ print("IMPULSOS ARCADE · ",pads.size()," · salidas ",pads.map(func(p):return p.salidas))
 # Usa la intención actual del jugador (mando, teclado o joystick táctil).
 # Sin input, conserva la inercia; en reposo el salto es vertical.
 func direccion(p,axes:Vector2,yaw:float)->Vector3:
