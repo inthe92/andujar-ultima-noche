@@ -21,15 +21,15 @@ func remate(g,p,d,at,alias):
  return e
 func guardar(g,nombre:String):
  if not captura:return
- await process_frame
- await RenderingServer.frame_post_draw
+ RenderingServer.force_draw()
+ for i in 8:await process_frame
  var im=g.get_viewport().get_texture().get_image()
  if im and not im.is_empty():
   im.save_png("user://"+nombre+".png")
 func run():
  captura="--captura-remate" in OS.get_cmdline_user_args() and DisplayServer.get_name()!="headless"
  var g=load("res://noche/centro.tscn").instantiate()
- root.add_child(g);g.set_process(false);g.set_physics_process(false);g.muted=true
+ root.add_child(g);current_scene=g;g.set_process(false);g.set_physics_process(false);g.muted=true
  await process_frame
  g.begin()
  g.touch=false;g.automatic=false;g.state="play"

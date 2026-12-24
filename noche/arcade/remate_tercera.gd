@@ -41,6 +41,20 @@ func disponible(g)->bool:
 
 # Revisar primero un plano lateral con espacio libre. Si hay pared, un coche
 # o una esquina que tape al jugador/la víctima, probar el otro lado o FPP.
+# Los sprites de hoguera no tienen collider de la anchura de las llamas.
+# Una llama entre cámara y actor taparía la secuencia aunque el raycast fuese
+# válido. Rechazar también puntos junto a la hoguera, nunca ocultar el fuego.
+func sin_hoguera(nivel,desde:Vector3,hasta:Vector3)->bool:
+ var lista=nivel.get("fires")
+ if not lista is Array:return true
+ var a=Vector2(desde.x,desde.z);var b=Vector2(hasta.x,hasta.z)
+ for fuego in lista:
+  var origen:Vector3=fuego[0]
+  var radio=maxf(.55,float(fuego[1])*.64+.28)
+  var p=Vector2(origen.x,origen.z)
+  if p.distance_to(Geometry2D.get_closest_point_to_segment(p,a,b))<radio:return false
+ return true
+
 func encuadre(nivel,at:Vector3,target:Vector3,eye:Vector3)->Dictionary:
  var dir=target-at;dir.y=0.
  if dir.length_squared()<.22*.22 or dir.length()>1.85 or absf(target.y-at.y)>.38:return {}
@@ -52,6 +66,7 @@ func encuadre(nivel,at:Vector3,target:Vector3,eye:Vector3)->Dictionary:
    var punto=center+lateral*distancia*sign_-dir*.48+Vector3.UP*.62
    if nivel.blocked(punto,.18):continue
    if not nivel.visible(eye,punto):continue
+   if not sin_hoguera(nivel,punto,at) or not sin_hoguera(nivel,punto,target):continue
    if not nivel.visible(punto,at+Vector3.UP*.20) or not nivel.visible(punto,at+Vector3.UP*1.63):continue
    if not nivel.visible(punto,target+Vector3.UP*.3) or not nivel.visible(punto,target+Vector3.UP*1.35):continue
    return {"p":punto,"foco":center,"lado":sign_,"frente":dir}
