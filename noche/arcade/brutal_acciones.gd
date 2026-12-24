@@ -216,8 +216,13 @@ func montar(parent:Node3D,camera:Camera3D):
  if parent.has_node("AccionesBrutal"):parent.get_node("AccionesBrutal").free()
  if camera.has_node("LinternaArcade"):camera.get_node("LinternaArcade").free()
  raiz=Node3D.new();raiz.name="AccionesBrutal";parent.add_child(raiz)
- var bola=SphereMesh.new();bola.radius=.15;bola.height=.30;bola.radial_segments=6;bola.rings=3
- lanzadas=lote(raiz,bola,MAX_GRANADAS,Color("#667548"))
+ # Granada de arte propio: ocho poses, un solo atlas y el mismo pool.
+ lanzadas=Arte.lote(raiz,"res://noche/arcade/recursos_propios/granada_proyectil.png",4,2,MAX_GRANADAS)
+ if not lanzadas:
+  # Respaldo sólo si falta un recurso en una instalación incompleta.
+  var bola=SphereMesh.new();bola.radius=.15;bola.height=.30;bola.radial_segments=6;bola.rings=3
+  lanzadas=lote(raiz,bola,MAX_GRANADAS,Color("#667548"))
+ lanzadas.name="GranadasProyectilArcade"
  var barril=CylinderMesh.new();barril.height=1.03;barril.top_radius=.30;barril.bottom_radius=.33;barril.radial_segments=10
  bidones=Arte.lote(raiz,Arte.BARRILES,4,3,MAX_BARRILES)
  if not bidones:bidones=lote(raiz,barril,MAX_BARRILES,Color("#b94b38"))
@@ -231,7 +236,14 @@ func render(p):
  if not is_instance_valid(raiz):return
  linterna.visible=p.arcade_linterna
  lanzadas.multimesh.visible_instance_count=granadas.size()
- for i in granadas.size():lanzadas.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,granadas[i].p))
+ var cam_granadas=raiz.get_viewport().get_camera_3d()
+ for i in granadas.size():
+  var granada=granadas[i]
+  if lanzadas.multimesh.use_custom_data:
+   # b.t es tiempo de simulación: cuando el remate congela el mundo,
+   # también se conserva la pose del proyectil. El centro es b.p exacto.
+   Arte.poner(lanzadas,i,fase_granada(float(granada.t)),granada.p,Vector2(.42,.42),cam_granadas)
+  else:lanzadas.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,granada.p))
  if bidones.multimesh.use_custom_data:
   # Mantener una plaza visual por barril (8), hasta después de su detonación.
   # El daño ya fue instantáneo: estas fases no intervienen en la simulación.
@@ -257,6 +269,10 @@ func render(p):
   else:
    bonus.multimesh.set_instance_transform(i,Transform3D(Basis(Vector3.UP,reloj*2.),at))
    bonus.multimesh.set_instance_color(i,COLORES[a.k])
+
+# Ocho poses rotatorias originales; 16 poses/s por la edad simulada.
+static func fase_granada(restante:float)->int:
+ return posmod(floori(maxf(0.,1.1-restante)*16.),8)
 
 # Mecha, daño, ruptura en tres ilustraciones; luego dos restos acotados.
 static func fase_barril(t:float)->int:
