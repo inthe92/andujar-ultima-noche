@@ -30,6 +30,14 @@ func run():
   g.hud.queue_redraw()
   for i in 6:await RenderingServer.frame_post_draw
   root.get_texture().get_image().save_png("/tmp/arcade-qa-antes.png")
+ var muestra=1000000
+ qa.muestrear(false,muestra)
+ qa.muestrear(true,muestra)
+ for i in range(120):
+  muestra+=35000 if i==60 else 8300
+  qa.muestrear(true,muestra)
+ var lat=qa.resumen_frames()
+ check(lat.n==120 and lat.max==35. and lat.lentos_33ms==1 and lat.p95<9.,"Historial de frames detecta un tirón y conserva percentiles")
  var p_original:Vector3=g.pos
  var ola=int(g.sim.arcade.ronda)
  tecla(g,KEY_F8)
@@ -39,6 +47,7 @@ func run():
  var puntero=JSON.parse_string(FileAccess.get_file_as_string(qa.base_dir.path_join("ultimo.json")))
  check(datos.id==qa.ultimo and puntero.id==qa.ultimo and puntero.informe==qa.ultimo+"/informe.json","JSON y puntero relativo de último informe")
  check(qa.previa.estado_juego=="play" and datos.estado_juego=="play" and datos.origen=="captura_jugando" and datos.ola==ola and is_equal_approx(datos.posicion_mapa[0],p_original.x),"Contexto del instante previo a pausa")
+ check(datos.frames_recientes.n==120 and datos.frames_recientes.max==35. and datos.has("draw_calls") and datos.has("texturas_mb"),"F8 incluye historial y carga gráfica antes de pausar")
  check(datos.has("yaw") and datos.has("arma") and datos.has("fps") and datos.has("errores_desde_inicio") and not datos.errores_desde_inicio.has("mensaje"),"Datos mínimos sin logs ni trazas privadas")
  if DisplayServer.get_name()!="headless":
   var imagen=Image.load_from_file(carpeta.path_join("captura.png"))

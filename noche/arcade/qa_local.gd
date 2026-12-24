@@ -15,6 +15,39 @@ var en_curso=false
 var ultimo=""
 var estado=""
 var abrir_destino=true
+const MUESTRAS_FRAME=1024
+var frames_ms=PackedFloat32Array()
+var frame_cursor:=0
+var frame_count:=0
+var frame_ultimo:=0
+
+func muestrear(jugando:bool,ahora_usec:int):
+ if not jugando:
+  frame_ultimo=0
+  return
+ if frames_ms.size()!=MUESTRAS_FRAME:frames_ms.resize(MUESTRAS_FRAME)
+ if frame_ultimo<=0:
+  frame_cursor=0;frame_count=0;frame_ultimo=ahora_usec
+  return
+ var ms=(ahora_usec-frame_ultimo)/1000.
+ frame_ultimo=ahora_usec
+ if ms<=0.:return
+ frames_ms[frame_cursor]=ms
+ frame_cursor=(frame_cursor+1)%MUESTRAS_FRAME
+ frame_count=mini(MUESTRAS_FRAME,frame_count+1)
+
+func resumen_frames()->Dictionary:
+ var recientes:Array[float]=[]
+ var duracion=0.
+ for i in frame_count:
+  var ms=float(frames_ms[posmod(frame_cursor-1-i,MUESTRAS_FRAME)])
+  recientes.append(snappedf(ms,.01));duracion+=ms
+  if duracion>=8000.:break
+ recientes.reverse()
+ var orden=recientes.duplicate();orden.sort()
+ var n=orden.size()
+ return {"ventana_ms":snappedf(duracion,.01),"n":n,"ms":recientes,"p50":orden[floori((n-1)*.50)] if n else 0.,"p95":orden[ceili((n-1)*.95)] if n else 0.,"p99":orden[ceili((n-1)*.99)] if n else 0.,"max":orden.back() if n else 0.,"lentos_33ms":recientes.filter(func(v):return v>33.33).size()}
+
 
 class Conteo extends Logger:
  var mutex=Mutex.new()
@@ -88,6 +121,10 @@ func contexto(g,origen:String)->Dictionary:
   "ms_proceso":Performance.get_monitor(Performance.TIME_PROCESS)*1000.,
   "ms_fisica":Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)*1000.,
   "memoria_mb":OS.get_static_memory_usage()/1048576.,
+  "frames_recientes":resumen_frames(),
+  "draw_calls":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+  "primitivas":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+  "texturas_mb":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)/1048576.,
   "errores_desde_inicio":logger.leer() if logger else {},
   "nota":"Datos del mundo ficticio del juego. No incluye identidad, rutas de usuario, mensajes de error, cuenta ni red."
  }

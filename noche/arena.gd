@@ -1225,6 +1225,7 @@ func animate_avatar_shaker(tool,p):
 			comb.get_node("Varilla"+str(rod)).mesh.material.albedo_color=tint
 
 func _process(dt):
+	if qa_local:qa_local.muestrear(state=="play",Time.get_ticks_usec())
 	if perfil_deck and deck and is_instance_valid(rueda_deck):deck.actualizar(self)
 	if terror_psicologico:terror_psicologico.avanzar(self,dt)
 	if voces_arcade:voces_arcade.avanzar(self,dt)
