@@ -14,6 +14,7 @@ const MAX_ARMAS=6
 const MAX_SENALES=7
 const RADIO_SENAL=.82
 const ALTURA_SENAL=2.65
+const TEX_SELLO="res://noche/arcade/recursos_propios/pentagrama_spawn.png"
 const MAX_SUMINISTROS=31
 const SECRETOS=[Vector3(-19,0,-58),Vector3(53,0,-35),Vector3(-24,0,20),Vector3(55,0,67),Vector3(-45,0,86)]
 const ARTE_SECRETOS=[Arte.CRUZ,Arte.BAUL,Arte.ESCUDO,Arte.COMBUSTIBLE,Arte.ARMADURA]
@@ -140,17 +141,33 @@ static func punto_senal(angulo:float,radio:float,y:=.0)->Vector3:
  return Vector3(cos(angulo)*radio,y,sin(angulo)*radio)
 static func malla_senal()->ArrayMesh:
  var st=SurfaceTool.new()
- st.begin(Mesh.PRIMITIVE_TRIANGLES);st.set_material(material_senal(true))
- var rojo=Color(1.,.045,.025,.78)
- var halo=Color(1.,.025,.01,.16)
- for i in 32:
-  var a=TAU*float(i)/32.;var b=TAU*float(i+1)/32.
-  trazo_senal(st,punto_senal(a,RADIO_SENAL),punto_senal(b,RADIO_SENAL),.045,rojo)
-  trazo_senal(st,punto_senal(a,RADIO_SENAL+.06),punto_senal(b,RADIO_SENAL+.06),.04,halo)
- for i in 5:
-  var a=-PI*.5+TAU*float(i)/5.;var b=-PI*.5+TAU*float((i+2)%5)/5.
-  trazo_senal(st,punto_senal(a,RADIO_SENAL-.10),punto_senal(b,RADIO_SENAL-.10),.07,halo)
-  trazo_senal(st,punto_senal(a,RADIO_SENAL-.10,.002),punto_senal(b,RADIO_SENAL-.10,.002),.035,rojo)
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var mat=material_senal(false)
+ var tex=Arte.textura(TEX_SELLO)
+ if tex:
+  # Cuarta pose del propio atlas del usuario: anillo completo, fuego y
+  # runas. UV de la región no transparente (sin copiar ni duplicar el atlas).
+  mat.albedo_texture=tex
+  mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR
+  mat.albedo_color=Color(1.,.60,.43,.98)
+  st.set_material(mat)
+  var esquinas=[Vector3(-.92,0.,-.92),Vector3(.92,0.,-.92),Vector3(.92,0.,.92),Vector3(-.92,0.,.92)]
+  var origen=Vector2(780.,49.);var fin=Vector2(1011.,309.)
+  var uv=[origen,Vector2(fin.x,origen.y),fin,Vector2(origen.x,fin.y)]
+  for i in [0,1,2,0,2,3]:
+   st.set_uv(uv[i]/Vector2(1024.,832.));st.set_color(Color.WHITE);st.add_vertex(esquinas[i])
+ else:
+  st.set_material(material_senal(true))
+  var rojo=Color(1.,.045,.025,.78)
+  var halo=Color(1.,.025,.01,.16)
+  for i in 32:
+   var a=TAU*float(i)/32.;var b=TAU*float(i+1)/32.
+   trazo_senal(st,punto_senal(a,RADIO_SENAL),punto_senal(b,RADIO_SENAL),.045,rojo)
+   trazo_senal(st,punto_senal(a,RADIO_SENAL+.06),punto_senal(b,RADIO_SENAL+.06),.04,halo)
+  for i in 5:
+   var a=-PI*.5+TAU*float(i)/5.;var b=-PI*.5+TAU*float((i+2)%5)/5.
+   trazo_senal(st,punto_senal(a,RADIO_SENAL-.10),punto_senal(b,RADIO_SENAL-.10),.07,halo)
+   trazo_senal(st,punto_senal(a,RADIO_SENAL-.10,.002),punto_senal(b,RADIO_SENAL-.10,.002),.035,rojo)
  var mesh=st.commit()
  # Indicador vertical de baja opacidad: brillante en la base, invisible
  # arriba. No oculta el sprite ni aumenta el coste al número de enemigos.

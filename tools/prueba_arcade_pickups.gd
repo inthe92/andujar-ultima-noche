@@ -36,6 +36,7 @@ func run():
  check(is_instance_valid(pick.senales) and pick.senales.multimesh.instance_count==7 and pick.senales.multimesh.visible_instance_count==7,"Siete armas con señal; no marca suministros ni secretos")
  var malla=pick.senales.multimesh.mesh
  check(malla.get_surface_count()==2 and malla.get_aabb().size.y>2.5,"Pentagrama en suelo y columna vertical en dos superficies compartidas")
+ check(malla.surface_get_material(0).albedo_texture==Arte.textura(pick.TEX_SELLO),"El pentagrama usa la cuarta pose del atlas ritual original")
  check(malla.surface_get_material(0).no_depth_test==false and malla.surface_get_material(1).no_depth_test==false and pick.senales.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"Señales ocultas tras muros; sin luces ni sombras adicionales")
  if DisplayServer.get_name()!="headless":
   for i in 7:
