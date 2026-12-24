@@ -7,6 +7,28 @@ const CAP_ARCADE=48
 const RESTOS_ARCADE=36
 const CAP_MOVIL=24
 const RESTOS_MOVIL=20
+# Atlas propio de adornos y energía de monstruos fantásticos. Nunca se usan
+# cabeza separada ni salpicadura roja: las derrotas conservan su ceniza propia.
+const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
+const FRAGMENTOS="res://noche/arcade/recursos_propios/fragmentos_demonios.png"
+const FC=192
+const GARRA=1
+const ALA=2
+const PEZUNA=3
+const ARMADURA=4
+const CUERNO=5
+const CADENA=6
+const BACULO=7
+const HUMO=9
+const CHISPA=10
+const BRASAS=11
+const FAMILIAS_FRAGMENTO={
+ "paloma":[ALA,CUERNO],"cantora_saetas":[ALA,CADENA],"demonio_alada":[ALA,GARRA,CUERNO],
+ "caballo":[PEZUNA,ARMADURA,CUERNO],"cofrade":[ARMADURA,CADENA,BACULO],"cofrade_maza":[ARMADURA,CUERNO,CADENA],
+ "nazareno_fuego":[BACULO,CADENA,ARMADURA],"portador_trono":[ARMADURA,CADENA,CUERNO],"mayordomo_caos":[ARMADURA,CUERNO,BACULO],
+ "virgen_noche":[ARMADURA,BACULO,CADENA],"herrero_yunque":[ARMADURA,CADENA,CUERNO],"puntero_cruz":[BACULO,CADENA,ARMADURA],
+ "tamborilero_animas":[CADENA,CUERNO,ARMADURA],"romero":[CUERNO,CADENA],"romera":[CUERNO,CADENA],"borracha_infernal":[CADENA,CUERNO]
+}
 var arcade_ligero=false
 var movil_ligero=false
 var limpieza_tiempo=0.
@@ -20,12 +42,16 @@ var cursor=0
 var seed_fx=RandomNumberGenerator.new()
 var drops=[]
 var pool
+var fragmentos:Texture2D
 
 const UP=Vector3.UP
 func _ready():
 	seed_fx.seed=883
-	for i in 4:drops.append(stain(20))
-	pool=puddle()
+	if arcade_ligero:
+		fragmentos=Arte.textura(FRAGMENTOS)
+	else:
+		for i in 4:drops.append(stain(20))
+		pool=puddle()
 
 func stain(n):
 	var im=Image.create(n,n,false,Image.FORMAT_RGBA8)
@@ -87,6 +113,7 @@ func emit(tex,p,v,floor_y,size,duration,flat=false,permanent=false):
 	var node=b.node
 	node.material_override=null
 	node.region_enabled=false
+	node.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
 	node.texture=tex
 	node.alpha_scissor_threshold=.43
 	node.modulate=Color.WHITE
@@ -104,6 +131,8 @@ func emit(tex,p,v,floor_y,size,duration,flat=false,permanent=false):
 	b.bounced=false
 	b.size=node.pixel_size
 	b.age=0.
+	b.flotante=false
+	b.fx_arcade=false
 	return b
 
 func spray(p,amount,base):
@@ -113,6 +142,51 @@ func spray(p,amount,base):
 		var vel=Vector3(rand(-3.1,3.1),rand(.65,5.3),rand(-3.1,3.1))
 		emit(drops[j%4],p,vel,base,rand(.09,.32),rand(1.3,4.4))
 
+# Los fragmentos y fogonazos comparten exactamente la piscina anterior de
+# 48 (Mac/Deck) o 24 (móvil). No se añaden restos permanentes ni luces.
+func fragmento(celda:int,p:Vector3,v:Vector3,base:float,tam:float,duracion:float,flotante=false):
+	if not fragmentos:return null
+	var limite=CAP_MOVIL if movil_ligero else CAP_ARCADE
+	while pieces.size()>limite:
+		var sobrante=pieces.pop_back();sobrante.node.queue_free()
+	cursor=posmod(cursor,limite)
+	var b=emit(fragmentos,p,v,base,tam,duracion)
+	var sp:Sprite3D=b.node
+	sp.region_enabled=true
+	sp.region_rect=Rect2(celda%4*FC,floori(float(celda)/4.)*FC,FC,FC)
+	sp.pixel_size=tam/FC
+	sp.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	sp.alpha_scissor_threshold=.22
+	if flotante:sp.alpha_cut=SpriteBase3D.ALPHA_CUT_DISABLED
+	b.size=sp.pixel_size;b.flotante=flotante;b.fx_arcade=true;b.celda=celda
+	return b
+
+func impacto_arcade(game,e,p:Vector3,hit:bool):
+	# La simulación y el director de demonios ya resuelven daño, derribo y
+	# muerte; esta función sólo lee el evento y usa imágenes fugaces.
+	var h:float=float(e.get("brutal_altura",.65 if e.k==Clan.BIRD else Clan.HEIGHT[e.k]))
+	var base:float=p.y+.058
+	var at:Vector3=e.get("impacto",p+UP*h*.63)
+	if e.life>0:
+		if hit:
+			fragmento(CHISPA,at,Vector3(rand(-.3,.3),rand(.12,.6),rand(-.3,.3)),base,rand(.38,.60),.32,true)
+			if not movil_ligero and e.get("jefe_arcade",false):fragmento(BRASAS,at,Vector3.UP*.28,base,.46,.50,true)
+		return
+	if seen.has(e.id):return
+	seen[e.id]=true
+	var heavy=bool(e.get("jefe_arcade",false)) or e.death in [2,Arms.CUT_DEATH]
+	game.audio("impacto",-8. if heavy else -13.,rand(.83,1.2))
+	if not fragmentos:return
+	var piezas:Array=FAMILIAS_FRAGMENTO.get(str(e.get("brutal","")),[CUERNO,CADENA,ARMADURA])
+	var origen=p+UP*h*.52
+	var cantidad=2 if movil_ligero else (4 if heavy else 3)
+	for j in cantidad:
+		var celda:int=piezas[(j+seed_fx.randi_range(0,piezas.size()-1))%piezas.size()]
+		var vel=Vector3(rand(-2.2,2.2),rand(.8,2.6),rand(-2.2,2.2))
+		fragmento(celda,origen,vel,base,rand(.23,.44),rand(.7,1.45))
+	fragmento(HUMO,origen,UP*.72,base,rand(.68,.92),1.0,true)
+	if not movil_ligero or heavy:fragmento(BRASAS,origen,UP*.38,base,rand(.52,.75),.7,true)
+
 func impact(game,e,p):
 	var id=e.id
 	var hit=e.flash>previous.get(id,0.)+.005
@@ -120,6 +194,9 @@ func impact(game,e,p):
 		hit=e.golpes>impactos_previos.get(id,0)
 		impactos_previos[id]=e.golpes
 	previous[id]=e.flash
+	if arcade_ligero:
+		impacto_arcade(game,e,p,hit)
+		return
 	var h=Clan.HEIGHT[e.k]
 	var high=e.death==1
 	var floor_y=p.y+.058
@@ -228,7 +305,11 @@ func _move_piece(dt,game,b):
 	if b.life<=0:
 		sp.visible=false
 		return
-	if not b.rest:
+	if b.get("flotante",false):
+		sp.position+=b.v*dt
+		b.angle+=b.turn*dt*.16
+		sp.modulate.a=clampf(b.life/.2,0.,1.)
+	elif not b.rest:
 		b.v.y-=14.*dt
 		b.angle+=b.turn*dt
 		var q=sp.position+b.v*dt
