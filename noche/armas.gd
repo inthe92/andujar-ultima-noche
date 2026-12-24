@@ -10,7 +10,8 @@ const RIFLE=4
 const COUNT=5
 # Ranuras exclusivas de Arcade, la campaña conserva su contrato de 5.
 const ARCADE_COUNT=12
-const REVOLVER=5
+const BALLESTA=5 # Sólo Arcade: identificador reservado antes para revólver.
+const REVOLVER=5 # alias legado de archivos no equipables
 const DOBLE=6
 const MINIGUN=7
 const PLASMA=8
@@ -19,18 +20,18 @@ const DESBROZADORA=10
 const LANZACOHETES=11
 # Sólo conjuntos propios aprobados; identificadores antiguos se conservan
 # para recursos y compatibilidad interna, pero no son equipables en Arcade.
-const ARCADE_ACTIVAS=[SIDEARM,SHOTGUN,BRUSH,RIFLE,DOBLE,DESBROZADORA,LANZACOHETES]
-const ARCADE_MASCARA=(1<<SIDEARM)|(1<<SHOTGUN)|(1<<BRUSH)|(1<<RIFLE)|(1<<DOBLE)|(1<<DESBROZADORA)|(1<<LANZACOHETES)
-const ARCADE_NAMES=["PISTOLA","ESCOPETA","MOTOSIERRA","HACHA","FUSIL","REVÓLVER","ESCOPETA DOBLE","MINIGUN","PLASMA","BFG","DESBROZADORA","LANZACOHETES"]
-const ARCADE_CARGA=[0,0,0,0,0,6,2,40,25,3,0,1]
-const ARCADE_RES_MAX=[0,0,0,0,0,36,28,150,90,9,0,3]
-const ARCADE_RES_INI=[0,0,0,0,0,12,8,50,24,3,0,1]
-const ARCADE_CAD=[.24,.44,.12,.50,.105,.36,.83,.075,.16,1.35,.32,1.10]
+const ARCADE_ACTIVAS=[SIDEARM,SHOTGUN,BRUSH,RIFLE,DOBLE,DESBROZADORA,LANZACOHETES,BALLESTA]
+const ARCADE_MASCARA=(1<<SIDEARM)|(1<<SHOTGUN)|(1<<BRUSH)|(1<<RIFLE)|(1<<DOBLE)|(1<<DESBROZADORA)|(1<<LANZACOHETES)|(1<<BALLESTA)
+const ARCADE_NAMES=["PISTOLA","ESCOPETA","MOTOSIERRA","PUÑOS BERSERK","FUSIL","BALLESTA","ESCOPETA DOBLE","MINIGUN","PLASMA","BFG","DESBROZADORA","LANZACOHETES"]
+const ARCADE_CARGA=[0,0,0,0,0,1,2,40,25,3,0,1]
+const ARCADE_RES_MAX=[0,0,0,0,0,8,28,150,90,9,0,3]
+const ARCADE_RES_INI=[0,0,0,0,0,3,8,50,24,3,0,1]
+const ARCADE_CAD=[.24,.44,.12,.42,.105,.92,.83,.075,.16,1.35,.32,1.10]
 const ARCADE_DANO_PISTOLA=8.
 const ARCADE_DANO_ESCOPETA_PERDIGON=10.
 const ARCADE_DANO_FUSIL=27.
-const ARCADE_DANO_EXTRA=[0,0,0,0,0,65,190,23,52,180,48,115]
-const ARCADE_ALCANCE=[30.,22.,2.2,3.35,45.,32.,24.,35.,38.,48.,3.2,20.]
+const ARCADE_DANO_EXTRA=[0,0,0,0,0,145,190,23,52,180,48,115]
+const ARCADE_ALCANCE=[30.,22.,2.2,3.35,45.,36.,24.,35.,38.,48.,3.2,20.]
 const CLIP=5
 const NAMES=["PISTOLA","ESCOPETA","DESBROZADORA","VAREADOR","MÁUSER 1893"]
 const RATE=[.18333,.70,.16,.14,.95]
@@ -86,7 +87,7 @@ static func init(p):
 	p.stop_load=false
 
 static func loaded(p):
-	if p.get("arcade",false) and p.gun==DESBROZADORA:return 1 # ataque ilimitado
+	if p.get("arcade",false) and p.gun in [DESBROZADORA,SHAKER]:return 1 # ataque ilimitado
 	if p.get("arcade",false) and p.gun>=COUNT:return p.arcade_cargas[p.gun]
 	match p.gun:
 		RIFLE:return p.rifle
@@ -122,8 +123,12 @@ static func next_weapon(gun,ammo,direction=1):
 		desired=posmod(desired+direction,RIFLE)
 	return desired
 
+static func berserk_activo(p)->bool:
+	return p.get("arcade",false) and p.get("arcade_berserk",0.)>0. and p.get("arcade_arma_preberserk",-1)>=0
+
 static func change(p,desired):
-	if desired==p.gun or not available(desired,p.ammo,p.get("arcade",false)):return
+	var temporal=desired==SHAKER and berserk_activo(p)
+	if desired==p.gun or (not temporal and not available(desired,p.ammo,p.get("arcade",false))):return
 	p.swap_from=p.gun
 	p.gun=desired
 	if desired not in [SIDEARM,RIFLE,PLASMA]:p.arcade_dual=false
@@ -137,6 +142,16 @@ static func change(p,desired):
 	p.shot=0.
 	p.cool=.21
 
+static func iniciar_berserk(p):
+	if p.get("arcade_arma_preberserk",-1)<0:p.arcade_arma_preberserk=p.gun
+	change(p,SHAKER)
+
+static func terminar_berserk(p):
+	var anterior:int=p.get("arcade_arma_preberserk",-1)
+	if anterior<0:return
+	p.arcade_arma_preberserk=-1
+	change(p,anterior if available(anterior,p.ammo,true) and p.owned&(1<<anterior) else SIDEARM)
+
 static func step(p,dt,want,down,request):
 	p.cool=maxf(0.,p.cool-dt)
 	p.shot=maxf(0.,p.shot-dt)
@@ -145,6 +160,7 @@ static func step(p,dt,want,down,request):
 	p.shaker_recover=maxf(0.,p.shaker_recover-dt)
 	var pressed=down and not p.was_down
 	p.was_down=down
+	if berserk_activo(p):want=SHAKER;request=false
 	var semi=p.get("arcade",false) and semiautomatica(p.gun)
 	if p.ammo<=0 and p.gun==SHOTGUN and want==SHOTGUN and p.cool<=.0001:want=SIDEARM
 	change(p,want)
@@ -214,7 +230,7 @@ static func dual_activo(p)->bool:
 	return p.get("arcade",false) and p.get("arcade_dual",false) and p.gun in [SIDEARM,RIFLE,PLASMA] and loaded(p)>=2
 
 static func semiautomatica(gun:int)->bool:
-	return gun in [SIDEARM,SHOTGUN,DOBLE,LANZACOHETES]
+	return gun in [SIDEARM,SHOTGUN,DOBLE,LANZACOHETES,BALLESTA]
 
 static func cadencia(p,gun):
 	if p.get("arcade",false):
@@ -342,7 +358,7 @@ static func trace(rows,p):
 	if p.gun==SHAKER:
 		if p.get("arcade",false):
 			for row in rows:
-				if row[0]<2.5 and target_in_range(SHAKER,row[0],row[1],row[2],row[3],row[4]):return [[row[5],65.,0,1,row[0]]]
+				if row[0]<2.25 and target_in_range(SHAKER,row[0],row[1],row[2],row[3],row[4]):return [[row[5],95.,0,1,row[0]]]
 			return []
 		# Each oscillating comb can strike one visible body beside the other.
 		# Bodies directly behind the first one cannot be hit by the second comb.

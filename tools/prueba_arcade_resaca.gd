@@ -42,18 +42,17 @@ func run():
  d.actualizar(sim,.1)
  check(p.arcade_escudo<0 and rehen.life<=0,"Último rehén resuelto")
  var boss=d.jefe(sim)
- check(boss!=null and boss.get("elite_arcade",false) and d.pendientes==0 and d.vivos(sim)==1,"Quinta ola reserva el Rey de la Romería al final")
+ check(boss!=null and boss.get("elite_arcade",false) and d.pendientes==0 and d.vivos(sim)==1,"Quinta ola reserva al Nazareno del Fuego al final")
  if boss!=null:
-  var Behavior=preload("res://noche/conducta.gd")
+  # El Nazareno es de contacto, no un lanzador genérico.
+  check(boss.brutal=="nazareno_fuego" and boss.brutal_maza,"Jefe con comportamiento especializado")
+  p.safe=999.;boss.delay=0.;boss.flash=0.;boss.p=p.p+Vector3.BACK*2.
   var released=false
-  boss.delay=0.
-  for i in 12:
-   boss.flash=.12;Behavior.tick(boss,.05)
-   if Behavior.attack(boss,4.,true,p.p+Vector3.UP*2.65,.05)==2:released=true;break
-  check(released,"El jefe responde aunque reciba impactos continuos")
-  sim.bolts.clear();boss.aim=p.p+Vector3.UP*2.65
-  sim.enemy_attack(boss,p,4.)
-  check(not sim.bolts.is_empty() and sim.bolts[0].v.y>0.,"El jefe lanza una ofrenda hacia un objetivo elevado")
+  for i in 30:
+   if d.demonios.preparar_maza(boss,p,.05)==2:released=true;break
+  check(released,"El jefe ejecuta su ataque tras el aviso")
+  sim.bolts.clear();d.demonios.golpe_maza(sim,d,boss,p)
+  check(sim.bolts.is_empty() and not d.resaca.efectos.is_empty(),"El Nazareno usa un ataque de área")
   var anteriores=d.zonas.creditos
   r.dano(sim,d,p,boss,boss.life+1.);d.tras_tick(sim)
   check(d.superadas<5 and boss.life>0,"Un impacto no derrota al jefe")

@@ -6,7 +6,7 @@ const Arms=preload("res://noche/armas.gd")
 const ROOT="res://noche/arcade/recursos_brutal/"
 const ROOT_LIBRE="res://noche/arcade/recursos_freedoom/"
 const ROOT_PROPIO="res://noche/arcade/recursos_propios/"
-const ALIAS=["pistola","escopeta","sierra","hacha","fusil","revolver","doble","minigun","plasma","bfg","desbrozadora","lanzacohetes"]
+const ALIAS=["pistola","escopeta","sierra","punos_berserk","fusil","ballesta","doble","minigun","plasma","bfg","desbrozadora","lanzacohetes"]
 const LONA=Vector2(320,168)
 var ruta_recursos:=ROOT
 var manifest:Dictionary={}
@@ -98,6 +98,9 @@ func fotograma(p:Dictionary,kind:int,reloj:float)->String:
    var visual_ciclo=float(Arms.ARCADE_CAD[kind]) if kind<Arms.ARCADE_CAD.size() else .32
    if kind<Arms.ARCADE_CAD.size():visual_ciclo=Arms.cadencia(p,kind)
    fase=1.-clampf(shot/(visual_ciclo+.025),0.,1.)
+ elif kind==Arms.SHAKER and p.get("arcade",false) and shot>0.:
+  estado="fire_alt" if int(p.get("shots",0))%2==0 and s.has("fire_alt") else "fire"
+  fase=1.-clampf(shot/(maxf(.1,float(p.get("arcade_ciclo",Arms.ARCADE_CAD[kind])))+.025),0.,1.)
  elif kind in [Arms.BRUSH,Arms.SHAKER] and shot>0.:
   estado="fire"
   fase=1.-clampf(shot/(float(Arms.RATE[kind])+.025),0.,1.)
@@ -107,7 +110,7 @@ func fotograma(p:Dictionary,kind:int,reloj:float)->String:
   var cadencia=float(p.get("arcade_ciclo",0.))
   if cadencia<=0.:cadencia=float(Arms.cadencia(p if p.get("arcade",false) or kind<Arms.COUNT else {"arcade":true},kind))
   var tiempo=maxf(0.,cadencia-cooldown)
-  var duracion=cadencia if kind in [Arms.SHOTGUN,Arms.SIDEARM] else minf(.55 if kind==Arms.LANZACOHETES else (.46 if kind==Arms.DOBLE else .21),cadencia)
+  var duracion=cadencia if kind in [Arms.SHOTGUN,Arms.SIDEARM,Arms.BALLESTA] else minf(.55 if kind==Arms.LANZACOHETES else (.46 if kind==Arms.DOBLE else .21),cadencia)
   if tiempo<duracion:
    estado="fire";fase=clampf(tiempo/duracion,0.,.999)
  elif kind==Arms.BRUSH:

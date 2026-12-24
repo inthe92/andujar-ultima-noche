@@ -74,7 +74,7 @@ func run():
   for e in sim.enemies:
    if e.life>0:
     if e.get("jefe_arcade",false):
-     check(d.pendientes==0 and d.vivos(sim)==1 and e.jefe_nombre=="SEÑORA DE LAS BRASAS" and e.brutal_altura>=3.0,"Jefe final propio, después de la horda")
+     check(d.pendientes==0 and d.vivos(sim)==1 and e.jefe_nombre=="VIRGEN DE LA NOCHE OSCURA" and e.brutal_altura>=3.0,"Jefe final propio, después de la horda")
     p.kills+=1;d.baja(p,e)
   sim.enemies.clear();d.tras_tick(sim)
   if sim.finished:break

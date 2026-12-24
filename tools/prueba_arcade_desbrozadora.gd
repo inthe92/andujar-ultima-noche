@@ -12,7 +12,7 @@ func run():
  await process_frame;g.begin()
  var sim=g.sim;var d=sim.arcade;var p=sim.players[1]
  var gun=Arms.DESBROZADORA
- check(gun==10 and Arms.ARCADE_ACTIVAS.size()==7 and Arms.ARCADE_ACTIVAS[5]==gun and Arms.BRUSH in Arms.ARCADE_ACTIVAS,"Sexta arma distinta de motosierra")
+ check(gun==10 and Arms.ARCADE_ACTIVAS.size()==8 and Arms.ARCADE_ACTIVAS[5]==gun and Arms.BRUSH in Arms.ARCADE_ACTIVAS,"Sexta arma distinta de motosierra")
  check(not Arms.firearm(gun) and not Arms.available(gun,100,false) and Arms.available(gun,0,true),"Sólo Arcade, sin arma de fuego ni munición")
  check(p.owned==1 and p.arcade_cargas.size()==12 and p.arcade_reserva.size()==12,"Inicio pistola, arrays de 12 ranuras")
  var pickup=d.pickups.objetos.filter(func(q):return q.gun==gun)
@@ -32,9 +32,9 @@ func run():
  tap.index=8;tap.pressed=true;tap.position=g.pad_input.buttons.weapon.get_center()
  g._input(tap);tap.pressed=false;g._input(tap)
  check(g.next_gun==Arms.LANZACOHETES,"Tocar ARMA tras sexta elige séptima")
- for i in 6:
+ for i in Arms.ARCADE_ACTIVAS.size()-1:
   tap.pressed=true;g._input(tap);tap.pressed=false;g._input(tap)
- check(g.next_gun==gun,"Seis toques recorren arsenal hasta sexta")
+ check(g.next_gun==gun,"Ciclo completo recorre arsenal hasta sexta")
  p.gun=gun;p.swap_time=0.;p.stage_r=0;p.cool=0.
  var ammo=[p.mag,p.ammo,p.reserve,p.arcade_cargas.duplicate(),p.arcade_reserva.duplicate()]
  for i in 300:

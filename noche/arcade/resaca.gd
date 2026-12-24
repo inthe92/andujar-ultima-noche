@@ -7,6 +7,8 @@ var efectos:Array=[]
 var vista:Node3D
 var rings:Array[MeshInstance3D]=[]
 var graficos=preload("res://noche/arcade/efectos_graficos.gd").new()
+var area=preload("res://noche/arcade/area_ritual.gd").new()
+var proyectiles=preload("res://noche/arcade/proyectiles_rituales.gd").new()
 
 func credito()->int:return 100
 func poder()->float:return 1.
@@ -24,22 +26,26 @@ func multiplicador(e,gun:int)->float:
  var apertura:bool=e.get("release",0.)>0.
  var corte:bool=gun in [Arms.BRUSH,Arms.DESBROZADORA]
  match alias:
+  "tamborilero_animas":
+   if gun in [Arms.SHOTGUN,Arms.DOBLE] and apertura:return 1.45
+   if gun==Arms.RIFLE:return 1.2
   "romero":
    if gun in [Arms.SHOTGUN,Arms.DOBLE]:return 1.18
   "romera":
    if gun==Arms.RIFLE:return 1.35
    if gun==Arms.LANZACOHETES:return .9
-  "paloma":
+  "paloma","cantora_saetas":
    if gun==Arms.RIFLE:return 1.5
+   if gun==Arms.BALLESTA:return 1.35
    if corte:return .75
-  "caballo":
+  "caballo","portador_trono":
    if gun==Arms.LANZACOHETES:return 1.35
    if gun==Arms.SIDEARM:return .7
-  "cofrade","cofrade_maza":
+  "cofrade","cofrade_maza","mayordomo_caos","herrero_yunque","nazareno_fuego","puntero_cruz":
    if apertura:return 1.45 if gun in [Arms.SHOTGUN,Arms.DOBLE] or corte else 1.18
-   if corte or gun==Arms.LANZACOHETES:return 1.15
+   if corte or gun in [Arms.LANZACOHETES,Arms.BALLESTA]:return 1.15
    if gun==Arms.DOBLE:return .9
-   return .55 if alias=="cofrade_maza" else .70
+   return .55 if alias in ["cofrade_maza","mayordomo_caos","herrero_yunque"] else .70
  return 1.
 # Daño unificado: un jefe absorbe golpes fuertes, tiene dos derribos
 # obligatorios y no pierde su identidad ni concede baja hasta el final.
@@ -95,11 +101,15 @@ func pulso(sim,d,p,at:Vector3,radio:float,impacto:float,col:Color,gun=-1):
 
 func actualizar(_sim,_d,_p,dt):
  graficos.actualizar(dt)
+ area.actualizar(_sim,dt)
+ proyectiles.actualizar(dt)
  for e in efectos:e.t-=dt
  while not efectos.is_empty() and efectos[0].t<=0.:efectos.pop_front()
 
 func montar(parent:Node3D):
  graficos.montar(parent)
+ area.limpiar();area.montar(parent)
+ proyectiles.montar(parent)
  if parent.has_node("PoderesResaca"):parent.get_node("PoderesResaca").free()
  vista=Node3D.new();vista.name="PoderesResaca";parent.add_child(vista)
  rings.clear()
@@ -111,6 +121,8 @@ func montar(parent:Node3D):
   vista.add_child(n);n.hide();rings.append(n)
 func render(_p):
  graficos.render(_p)
+ area.render(_p)
+ proyectiles.render(_p)
  if not is_instance_valid(vista):return
  for i in rings.size():
   var ring=rings[i]

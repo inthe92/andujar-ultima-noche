@@ -360,7 +360,7 @@ func step(inputs,dt):
 
 var cristal:Callable
 func shoot(p,front,right):
-	if arcade and not p.gun in Arms.ARCADE_ACTIVAS:return
+	if arcade and not p.gun in Arms.ARCADE_ACTIVAS and not (p.gun==Arms.SHAKER and Arms.berserk_activo(p)):return
 	if rescue and rescue.entrance>0.:return
 	if arcade and p.gun==Arms.LANZACOHETES and not arcade.cohetes.puede_lanzar():return
 	if p.owned==0 or not Arms.consume(p):return
@@ -549,14 +549,19 @@ func monsters(dt):
 				if dist<14. and level.visible(e.p+UP*.8,rival.p+UP*.8):target=rival;best=dist
 				break
 		e.awake=target!=null or e.memory>0.
-		if e.has("brutal") and target!=null and (e.brutal!="cofrade_maza" or (e.charge<=0. and e.release<=0.)):
+		if e.has("brutal") and target!=null and (not e.get("brutal_maza",false) or (e.charge<=0. and e.release<=0.)):
 			var rumbo=target.p-e.p;rumbo.y=0.
 			if rumbo.length_squared()>.01:e.brutal_rumbo=rumbo.normalized()
 		if e.has("mordisco"):
 			e.mordisco.mover(self,e,target,best,dt)
 			continue
-		var pesado=arcade and e.get("brutal","")=="cofrade_maza"
+		var pesado=arcade and e.get("brutal_maza",false)
+		var carga_antes:float=e.charge
 		var action=arcade.demonios.preparar_maza(e,target if target!=null else {},dt) if pesado else Behavior.attack(e,best,target!=null and (not arcade or e.get("lanzador_arcade",false) or best<2.1),target.p+UP*1.08 if target!=null else Vector3.ZERO,dt)
+		if pesado and action==1 and carga_antes<=0. and e.charge>0. and e.get("maza_tipo",0)==0:
+			# No se ejecuta daño radial sin haber podido reservar un aviso.
+			if not arcade.resaca.area.iniciar(e.id,e.p,arcade.demonios.radio_maza(e),e.charge):
+				e.charge=0.;e.delay=.20;e.maza_secuencia=maxi(0,e.maza_secuencia-1)
 		if action==2:
 			if pesado:arcade.demonios.golpe_maza(self,arcade,e,target)
 			else:enemy_attack(e,target,best)
@@ -585,8 +590,24 @@ func enemy_attack(e,target,distance):
 		elif bolts.size()<Clan.BOLT_CAP:
 			var at:Vector3=e.p+UP*e.brutal_altura*.60
 			var hacia:Vector3=e.aim-at
-			var kind:int=e.brutal_bolt
-			bolts.append({"kind":kind,"p":at,"v":hacia.normalized()*Clan.PROJECTILE_SPEED[kind],"g":0.,"life":minf(4.,hacia.length()/Clan.PROJECTILE_SPEED[kind]+.45),"dmg":e.brutal_dmg,"owner":e.id,"familia":e.get("brutal","")})
+			var kind:int=maxi(4,e.brutal_bolt)
+			var arte:int=e.get("brutal_proyectil",0)
+			if e.get("especial_alt",false):
+				if e.get("brutal","")=="virgen_noche":arte=4
+				elif e.get("brutal","")=="cantora_saetas":arte=5
+				elif e.get("brutal","")=="tamborilero_animas":arte=9
+				elif e.get("brutal","")=="paloma":arte=11
+				elif e.get("brutal","")=="caballo":arte=10
+				elif e.get("brutal","")=="romera":arte=3
+			# Las criaturas de área lanzan abanicos legibles y acotados, sin
+			# aumentar el presupuesto global de proyectiles del juego.
+			var rafaga:int=e.get("brutal_rafaga",1)
+			if e.get("especial_alt",false) and rafaga>1:rafaga=maxi(1,rafaga-2)
+			for i in rafaga:
+				if bolts.size()>=Clan.BOLT_CAP:break
+				var offset=(float(i)-float(rafaga-1)*.5)*.17
+				var rumbo=hacia.normalized().rotated(UP,offset)
+				bolts.append({"kind":kind,"p":at,"v":rumbo*Clan.PROJECTILE_SPEED[kind],"g":0.,"life":minf(4.,hacia.length()/Clan.PROJECTILE_SPEED[kind]+.45),"dmg":e.brutal_dmg,"owner":e.id,"familia":e.get("brutal",""),"arte_proyectil":arte})
 			if e.k==Clan.POLICE:e.rounds=maxi(0,e.rounds-1)
 		return
 	if arcade and not e.get("lanzador_arcade",false):
@@ -600,7 +621,13 @@ func enemy_attack(e,target,distance):
 			wound(target,Clan.BITE[e.k],e.p-target.p)
 	elif bolts.size()<Clan.BOLT_CAP:
 		var bolt=Clan.aimed_shot(e,e.p)
-		if arcade:bolt.owner=e.id;bolt.familia=e.get("brutal","")
+		if arcade:
+			bolt.owner=e.id;bolt.familia=e.get("brutal","")
+			# Sólo la campaña conserva sus ofrendas. El fallback legado de
+			# Arcade tampoco puede lanzar un ramo/medalla.
+			if bolt.kind<4:
+				bolt.kind=4;bolt.v=bolt.v.normalized()*Clan.PROJECTILE_SPEED[4];bolt.g=0.
+			bolt.arte_proyectil=0
 		bolts.append(bolt)
 	else:
 		e.release=0.
@@ -692,6 +719,7 @@ func step_bolts(dt):
 		b.life-=dt
 		var hit=null
 		var hit_distance=INF
+		var impacto_en:Vector3=b.p
 		if b.life>0.:
 			for player in players.values():
 				if player.hp<=0 or player.p.y<0.:continue
@@ -701,6 +729,7 @@ func step_bolts(dt):
 				var impact=b.p.distance_squared_to(contact)
 				if impact<hit_distance:
 					hit_distance=impact
+					impacto_en=contact
 					hit=player
 		if arcade and b.has("owner") and b.life>0.:
 			var otro=null
@@ -709,17 +738,20 @@ func step_bolts(dt):
 				var centro:Vector3=foe.p+UP*foe.get("brutal_altura",HEIGHT[foe.k])*.52
 				var contact=Geometry3D.get_closest_point_to_segment(centro,b.p,q)
 				if centro.distance_to(contact)>foe.get("brutal_radio",SIZE[foe.k])+.17 or not level.visible(b.p,contact):continue
-				if b.p.distance_squared_to(contact)<hit_distance:otro=foe;hit_distance=b.p.distance_squared_to(contact)
+				if b.p.distance_squared_to(contact)<hit_distance:otro=foe;hit_distance=b.p.distance_squared_to(contact);impacto_en=contact
 			if otro!=null:
 				otro.arcade_rival=b.owner
 				arcade.acciones.infighting+=1
 				arcade.resaca.dano(self,arcade,players[1],otro,b.get("dmg",Clan.PROJECTILE_DAMAGE[b.kind]))
+				if b.has("arte_proyectil"):arcade.resaca.proyectiles.impacto(impacto_en,b.arte_proyectil)
 				bolts.erase(b)
 				continue
 		if hit!=null:
 			wound(hit,b.get("dmg",Clan.PROJECTILE_DAMAGE[b.kind]),-b.v,b.kind==Clan.DESCARGA)
+			if arcade and b.has("arte_proyectil"):arcade.resaca.proyectiles.impacto(impacto_en,b.arte_proyectil)
 			bolts.erase(b)
 		elif b.life<=0. or not level.visible(b.p,q) or q.y<.10 or not level.BOUNDS.has_point(Vector2(q.x,q.z)):
+			if arcade and b.life>0. and b.has("arte_proyectil"):arcade.resaca.proyectiles.impacto(b.p,b.arte_proyectil)
 			bolts.erase(b)
 		else:
 			b.p=q

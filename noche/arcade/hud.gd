@@ -75,7 +75,7 @@ func dibujar(g):
   decor.dibujar(g,d,w,h,y)
   var p=g.weapon
   var status="G / ↑: %d PETARDOS"%p.get("arcade_granadas",0)
-  if p.get("arcade_berserk",0.)>0.:status+=" · BERSERK"
+  if p.get("arcade_berserk",0.)>0.:status+=" · BERSERK %ds"%ceili(p.arcade_berserk)
   if p.get("arcade_invul",0.)>0.:status+=" · INVULNERABLE"
   if p.get("arcade_escudo",-1)>=0:
    status+=" · ESCUDO %d"%p.arcade_escudo_hp
@@ -250,11 +250,13 @@ func dibujar_tactil(g,d,w:float,h:float):
   g.bar(cx-ancho*.5,banner+5.,ancho,25.,Color("#21110de8"))
   g.bar(cx-ancho*.5,banner+23.,ancho*clampf(float(boss.life)/float(boss.jefe_vida),0.,1.),5.,RED)
   decor.texto_fino(g,boss.jefe_nombre+(" · REMATA" if boss.get("jefe_stun",0.)>0. and boss.get("jefe_fase",0)==3 else (" · ATURDIDO" if boss.get("jefe_stun",0.)>0. else ""))+" · "+str(maxi(0,ceili(boss.life))),cx,banner+22.,ancho,16,GOLD)
- if d.aviso>0. and not g.sim.visita_iglesia:decor.texto_fino(g,d.anuncio,cx,banner+50.,w*(.9 if h>w else .51),19,WHITE)
+ if boss!=null and boss.get("jefe_stun",0.)>0. and boss.get("jefe_fase",0)==3:
+  decor.texto_fino(g,"REMATA CON MOTOSIERRA O DESBROZADORA",cx,banner+50.,w*(.92 if h>w else .55),15,GOLD)
+ elif d.aviso>0. and not g.sim.visita_iglesia:decor.texto_fino(g,d.anuncio,cx,banner+50.,w*(.9 if h>w else .51),19,WHITE)
  var ruta="SAN MIGUEL · OLEADA EN PAUSA" if g.sim.visita_iglesia else "SAN MIGUEL · "+("INFINITO" if d.victoria else "ÚLTIMA MISA") if d.iglesia else g.sim.level.district(g.sim.players[1].p)+" · CIUDAD ABIERTA"
  decor.texto_fino(g,ruta,cx,banner+81. if h>w else y-32.,w*.9 if h>w else w*.45,15,GOLD)
  var estado=""
- if g.weapon.get("arcade_berserk",0.)>0.:estado="BERSERK"
+ if g.weapon.get("arcade_berserk",0.)>0.:estado="BERSERK %ds"%ceili(g.weapon.arcade_berserk)
  if g.weapon.get("arcade_invul",0.)>0.:estado+=(" · " if not estado.is_empty() else "")+"INVULNERABLE"
  if not estado.is_empty():decor.texto_fino(g,estado,cx,y-10.,w*.45,14,GOLD)
  if d.caos_tiempo>0.:g.bar(0,y-3.,w,3.,GOLD)

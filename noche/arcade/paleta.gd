@@ -63,5 +63,5 @@ func enemigo(e)->Color:
  if e.flash>0. and e.life>0:return IMPACTO
  if e.get("jefe_arcade",false):return JEFE
  if e.get("municion_arcade",false) and e.life>0:return SUMINISTRO
- if e.get("brutal","") in ["cofrade","cofrade_maza"] and e.get("release",0.)>0.:return Color(1.48,1.22,.63)
+ if (e.get("brutal","")=="cofrade" or e.get("brutal_maza",false)) and e.get("release",0.)>0.:return Color(1.48,1.22,.63)
  return NORMAL

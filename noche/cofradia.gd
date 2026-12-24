@@ -14,6 +14,7 @@ const DESCARGA=3
 const BOLT_CAP=16
 const Fauna=preload("res://noche/fauna.gd")
 const ArteRomero=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
+const Ritual=preload("res://noche/arcade/proyectiles_rituales.gd")
 const BIRD=Fauna.BIRD
 const HORSE=3
 const POLICE=4
@@ -106,6 +107,8 @@ static func demon_orb(k:int)->Texture2D:
  return DEMON_ORBS[k]
 
 static func animate(sp,b,camera,clock):
+ if b.has("arte_proyectil") or sp.has_meta("ritual"):
+  if Ritual.vuelo(sp,b,camera,clock):return
  sp.visible=true
  sp.position=b.p
  if b.kind>=4:

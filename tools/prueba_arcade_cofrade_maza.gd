@@ -13,7 +13,7 @@ func run():
  await process_frame;g.begin()
  var sim=g.sim;var d=sim.arcade;var dem=d.demonios;var p=sim.players[1]
  var alias="cofrade_maza"
- check(dem.ESPECIES.size()==6 and dem.ESPECIES.has("cofrade") and dem.ESPECIES.has(alias),"Sexta especie, conserva cofrade original")
+ check(dem.ESPECIES.has("cofrade") and dem.ESPECIES.has(alias),"Conserva cofrade original y pesado")
  var row=dem.ESPECIES[alias]
  check(row.hp>dem.ESPECIES.cofrade.hp and row.vel<dem.ESPECIES.cofrade.vel and not row.lanz and row.ola==7,"Pesado resistente lento de contacto desde ola 7")
  var arte=dem.manifest.has(alias)
@@ -30,7 +30,7 @@ func run():
    cap=cap and dem.elegir(ola,90-i,d.rng,false,2)!="cofrade_maza"
   maximo=maxi(maximo,cantidad);total+=cantidad
  check(cap and tempranos==0 and total>0 and maximo<=2,"Aparición desde 7, escasa, máximo dos por oleada")
- check(dem.elegir(15,1,d.rng,true)=="romero" and dem.elegir(20,1,d.rng,true)=="romera","Jefes finales conservados")
+ check(dem.elegir(15,1,d.rng,true)=="mayordomo_caos" and dem.elegir(20,1,d.rng,true)=="virgen_noche","Jefes finales propios diferenciados")
  # Aparece realmente mediante director en oleada 7 y nunca rompe MAX_VIVOS.
  dem.vistos.erase(alias);dem.maza_ola=-1
  d.ronda=7;d.pendientes=20;d.siguiente=0.;d.lote=3;d.pausa=500.;p.safe=999.
@@ -48,10 +48,12 @@ func run():
  var original=e.p
  sim.monsters(.05)
  check(e.charge>0. and p.hp==100 and e.maza_tipo==0,"Primer golpe telegrafiado, sin daño de inicio")
+ check(d.resaca.area.indice(e.id)>=0 and not d.resaca.area.efectos[d.resaca.area.indice(e.id)].impacto,"Círculo de aviso visible antes del impacto")
  for i in 12:sim.monsters(.05)
  check(p.hp==100 and e.p.distance_to(original)<.03,"Permanece quieto durante aviso")
  for i in 7:sim.monsters(.05)
  check(p.hp==100-e.brutal_dmg and e.release>0. and sim.bolts.is_empty() and not d.resaca.efectos.is_empty(),"Golpe al suelo consume fase real y causa daño cercano sin proyectiles")
+ check(d.resaca.area.indice(e.id)>=0 and d.resaca.area.efectos[d.resaca.area.indice(e.id)].impacto,"El gráfico pasa a impacto justo al causar daño")
  p.hp=100;p.hurt=0.;e.delay=0.;e.release=0.;e.charge=0.
  # Siguiente ataque alterna a barrido; objetivo se aleja detrás de la maza.
  var a=dem.preparar_maza(e,p,.01)

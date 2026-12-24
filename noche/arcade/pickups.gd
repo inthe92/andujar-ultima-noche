@@ -3,6 +3,7 @@ extends RefCounted
 const Arms=preload("res://noche/armas.gd")
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const TEX="res://noche/arcade/recursos_propios/pickups_armas_giro.png"
+const TEX_BALLESTA="res://noche/arcade/recursos_propios/armas/ballesta/pickup.png"
 const GIRO_COLS=8
 const GIRO_FILAS=6
 const GIRO_CELDA=256
@@ -23,6 +24,7 @@ var acumulado:=0.
 var vista:Node3D
 var armas:MultiMeshInstance3D
 var suministros:MultiMeshInstance3D
+var ballesta:Sprite3D
 func libre(l,puntos:Array,at:Vector3,min_dist:float)->Vector3:
  var mejor=Vector3.INF;var score=INF
  for q in puntos:
@@ -37,13 +39,13 @@ func agregar(l,puntos,at,gun:int,k:int,espera:float,min_dist:float):
 func preparar(l,puntos:Array,natal:Vector3):
  objetos.clear();tiempo=0.;acumulado=0.
  # Seis armas propias en calles separadas, pistola inicial.
- var ids=[Arms.SHOTGUN,Arms.BRUSH,Arms.RIFLE,Arms.DOBLE,Arms.DESBROZADORA,Arms.LANZACOHETES]
- var sitios=[0,2,4,8,6,7]
+ var ids=[Arms.SHOTGUN,Arms.BRUSH,Arms.RIFLE,Arms.DOBLE,Arms.DESBROZADORA,Arms.LANZACOHETES,Arms.BALLESTA]
+ var sitios=[0,2,4,8,6,7,5]
  for i in ids.size():
   agregar(l,puntos,ANCLAS[sitios[i]],ids[i],-1,0.,6.)
  for i in ANCLAS.size():
   var k:int=[0,0,1,1,1,0,1,1,0][i]
-  agregar(l,puntos,ANCLAS[i]+Vector3(4 if i%2==0 else -4,0,3),-1,k,48.,3.)
+  agregar(l,puntos,ANCLAS[i]+Vector3(4 if i%2==0 else -4,0,3),-1,4 if i==5 else k,85. if i==5 else 48.,3.)
   agregar(l,puntos,ANCLAS[i]+Vector3(-6 if i%2==0 else 6,0,-4),-1,k,58.,3.)
  for i in [0,2,4,6,8]:
   agregar(l,puntos,ANCLAS[i]+Vector3(0,0,7),-1,Arte.BOTIQUIN,70.,3.)
@@ -116,20 +118,28 @@ func montar(parent:Node3D):
  vista=Node3D.new();vista.name="PickupsMapa";parent.add_child(vista)
  armas=Arte.lote(vista,TEX,GIRO_COLS,GIRO_FILAS,MAX_ARMAS)
  suministros=Arte.lote(vista,Arte.OBJETOS,Arte.COLS,Arte.FILAS,MAX_SUMINISTROS)
+ ballesta=Sprite3D.new();ballesta.name="BallestaPickup";ballesta.texture=Arte.textura(TEX_BALLESTA)
+ if ballesta.texture==null:ballesta.texture=Arte.icono(Arte.CALAVERA)
+ if ballesta.texture:ballesta.pixel_size=1.35/ballesta.texture.get_width()
+ ballesta.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y;ballesta.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
+ ballesta.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;vista.add_child(ballesta);ballesta.hide()
 func render():
  if not is_instance_valid(vista):return
  var cam=vista.get_viewport().get_camera_3d()
  var ai=0;var si=0
+ if is_instance_valid(ballesta):ballesta.hide()
  for d in objetos:
   if d.t!=0.:continue
   var at:Vector3=d.p+Vector3.UP*(.40+.085*sin(tiempo*2.+d.p.x))
-  if d.gun>=0 and armas:
+  if d.gun==Arms.BALLESTA and is_instance_valid(ballesta):
+   ballesta.position=d.p+Vector3.UP*(.60+.08*sin(tiempo*2.));ballesta.show()
+  elif d.gun>=0 and armas:
    var celda=celda_arma(d.gun,tiempo)
    if celda<0:continue
    var tam=tam_arma(d.gun)
    Arte.poner(armas,ai,celda,ancla_arma(d.p,d.gun),Vector2(tam,tam),cam);ai+=1
   elif d.gun<0 and suministros:
-   var celda:int=Arte.CHALECO if d.k==Arte.MEDALLA else d.k
+   var celda:int=Arte.CALAVERA if d.k==4 and not d.has("secreto") else (Arte.CHALECO if d.k==Arte.MEDALLA else d.k)
    if d.k==Arte.BOTIQUIN and int(absf(d.p.x))%2==0:celda=Arte.CALIZ
    var tam:=.95 if d.has("secreto") else .75
    Arte.poner(suministros,si,celda,at,Vector2(tam,tam),cam);si+=1

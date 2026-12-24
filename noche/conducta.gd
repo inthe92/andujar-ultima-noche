@@ -60,11 +60,14 @@ static func attack(e,distance,clear,aim,dt):
 		e.charge=maxf(0.,e.charge-dt)
 		if e.charge>0.:return 1
 		e.delay=e.get("brutal_cd",COOLDOWN[e.k])+.18*(e.id%5)
-		e.release=.23
+		e.release=e.get("brutal_release",.23) if e.get("arcade_especial",false) else .23
 		return 2
 	if e.delay<=0. and (e.flash<=0. or e.get("jefe_arcade",false)) and clear and distance<=e.get("brutal_alcance",RANGE[e.k]):
 		e.aim=aim
-		e.charge=WINDUP[e.k]
+		e.charge=e.get("brutal_windup",WINDUP[e.k]) if e.get("arcade_especial",false) else WINDUP[e.k]
+		if e.has("brutal_proyectil"):
+			e.especial_alt=int(e.get("especial_secuencia",0))%2==1
+			e.especial_secuencia=int(e.get("especial_secuencia",0))+1
 		return 1
 	if e.release>0.:
 		return 1

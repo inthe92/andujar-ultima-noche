@@ -10,7 +10,7 @@ func run():
  root.add_child(g);g.set_process(false);g.set_physics_process(false);g.muted=true
  await process_frame;g.begin()
  var sim=g.sim;var d=sim.arcade;var dem=d.demonios;var p=sim.players[1]
- check(dem.manifest.size()==6,"Seis hojas propias válidas")
+ check(dem.manifest.size()==dem.ESPECIES.size(),"Todas las hojas propias válidas")
  var invalida=dem.manifest.romero.duplicate(true)
  invalida.frames[invalida.states.walk[0]].erase("8")
  check(not dem.hoja_direccional(invalida),"Rechaza hoja sin una dirección")
@@ -21,7 +21,7 @@ func run():
    if not dem.manifest.has(a):sin_hoja+=1
    else:vistos[a]=true
   check(dem.manifest.has(dem.elegir(ola,1,d.rng,true)),"Jefe direccional de la ola "+str(ola))
- check(vistos.size()==6 and sin_hoja==0,"Todos los sorteos usan hojas direccionales")
+ check(vistos.size()==dem.ESPECIES.values().filter(func(row):return not row.get("boss_only",false)).size() and sin_hoja==0,"Todos los sorteos de horda usan hojas direccionales")
  d.ronda=1;d.pendientes=1;d.elite_pendiente=false
  p.safe=999.;sim.enemies.clear()
  check(d.sacar_jefe(sim,p),"Jefe creado mediante director real")

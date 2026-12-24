@@ -12,8 +12,17 @@ const ESPECIES={
  "cofrade":{"nombre":"COFRADE INFERNAL","ola":4,"k":2,"hp":125,"alto":2.52,"radio":.54,"vel":2.35,"lanz":true,"alcance":16.,"hold":9.,"cd":3.10,"bolt":4,"dmg":18},
  "caballo":{"nombre":"CORCEL DEL INFIERNO","ola":6,"k":3,"hp":100,"alto":2.62,"radio":.68,"vel":4.45,"lanz":true,"alcance":10.5,"hold":3.2,"cd":2.75,"bolt":4,"dmg":16},
  "paloma":{"nombre":"PALOMA INFERNAL","ola":3,"k":5,"hp":36,"alto":.98,"radio":.36,"vel":4.85,"lanz":true,"alcance":12.,"hold":5.0,"cd":2.25,"bolt":5,"dmg":8,"flota":1.55},
- "cofrade_maza":{"nombre":"COFRADE DE LA MAZA","ola":7,"k":2,"hp":235,"alto":2.84,"radio":.67,"vel":1.85,"lanz":false,"alcance":3.0,"hold":1.35,"cd":2.85,"bolt":-1,"dmg":24}
+ "cofrade_maza":{"nombre":"COFRADE DE LA MAZA","ola":7,"k":2,"hp":235,"alto":2.84,"radio":.67,"vel":1.85,"lanz":false,"alcance":3.0,"hold":1.35,"cd":2.85,"bolt":-1,"dmg":24,"maza":true},
+ "nazareno_fuego":{"nombre":"NAZARENO DEL FUEGO","ola":4,"k":2,"hp":130,"alto":2.6,"radio":.52,"vel":2.5,"lanz":false,"alcance":3.3,"hold":1.45,"cd":3.25,"bolt":-1,"dmg":19,"especial":true,"maza":true,"radio_golpe":2.85,"radio_barrido":3.4,"windup":.88},
+ "tamborilero_animas":{"nombre":"TAMBORILERO DE LAS ÁNIMAS","ola":5,"k":0,"hp":115,"alto":2.45,"radio":.62,"vel":2.4,"lanz":true,"alcance":17.,"hold":10.,"cd":3.6,"bolt":4,"dmg":11,"especial":true,"rafaga":3,"windup":.88,"release":.45},
+ "portador_trono":{"nombre":"PORTADOR DEL TRONO","ola":10,"k":2,"hp":360,"alto":3.35,"radio":.95,"vel":2.15,"lanz":false,"alcance":4.3,"hold":2.1,"cd":3.15,"bolt":-1,"dmg":27,"especial":true,"boss_only":true,"maza":true,"radio_golpe":3.8,"radio_barrido":4.6,"windup":1.05},
+ "cantora_saetas":{"nombre":"CANTORA DE SAETAS","ola":7,"k":5,"hp":90,"alto":2.0,"radio":.62,"vel":3.2,"lanz":true,"alcance":16.,"hold":8.5,"cd":3.1,"bolt":5,"dmg":10,"flota":1.1,"especial":true,"rafaga":3,"windup":.78,"release":.43},
+ "mayordomo_caos":{"nombre":"MAYORDOMO DEL CAOS","ola":9,"k":2,"hp":200,"alto":2.8,"radio":.65,"vel":1.8,"lanz":false,"alcance":3.5,"hold":1.45,"cd":3.3,"bolt":-1,"dmg":24,"especial":true,"maza":true,"radio_golpe":3.1,"radio_barrido":3.7,"windup":.95},
+ "virgen_noche":{"nombre":"VIRGEN DE LA NOCHE OSCURA","ola":20,"k":2,"hp":450,"alto":3.8,"radio":.9,"vel":1.65,"lanz":true,"alcance":20.,"hold":10.,"cd":2.8,"bolt":5,"dmg":16,"especial":true,"boss_only":true,"rafaga":5,"windup":1.05,"release":.60},
+ "herrero_yunque":{"nombre":"HERRERO DEL YUNQUE","ola":10,"k":2,"hp":175,"alto":2.7,"radio":.65,"vel":2.05,"lanz":false,"alcance":3.3,"hold":1.45,"cd":3.3,"bolt":-1,"dmg":23,"especial":true,"maza":true,"radio_golpe":3.1,"radio_barrido":3.7,"windup":.95},
+ "puntero_cruz":{"nombre":"PUNTERO DE LA CRUZ","ola":11,"k":0,"hp":140,"alto":2.85,"radio":.5,"vel":2.75,"lanz":false,"alcance":3.5,"hold":1.5,"cd":2.9,"bolt":-1,"dmg":21,"especial":true,"maza":true,"radio_golpe":2.9,"radio_barrido":3.5,"windup":.85}
 }
+const ELITES={5:"nazareno_fuego",10:"portador_trono",15:"mayordomo_caos",20:"virgen_noche"}
 const MAZA_WINDUP=.78
 const MAZA_RELEASE=.42
 const MAZA_MAX_VIVOS=2
@@ -64,6 +73,8 @@ func nombre(alias:String)->String:
 func elegir(ronda:int,pendientes:int,rng:RandomNumberGenerator,elite:bool,pesados=0)->String:
  if manifest.is_empty():return ""
  if elite:
+  var especial:String=ELITES.get(ronda,"")
+  if manifest.has(especial):return especial
   var elegido="romero" if ronda%10==5 else "romera"
   if ronda<15:elegido="cofrade" if ronda>=4 else "romero"
   if manifest.has(elegido):return elegido
@@ -77,11 +88,14 @@ func elegir(ronda:int,pendientes:int,rng:RandomNumberGenerator,elite:bool,pesado
   if not vistos.has("cofrade_maza") or pendientes%23==0:
    vistos["cofrade_maza"]=true;maza_apariciones+=1;return "cofrade_maza"
  var opciones:Array=[]
+ var especiales:Array=[]
  for alias in ESPECIES:
-  if alias=="cofrade_maza" or not manifest.has(alias) or ESPECIES[alias].ola>ronda:continue
+  if alias=="cofrade_maza" or not manifest.has(alias) or ESPECIES[alias].ola>ronda or ESPECIES[alias].get("boss_only",false):continue
   if not vistos.has(alias):
    vistos[alias]=true;return alias
-  opciones.append(alias)
+  if ESPECIES[alias].get("especial",false):especiales.append(alias)
+  else:opciones.append(alias)
+ if not especiales.is_empty() and rng.randf()<.28:return especiales[rng.randi_range(0,especiales.size()-1)]
  # Todos los actores normales usan la misma dirección artística.
  if opciones.is_empty():return ""
  return opciones[rng.randi_range(0,opciones.size()-1)]
@@ -95,13 +109,20 @@ func configurar(e,alias:String,ronda:int):
  e.brutal_hold=row.hold
  e.brutal_cd=row.cd
  e.brutal_bolt=row.bolt
+ e.brutal_proyectil={"romero":0,"romera":1,"cofrade":4,"caballo":7,"paloma":8,"tamborilero_animas":6,"cantora_saetas":2,"virgen_noche":0}.get(alias,0)
  e.brutal_dmg=ceili(row.dmg*minf(1.50,1.10+.025*ronda))
  e.brutal_flota=row.get("flota",0.)
  e.brutal_rumbo=Vector3.BACK
  e.brutal_cadaver=false
  e.lanzador_arcade=row.lanz
  e.life=roundi(row.hp*minf(1.7,.70+.045*ronda))
- if alias=="cofrade_maza":
+ e.arcade_especial=row.get("especial",false)
+ e.brutal_maza=row.get("maza",false)
+ e.brutal_rafaga=row.get("rafaga",1)
+ e.brutal_windup=row.get("windup",.78)
+ e.brutal_release=row.get("release",.23)
+ e.especial_alt=false;e.especial_secuencia=0
+ if e.brutal_maza:
   e.maza_tipo=0;e.maza_secuencia=0;e.maza_rumbo=Vector3.BACK
 
 # La maza cambia de modo al comenzar cada nuevo ataque, no durante su fase.
@@ -113,21 +134,26 @@ func preparar_maza(e,target:Dictionary,dt:float)->int:
   e.delay=e.brutal_cd;e.release=MAZA_RELEASE
   return 2
  if e.release>0.:return 1
- if target.is_empty() or e.delay>0. or e.flash>0. or e.p.distance_to(target.p)>e.brutal_alcance:return 0
+ if target.is_empty() or e.delay>0. or (e.flash>0. and not e.get("jefe_arcade",false)) or e.p.distance_to(target.p)>e.brutal_alcance:return 0
  var rumbo:Vector3=target.p-e.p;rumbo.y=0.
  if rumbo.length_squared()<.001:return 0
  e.maza_rumbo=rumbo.normalized();e.brutal_rumbo=e.maza_rumbo
  e.maza_tipo=e.maza_secuencia%2;e.maza_secuencia+=1
- e.charge=MAZA_WINDUP;e.aim=target.p+Vector3.UP*1.08
+ e.charge=e.get("brutal_windup",MAZA_WINDUP);e.aim=target.p+Vector3.UP*1.08
  return 1
+
+func radio_maza(e)->float:
+ var row:Dictionary=ESPECIES.get(e.get("brutal",""),{})
+ return row.get("radio_barrido",3.0) if e.get("maza_tipo",0)==1 else row.get("radio_golpe",2.35)
 
 func golpe_maza(sim,d,e,target):
  var barrido=e.get("maza_tipo",0)==1
- var radio=3.0 if barrido else 2.35
+ var radio:float=radio_maza(e)
  var origen:Vector3=e.p
  var rumbo:Vector3=e.get("maza_rumbo",Vector3.BACK)
  # Efecto visual en el pool común; sin luz, sin partículas ni proyectiles.
  d.resaca.fx(origen+rumbo*.7 if barrido else origen,origen,Color("#ff963e") if barrido else Color("#ff5a37"),radio)
+ if not barrido:d.resaca.area.impacto(e.id,origen,radio)
  if target==null:return
  var delta:Vector3=target.p-origen
  if absf(delta.y)>.95:return
@@ -166,7 +192,7 @@ func info_frame(e,cam:Vector3,reloj:float,final=false)->Dictionary:
   var tiempo:float=clampf(duracion-e.jefe_stun,0.,duracion)
   var tramo:float=smoothstep(0.,.65,tiempo)*(1.-smoothstep(duracion-.95,duracion,tiempo))
   # Sólo se usan los primeros fotogramas de caída; jamás los de ceniza.
-  var ultimo:int=maxi(1,int(data.states.death.size())-4)
+  var ultimo:int=mini(int(data.states.death.size())-1,2 if alias in ["nazareno_fuego","tamborilero_animas"] else (1 if alias in ["virgen_noche","portador_trono","mayordomo_caos"] else maxi(1,int(data.states.death.size())-4)))
   fase=(float(roundi(tramo*ultimo))+.25)/float(data.states.death.size())
  elif e.release>0. or (e.charge>0. and e.flash<=0.):
   estado="attack"
@@ -174,12 +200,17 @@ func info_frame(e,cam:Vector3,reloj:float,final=false)->Dictionary:
   # El fogonazo coincide con el release real de la simulación y no la carga.
   if e.release>0.:fase=.5 if e.release>.16 else (.7 if e.release>.07 else .95)
   else:fase=.1 if e.charge>.22 else .3
-  if alias=="cofrade_maza":
-   if e.get("maza_tipo",0)==1 and data.states.has("attack_sweep"):estado="attack_sweep"
-   fase=lerpf(.50,.99,1.-clampf(e.release/MAZA_RELEASE,0.,1.)) if e.release>0. else lerpf(.03,.41,1.-clampf(e.charge/MAZA_WINDUP,0.,1.))
+  if e.get("brutal_maza",false):
+   if e.get("maza_tipo",0)==1:
+    if data.states.has("attack_sweep"):estado="attack_sweep"
+    elif data.states.has("attack_alt"):estado="attack_alt"
+   fase=lerpf(.50,.99,1.-clampf(e.release/MAZA_RELEASE,0.,1.)) if e.release>0. else lerpf(.03,.41,1.-clampf(e.charge/e.get("brutal_windup",MAZA_WINDUP),0.,1.))
+  elif e.get("arcade_especial",false):
+   if e.get("especial_alt",false) and data.states.has("attack_alt"):estado="attack_alt"
+   fase=lerpf(.42,.99,1.-clampf(e.release/e.brutal_release,0.,1.)) if e.release>0. else lerpf(.03,.40,1.-clampf(e.charge/e.brutal_windup,0.,1.))
  elif e.flash>0.:
   estado="pain";fase=1.-clampf(e.flash/.12,0.,.999)
- elif alias=="paloma":fase=fposmod(reloj*2.7+float(e.id)*.19,1.)
+ elif alias in ["paloma","cantora_saetas"]:fase=fposmod(reloj*2.7+float(e.id)*.19,1.)
  elif e.stride>.001:fase=fposmod(e.phase*.37,1.)
  elif data.states.has("idle"):estado="idle"
 

@@ -32,7 +32,7 @@ func equipar(p):
  p.arcade_roll_dir=Vector3.ZERO;p.arcade_roll_sign=0.
  p.arcade_eye=1.48;p.arcade_marcha=1.;p.arcade_ads=false;p.arcade_dual=false
  p.arcade_linterna=false;p.arcade_escudo=-1;p.arcade_escudo_hp=0
- p.arcade_berserk=0.;p.arcade_invul=0.;p.arcade_burla_cd=0.;p.arcade_grenade_fx=0.;p.arcade_taunt_fx=0.
+ p.arcade_berserk=0.;p.arcade_arma_preberserk=-1;p.arcade_invul=0.;p.arcade_burla_cd=0.;p.arcade_grenade_fx=0.;p.arcade_taunt_fx=0.
 func preparar(level,puntos:Array):
  barriles.clear();barril_desde.clear()
  for anchor in ANCLAS:
@@ -101,6 +101,7 @@ func absorber(sim,d,p,dmg:int)->int:
  return dmg-absorbed
 func entrada(sim,d,p,input,dt,landed,front,right):
  for k in ["arcade_kick","arcade_kick_fx","arcade_roll_cd","arcade_roll","arcade_berserk","arcade_invul","arcade_burla_cd","arcade_grenade_fx","arcade_taunt_fx"]:p[k]=maxf(0.,p[k]-dt)
+ if p.arcade_berserk<=0. and p.get("arcade_arma_preberserk",-1)>=0:Arms.terminar_berserk(p)
  p.arcade_ads=input.get("ads",false) and Arms.firearm(p.gun) and p.arcade_roll<=0.
  var crouch=input.get("crouch",false)
  p.arcade_eye=move_toward(p.arcade_eye,.87 if crouch or p.arcade_roll>0. else 1.48,dt*4.)
@@ -154,7 +155,9 @@ func actualizar(sim,d,p,dt):
 # Una única definición para botín y tesoros ocultos del mapa.
 func otorgar(d,p,k:int,secreto=false):
  match k:
-  0:p.arcade_berserk=maxf(p.arcade_berserk,15.);p.hp=mini(100,p.hp+25)
+  0:
+   p.arcade_berserk=maxf(p.arcade_berserk,15.);p.hp=mini(100,p.hp+25)
+   Arms.iniciar_berserk(p)
   1:p.hp=100;p.armour=mini(100,p.armour+45)
   2:p.arcade_invul=maxf(p.arcade_invul,10.)
   3:d.caos_tiempo=maxf(d.caos_tiempo,15.)

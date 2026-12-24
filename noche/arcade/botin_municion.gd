@@ -3,13 +3,14 @@ const Arms=preload("res://noche/armas.gd")
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const MAX_CAJAS=36
 const CADA_ESPECIAL=7
-const ARMAS_BOTIN=[Arms.SHOTGUN,Arms.RIFLE,Arms.DOBLE,Arms.LANZACOHETES]
+const CRANEOS=4 # Índice lógico, visual del atlas CALAVERA.
+const ARMAS_BOTIN=[Arms.SHOTGUN,Arms.RIFLE,Arms.DOBLE,Arms.LANZACOHETES,Arms.BALLESTA]
 # Umbrales de suministro de combate, por debajo de los máximos de inventario.
-const OBJETIVOS={Arms.SHOTGUN:48,Arms.RIFLE:100,Arms.DOBLE:12,Arms.LANZACOHETES:2}
-const FRECUENCIAS={Arms.SHOTGUN:.32,Arms.RIFLE:.22,Arms.DOBLE:.12,Arms.LANZACOHETES:.055}
-const LOTES={Arms.SHOTGUN:8,Arms.RIFLE:22,Arms.DOBLE:4,Arms.LANZACOHETES:1}
-const NOMBRES=["CARTUCHOS","BALAS","COHETES","BOTIQUÍN"]
-const COLORES=[Color("#b43d29"),Color("#e2b950"),Color("#eb683d"),Color("#eaf1dd")]
+const OBJETIVOS={Arms.SHOTGUN:48,Arms.RIFLE:100,Arms.DOBLE:12,Arms.LANZACOHETES:2,Arms.BALLESTA:4}
+const FRECUENCIAS={Arms.SHOTGUN:.32,Arms.RIFLE:.22,Arms.DOBLE:.12,Arms.LANZACOHETES:.055,Arms.BALLESTA:.085}
+const LOTES={Arms.SHOTGUN:8,Arms.RIFLE:22,Arms.DOBLE:4,Arms.LANZACOHETES:1,Arms.BALLESTA:1}
+const NOMBRES=["CARTUCHOS","BALAS","COHETES","BOTIQUÍN","CRÁNEOS"]
+const COLORES=[Color("#b43d29"),Color("#e2b950"),Color("#eb683d"),Color("#eaf1dd"),Color("#e5c4a0")]
 var cajas:Array=[]
 var bajas:=0
 var normales:=0
@@ -26,6 +27,7 @@ func tipo(gun:int)->int:
  if gun in [Arms.SHOTGUN,Arms.DOBLE]:return 0
  if gun==Arms.RIFLE:return 1
  if gun==Arms.LANZACOHETES:return 2
+ if gun==Arms.BALLESTA:return CRANEOS
  return -1
 func marcar(e):
  if e.get("jefe_arcade",false) or e.get("elite_arcade",false):return
@@ -102,9 +104,11 @@ func reponer(p,k:int)->bool:
    cambio=p.reserve>previo
   2:
    cambio=extra(p,Arms.LANZACOHETES,1)
+  CRANEOS:
+   cambio=extra(p,Arms.BALLESTA,1)
  return cambio
 func extra(p,gun:int,cuanto:int)->bool:
- if gun not in [Arms.DOBLE,Arms.LANZACOHETES]:return false
+ if gun not in [Arms.DOBLE,Arms.LANZACOHETES,Arms.BALLESTA]:return false
  if not p.owned&(1<<gun):return false
  var previo:int=p.arcade_reserva[gun]
  p.arcade_reserva[gun]=mini(Arms.ARCADE_RES_MAX[gun],previo+cuanto)
@@ -144,7 +148,7 @@ func render():
  for i in cajas.size():
   var c=cajas[i]
   if not is_instance_valid(cinta):
-   Arte.poner(cuerpo,i,c.k,c.p+Vector3.UP*(.27+.075*sin(reloj*2.+i)),Vector2(.76,.76),cam)
+   Arte.poner(cuerpo,i,Arte.CALAVERA if c.k==CRANEOS else c.k,c.p+Vector3.UP*(.27+.075*sin(reloj*2.+i)),Vector2(.76,.76),cam)
   else:
    var at:Vector3=c.p+Vector3.UP*(.20+.075*sin(reloj*2.+i))
    var t=Transform3D(Basis(Vector3.UP,reloj*.85+i),at)

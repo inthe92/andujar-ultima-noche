@@ -47,7 +47,7 @@ func run()->void:
   var p={"arcade":true,"gun":k,"swap_time":0.,"swap_from":k,"stage_r":0,"progress":0.,"cool":0.,"shot":0.,"shots":0}
   var idle=vista.fotograma(p,k,1.)
   await captura(panel,k,p,"reposo-"+str(k))
-  p.shot=.1;p.shots=1;p.cool=Arms.cadencia(p,k)
+  p.shot=.29 if k==Arms.SHAKER else .1;p.shots=1;p.cool=Arms.cadencia(p,k);p.arcade_ciclo=p.cool
   check(vista.fotograma(p,k,1.)!=idle,"Fotograma ataque "+str(k))
   await captura(panel,k,p,"ataque-"+str(k))
   if k in [0,1,4,5,6,7,8,9]:

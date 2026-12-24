@@ -511,6 +511,7 @@ func swap(direction=1):
 			select_weapon(choice);return
 
 func request_weapon(desired):
+	if arcade_mode and Arms.berserk_activo(weapon):return
 	if arcade_mode and not desired in Arms.ARCADE_ACTIVAS:return
 	if not arsenal&(1<<desired):
 		say("BUSCA EL ARMA EN LA CIUDAD")
@@ -970,6 +971,7 @@ func reflect():
 		damage_feedback(lost_health,lost_armour,p.angle,p.shocked)
 	armour=p.armour
 	hp=p.hp
+	if arcade_mode and gun==Arms.SHAKER and p.gun!=Arms.SHAKER:next_gun=p.gun
 	gun=p.gun
 	shells=p.ammo
 	if shells<=0 and gun==Arms.SIDEARM and next_gun==Arms.SHOTGUN:next_gun=Arms.SIDEARM
@@ -993,7 +995,7 @@ func reflect():
 		var gained=p.owned & ~arsenal
 		arsenal=p.owned
 		for i in Arms.ARCADE_ACTIVAS:
-			if gained&(1<<i):next_gun=i
+			if gained&(1<<i) and not Arms.berserk_activo(p):next_gun=i
 	elif story_view:arsenal=p.owned
 	if (beacon or pvp) and arsenal!=p.owned:
 		if pvp and p.owned==1:next_gun=0

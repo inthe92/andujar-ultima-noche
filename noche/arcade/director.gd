@@ -225,7 +225,7 @@ func sacar_jefe(sim,p)->bool:
  if not elite_pendiente:
   var candidatos:Array[String]=[]
   for a in demonios.ESPECIES:
-   if a not in ["paloma","cofrade_maza"] and demonios.manifest.has(a) and demonios.ESPECIES[a].ola<=ronda:candidatos.append(a)
+   if a not in ["paloma","cofrade_maza"] and demonios.manifest.has(a) and demonios.ESPECIES[a].ola<=ronda and not demonios.ESPECIES[a].get("especial",false):candidatos.append(a)
   if not candidatos.is_empty():alias=candidatos[(ronda-1)%candidatos.size()]
  if alias.is_empty():return false
  sim.add_enemy(at,demonios.ESPECIES[alias].k)
@@ -240,7 +240,7 @@ func sacar_jefe(sim,p)->bool:
  e.brutal_radio=maxf(e.brutal_radio,.80)
  e.jefe_stun=0.;e.jefe_fase=0
  if elite_pendiente:
-  e.jefe_nombre="REY DE LA ROMERÍA" if ronda<15 else ("CAPATAZ DEL INFIERNO" if alias=="romero" else "SEÑORA DE LAS BRASAS")
+  e.jefe_nombre=demonios.nombre(alias) if demonios.ESPECIES[alias].get("especial",false) else ("REY DE LA ROMERÍA" if ronda<15 else ("CAPATAZ DEL INFIERNO" if alias=="romero" else "SEÑORA DE LAS BRASAS"))
  else:e.jefe_nombre=demonios.nombre(alias)+" ALFA"
  e.life=vida;e.jefe_vida=vida
  e.brutal_dmg=roundi(e.brutal_dmg*1.35)
@@ -423,13 +423,10 @@ func actualizar(sim,dt):
   var e=sim.enemies.back()
   e.arcade=true
   demonios.configurar(e,brutal,ronda)
-  # Preservar la mezcla de contacto y ofrendas, sin sprites antiguos.
-  if brutal!="cofrade_maza":
-   var ramo=pendientes%9==0
-   var medalla=pendientes%7==0
-   e.lanzador_arcade=ramo or medalla or brutal=="paloma" or rng.randf()<.28
-   if medalla:e.brutal_bolt=Clan.MEDALLA
-   elif ramo:e.brutal_bolt=Clan.RAMO
+  # Preservar la mezcla de contacto y disparos, sin medallas ni ramos.
+  if brutal!="cofrade_maza" and not e.arcade_especial:
+   var lanzador=pendientes%9==0 or pendientes%7==0
+   e.lanzador_arcade=lanzador or brutal=="paloma" or rng.randf()<.28
    if not e.lanzador_arcade:
     e.brutal_bolt=-1;e.brutal_hold=1.35;e.brutal_alcance=2.1
   botin.marcar(e)

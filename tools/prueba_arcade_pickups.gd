@@ -12,7 +12,7 @@ func run():
  await process_frame;g.begin()
  var sim=g.sim;var d=sim.arcade;var pick=d.pickups;var p=sim.players[1]
  check(p.owned==1 and p.mag==Arms.PISTOL,"Pistola inicial")
- check(pick.objetos.size()==37 and pick.objetos.filter(func(q):return q.gun>=0).size()==6,"6 armas, 26 suministros fijos y 5 secretos")
+ check(pick.objetos.size()==38 and pick.objetos.filter(func(q):return q.gun>=0).size()==7,"7 armas, 26 suministros fijos y 5 secretos")
  var giro=Arte.textura(pick.TEX)
  check(giro!=null and giro.get_size()==Vector2(2048,1536),"Atlas de seis armas × ocho vistas de 256px")
  if giro==null or pick.armas==null:quit(1);return
@@ -32,7 +32,7 @@ func run():
   var obj=pick.objetos.filter(func(q):return q.gun==gun)[0]
   check(is_equal_approx(pick.ancla_arma(obj.p,gun).y-pick.tam_arma(gun)*(240.-128.)/256.,obj.p.y+.025),"Base del sprite próxima al suelo: "+Arms.ARCADE_NAMES[gun])
  pick.render()
- check(pick.armas!=null and pick.armas.multimesh.visible_instance_count==6,"Las seis armas giratorias comparten un lote")
+ check(pick.armas!=null and pick.armas.multimesh.visible_instance_count==6 and is_instance_valid(pick.ballesta) and pick.ballesta.visible,"Las seis armas giratorias comparten lote, ballesta con sprite original")
  if DisplayServer.get_name()!="headless":
   for i in 6:
    var obj=pick.objetos[i]
@@ -44,7 +44,7 @@ func run():
   validos=validos and not sim.level.blocked(q.p,.48) and d.puntos.has(q.p)
   print("PICKUP ", q.gun," ",q.k," ",q.p)
  check(validos,"Todos los objetos sobre puntos navegables y no bloqueados")
- check(pick.objetos.all(func(q):return (q.gun in Arms.ARCADE_ACTIVAS if q.gun>=0 else (q.k in [0,1,2,3,7] or q.has("secreto")))),"Sólo armas propias y munición compatible en la ciudad")
+ check(pick.objetos.all(func(q):return (q.gun in Arms.ARCADE_ACTIVAS if q.gun>=0 else (q.k in [0,1,2,3,4,7] or q.has("secreto")))),"Sólo armas propias y munición compatible en la ciudad")
  var a=pick.objetos[0]
  check(a.p.distance_to(inicial)>3. and a.p.distance_to(inicial)<24.,"Escopeta accesible cerca del inicio")
  if DisplayServer.get_name()!="headless":
@@ -72,7 +72,7 @@ func run():
  for q in pick.objetos:
   if q.gun<2:continue
   p.p=q.p;pick.actualizar(sim,p,d.botin,.2)
- check(p.owned==Arms.ARCADE_MASCARA,"Encuentra las seis armas pasando físicamente por cada sitio")
+ check(p.owned==Arms.ARCADE_MASCARA,"Encuentra las siete armas pasando físicamente por cada sitio")
  var caja=pick.objetos.filter(func(q):return q.k==0)[0]
  p.p=caja.p;p.ammo=0;p.tube=0
  pick.actualizar(sim,p,d.botin,.2)
@@ -128,5 +128,5 @@ func run():
  check(pick.objetos.size()==9 and pick.objetos.all(func(q):return q.p.x>480 and q.gun<0 and q.k in [0,1,2,3,7]),"Sólo suministros del interior; no quedan objetos de ciudad")
  check(pick.objetos.all(func(q):return not sim.level.blocked(q.p,.48) and d.puntos.has(q.p)),"Cajas iglesia alcanzables")
  g.prepare();sim=g.sim;d=sim.arcade;p=sim.players[1]
- check(p.owned==1 and d.pickups.objetos.size()==37 and d.pickups.objetos.all(func(q):return q.t==0.),"Nueva partida restaura todos los pickups y pistola inicial")
+ check(p.owned==1 and d.pickups.objetos.size()==38 and d.pickups.objetos.all(func(q):return q.t==0.),"Nueva partida restaura todos los pickups y pistola inicial")
  print("ARCADE PICKUPS · ",errores," fallos");g.queue_free();await process_frame;quit(errores)

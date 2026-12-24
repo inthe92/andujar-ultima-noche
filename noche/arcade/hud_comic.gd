@@ -182,7 +182,8 @@ func dibujar(g,d,w:float,h:float,y:float):
  cara_en(g,Rect2(p,e-p))
  # Reutiliza los dos recortes de las placas lateral normal/activa de la imagen.
  var fw=minf(w*.178,250.);var rh=clampf(h*.062,29.,48.)
- var start=maxf(h*.19,y-rh*7.-35.)
+ rh=minf(rh,maxf(24.,(y-h*.19-35.)/float(Arms.ARCADE_ACTIVAS.size())))
+ var start=maxf(h*.19,y-rh*Arms.ARCADE_ACTIVAS.size()-35.)
  for slot in Arms.ARCADE_ACTIVAS.size():
   var i:int=Arms.ARCADE_ACTIVAS[slot]
   var selected=i==g.gun

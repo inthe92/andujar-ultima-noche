@@ -12,7 +12,7 @@ func run():
  await process_frame;g.begin()
  var sim=g.sim;var d=sim.arcade;var p=sim.players[1]
  var gun=Arms.LANZACOHETES;var inicial=p.p
- check(gun==11 and Arms.ARCADE_ACTIVAS.size()==7 and Arms.ARCADE_ACTIVAS[6]==gun and Arms.DESBROZADORA in Arms.ARCADE_ACTIVAS,"Séptima arma; anteriores intactas")
+ check(gun==11 and Arms.ARCADE_ACTIVAS.size()==8 and Arms.ARCADE_ACTIVAS[6]==gun and Arms.DESBROZADORA in Arms.ARCADE_ACTIVAS,"Séptima arma; anteriores intactas")
  check(p.owned==1 and p.arcade_cargas.size()==12 and p.arcade_reserva.size()==12,"Comienza únicamente con pistola")
  var objetos=d.pickups.objetos.filter(func(q):return q.gun==gun)
  check(objetos.size()==1 and objetos[0].p.distance_to(inicial)>100. and d.puntos.has(objetos[0].p),"Pickup único y distante al final del mapa")
@@ -27,7 +27,9 @@ func run():
  var tap=InputEventScreenTouch.new()
  tap.index=3;tap.pressed=true;tap.position=g.pad_input.buttons.weapon.get_center()
  g._input(tap);tap.pressed=false;g._input(tap)
- check(g.next_gun==Arms.SIDEARM,"Ciclo táctil vuelve a pistola después de la séptima")
+ check(g.next_gun==Arms.BALLESTA,"Ciclo táctil incluye ballesta después de lanzacohetes")
+ tap.pressed=true;g._input(tap);tap.pressed=false;g._input(tap)
+ check(g.next_gun==Arms.SIDEARM,"Ciclo vuelve a pistola después de la octava")
  for i in 6:
   tap.pressed=true;g._input(tap);tap.pressed=false;g._input(tap)
  check(g.next_gun==gun,"Ciclo toca ARMA hasta nueva arma")
