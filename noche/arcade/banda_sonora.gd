@@ -5,6 +5,7 @@ const VOLUMEN=-4.5
 const ORDEN=[2,3,1]
 const COMIENZOS={2:3.2,3:9.0,1:11.0}
 var canciones:Array[AudioStream]=[]
+var indice_por_tema:Dictionary={}
 var entradas:Array[float]=[]
 var players:Array[AudioStreamPlayer]=[]
 var actual:=-1
@@ -34,6 +35,7 @@ func preparar():
   elif FileAccess.file_exists(ruta):s=AudioStreamOggVorbis.load_from_file(ProjectSettings.globalize_path(ruta))
   if s:
    if s is AudioStreamOggVorbis:s.loop=true
+   indice_por_tema[i]=canciones.size()
    canciones.append(s)
    entradas.append(COMIENZOS.get(i,0.))
  for i in 2:
@@ -59,6 +61,11 @@ func cambiar(i:int):
  s.play(entradas[i])
  mezcla=0. if previo.playing else 1.
  actual=i
+func tema_para(ronda:int,iglesia:bool)->int:
+ # Sólo las pistas ya disponibles en el juego. No se concatenan ni se
+ # generan temas: se mantiene una pista por fase y se cruza al cambiar.
+ var tema=1 if iglesia or ronda>=20 else (3 if ronda>0 and ronda%5==0 else 2)
+ return int(indice_por_tema.get(tema,0))
 func avanzar(g,dt:float):
  if canciones.is_empty():return
  var activo:bool=g.state=="play" and not g.muted
@@ -72,9 +79,10 @@ func avanzar(g,dt:float):
  for s in players:
   if s.stream_paused:s.stream_paused=false
  var ronda:int=g.sim.arcade.ronda
- if actual<0:cambiar(0)
- elif ronda!=ronda_anterior and ronda>1 and (ronda-1)%2==0:
-  cambiar(int((ronda-1)/2.)%canciones.size())
+ var deseado=tema_para(ronda,g.sim.arcade.iglesia)
+ # No reiniciar durante cada cambio de oleada ni interrumpir un fundido
+ # todavía en curso; al acabar se adopta el estado de juego vigente.
+ if actual<0 or (deseado!=actual and mezcla>=1.):cambiar(deseado)
  ronda_anterior=ronda
  if mezcla<1.:
   mezcla=minf(1.,mezcla+minf(.1,dt)*1.25)

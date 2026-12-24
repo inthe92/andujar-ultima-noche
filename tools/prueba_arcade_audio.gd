@@ -24,6 +24,15 @@ func run():
  e.p=p.p+Vector3(3.,0.,0.)
  g.pos=p.p
  var v=g.voces_arcade
+ var Demonios=preload("res://noche/arcade/demonios.gd")
+ check(v.extras.size()==7 and v.extras.values().all(func(c):return c is AudioStreamOggVorbis and c.get_length()>0.),"Siete voces HQ CC0 cargadas y reproducibles")
+ check(v.PERFILES.size()==Demonios.ESPECIES.size() and Demonios.ESPECIES.keys().all(func(a):return v.PERFILES.has(a)),"Cada uno de los 16 demonios tiene identidad de voz")
+ var familias={}
+ for alias in Demonios.ESPECIES:
+  var ficha={"brutal":alias}
+  familias[v.perfil(ficha)[0]]=true
+  for fase in 3:check(v.clips_para(ficha,fase).size()>=2,"%s fase %d: alternativas reales"%[alias,fase])
+ check(familias.size()==5,"Cinco familias diferenciadas de voces")
  v.avanzar(g,.1);v.avanzar(g,.1)
  check(v.total_voces==1 and v.fuentes.size()==v.MAX_FUENTES,"Una voz real y presupuesto fijo")
  var active=v.fuentes.filter(func(f):return f.playing)
@@ -37,6 +46,17 @@ func run():
  e.life=0
  v.avanzar(g,.016);v.avanzar(g,.016)
  check(v.total_muertes==1,"Muerte sonora una sola vez")
+ v.reiniciar()
+ # Horda simultánea: aun cuando entran doce cargas/muertes en el mismo
+ # fotograma, el mezclador no dispara doce voces ni pierde su límite de 7.
+ e.life=100.;e.charge=.4
+ for i in 12:
+  sim.add_enemy(q,0);var n=sim.enemies.back();n.p=p.p+Vector3(3.+float(i)*.1,0.,0.);n.charge=.4
+ v.avanzar(g,.016)
+ check(v.total_ataques==1 and v.fuentes.filter(func(f):return f.playing).size()<=7,"Horda simultánea: sólo un grito de ataque por intervalo")
+ for n in sim.enemies:n.life=0.
+ v.avanzar(g,.016)
+ check(v.total_muertes==1 and v.fuentes.filter(func(f):return f.playing).size()<=7,"Muerte múltiple no satura voces")
  g.stop("pause")
  v.avanzar(g,.016)
  check(v.fuentes.all(func(f):return not f.playing),"Sin voces durante pausa")
@@ -52,11 +72,18 @@ func run():
   check(m.players[m.canal].stream_paused,"Metal en pausa conserva posición")
   g.begin();m.avanzar(g,.016)
   check(not m.players[m.canal].stream_paused,"Metal se reanuda")
-  if m.canciones.size()>1:
+  if m.canciones.size()==3:
+   var canal=m.canal
    d.ronda=3;m.avanzar(g,.016)
-   check(m.actual==1,"Alternancia por oleadas")
+   check(m.actual==0 and m.canal==canal,"Oleadas normales no reinician ni duplican música")
+   d.ronda=5;m.avanzar(g,.016)
+   check(m.actual==1 and m.mezcla<1.,"Tema distinto para oleada especial")
    for i in 70:m.avanzar(g,1./60)
    check(not m.players[1-m.canal].playing,"Fundido termina sin duplicar música")
+   d.ronda=20;d.iglesia=true;m.avanzar(g,.016)
+   check(m.actual==2 and m.mezcla<1.,"Tema de iglesia y fase final")
+   for i in 70:m.avanzar(g,1./60)
+   check(m.players.filter(func(f):return f.playing).size()==1,"Final conserva únicamente una pista activa")
   g.stop("dead");m.avanzar(g,.016)
   check(m.players.all(func(f):return not f.playing),"Música se detiene al morir")
  else:
