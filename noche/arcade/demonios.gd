@@ -278,7 +278,7 @@ func dibujar(sp:Sprite3D,e,cam:Vector3,reloj:float,final=false):
  sp.position=e.p+Vector3.UP*(data.oy-data.h*.5)*info.escala
  if e.get("brutal","")=="cofrade_maza" and e.life>0 and e.charge<=0. and e.release<=0. and e.stride>.001:
   sp.position.y+=absf(sin(e.phase*.6))*.035
- Bordes.sprite(sp)
+ Bordes.sprite(sp,e.get("brutal","")=="virgen_noche")
  sp.visible=true
  return true
 func montar(parent:Node3D):
