@@ -1,5 +1,6 @@
 extends SceneTree
 # La propia escena, todos los sprites de la ampliación, y dos perfiles de ataque.
+const Arms=preload("res://noche/armas.gd")
 const Clan=preload("res://noche/cofradia.gd")
 var errores=0
 func _initialize():run.call_deferred()
@@ -85,6 +86,22 @@ func run():
    if not alias.is_empty():vistos[alias]=true
   if ronda%5==0:jefes[ronda]=dem.elegir(ronda,1,d.rng,true)
  check(jefes==dem.ELITES,"Cuatro grandes jefes distintos")
+ check(vistos.has("demonio_alada"),"Incensaria alada aparece a partir de la oleada nueve")
+ var alada=dem.manifest.get("demonio_alada",{})
+ if not alada.is_empty():
+  var base=alada.frames[alada.states.idle[0]]
+  check(base.size()==8 and base.values().map(func(v):return v.name).size()==8 and base.values().all(func(v):return not v.flip),"Ocho vistas originales sin espejos en la Incensaria")
+  var unicos={}
+  for v in base.values():unicos[v.name]=true
+  check(unicos.size()==8,"Las ocho poses de reposo no son fotogramas duplicados")
+  sim.enemies.clear();sim.add_enemy(d.natal,dem.ESPECIES.demonio_alada.k)
+  var e=sim.enemies.back();dem.configurar(e,"demonio_alada",9);e.arcade=true
+  check(e.brutal_flota>1. and e.brutal_rafaga==2 and e.brutal_proyectil==0,"Incensaria tiene el perfil aéreo propio")
+  p.p=e.p+Vector3.BACK*6.;e.aim=p.p+Vector3.UP
+  e.especial_alt=true;sim.bolts.clear();sim.enemy_attack(e,p,6.)
+  check(sim.bolts.size()==1 and sim.bolts[0].arte_proyectil==9,"Ataque alternativo de incensario con una sola descarga")
+  e.release=.2
+  check(d.resaca.multiplicador(e,Arms.BALLESTA)>d.resaca.multiplicador(e,Arms.SIDEARM) and d.resaca.multiplicador(e,Arms.RIFLE)>1.,"Armas especializadas contra la criatura aérea")
  check(not vistos.has("virgen_noche") and not vistos.has("portador_trono"),"Jefes exclusivos nunca aparecen como horda")
  check(vistos.has("nazareno_fuego") and vistos.has("tamborilero_animas") and vistos.has("cantora_saetas"),"Variantes especiales aparecen entre la horda")
  g.queue_free();await process_frame

@@ -595,6 +595,7 @@ func enemy_attack(e,target,distance):
 			if e.get("especial_alt",false):
 				if e.get("brutal","")=="virgen_noche":arte=4
 				elif e.get("brutal","")=="cantora_saetas":arte=5
+				elif e.get("brutal","")=="demonio_alada":arte=9
 				elif e.get("brutal","")=="tamborilero_animas":arte=9
 				elif e.get("brutal","")=="paloma":arte=11
 				elif e.get("brutal","")=="caballo":arte=10

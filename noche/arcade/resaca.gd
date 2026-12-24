@@ -38,6 +38,10 @@ func multiplicador(e,gun:int)->float:
    if gun==Arms.RIFLE:return 1.5
    if gun==Arms.BALLESTA:return 1.35
    if corte:return .75
+  "demonio_alada":
+   if gun==Arms.BALLESTA:return 1.65 if apertura else 1.35
+   if gun==Arms.RIFLE:return 1.35
+   if corte:return .75
   "caballo","portador_trono":
    if gun==Arms.LANZACOHETES:return 1.35
    if gun==Arms.SIDEARM:return .7

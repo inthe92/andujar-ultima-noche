@@ -17,6 +17,7 @@ const ESPECIES={
  "tamborilero_animas":{"nombre":"TAMBORILERO DE LAS ÁNIMAS","ola":5,"k":0,"hp":115,"alto":2.45,"radio":.62,"vel":2.4,"lanz":true,"alcance":17.,"hold":10.,"cd":3.6,"bolt":4,"dmg":11,"especial":true,"rafaga":3,"windup":.88,"release":.45},
  "portador_trono":{"nombre":"PORTADOR DEL TRONO","ola":10,"k":2,"hp":360,"alto":3.35,"radio":.95,"vel":2.15,"lanz":false,"alcance":4.3,"hold":2.1,"cd":3.15,"bolt":-1,"dmg":27,"especial":true,"boss_only":true,"maza":true,"radio_golpe":3.8,"radio_barrido":4.6,"windup":1.05},
  "cantora_saetas":{"nombre":"CANTORA DE SAETAS","ola":7,"k":5,"hp":90,"alto":2.0,"radio":.62,"vel":3.2,"lanz":true,"alcance":16.,"hold":8.5,"cd":3.1,"bolt":5,"dmg":10,"flota":1.1,"especial":true,"rafaga":3,"windup":.78,"release":.43},
+ "demonio_alada":{"nombre":"LA INCENSARIA ALADA","ola":9,"k":5,"hp":135,"alto":2.35,"radio":.62,"vel":3.05,"lanz":true,"alcance":18.,"hold":10.5,"cd":3.8,"bolt":5,"dmg":15,"flota":1.45,"especial":true,"rafaga":2,"windup":.98,"release":.56},
  "mayordomo_caos":{"nombre":"MAYORDOMO DEL CAOS","ola":9,"k":2,"hp":200,"alto":2.8,"radio":.65,"vel":1.8,"lanz":false,"alcance":3.5,"hold":1.45,"cd":3.3,"bolt":-1,"dmg":24,"especial":true,"maza":true,"radio_golpe":3.1,"radio_barrido":3.7,"windup":.95},
  "virgen_noche":{"nombre":"VIRGEN DE LA NOCHE OSCURA","ola":20,"k":2,"hp":450,"alto":3.8,"radio":.9,"vel":1.65,"lanz":true,"alcance":20.,"hold":10.,"cd":2.8,"bolt":5,"dmg":16,"especial":true,"boss_only":true,"rafaga":5,"windup":1.05,"release":.60},
  "herrero_yunque":{"nombre":"HERRERO DEL YUNQUE","ola":10,"k":2,"hp":175,"alto":2.7,"radio":.65,"vel":2.05,"lanz":false,"alcance":3.3,"hold":1.45,"cd":3.3,"bolt":-1,"dmg":23,"especial":true,"maza":true,"radio_golpe":3.1,"radio_barrido":3.7,"windup":.95},
@@ -109,7 +110,7 @@ func configurar(e,alias:String,ronda:int):
  e.brutal_hold=row.hold
  e.brutal_cd=row.cd
  e.brutal_bolt=row.bolt
- e.brutal_proyectil={"romero":0,"romera":1,"cofrade":4,"caballo":7,"paloma":8,"tamborilero_animas":6,"cantora_saetas":2,"virgen_noche":0}.get(alias,0)
+ e.brutal_proyectil={"romero":0,"romera":1,"cofrade":4,"caballo":7,"paloma":8,"tamborilero_animas":6,"cantora_saetas":2,"demonio_alada":0,"virgen_noche":0}.get(alias,0)
  e.brutal_dmg=ceili(row.dmg*minf(1.50,1.10+.025*ronda))
  e.brutal_flota=row.get("flota",0.)
  e.brutal_rumbo=Vector3.BACK
@@ -210,7 +211,7 @@ func info_frame(e,cam:Vector3,reloj:float,final=false)->Dictionary:
    fase=lerpf(.42,.99,1.-clampf(e.release/e.brutal_release,0.,1.)) if e.release>0. else lerpf(.03,.40,1.-clampf(e.charge/e.brutal_windup,0.,1.))
  elif e.flash>0.:
   estado="pain";fase=1.-clampf(e.flash/.12,0.,.999)
- elif alias in ["paloma","cantora_saetas"]:fase=fposmod(reloj*2.7+float(e.id)*.19,1.)
+ elif alias in ["paloma","cantora_saetas","demonio_alada"]:fase=fposmod(reloj*2.7+float(e.id)*.19,1.)
  elif e.stride>.001:fase=fposmod(e.phase*.37,1.)
  elif data.states.has("idle"):estado="idle"
 
