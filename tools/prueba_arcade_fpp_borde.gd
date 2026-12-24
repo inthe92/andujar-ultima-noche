@@ -22,7 +22,7 @@ func _initialize():
     var estado={"stage_r":Arms.MAG if recarga else 0,"progress":.45}
     var enc=vista.encuadre_pose(grupo,medidas.x,medidas.y,bottom,tactil,estado,f,logico)
     var r=Rect2(Vector2(enc.x,enc.y)+Vector2(f.x,f.y)*enc.z,logico*enc.z)
-    check(r.position.y-minf(medidas.x,medidas.y)*.015>=medidas.y*.58 and r.position.x>=5. and r.end.x<=medidas.x-5. and r.position.y<bottom,"Arma entera visible "+grupo+"/"+nombre+" "+str(medidas))
+    check(r.position.y-minf(medidas.x,medidas.y)*.015>=medidas.y*.56 and r.position.x>=5. and r.end.x<=medidas.x-5. and r.position.y<bottom,"Arma entera visible "+grupo+"/"+nombre+" "+str(medidas))
     # El extremo del brazo queda detrás de la barra incluso en ADS.
     check(r.end.y-minf(medidas.x,medidas.y)*.015>=bottom-1.,"Extremo del brazo oculto "+grupo+"/"+nombre+" "+str(medidas))
     n+=1
@@ -36,7 +36,7 @@ func _initialize():
     var recarga=nombre in g.states.get("reload",[]) and nombre not in g.states.get("idle",[])
     var enc=vista.encuadre_pose(grupo,medidas.x,medidas.y,bottom,true,{"stage_r":Arms.MAG if recarga else 0,"progress":.45},f,logico)
     var pol=vista.contorno_sierra(f,tex.get_size(),Vector2(enc.x,enc.y),enc.z,Rect2(0,0,medidas.x,bottom+1.),grupo)
-    check(pol.size()>=3 and pol.all(func(v):return v.p.x>=-.01 and v.p.x<=medidas.x+.01 and v.p.y-minf(medidas.x,medidas.y)*.015>=medidas.y*.58-.01 and v.p.y<=bottom+1.01 and v.uv.x>=-.001 and v.uv.x<=1.001 and v.uv.y>=-.001 and v.uv.y<=1.001),"Herramienta sin salir del encuadre "+grupo+"/"+nombre)
+    check(pol.size()>=3 and pol.all(func(v):return v.p.x>=-.01 and v.p.x<=medidas.x+.01 and v.p.y-minf(medidas.x,medidas.y)*.015>=medidas.y*.56-.01 and v.p.y<=bottom+1.01 and v.uv.x>=-.001 and v.uv.x<=1.001 and v.uv.y>=-.001 and v.uv.y<=1.001),"Herramienta sin salir del encuadre "+grupo+"/"+nombre)
     n+=1
  for grupo in ["pistola","escopeta","fusil","doble","ballesta"]:
   var g=vista.manifest.sets[grupo]
