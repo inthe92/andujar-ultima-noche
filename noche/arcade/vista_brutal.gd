@@ -221,10 +221,22 @@ const PERFILES={
 # doble y puños simétricos; máquinas largas conservan su propio giro.
 const LADO={"pistola":.10,"escopeta":.055,"fusil":.063,"doble":-.018,"ballesta":-.04,"punos_berserk":0.}
 const LADO_RECARGA={"pistola":1.,"escopeta":1.,"fusil":1.,"doble":-.85,"ballesta":-1.,"lanzacohetes":1.}
+# Envolvente máxima real de cada hoja propia, incluyendo destellos, recarga
+# y los tres encuadres girados. Mantiene escala constante a lo largo del
+# ciclo; la retícula no depende de la posición del arma. Reservar el 58%
+# superior en horizontal y mantener tamaño natural en vertical.
+const LIMITE_SUPERIOR={"pistola":0.,"escopeta":5.,"fusil":17.,"doble":16.,"ballesta":9.,"punos_berserk":17.,"sierra":-11.,"desbrozadora":-20.,"lanzacohetes":20.,"accion_patada":7.,"accion_granada":12.,"accion_remate":1.}
+const MIRA_LIBRE=.58
+func escala_segura(grupo:String,w:float,h:float,bottom:float,perfil:Vector3)->float:
+ var alto=maxf(1.,168.-perfil.z-float(LIMITE_SUPERIOR.get(grupo,0.)))
+ # Margen máximo de ADS y de movimiento, pero no reduce por cada pose.
+ var reserva=minf(w,h)*.022+2.
+ return maxf(.05,(bottom-h*MIRA_LIBRE-reserva)/alto)
 func encuadre(grupo:String,w:float,h:float,bottom:float,tactil:bool)->Vector3:
  var perfil:Vector3=PERFILES.get(grupo,Vector3(1.,.86,6.))
  var vertical=tactil and w<h
  var escala=minf(minf(w,h)*.00365,w/320.)*(perfil.y if vertical else perfil.x)
+ escala=minf(escala,escala_segura(grupo,w,h,bottom,perfil))
  var centro=w*.5+minf(w,h)*float(LADO.get(grupo,0.))
  var origen=Vector2(centro-LONA.x*escala*.5,bottom-(LONA.y-perfil.z)*escala)
  return Vector3(origen.x,origen.y,escala)
@@ -265,8 +277,11 @@ func encuadre_pose(grupo:String,w:float,h:float,bottom:float,tactil:bool,p:Dicti
     centro=clampf(centro,6.+izquierda*escala,w-6.-derecha*escala)
   # Mantener destellos dentro de la parte visible aunque la vista sea baja.
   var alto=168.-float(frame.y)-perfil.z
-  if alto>0.:escala=minf(escala,maxf(1.,bottom-8.)/alto)
- var y=bottom-(168.-perfil.z)*escala+lateral*minf(w,h)*.035
+  if alto>0.:escala=minf(escala,maxf(1.,bottom-h*MIRA_LIBRE-minf(w,h)*.022-2.)/alto)
+ var y=bottom-(168.-perfil.z)*escala+lateral*minf(w,h)*.025
+ if not especial:
+  # Incluso en ventana baja o ADS, el extremo del antebrazo no debe flotar.
+  y+=maxf(0., minf(w,h)*.015+1.-perfil.z*escala)
  return Vector3(centro-160.*escala,y,escala)
 
 # El estado visual recibe los temporizadores de gameplay. No produce
