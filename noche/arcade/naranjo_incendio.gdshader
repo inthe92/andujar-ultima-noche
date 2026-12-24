@@ -2,6 +2,9 @@ shader_type spatial;
 render_mode unshaded,cull_disabled,depth_draw_opaque;
 uniform sampler2D atlas:source_color,filter_nearest,repeat_disable;
 uniform sampler2D cenizas:source_color,filter_nearest,repeat_disable;
+// Tono equivalente a .72 sRGB en ambos renderizadores. Sólo copa sana:
+// el incendio, las brasas y las poses de ceniza conservan su propio arte.
+uniform float tono_sano:hint_range(0.0,1.0)=.72;
 varying flat float etapa;
 varying flat float especie;
 varying flat float pulso;
@@ -33,5 +36,6 @@ void fragment(){
   c=texture(cenizas,uv);
  }
  if(c.a<.32)discard;
- ALBEDO=c.rgb*pulso;
+ float sano=OUTPUT_IS_SRGB?tono_sano:pow(tono_sano,2.2);
+ ALBEDO=c.rgb*pulso*(etapa<.5?sano:1.);
 }

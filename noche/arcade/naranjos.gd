@@ -44,7 +44,7 @@ func montar(parent:Node3D,layout:Node3D,nivel):
   item.modelo.hide()
  raiz=MultiMeshInstance3D.new();raiz.name="NaranjosIncendioArcade"
  raiz.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- var mat=ShaderMaterial.new();mat.shader=preload("res://noche/arcade/naranjo_incendio.gdshader");mat.set_shader_parameter("atlas",textura);mat.set_shader_parameter("cenizas",cenizas)
+ var mat=ShaderMaterial.new();mat.shader=preload("res://noche/arcade/naranjo_incendio.gdshader");mat.set_shader_parameter("atlas",textura);mat.set_shader_parameter("cenizas",cenizas);mat.set_shader_parameter("tono_sano",.72)
  var quad=QuadMesh.new();quad.size=TAM/REF;quad.material=mat
  lote=MultiMesh.new();lote.transform_format=MultiMesh.TRANSFORM_3D;lote.use_custom_data=true;lote.mesh=quad
  lote.instance_count=arboles.size();lote.visible_instance_count=0;raiz.multimesh=lote

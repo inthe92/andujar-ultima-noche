@@ -12,7 +12,11 @@ func run():
  var g=load("res://noche/centro.tscn").instantiate()
  root.add_child(g);g.set_process(false);g.set_physics_process(false);g.begin();g.muted=true;g.automatic=true
  var caballos=get_nodes_in_group("caballo_3d")
- check(caballos.size()==8,"Ocho caballos sustituidos")
+ if g.arcade_mode:
+  check(caballos.is_empty(),"Arcade retira caballos decorativos")
+  print("CABALLOS · Para auditar las ocho mallas de Historia, ejecutar -- --centro --visita")
+  g.queue_free();await process_frame;quit(errores);return
+ check(caballos.size()==8,"Ocho caballos sustituidos en Historia")
  var marrones=0;var tordos=0
  for c in caballos:
   check(c is MeshInstance3D and c.mesh!=null and c.find_children("*","Sprite3D",true,false).all(func(n):return n.name=="SombraContacto"),"Malla real: "+str(c.name))
