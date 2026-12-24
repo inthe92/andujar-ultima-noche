@@ -177,9 +177,16 @@ func simplificar_arcade():
   environment.glow_enabled=false
   environment.ssao_enabled=false
  if get_parent().arcade_mode:
+  # Primero el cielo propio y después la copia de cámara de la paleta.
+  environment=preload("res://noche/arcade/cielo_infernal.gd").aplicar(environment)
   preload("res://noche/arcade/farolas_2d.gd").aplicar(get_parent())
   preload("res://noche/arcade/decoracion_2d.gd").aplicar(get_parent())
   get_parent().paleta_arcade.preparar(get_parent())
+  var cam=get_parent().city.cam
+  if not cam.has_node("CapasCieloArcade"):
+   var capas=preload("res://noche/arcade/cielo_capas.gd").new()
+   if capas.preparar(get_parent()):cam.add_child(capas)
+   else:capas.free()
  set_process(false)
 
 func emit_halo(p: Vector3, size: Vector2, tint: Color, strength: float):
