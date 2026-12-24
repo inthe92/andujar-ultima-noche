@@ -4,11 +4,12 @@ extends MeshInstance3D
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const CIELO=preload("res://noche/arcade/cielo_infernal.gd")
 const NUBES="res://noche/arcade/recursos_propios/nubes_parallax.png"
+const NUBES_HD="res://noche/arcade/recursos_propios/nubes_parallax_hd.png"
 const HUMO="res://noche/arcade/recursos_propios/humo_parallax.png"
 var juego:Node
 var reloj:=0.
 func preparar(g)->bool:
- var n=Arte.textura(NUBES);var h=Arte.textura(HUMO)
+ var n=CIELO.textura_preferida(NUBES,NUBES_HD);var h=Arte.textura(HUMO)
  if n==null or h==null:return false
  juego=g
  var q=QuadMesh.new();q.size=Vector2(2.,2.)

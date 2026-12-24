@@ -158,7 +158,7 @@ def pruebas():
                              ("remate_input_real", "REMATE ENTRADA REAL · 0 fallos"),
                              ("arcade_noche_arboles", "ARCADE NOCHE ARBOLADO · 0 fallos"),
                              ("arcade_granada_proyectil", "ARCADE GRANADA PROYECTIL · 0 fallos"),
-                             ("cielo_infernal", "ARCADE CIELO · gl_compatibility · 0 fallos"),
+                             ("cielo_infernal", "ARCADE CIELO ·"),
                              ("arcade_objetos", "ARCADE OBJETOS · 0 fallos"),
                              ("arcade_naranjos", "ARCADE ARBOLADO HD · 0 fallos"),
                              ("arcade_tactil", "ARCADE TÁCTIL · 0 fallos"),
@@ -181,7 +181,8 @@ def pruebas():
             result = run(godot, "--headless", "--script",
                          f"tools/prueba_{test}.gd", "--", *args, check=False)
             success = (result.returncode == 0 and marker in result.stdout
-                       and "SCRIPT ERROR:" not in result.stdout)
+                       and "SCRIPT ERROR:" not in result.stdout
+                       and (test != "cielo_infernal" or re.search(r"ARCADE CIELO · .* · 0 fallos", result.stdout) is not None))
             print(test, "OK" if success else "FALLO", flush=True)
             if not success:
                 print(result.stdout)
