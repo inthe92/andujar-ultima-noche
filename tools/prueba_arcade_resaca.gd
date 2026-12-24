@@ -56,6 +56,13 @@ func run():
   check(not sim.bolts.is_empty() and sim.bolts[0].v.y>0.,"El jefe lanza una ofrenda hacia un objetivo elevado")
   var anteriores=d.zonas.creditos
   r.dano(sim,d,p,boss,boss.life+1.);d.tras_tick(sim)
+  check(d.superadas<5 and boss.life>0,"Un impacto no derrota al jefe")
+  for fase in range(1,4):
+   while boss.jefe_fase<fase:r.reducir_vida(boss,boss.jefe_vida)
+   for i in (45 if fase<3 else 12):sim.monsters(.065)
+  r.reducir_vida(boss,30.,true)
+  if boss.life<=0:d.baja(p,boss)
+  d.tras_tick(sim)
   check(d.superadas==5 and d.jefe_derrotado and d.zonas.creditos>=anteriores+500,"Matar al jefe termina oleada y concede recompensa")
  g.prepare()
  check(g.sim.players[1].owned==1 and g.sim.arcade.resaca.efectos.is_empty(),"Reinicio vuelve a pistola inicial y sin efectos")

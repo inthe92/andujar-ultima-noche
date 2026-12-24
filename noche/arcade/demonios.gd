@@ -39,7 +39,24 @@ func cargar():
   var path=ROOT_PROPIO+alias+".json"
   if not FileAccess.file_exists(path):continue
   var raw=JSON.parse_string(FileAccess.get_file_as_string(path))
-  if raw is Dictionary and not raw.get("files",{}).is_empty() and not raw.get("states",{}).get("walk",[]).is_empty():manifest[alias]=raw
+  if hoja_direccional(raw):manifest[alias]=raw
+
+# Una hoja frontal o un recorte incompleto no puede entrar en la horda.
+func hoja_direccional(raw)->bool:
+ if not raw is Dictionary:return false
+ var files:Dictionary=raw.get("files",{})
+ var states:Dictionary=raw.get("states",{})
+ var frames:Dictionary=raw.get("frames",{})
+ if files.is_empty() or states.get("walk",[]).is_empty() or states.get("attack",[]).is_empty():return false
+ for estado in ["walk","idle","attack","attack_alt","attack_sweep"]:
+  for frame in states.get(estado,[]):
+   var opciones:Dictionary=frames.get(frame,{})
+   for ang in range(1,9):
+    var ref:Dictionary=opciones.get(str(ang),{})
+    if not files.has(ref.get("name","")):return false
+ for item in files.values():
+  if not ResourceLoader.exists(ROOT_PROPIO+str(item.file),"Texture2D"):return false
+ return true
 
 func nombre(alias:String)->String:
  return ESPECIES.get(alias,{}).get("nombre",alias)
@@ -47,14 +64,12 @@ func nombre(alias:String)->String:
 func elegir(ronda:int,pendientes:int,rng:RandomNumberGenerator,elite:bool,pesados=0)->String:
  if manifest.is_empty():return ""
  if elite:
-  # 5 y 10 conservan al cofrade original. Los dos últimos grandes cierres
-  # usan los nuevos diseños si están disponibles; siempre hay un jefe propio.
-  if ronda>=15:
-   var tipo="romero" if ronda%10==5 else "romera"
-   if manifest.has(tipo):return tipo
+  var elegido="romero" if ronda%10==5 else "romera"
+  if ronda<15:elegido="cofrade" if ronda>=4 else "romero"
+  if manifest.has(elegido):return elegido
+  for a in ["romero","romera","cofrade","caballo"]:
+   if manifest.has(a):return a
   return ""
- # Conserva las apariciones garantizadas de medallas y ramos.
- if pendientes%7==0 or pendientes%9==0:return ""
  # Pesado independiente: garantiza su presentación en la ola 7 y un máximo
  # de dos apariciones por ola y dos vivos. No entra en la rotación de jefes.
  if maza_ola!=ronda:maza_ola=ronda;maza_apariciones=0
@@ -67,8 +82,8 @@ func elegir(ronda:int,pendientes:int,rng:RandomNumberGenerator,elite:bool,pesado
   if not vistos.has(alias):
    vistos[alias]=true;return alias
   opciones.append(alias)
- # Los demonios propios son especiales, no eclipsan a los infectados locales.
- if opciones.is_empty() or rng.randf()>=minf(.50,.26+.014*ronda):return ""
+ # Todos los actores normales usan la misma dirección artística.
+ if opciones.is_empty():return ""
  return opciones[rng.randi_range(0,opciones.size()-1)]
 func configurar(e,alias:String,ronda:int):
  var row=ESPECIES[alias]
@@ -80,7 +95,7 @@ func configurar(e,alias:String,ronda:int):
  e.brutal_hold=row.hold
  e.brutal_cd=row.cd
  e.brutal_bolt=row.bolt
- e.brutal_dmg=row.dmg
+ e.brutal_dmg=ceili(row.dmg*minf(1.50,1.10+.025*ronda))
  e.brutal_flota=row.get("flota",0.)
  e.brutal_rumbo=Vector3.BACK
  e.brutal_cadaver=false
@@ -145,6 +160,14 @@ func info_frame(e,cam:Vector3,reloj:float,final=false)->Dictionary:
  var fase=0.
  if final or e.life<=0:
   estado="death";fase=1. if final else clampf(e.get("fase_muerte_visual",1.-e.dead/1.05),0.,.999)
+ elif e.get("jefe_stun",0.)>0.:
+  estado="death"
+  var duracion:float=e.get("jefe_stun_total",2.6)
+  var tiempo:float=clampf(duracion-e.jefe_stun,0.,duracion)
+  var tramo:float=smoothstep(0.,.65,tiempo)*(1.-smoothstep(duracion-.95,duracion,tiempo))
+  # Sólo se usan los primeros fotogramas de caída; jamás los de ceniza.
+  var ultimo:int=maxi(1,int(data.states.death.size())-4)
+  fase=(float(roundi(tramo*ultimo))+.25)/float(data.states.death.size())
  elif e.release>0. or (e.charge>0. and e.flash<=0.):
   estado="attack"
   # Cinco poses dibujadas: preparar, apuntar, fogonazo, retroceso, recuperar.

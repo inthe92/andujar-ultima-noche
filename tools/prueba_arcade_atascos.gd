@@ -65,6 +65,16 @@ func run():
  check(d.jefe(sim)!=null and d.pendientes==0 and d.vivos(sim)==1,"Tras último rezagado aparece jefe real")
  var jefe=d.jefe(sim)
  d.resaca.dano(sim,d,p,jefe,jefe.life+1.);d.tras_tick(sim)
+ check(d.superadas<8 and jefe.life>0,"El jefe resistente no concede la oleada al primer golpe")
+ for fase in range(1,4):
+  while jefe.jefe_fase<fase:d.resaca.reducir_vida(jefe,jefe.jefe_vida)
+  if fase<3:
+   for i in 45:sim.monsters(.065)
+  else:
+   for i in 12:sim.monsters(.065)
+ d.resaca.reducir_vida(jefe,30.,true)
+ if jefe.life<=0:d.baja(p,jefe)
+ d.tras_tick(sim)
  check(d.superadas==8 and d.jefe_derrotado,"La ola sólo se supera tras abatir jefe")
  # Escudo huérfano reproduce enemigo invisible/intocable; válido no se toca.
  sim.enemies.clear();sim.add_enemy(p.p+Vector3(2,0,0),0)

@@ -97,7 +97,7 @@ func equipar(p):
  p.mag=Arms.PISTOL
  p.rifle=0
  p.reserve=0
- p.armour=45
+ p.armour=25
  p.brush_spares=2
  p.safe=2.
 func vivos(sim)->int:
@@ -122,8 +122,7 @@ func empezar(p):
  elite_pendiente=ronda%5==0
  jefe_derrotado=false
  if ronda>1:
-  p.hp=mini(100,p.hp+15)
-  p.armour=mini(100,p.armour+8)
+  # Sin curación ni blindaje automáticos al iniciar una oleada.
   p.brush_spares=mini(2,p.brush_spares+1)
  anuncio="OLEADA %02d · %s"%[ronda,NOMBRES[(ronda-1)%NOMBRES.size()]]
  if ronda%5==0:anuncio="OLEADA %02d · ¡NOCHE DE LOCURA!"%ronda
@@ -222,36 +221,29 @@ func punto_jefe(sim,p)->Vector3:
 func sacar_jefe(sim,p)->bool:
  var at=punto_jefe(sim,p)
  if at==Vector3.INF:return false
- var variante:int=int((ronda-1)/3)%3
- var k:int=[2,10,11][variante]
- var alias=""
- # Conserva reyes originales en 5/10 y usa los nuevos demonios de
- # Andújar en los cierres 15/20. Los demás jefes alternan diseños propios.
- if elite_pendiente:
-  k=9;alias=demonios.elegir(ronda,1,rng,true)
- elif ronda%3!=1:
+ var alias=demonios.elegir(ronda,1,rng,true) if elite_pendiente else ""
+ if not elite_pendiente:
   var candidatos:Array[String]=[]
   for a in demonios.ESPECIES:
-   # La paloma sigue siendo un enemigo ligero, nunca un jefe gigante.
    if a not in ["paloma","cofrade_maza"] and demonios.manifest.has(a) and demonios.ESPECIES[a].ola<=ronda:candidatos.append(a)
   if not candidatos.is_empty():alias=candidatos[(ronda-1)%candidatos.size()]
- if not alias.is_empty():k=demonios.ESPECIES[alias].k
- sim.add_enemy(at,k)
+ if alias.is_empty():return false
+ sim.add_enemy(at,demonios.ESPECIES[alias].k)
  var e=sim.enemies.back()
  e.arcade=true;e.jefe_arcade=true;e.elite_arcade=elite_pendiente
  var altura=3.35+minf(.45,float(ronda-1)*.025)
- var vida=145+mini(24*(ronda-1),640)
- if alias.is_empty():
-  e.brutal_altura=altura;e.brutal_radio=.80;e.brutal_velocidad=2.35
-  e.brutal_cd=2.55;e.lanzador_arcade=true
-  e.jefe_nombre="REY DE LA ROMERÍA" if elite_pendiente else ["CAPATAZ COLOSAL","TITÁN DE LA HERMANDAD","GRAN PEREGRINO"][variante]
- else:
-  demonios.configurar(e,alias,ronda)
-  e.brutal_altura=maxf(e.brutal_altura,altura)
-  e.brutal_radio=maxf(e.brutal_radio,.80)
-  if elite_pendiente and ronda>=15:vida=maxi(vida,640 if ronda==15 else 820)
-  e.jefe_nombre=("CAPATAZ DEL INFIERNO" if alias=="romero" else "SEÑORA DE LAS BRASAS") if elite_pendiente else demonios.nombre(alias)+" ALFA"
+ # Más resistencia que un enemigo corriente incluso ante armas avanzadas.
+ var vida=550+mini(82*(ronda-1),2500)
+ if elite_pendiente:vida=roundi(vida*1.35)
+ demonios.configurar(e,alias,ronda)
+ e.brutal_altura=maxf(e.brutal_altura,altura)
+ e.brutal_radio=maxf(e.brutal_radio,.80)
+ e.jefe_stun=0.;e.jefe_fase=0
+ if elite_pendiente:
+  e.jefe_nombre="REY DE LA ROMERÍA" if ronda<15 else ("CAPATAZ DEL INFIERNO" if alias=="romero" else "SEÑORA DE LAS BRASAS")
+ else:e.jefe_nombre=demonios.nombre(alias)+" ALFA"
  e.life=vida;e.jefe_vida=vida
+ e.brutal_dmg=roundi(e.brutal_dmg*1.35)
  e.delay=1.15;e.last_seen=p.p;e.memory=60.;e.awake=true
  pentagramas.aparecer(Vector3(at.x,sim.level.surface(at.x,at.z,at.y),at.z),e.get("brutal_radio",.80))
  pendientes=0;elite_pendiente=false
@@ -334,6 +326,25 @@ func destino_rezagado(sim,p,e)->Vector3:
   if c.detras and reserva==Vector3.INF:reserva=c.p
  return reserva
 
+# Si no se exploró el mapa o se agotó la motosierra, el jefe deja una
+# desbrozadora visible y recogible en el primer derribo. Reutiliza el
+# pickup del mapa; no ocupa una séptima ranura ni regala armas al inventario.
+func herramienta_remate(sim,p,e):
+ if p.owned&(1<<Arms.DESBROZADORA):return
+ if p.owned&(1<<Arms.BRUSH) and (p.brush_left>0 or p.brush_spares>0):return
+ if e.get("jefe_fase",0)==0:return
+ var actual=null
+ for d in pickups.objetos:
+  if d.gun==Arms.DESBROZADORA:actual=d;break
+ if e.get("jefe_herramienta",false) and actual!=null and actual.t==0.:return
+ var origen:Vector3=e.p
+ var q=pickups.libre(sim.level,puntos,origen,1.8)
+ if q==Vector3.INF:return
+ if actual==null:pickups.objetos.append({"p":q,"gun":Arms.DESBROZADORA,"k":-1,"espera":0.,"t":0.})
+ else:actual.p=q;actual.t=0.
+ e.jefe_herramienta=true
+ anuncio="¡DESBROZADORA · RECOGE PARA EL REMATE!";aviso=3.0
+
 func actualizar(sim,dt):
  if not sim.players.has(1):return
  var p=sim.players[1]
@@ -352,6 +363,8 @@ func actualizar(sim,dt):
  pickups.actualizar(sim,p,botin,dt)
  resaca.actualizar(sim,self,p,dt)
  cohetes.actualizar(sim,self,p,dt)
+ var jefe_vivo=jefe(sim)
+ if jefe_vivo!=null:herramienta_remate(sim,p,jefe_vivo)
  combo_tiempo=maxf(0.,combo_tiempo-dt)
  if combo_tiempo<=0.:combo=0
  vigilar_rezagados(sim,p,dt)
@@ -402,22 +415,24 @@ func actualizar(sim,dt):
   var at=punto(sim,p)
   if at==Vector3.INF:fallos_spawn+=1;break
   fallos_spawn=0
-  var tipos=[0,1,7,8,6,9,10,11,2,5,4,3]
-  var n=mini(tipos.size(),5+int(ronda/2.))
-  var k:int=tipos[rng.randi_range(0,n-1)]
-  if ronda%5==0 and rng.randf()<.68:k=[1,7,8][rng.randi_range(0,2)]
-  # Una mezcla de enemigos de contacto y portadores de ofrendas.
-  if pendientes%7==0:k=1
-  elif pendientes%9==0:k=0
   var brutal=demonios.elegir(ronda,pendientes,rng,false,pesados)
+  if brutal.is_empty():fallos_spawn+=1;break
   if brutal=="cofrade_maza":pesados+=1
-  if not brutal.is_empty():k=demonios.ESPECIES[brutal].k
+  var k:int=demonios.ESPECIES[brutal].k
   sim.add_enemy(at,k)
   var e=sim.enemies.back()
   e.arcade=true
-  e.lanzador_arcade=Clan.projectile(k)>=0 and (k in [Clan.POLICE,Clan.RESCUE] or pendientes%7==0 or pendientes%9==0 or rng.randf()<.26)
-  e.life=roundi(Clan.HP[k]*minf(1.7,.70+.045*ronda))
-  if not brutal.is_empty():demonios.configurar(e,brutal,ronda)
+  demonios.configurar(e,brutal,ronda)
+  # Preservar la mezcla de contacto y ofrendas, sin sprites antiguos.
+  if brutal!="cofrade_maza":
+   var ramo=pendientes%9==0
+   var medalla=pendientes%7==0
+   e.lanzador_arcade=ramo or medalla or brutal=="paloma" or rng.randf()<.28
+   if medalla:e.brutal_bolt=Clan.MEDALLA
+   elif ramo:e.brutal_bolt=Clan.RAMO
+   if not e.lanzador_arcade:
+    e.brutal_bolt=-1;e.brutal_hold=1.35;e.brutal_alcance=2.1
+  botin.marcar(e)
   pentagramas.aparecer(Vector3(at.x,sim.level.surface(at.x,at.z,at.y),at.z),e.get("brutal_radio",.55))
   e.delay=.6+rng.randf()*.7
   e.last_seen=p.p
@@ -442,18 +457,15 @@ func baja(p,e):
  acciones.baja(p,e)
  if combo%8==0 and caos_tiempo<=0.:
   caos_activaciones+=1
-  caos_tiempo=8.
+  caos_tiempo=4.
   p.arcade_caos=true
-  p.armour=mini(100,p.armour+8)
-  anuncio="¡CAOS!  MUNICIÓN GRATIS · PUNTOS ×2"
+  anuncio="¡CAOS!  RÁFAGA GRATIS · PUNTOS ×2"
   aviso=2.8
  elif p.kills%7==0:
-  p.hp=mini(100,p.hp+6)
   anuncio="COMBO %d · RONDA INVITADA"%combo
   aviso=1.1
  if final_jefe:
   jefe_derrotado=true
-  p.hp=mini(100,p.hp+8)
   puntuacion+=300+ronda*40
   anuncio="¡JEFE ABATIDO! +%d CR"%premio
   aviso=2.7

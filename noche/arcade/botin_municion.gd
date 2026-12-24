@@ -2,10 +2,18 @@ extends RefCounted
 const Arms=preload("res://noche/armas.gd")
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const MAX_CAJAS=36
-const NOMBRES=["CARTUCHOS","BALAS","COHETES"]
-const COLORES=[Color("#b43d29"),Color("#e2b950"),Color("#eb683d")]
+const CADA_ESPECIAL=7
+const ARMAS_BOTIN=[Arms.SHOTGUN,Arms.RIFLE,Arms.DOBLE,Arms.LANZACOHETES]
+# Umbrales de suministro de combate, por debajo de los máximos de inventario.
+const OBJETIVOS={Arms.SHOTGUN:48,Arms.RIFLE:100,Arms.DOBLE:12,Arms.LANZACOHETES:2}
+const FRECUENCIAS={Arms.SHOTGUN:.32,Arms.RIFLE:.22,Arms.DOBLE:.12,Arms.LANZACOHETES:.055}
+const LOTES={Arms.SHOTGUN:8,Arms.RIFLE:22,Arms.DOBLE:4,Arms.LANZACOHETES:1}
+const NOMBRES=["CARTUCHOS","BALAS","COHETES","BOTIQUÍN"]
+const COLORES=[Color("#b43d29"),Color("#e2b950"),Color("#eb683d"),Color("#eaf1dd")]
 var cajas:Array=[]
 var bajas:=0
+var normales:=0
+var desbrozadas:=0
 var recogidas:=0
 var reloj:=0.
 var acumulado:=0.
@@ -19,19 +27,63 @@ func tipo(gun:int)->int:
  if gun==Arms.RIFLE:return 1
  if gun==Arms.LANZACOHETES:return 2
  return -1
+func marcar(e):
+ if e.get("jefe_arcade",false) or e.get("elite_arcade",false):return
+ normales+=1
+ if normales%CADA_ESPECIAL==0:e.municion_arcade=true
+func stock(p,gun:int)->int:
+ match gun:
+  Arms.SHOTGUN:return p.ammo # incluye cartuchos cargados
+  Arms.RIFLE:return p.reserve+p.rifle
+  _:return p.arcade_cargas[gun]+p.arcade_reserva[gun]
+func pendiente(gun:int)->int:
+ var n=0
+ for c in cajas:
+  if c.get("gun",-1)==gun:n+=int(c.get("amount",0))
+ return n
+func necesidad(p,gun:int)->int:
+ if not p.owned&(1<<gun):return 0
+ return maxi(0,OBJETIVOS[gun]-stock(p,gun)-pendiente(gun))
+func elegir(p)->int:
+ var gun=-1
+ var mejor=0.
+ for arma in ARMAS_BOTIN:
+  var falta=necesidad(p,arma)
+  if falta<=0:continue
+  var peso=float(falta)/float(OBJETIVOS[arma])
+  # Si dos armas están igualmente escasas, ayudamos primero a la equipada.
+  if arma==p.gun:peso+=.08
+  if peso>mejor:gun=arma;mejor=peso
+ return gun
 func baja(p,e):
  bajas+=1
- if bajas%2!=1 and not e.get("elite_arcade",false) and not e.get("jefe_arcade",false):return
- var k=tipo(p.gun)
- # Nunca autofinancia cohetes con sus propias bajas. Sólo premios escasos.
- if k==2:k=-1
- var disponible=1
- if k<0 or rng.randf()<.35:k=rng.randi_range(0,disponible)
+ var arma:int=e.get("arcade_baja_arma",-1)
+ # Motosierra: recompensa corta distancia con curación física, no vida gratis.
+ # No acumular en el suelo más de lo que hace falta.
+ if arma==Arms.BRUSH and p.hp<=78 and cajas.size()<MAX_CAJAS:
+  var vida_pendiente=0
+  for c in cajas:
+   if c.k==Arte.BOTIQUIN:vida_pendiente+=int(c.get("amount",0))
+  var falta_vida=mini(12,100-p.hp-vida_pendiente)
+  if falta_vida>0 and vida_pendiente<24:
+   caja(e.get("p",p.p),Arte.BOTIQUIN)
+   cajas.back().amount=falta_vida;cajas.back().t=18.
+   return
+ # Desbrozadora: barrido útil en grupos; cada cuatro bajas activa suministro.
+ var corte_premio=false
+ if arma==Arms.DESBROZADORA:
+  desbrozadas+=1;corte_premio=desbrozadas%4==0
+ var gun=elegir(p)
+ if gun<0 or cajas.size()>=MAX_CAJAS:return
+ var falta=necesidad(p,gun)
+ var especial=corte_premio or e.get("municion_arcade",false) or e.get("elite_arcade",false) or e.get("jefe_arcade",false)
+ # Incluso un enemigo corriente puede dar suministro, con mayor probabilidad
+ # cuanto más escasa sea la munición. No se premia una reserva ya cubierta.
+ if not especial and rng.randf()>lerpf(float(FRECUENCIAS[gun])*.15,float(FRECUENCIAS[gun]),float(falta)/float(OBJETIVOS[gun])):return
  var at:Vector3=e.get("p",p.p)
- caja(at,k)
- if e.get("elite_arcade",false):
-  var extra_tipo=2 if p.owned&(1<<Arms.LANZACOHETES) and rng.randf()<.35 else rng.randi_range(0,disponible)
-  caja(at+Vector3(.55,0,.3),extra_tipo)
+ caja(at,tipo(gun))
+ cajas.back().gun=gun;cajas.back().amount=mini(LOTES[gun],falta)
+ cajas.back().t=24.;cajas.back().botin_adaptativo=true
 func caja(at:Vector3,k:int):
  if k<0 or k>=NOMBRES.size():return
  if cajas.size()>=MAX_CAJAS:cajas.pop_front()
@@ -41,19 +93,19 @@ func reponer(p,k:int)->bool:
  match k:
   0:
    var previo:int=p.ammo
-   p.ammo=mini(96,p.ammo+8)
+   if p.owned&(1<<Arms.SHOTGUN):p.ammo=mini(96,p.ammo+8)
    cambio=p.ammo>previo
    cambio=extra(p,Arms.DOBLE,4) or cambio
   1:
    var previo:int=p.reserve
-   p.reserve=mini(210,p.reserve+22)
+   if p.owned&(1<<Arms.RIFLE):p.reserve=mini(210,p.reserve+22)
    cambio=p.reserve>previo
   2:
    cambio=extra(p,Arms.LANZACOHETES,1)
  return cambio
 func extra(p,gun:int,cuanto:int)->bool:
  if gun not in [Arms.DOBLE,Arms.LANZACOHETES]:return false
- if gun==Arms.LANZACOHETES and not p.owned&(1<<gun):return false
+ if not p.owned&(1<<gun):return false
  var previo:int=p.arcade_reserva[gun]
  p.arcade_reserva[gun]=mini(Arms.ARCADE_RES_MAX[gun],previo+cuanto)
  return p.arcade_reserva[gun]>previo
@@ -63,10 +115,12 @@ func actualizar(sim,p,dt):
  var paso=acumulado;acumulado=0.
  for c in cajas.duplicate():
   c.t-=paso
-  if c.t<=0.:cajas.erase(c);continue
+  if c.t<=0. or (c.k==Arte.BOTIQUIN and p.hp>=100):cajas.erase(c);continue
+  if c.get("botin_adaptativo",false) and (not p.owned&(1<<c.gun) or stock(p,c.gun)>=OBJETIVOS[c.gun]):
+   cajas.erase(c);continue
   if c.p.distance_squared_to(p.p)<1.55*1.55 and sim.level.visible(p.p+Vector3.UP*.35,c.p+Vector3.UP*.35) and recoger(p,c):
-   cajas.erase(c);recogidas+=1;p.collect+=1;p.note=1.6;p.msg="MUNICIÓN · "+NOMBRES[c.k]
-   if recogidas%4==0 and not c.has("gun"):p.arcade_granadas=mini(5,p.get("arcade_granadas",0)+1)
+   cajas.erase(c);recogidas+=1;p.collect+=1;p.note=1.6;p.msg=("SALUD +"+str(c.amount)) if c.k==Arte.BOTIQUIN else "MUNICIÓN · "+NOMBRES[c.k]
+   if recogidas%4==0 and not c.has("gun") and c.k!=Arte.BOTIQUIN:p.arcade_granadas=mini(5,p.get("arcade_granadas",0)+1)
 func lote(parent:Node3D,size_:Vector3,col:Color,variar:bool)->MultiMeshInstance3D:
  var mesh=BoxMesh.new();mesh.size=size_
  var mat=StandardMaterial3D.new();mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;mat.albedo_color=col;mat.vertex_color_use_as_albedo=variar
@@ -98,8 +152,12 @@ func render():
    cinta.multimesh.set_instance_transform(i,t)
 
 func recoger(p,c)->bool:
+ if c.k==Arte.BOTIQUIN:
+  if p.hp>=100:return false
+  p.hp=mini(100,p.hp+int(c.get("amount",12)));return true
  if not c.has("gun"):return reponer(p,c.k)
  var gun:int=c.gun;var amount:int=c.amount
+ if not p.owned&(1<<gun):return false
  match gun:
   Arms.SHOTGUN:
    var take=mini(amount,96-p.ammo)

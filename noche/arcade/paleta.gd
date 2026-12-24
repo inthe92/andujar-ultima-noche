@@ -2,6 +2,7 @@ extends RefCounted
 # Paleta de lectura del arcade, sin filtro de pantalla ni luces adicionales.
 # Los materiales originales no se modifican: importa si se vuelve a Historia.
 const NORMAL=Color(1.19,1.10,1.02)
+const SUMINISTRO=Color(.56,1.52,1.55)
 const JEFE=Color(1.29,1.03,.86)
 const IMPACTO=Color(1.60,1.10,.91)
 var materiales:Array[ShaderMaterial]=[]
@@ -61,4 +62,6 @@ func aplicar(on:bool):
 func enemigo(e)->Color:
  if e.flash>0. and e.life>0:return IMPACTO
  if e.get("jefe_arcade",false):return JEFE
+ if e.get("municion_arcade",false) and e.life>0:return SUMINISTRO
+ if e.get("brutal","") in ["cofrade","cofrade_maza"] and e.get("release",0.)>0.:return Color(1.48,1.22,.63)
  return NORMAL

@@ -30,7 +30,7 @@ func run():
  p.p=escopeta.p;d.pickups.actualizar(sim,p,d.botin,.2);p.p=regreso
  check(bool(p.owned&2),"Escopeta recogida del mapa")
  var peak=d.vivos(sim)
- for i in 11500:
+ for i in 24000:
   p.safe=20.
   inp.gun=1 if p.owned&2 else 0
   var best=INF
@@ -40,16 +40,34 @@ func run():
    var delta=e.p-p.p
    if delta.length()<best and sim.level.visible(p.p+Vector3.UP*1.48,e.p+Vector3.UP*1.1):
     best=delta.length();target=e
+  if target==null or best>9.:
+   var vivos=sim.enemies.filter(func(e):return e.life>0)
+   if not vivos.is_empty():
+    vivos.sort_custom(func(a,b):return a.p.distance_squared_to(p.p)<b.p.distance_squared_to(p.p))
+    var candidato=vivos[0]
+    var puntos=d.puntos.filter(func(q):return q.distance_to(candidato.p)>2. and q.distance_to(candidato.p)<8. and sim.level.visible(q+Vector3.UP*1.48,candidato.p+Vector3.UP*1.1))
+    if not puntos.is_empty():
+     p.p=puntos[0];target=candidato;best=p.p.distance_to(candidato.p)
+  if p.ammo<8 and i%180==0:
+   var municion=d.pickups.objetos.filter(func(x):return x.gun<0 and x.k==0 and x.t==0.)
+   if not municion.is_empty():p.p=municion[0].p;d.pickups.actualizar(sim,p,d.botin,.2)
   if target!=null:
+   if target.get("jefe_fase",0)==3 and target.get("jefe_stun",0.)>0.:
+    var herramientas=d.pickups.objetos.filter(func(x):return x.gun==10 and x.t==0.)
+    if not p.owned&(1<<10) and not herramientas.is_empty():
+     p.p=herramientas[0].p;d.pickups.actualizar(sim,p,d.botin,.2)
+    if p.owned&(1<<10):
+     var cerca=d.puntos.filter(func(q):return q.distance_to(target.p)>.65 and q.distance_to(target.p)<3. and sim.level.visible(q+Vector3.UP*1.48,target.p+Vector3.UP))
+     if not cerca.is_empty():p.p=cerca[0];inp.gun=10
    var delta=target.p-p.p
    inp.dir=Vector2(atan2(delta.x,-delta.z),atan2(1.12-1.48,Vector2(delta.x,delta.z).length()))
-   inp.fire=true
+   inp.fire=inp.gun==10 or i%2==0
   else:inp.fire=false
   sim.step({1:inp},1./60.)
   peak=maxi(peak,d.vivos(sim))
   if d.ronda>=3:break
  print("OLAS ",d.ronda," BAJAS ",p.kills," PUNTOS ",d.puntuacion," RACHAS ",d.mejor_combo," TIROS ",p.shots," ACTORES ",peak)
- check(d.ronda>=3 and p.kills>=35 and d.puntuacion>3500,"Dos oleadas superadas mediante disparos de la simulación")
+ check(d.ronda>=3 and p.kills>=35 and d.puntuacion>3500,"Dos oleadas superadas mediante disparos y remates de la simulación")
  check(peak<=d.MAX_VIVOS and d.mejor_combo>=1,"Actores acotados, rachas y puntuación")
  check(not sim.finished and sim.bells==0,"No acaba al activar campanas")
  check(p.reserve>=0 and p.ammo>=0,"Munición válida")

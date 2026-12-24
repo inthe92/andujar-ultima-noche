@@ -15,9 +15,59 @@ func chispa(at:Vector3):
 func impacto_arma(sim,d,p,e):
  if p.gun==Arms.BFG:pulso(sim,d,p,e.p,7.,100.,Color("#77ff65"))
 
-func dano(sim,d,p,e,cantidad:float):
+# Papel de cada arma según enemigo y apertura de ataque. El daño nunca
+# es cero contra los normales; el jugador puede improvisar si no tiene
+# el arma ideal. La única regla absoluta es el remate de un jefe.
+func multiplicador(e,gun:int)->float:
+ if gun<0:return 1.
+ var alias:String=e.get("brutal","")
+ var apertura:bool=e.get("release",0.)>0.
+ var corte:bool=gun in [Arms.BRUSH,Arms.DESBROZADORA]
+ match alias:
+  "romero":
+   if gun in [Arms.SHOTGUN,Arms.DOBLE]:return 1.18
+  "romera":
+   if gun==Arms.RIFLE:return 1.35
+   if gun==Arms.LANZACOHETES:return .9
+  "paloma":
+   if gun==Arms.RIFLE:return 1.5
+   if corte:return .75
+  "caballo":
+   if gun==Arms.LANZACOHETES:return 1.35
+   if gun==Arms.SIDEARM:return .7
+  "cofrade","cofrade_maza":
+   if apertura:return 1.45 if gun in [Arms.SHOTGUN,Arms.DOBLE] or corte else 1.18
+   if corte or gun==Arms.LANZACOHETES:return 1.15
+   if gun==Arms.DOBLE:return .9
+   return .55 if alias=="cofrade_maza" else .70
+ return 1.
+# Daño unificado: un jefe absorbe golpes fuertes, tiene dos derribos
+# obligatorios y no pierde su identidad ni concede baja hasta el final.
+func reducir_vida(e,cantidad:float,remate=false):
+ if not e.get("jefe_arcade",false):
+  e.life-=cantidad;return
+ var total:float=float(e.jefe_vida)
+ var fase:int=int(e.get("jefe_fase",0))
+ var golpe=minf(cantidad*.72,total*.115)
+ var umbrales=[.70,.35,.10]
+ if e.get("jefe_stun",0.)>0.:
+  if fase==3:
+   # Sólo contacto directo con una herramienta de corte durante la caída
+   # final. Proyectiles, barriles y efectos no pueden conceder ese remate.
+   if remate and e.jefe_stun<=e.jefe_stun_total-.45:e.life=0.
+   return
+  var suelo:float=total*umbrales[fase]
+  e.life=maxf(suelo,e.life-golpe*.55)
+  return
+ e.life-=golpe
+ if fase<3 and e.life<=total*umbrales[fase]:
+  e.life=total*umbrales[fase];e.jefe_fase=fase+1
+  e.jefe_stun_total=5.0 if e.jefe_fase==3 else 2.6
+  e.jefe_stun=e.jefe_stun_total;e.charge=0.;e.release=0.;e.stride=0.
+  e.delay=0.8
+func dano(sim,d,p,e,cantidad:float,gun=-1):
  if e.life<=0:return
- e.life-=cantidad
+ reducir_vida(e,cantidad*multiplicador(e,gun))
  e.flash=.15
  e.golpes=int(e.get("golpes",0))+1
  e.impacto=e.p+Vector3.UP*e.get("brutal_altura",1.75)*.6
@@ -37,11 +87,11 @@ func visibles(sim,origen:Vector3,radio:float)->Array:
 func fx(a:Vector3,b:Vector3,col:Color,radio=0.):
  if efectos.size()>=MAX_FX:efectos.pop_front()
  efectos.append({"a":a,"b":b,"c":col,"r":radio,"t":.28})
-func pulso(sim,d,p,at:Vector3,radio:float,impacto:float,col:Color):
+func pulso(sim,d,p,at:Vector3,radio:float,impacto:float,col:Color,gun=-1):
  fx(at,at,col,radio)
  graficos.crear(at+Vector3.UP*.65,graficos.EXPLOSION,clampf(radio*.92,1.8,4.2))
  if d.naranjos:d.naranjos.encender_area(at,radio,impacto)
- for e in visibles(sim,at,radio):dano(sim,d,p,e,impacto)
+ for e in visibles(sim,at,radio):dano(sim,d,p,e,impacto,gun)
 
 func actualizar(_sim,_d,_p,dt):
  graficos.actualizar(dt)

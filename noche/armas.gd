@@ -25,8 +25,11 @@ const ARCADE_NAMES=["PISTOLA","ESCOPETA","MOTOSIERRA","HACHA","FUSIL","REVÓLVER
 const ARCADE_CARGA=[0,0,0,0,0,6,2,40,25,3,0,1]
 const ARCADE_RES_MAX=[0,0,0,0,0,36,28,150,90,9,0,3]
 const ARCADE_RES_INI=[0,0,0,0,0,12,8,50,24,3,0,1]
-const ARCADE_CAD=[.19,.44,.12,.50,.105,.36,.83,.075,.16,1.35,.32,1.10]
-const ARCADE_DANO_EXTRA=[0,0,0,0,0,65,125,23,52,180,48,115]
+const ARCADE_CAD=[.24,.44,.12,.50,.105,.36,.83,.075,.16,1.35,.32,1.10]
+const ARCADE_DANO_PISTOLA=8.
+const ARCADE_DANO_ESCOPETA_PERDIGON=10.
+const ARCADE_DANO_FUSIL=27.
+const ARCADE_DANO_EXTRA=[0,0,0,0,0,65,190,23,52,180,48,115]
 const ARCADE_ALCANCE=[30.,22.,2.2,3.35,45.,32.,24.,35.,38.,48.,3.2,20.]
 const CLIP=5
 const NAMES=["PISTOLA","ESCOPETA","DESBROZADORA","VAREADOR","MÁUSER 1893"]
@@ -79,6 +82,7 @@ static func init(p):
 	p.shaker_recover=0.
 	p.dry=false
 	p.was_down=false
+	p.arcade_ciclo=0.
 	p.stop_load=false
 
 static func loaded(p):
@@ -129,6 +133,7 @@ static func change(p,desired):
 	p.buffer=0.
 	p.stop_load=false
 	p.swap_time=.21
+	p.arcade_ciclo=0.
 	p.shot=0.
 	p.cool=.21
 
@@ -140,17 +145,20 @@ static func step(p,dt,want,down,request):
 	p.shaker_recover=maxf(0.,p.shaker_recover-dt)
 	var pressed=down and not p.was_down
 	p.was_down=down
+	var semi=p.get("arcade",false) and semiautomatica(p.gun)
 	if p.ammo<=0 and p.gun==SHOTGUN and want==SHOTGUN and p.cool<=.0001:want=SIDEARM
 	change(p,want)
+	semi=p.get("arcade",false) and semiautomatica(p.gun)
 	# The battery recovers only after resting, including while another weapon is equipped.
 	if not p.has("balas") and p.shaker_recover<=0. and (p.gun!=SHAKER or not down):
 		p.shaker_battery=minf(SHAKER_BATTERY,p.shaker_battery+SHAKER_RECOVERY*dt)
 	if request and p.stage_r==IDLE and can_load(p):p.queued=true
-	if pressed:p.buffer=.125
+	if pressed and not semi:p.buffer=.125
+	if semi:p.buffer=0.
 	if p.stage_r!=IDLE:
 		var stage=p.stage_r
 		if p.gun==SHOTGUN and (down or pressed) and stage!=CLOSE:p.stop_load=true
-		if pressed and p.gun==SHOTGUN:p.buffer=.82
+		if pressed and p.gun==SHOTGUN and not semi:p.buffer=.82
 		var old=p.progress
 		p.progress+=dt*(1.7*p.get("arcade_recarga",1.) if p.get("arcade",false) and stage!=HEAD_SWAP else 1.)
 		if stage==MAG and old<.64 and p.progress>=.64:
@@ -197,25 +205,34 @@ static func step(p,dt,want,down,request):
 	# Historia: la pistola sólo dispara al pulsar, no al mantener el gatillo.
 	# La cola breve conserva las pulsaciones durante la recuperación.
 	if p.gun==SIDEARM and p.has("balas"):return p.buffer>0. and loaded(p)>0
+	# Cada toque semiautomático inicia un ciclo completo. Las pulsaciones
+	# durante el retroceso o la recarga no quedan en cola.
+	if semi:return pressed and loaded(p)>0
 	return (down or p.buffer>0.) and loaded(p)>0
 
 static func dual_activo(p)->bool:
 	return p.get("arcade",false) and p.get("arcade_dual",false) and p.gun in [SIDEARM,RIFLE,PLASMA] and loaded(p)>=2
 
+static func semiautomatica(gun:int)->bool:
+	return gun in [SIDEARM,SHOTGUN,DOBLE,LANZACOHETES]
+
 static func cadencia(p,gun):
-	if p.get("arcade",false):return ARCADE_CAD[gun]*(.72 if p.get("arcade_caos",false) else 1.)/p.get("arcade_ritmo",1.)*(.82 if dual_activo(p) else 1.)
+	if p.get("arcade",false):
+		var ciclo=ARCADE_CAD[gun]*(.72 if p.get("arcade_caos",false) else 1.)/p.get("arcade_ritmo",1.)*(.82 if dual_activo(p) else 1.)
+		return maxf(ARCADE_CAD[gun],ciclo) if semiautomatica(gun) else ciclo
 	return RATE_PISTOLA_HISTORIA if gun==SIDEARM and p.has("balas") else RATE[gun]
 
 static func consume(p):
 	if loaded(p)<=0 or p.stage_r!=IDLE or p.cool>.0001:return false
 	p.cool=cadencia(p,p.gun)
+	if p.get("arcade",false):p.arcade_ciclo=p.cool
 	p.shot=.115 if firearm(p.gun) else cadencia(p,p.gun)+.025
 	p.buffer=0.
 	p.shots+=1
 	p.arcade_doble_disparo=dual_activo(p)
 	var gasto=2 if p.arcade_doble_disparo else 1
 	if p.get("arcade",false) and p.gun==DESBROZADORA:return true
-	if p.get("arcade_caos",false) and firearm(p.gun) and p.gun!=LANZACOHETES:return true
+	if p.get("arcade_caos",false) and firearm(p.gun) and not semiautomatica(p.gun):return true
 	if p.get("arcade",false) and p.gun>=COUNT:
 		p.arcade_cargas[p.gun]-=gasto
 	elif p.gun==SHOTGUN:
@@ -354,7 +371,11 @@ static func trace(rows,p):
 			var head=row[6] if row.size()>6 else (aim>row[4]*.79 and offset<row[3]*.76)
 			if not result.has(e.id):result[e.id]=[e,0.,0,0,d,0.,0.]
 			var hit=result[e.id]
-			hit[1]+=(10. if p.gun==SHOTGUN else ((27. if p.get("arcade",false) else 105.) if p.gun==RIFLE else (12. if p.get("arcade",false) else 25.)))*(1.85 if head else 1.)
+			var base_dano=25.
+			if p.get("arcade",false):
+				base_dano=ARCADE_DANO_ESCOPETA_PERDIGON if p.gun==SHOTGUN else (ARCADE_DANO_FUSIL if p.gun==RIFLE else ARCADE_DANO_PISTOLA)
+			else:base_dano=10. if p.gun==SHOTGUN else (105. if p.gun==RIFLE else 25.)
+			hit[1]+=base_dano*(1.85 if head else 1.)
 			hit[2]+=int(head)
 			hit[3]+=1
 			hit[5]+=aim

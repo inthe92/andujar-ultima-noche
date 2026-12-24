@@ -51,7 +51,7 @@ func run():
  for i in 12:sim.monsters(.05)
  check(p.hp==100 and e.p.distance_to(original)<.03,"Permanece quieto durante aviso")
  for i in 7:sim.monsters(.05)
- check(p.hp==76 and e.release>0. and sim.bolts.is_empty() and not d.resaca.efectos.is_empty(),"Golpe al suelo consume fase real y causa daño cercano sin proyectiles")
+ check(p.hp==100-e.brutal_dmg and e.release>0. and sim.bolts.is_empty() and not d.resaca.efectos.is_empty(),"Golpe al suelo consume fase real y causa daño cercano sin proyectiles")
  p.hp=100;p.hurt=0.;e.delay=0.;e.release=0.;e.charge=0.
  # Siguiente ataque alterna a barrido; objetivo se aleja detrás de la maza.
  var a=dem.preparar_maza(e,p,.01)
@@ -65,7 +65,7 @@ func run():
  p.p=e.p+rumbo*1.5;p.hurt=0.;e.maza_tipo=1
  if not sim.level.visible(e.p+Vector3.UP*.8,p.p+Vector3.UP*.7):p.p=cercanos[0]
  dem.golpe_maza(sim,d,e,p)
- check(p.hp==80,"Barrido frontal cercano causa daño diferenciado")
+ check(p.hp==100-maxi(1,e.brutal_dmg-4),"Barrido frontal cercano causa daño diferenciado")
  p.hp=100;p.hurt=0.;p.p=e.p+Vector3.UP*2.0;dem.golpe_maza(sim,d,e,p)
  check(p.hp==100,"Altura de plataforma evita contacto")
  check(d.resaca.efectos.size()<=d.resaca.MAX_FX and dem.DURACION_CENIZA==2.2 and dem.MAX_CADAVERES==36,"Efectos y cenizas conservan límites")

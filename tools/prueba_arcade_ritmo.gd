@@ -38,6 +38,7 @@ func run():
   cap=maxi(cap,d.vivos(sim))
   if d.anuncio.begins_with("RESPIRA"):respira+=1
   for e in sim.enemies:
+   if not d.demonios.manifest.has(e.get("brutal","")):errores+=1
    if e.get("jefe_arcade",false):
     if d.vivos(sim)!=1 or d.pendientes!=0 or jefes.has(d.ronda):errores+=1
     jefes[d.ronda]=e.jefe_nombre

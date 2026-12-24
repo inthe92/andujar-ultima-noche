@@ -16,7 +16,7 @@ func lanzar(at:Vector3,dir:Vector3):
  bolas.append({"p":at,"dir":dir.normalized(),"restante":DISTANCIA})
 func resolver(sim,d,p,at:Vector3):
  if d.resaca.visibles(sim,at,RADIO).size()>0:p.hit=maxf(p.hit,.16)
- d.resaca.pulso(sim,d,p,at,RADIO,IMPACTO,Color("#ff652b"))
+ d.resaca.pulso(sim,d,p,at,RADIO,IMPACTO,Color("#ff652b"),Arms.LANZACOHETES)
 func actualizar(sim,d,p,dt):
  for b in bolas.duplicate():
   var paso=minf(PASO*clampf(dt,0.,.12),b.restante)

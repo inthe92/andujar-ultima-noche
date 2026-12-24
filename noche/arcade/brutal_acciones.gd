@@ -164,9 +164,9 @@ func otorgar(d,p,k:int,secreto=false):
  d.anuncio=("¡SECRETO · %s!" if secreto else "¡%s!")%nombre;d.aviso=2.8 if secreto else 2.
 func baja(p,e):
  bajas+=1
- if bajas%18!=0 and not e.get("elite_arcade",false) and not e.get("jefe_arcade",false):return
+ if bajas%36!=0 and not e.get("elite_arcade",false):return
  if premios.size()>=MAX_PREMIOS:premios.pop_front()
- premios.append({"p":e.get("p",p.p),"k":int(bajas/18)%4,"t":45.})
+ premios.append({"p":e.get("p",p.p),"k":int(bajas/36)%4,"t":45.})
 func explotar(sim,d,p,at:Vector3,radio:float,dmg:float):
  d.resaca.pulso(sim,d,p,at,radio,dmg,Color("#ff9d38"))
  for b in barriles:

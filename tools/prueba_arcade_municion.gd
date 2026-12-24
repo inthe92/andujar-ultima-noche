@@ -18,30 +18,46 @@ func run():
  var front=Vector3(sin(p.dir.x),0,-cos(p.dir.x));var right=Vector3(cos(p.dir.x),0,sin(p.dir.x))
  p.cool=0.;p.stage_r=0
  sim.shoot(p,front,right)
- check(is_equal_approx(e.life,88.),"Pistola base: 12 puntos de daño de torso")
+ check(is_equal_approx(e.life,92.),"Pistola base: 8 puntos de daño de torso")
  p.cool=0.;p.mag=0
  for i in 120:Arms.step(p,1./60.,0,false,true)
  check(p.mag==Arms.PISTOL,"Pistola se recarga sin reserva")
  p.arcade_dano=2.5;p.cool=0.;p.stage_r=0
  sim.shoot(p,front,right)
- check(is_equal_approx(e.life,58.),"Mejora de daño de pistola aplicable")
+ check(is_equal_approx(e.life,72.),"Mejora de daño de pistola aplicable")
  var cart=p.ammo;var bal=p.reserve
- d.baja(p,{"k":0,"p":cerca[0]})
- check(b.cajas.size()==1 and p.ammo==cart and p.reserve==bal,"Baja genera caja física, no repone automáticamente")
+ var premio={"k":0,"p":cerca[0],"municion_arcade":true}
+ d.baja(p,premio)
+ check(b.cajas.is_empty(),"Pistola infinita: ningún suministro ajeno")
  d.empezar(p)
  check(p.ammo==cart and p.reserve==bal,"Oleada no concede munición automática")
- b.cajas.clear();b.caja(p.p,0);b.actualizar(sim,p,.11)
- check(p.ammo==8 and p.arcade_reserva[Arms.DOBLE]==4 and b.cajas.is_empty(),"Recoge cartuchos físicamente")
- b.caja(p.p,1);b.actualizar(sim,p,.11)
- check(p.reserve==22 and p.arcade_reserva[Arms.MINIGUN]==0,"Recoge balas físicamente")
+ var especial={"life":100.,"flash":0.}
+ for i in 7:b.marcar(especial)
+ check(especial.get("municion_arcade",false),"Variante de suministro determinista entre enemigos normales")
+ var jefe={"jefe_arcade":true}
+ b.marcar(jefe)
+ check(not jefe.has("municion_arcade"),"Jefes no reciben marcador de suministro")
+ d.pickups.ganar_arma(p,Arms.SHOTGUN)
+ p.ammo=0;p.tube=0
+ b.baja(p,premio)
+ check(b.cajas.size()==1 and b.cajas[0].gun==Arms.SHOTGUN and p.ammo==0,"Destino físico adaptativo, no repone automáticamente")
+ b.cajas[0].p=p.p;b.actualizar(sim,p,.11)
+ check(p.ammo==8 and p.arcade_reserva[Arms.DOBLE]==0 and b.cajas.is_empty(),"Cartuchos sólo para escopeta poseída")
+ p.ammo=48
+ b.baja(p,premio)
+ check(b.cajas.is_empty(),"No suelta munición para arma abastecida")
  r_dummy(d,p)
+ p.ammo=48;p.rifle=30;p.reserve=70;p.arcade_cargas[Arms.DOBLE]=2;p.arcade_reserva[Arms.DOBLE]=10
+ p.arcade_cargas[Arms.LANZACOHETES]=0;p.arcade_reserva[Arms.LANZACOHETES]=0
+ for i in 8:b.baja(p,premio)
+ check(b.cajas.size()==2 and b.cajas.all(func(c):return c.gun==Arms.LANZACOHETES and c.amount==1),"Cohetes escasos y pendientes computados, sin acumulación redundante")
+ check(b.FRECUENCIAS[Arms.SHOTGUN]>b.FRECUENCIAS[Arms.DOBLE] and b.FRECUENCIAS[Arms.DOBLE]>b.FRECUENCIAS[Arms.LANZACOHETES],"Frecuencia de botín decreciente según potencia")
+ b.cajas.clear();b.caja(p.p,2);b.actualizar(sim,p,.11)
+ check(p.arcade_reserva[Arms.LANZACOHETES]==1 and p.arcade_reserva[Arms.PLASMA]==0,"Caja de mapa repone un cohete, nunca células")
  p.gun=Arms.DOBLE;p.arcade_cargas[Arms.DOBLE]=0;p.arcade_reserva[Arms.DOBLE]=0
  check(not Arms.can_load(p),"Doble escopeta sin reserva no recarga")
- var cohetes=p.arcade_reserva[Arms.LANZACOHETES]
- b.caja(p.p,2);b.actualizar(sim,p,.11)
- check(p.arcade_reserva[Arms.LANZACOHETES]==cohetes+1 and p.arcade_reserva[Arms.PLASMA]==0,"La caja propia repone un cohete, nunca células")
  b.caja(p.p,0);b.actualizar(sim,p,.11)
- check(p.arcade_reserva[Arms.DOBLE]==4,"Cartuchos reponen doble escopeta")
+ check(p.arcade_reserva[Arms.DOBLE]==4,"Cartuchos de mapa reponen doble escopeta")
  p.cool=0.;p.stage_r=0
  for i in 120:Arms.step(p,1./60.,Arms.DOBLE,false,true)
  check(p.arcade_cargas[Arms.DOBLE]==2 and p.arcade_reserva[Arms.DOBLE]==2,"Recarga de doble consume reserva real")

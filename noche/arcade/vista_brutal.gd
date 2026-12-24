@@ -102,9 +102,12 @@ func fotograma(p:Dictionary,kind:int,reloj:float)->String:
   estado="fire"
   fase=1.-clampf(shot/(float(Arms.RATE[kind])+.025),0.,1.)
  elif Arms.firearm(kind) and cooldown>0. and int(p.get("shots",0))>0:
-  var cadencia=float(Arms.cadencia(p if p.get("arcade",false) or kind<Arms.COUNT else {"arcade":true},kind))
+  # El ciclo se fija al disparar y no cambia si entra/sale el modo Caos
+  # en mitad del fotograma. Nunca reinicia por otro toque del gatillo.
+  var cadencia=float(p.get("arcade_ciclo",0.))
+  if cadencia<=0.:cadencia=float(Arms.cadencia(p if p.get("arcade",false) or kind<Arms.COUNT else {"arcade":true},kind))
   var tiempo=maxf(0.,cadencia-cooldown)
-  var duracion=cadencia if kind==Arms.SHOTGUN else minf(.48 if kind==11 else .21,cadencia)
+  var duracion=cadencia if kind in [Arms.SHOTGUN,Arms.SIDEARM] else minf(.55 if kind==Arms.LANZACOHETES else (.46 if kind==Arms.DOBLE else .21),cadencia)
   if tiempo<duracion:
    estado="fire";fase=clampf(tiempo/duracion,0.,.999)
  elif kind==Arms.BRUSH:

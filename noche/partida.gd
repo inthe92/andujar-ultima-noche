@@ -421,8 +421,11 @@ func shoot(p,front,right):
 		var corredor=e.has("mordisco") and e.mordisco.corredor
 		# El infectado de Historia acusa el impacto completo; no absorbe
 		# arbitrariamente un cartucho de escopeta como si fuera una bala.
-		e.life-=h[1] if es_historia() else (minf(h[1],e.mordisco.MAX_IMPACTO) if corredor else h[1]*p.get("arcade_dano",1.)*(1.7 if p.get("arcade_doble_disparo",false) else 1.))
-		if arcade and p.get("arcade_berserk",0.)>0. and p.gun in [Arms.BRUSH,Arms.DESBROZADORA]:e.life-=h[1]*.70
+		if arcade:
+			var dano:float=h[1]*p.get("arcade_dano",1.)*(1.7 if p.get("arcade_doble_disparo",false) else 1.)
+			if p.get("arcade_berserk",0.)>0. and p.gun in [Arms.BRUSH,Arms.DESBROZADORA]:dano+=h[1]*.70
+			arcade.resaca.reducir_vida(e,dano*arcade.resaca.multiplicador(e,p.gun),p.gun in [Arms.BRUSH,Arms.DESBROZADORA])
+		else:e.life-=h[1] if es_historia() else (minf(h[1],e.mordisco.MAX_IMPACTO) if corredor else h[1])
 		if es_historia() and e.has("mordisco"):
 			var alto=e.mordisco.altura()
 			var y=clampf(h[5]/maxi(1,h[3]),.08,alto-.04) if h.size()>5 else alto*.63
@@ -450,6 +453,7 @@ func shoot(p,front,right):
 			e.dead=1.05 if e.has("brutal") else (1.15 if es_historia() and e.has("mordisco") else .66)
 			p.kills+=1
 			if arcade:
+				e.arcade_baja_arma=p.gun
 				arcade.baja(p,e)
 				if h[2]>0:arcade.puntuacion+=100;arcade.anuncio="¡CRÍTICO! +100";arcade.aviso=1.1
 			if rescue:
@@ -501,6 +505,15 @@ func monsters(dt):
 			if e.dead<=0:
 				if e.get("parasitos",false):parasitos.liberar(self,e)
 				enemies.erase(e)
+			continue
+		if arcade and e.get("jefe_stun",0.)>0.:
+			e.jefe_stun=maxf(0.,e.jefe_stun-dt)
+			e.charge=0.;e.release=0.;e.stride=0.
+			if e.jefe_stun<=0.:
+				e.delay=maxf(e.delay,.3)
+				if e.get("jefe_fase",0)==3:
+					e.life=maxf(e.life,e.jefe_vida*.23)
+					e.jefe_fase=2
 			continue
 		if e.has("mordisco") and e.mordisco.estado==e.mordisco.LEVANTAR:
 			e.mordisco.mover(self,e,players.get(1),INF,dt)

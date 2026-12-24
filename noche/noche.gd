@@ -867,13 +867,15 @@ func update_view():
 				if e.flash>0. and e.life>0:
 					var retro_visual=clampf(e.flash/.12,0.,1.)
 					sp.position+=(p-pos).normalized()*.075*retro_visual
-				sp.modulate=paleta_arcade.enemigo(e) if paleta_arcade.activo else (Color(1.6,1.08,.91) if e.flash>0. and e.life>0 else (Color(1.16,.83,.68) if e.get("jefe_arcade",false) else Color.WHITE))
+				sp.modulate=paleta_arcade.enemigo(e) if paleta_arcade.activo or e.get("municion_arcade",false) else (Color(1.6,1.08,.91) if e.flash>0. and e.life>0 else (Color(1.16,.83,.68) if e.get("jefe_arcade",false) else Color.WHITE))
 				pair[2].hide()
 				pair[1].visible=e.life>0
 				pair[1].position=p+Vector3.UP*(.048-e.get("brutal_flota",0.))
 				pair[1].scale=Vector3(e.brutal_radio*2.,1.,e.brutal_radio*1.3)
 				n+=1
 				continue
+			sp.hide();pair[1].hide();pair[2].hide()
+			continue
 		sp.offset=Vector2.ZERO
 		Clan.dress(sp,e.k,sin(e.phase)>0.,pose,e.phase,visual_scale)
 		var stride=absf(sin(e.phase)) if e.stride>.001 else 0.

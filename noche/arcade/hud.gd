@@ -65,7 +65,9 @@ func dibujar(g):
    var demonio=ArteRomero.icono(ArteRomero.DEMONIO)
    if demonio:g.hud.draw_texture_rect(demonio,Rect2(cx-ancho*.5-29.,base-1.,27.,27.),false)
    g.bar(cx-ancho*.5,base+15.,ancho*clampf(float(boss.life)/float(boss.jefe_vida),0.,1.),7.,RED)
-   g.txt("%s · %d / %d"%[boss.jefe_nombre,maxi(0,ceili(boss.life)),boss.jefe_vida],cx,base+12.,clampi(int(w/83.),10,15),GOLD)
+   g.txt("%s · %d / %d"%[boss.jefe_nombre+(" · REMATA" if boss.get("jefe_stun",0.)>0. and boss.get("jefe_fase",0)==3 else (" · ATURDIDO" if boss.get("jefe_stun",0.)>0. else "")),maxi(0,ceili(boss.life)),boss.jefe_vida],cx,base+12.,clampi(int(w/83.),10,15),GOLD)
+   if boss.get("jefe_stun",0.)>0. and boss.get("jefe_fase",0)==3:
+    g.txt("MOTOSIERRA / DESBROZADORA",cx,base+35.,clampi(int(w/83.),10,14),GOLD)
   var ruta="SAN MIGUEL · OLEADA EN PAUSA" if g.sim.visita_iglesia else "SAN MIGUEL · "+("SUPERVIVENCIA INFINITA" if d.victoria else "ÚLTIMA MISA") if d.iglesia else g.sim.level.district(g.sim.players[1].p)+" · CIUDAD ABIERTA"
   g.txt(ruta,cx,banner+90. if boss!=null else banner+47.,clampi(int(w/55.),10,16),GOLD)
   if g.weapon.get("impulso_aire",false):
@@ -88,7 +90,7 @@ func dibujar(g):
      if retenido.k<3:g.hud.draw_texture_rect_region(preload("res://noche/romeros.png"),Rect2(w*.1,y-w*.15,w*.15,w*.15),region)
   g.txt(status,minf(w*.33,320.),banner+25.,clampi(int(w/100.),9,13),GOLD)
   if p.get("arcade_kick_fx",0.)>0.:g.txt("¡PATADA!",cx,h*.67,20,RED)
-  if g.weapon.get("note",0.)>0. and ["MUNICIÓN","ESCUDO:","DUAL:","CARGADOR"].any(func(pre):return str(g.weapon.get("msg","")).begins_with(pre)):
+  if g.weapon.get("note",0.)>0. and ["MUNICIÓN","SALUD","ESCUDO:","DUAL:","CARGADOR"].any(func(pre):return str(g.weapon.get("msg","")).begins_with(pre)):
    g.txt(g.weapon.msg,cx,h*.68,clampi(int(w/55.),12,19),GOLD)
   if d.caos_tiempo>0.:
    g.bar(0,y-3,w,3.,GOLD)
@@ -247,7 +249,7 @@ func dibujar_tactil(g,d,w:float,h:float):
   var ancho=minf(w*(.72 if h>w else .43),380.)
   g.bar(cx-ancho*.5,banner+5.,ancho,25.,Color("#21110de8"))
   g.bar(cx-ancho*.5,banner+23.,ancho*clampf(float(boss.life)/float(boss.jefe_vida),0.,1.),5.,RED)
-  decor.texto_fino(g,boss.jefe_nombre+" · "+str(maxi(0,ceili(boss.life))),cx,banner+22.,ancho,16,GOLD)
+  decor.texto_fino(g,boss.jefe_nombre+(" · REMATA" if boss.get("jefe_stun",0.)>0. and boss.get("jefe_fase",0)==3 else (" · ATURDIDO" if boss.get("jefe_stun",0.)>0. else ""))+" · "+str(maxi(0,ceili(boss.life))),cx,banner+22.,ancho,16,GOLD)
  if d.aviso>0. and not g.sim.visita_iglesia:decor.texto_fino(g,d.anuncio,cx,banner+50.,w*(.9 if h>w else .51),19,WHITE)
  var ruta="SAN MIGUEL · OLEADA EN PAUSA" if g.sim.visita_iglesia else "SAN MIGUEL · "+("INFINITO" if d.victoria else "ÚLTIMA MISA") if d.iglesia else g.sim.level.district(g.sim.players[1].p)+" · CIUDAD ABIERTA"
  decor.texto_fino(g,ruta,cx,banner+81. if h>w else y-32.,w*.9 if h>w else w*.45,15,GOLD)
