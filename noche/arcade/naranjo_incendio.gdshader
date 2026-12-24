@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled,depth_draw_opaque;
+#include "res://noche/arcade/borde_sprite.gdshaderinc"
+uniform float suavizado_borde=1.;
 uniform sampler2D atlas:source_color,filter_nearest,repeat_disable;
 uniform float filas=4.;
 varying flat float etapa;
@@ -19,7 +21,10 @@ void vertex(){
 }
 void fragment(){
  vec2 uv=(vec2(mix(UV.x,1.-UV.x,espejo),UV.y)+vec2(mod(celda,3.),floor(celda/3.)))/vec2(3.,filas);
- vec4 c=texture(atlas,uv);
+ vec2 px=1./vec2(textureSize(atlas,0));
+ vec2 grid=vec2(3.,filas);
+ vec2 offset=vec2(mod(celda,3.),floor(celda/3.));
+ vec4 c=borde_sprite(atlas,uv,texture(atlas,uv),offset/grid+px*.5,(offset+1.)/grid-px*.5,suavizado_borde);
  if(c.a<.32)discard;
  ALBEDO=c.rgb*pulso;
 }

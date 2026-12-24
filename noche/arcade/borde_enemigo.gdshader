@@ -1,0 +1,21 @@
+shader_type spatial;
+render_mode unshaded,cull_disabled,depth_draw_opaque;
+#include "res://noche/arcade/borde_sprite.gdshaderinc"
+uniform sampler2D skin:source_color,filter_nearest,repeat_disable;
+uniform float cutoff=.4;
+uniform bool billboard=true;
+uniform float suavizado_borde=1.;
+uniform vec4 region=vec4(0.,0.,1.,1.);
+void vertex(){
+ // Billboard fijo Y, equivalente al Sprite3D original: conserva giro y altura.
+ vec3 x=normalize(vec3(INV_VIEW_MATRIX[0].x,0.,INV_VIEW_MATRIX[0].z));
+ vec3 z=normalize(cross(x,vec3(0.,1.,0.)));
+ if(billboard) MODELVIEW_MATRIX=VIEW_MATRIX*mat4(vec4(x,0.),vec4(0.,1.,0.,0.),vec4(z,0.),MODEL_MATRIX[3]);
+}
+void fragment(){
+ vec2 px=1./vec2(textureSize(skin,0));
+ vec4 c=texture(skin,UV);
+ c=borde_sprite(skin,UV,c,region.xy+px*.5,region.xy+region.zw-px*.5,suavizado_borde);
+ if(c.a<cutoff)discard;
+ ALBEDO=c.rgb*COLOR.rgb;
+}

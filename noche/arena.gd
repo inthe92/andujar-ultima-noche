@@ -1321,6 +1321,9 @@ func standings(final):
 
 func paint():
 	if arcade_mode and arcade_hud:
+		if vista_suave:
+			vista_suave_medidas=Vector3.ZERO
+			if state!="play":vista_suave.hide()
 		arcade_hud.dibujar(self);return
 	if portada and portada.visible:return
 	if cajas and cajas.showing>=0:

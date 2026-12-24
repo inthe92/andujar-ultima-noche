@@ -4,6 +4,7 @@ extends RefCounted
 # Únicamente los diseños propios de Andújar. Los sprites externos anteriores
 # quedan fuera del elenco activo, también si se instaló un PK3 privado.
 const ROOT_PROPIO="res://noche/arcade/recursos_propios/"
+const Bordes=preload("res://noche/arcade/bordes.gd")
 const Clan=preload("res://noche/cofradia.gd")
 const ESPECIES={
  "romero":{"nombre":"ROMERO INFERNAL","ola":1,"k":0,"hp":64,"alto":2.14,"radio":.42,"vel":2.80,"lanz":true,"alcance":15.,"hold":7.5,"cd":2.55,"bolt":4,"dmg":11},
@@ -186,6 +187,7 @@ func dibujar(sp:Sprite3D,e,cam:Vector3,reloj:float,final=false):
  sp.position=e.p+Vector3.UP*(data.oy-data.h*.5)*info.escala
  if e.get("brutal","")=="cofrade_maza" and e.life>0 and e.charge<=0. and e.release<=0. and e.stride>.001:
   sp.position.y+=absf(sin(e.phase*.6))*.035
+ Bordes.sprite(sp)
  sp.visible=true
  return true
 func montar(parent:Node3D):
@@ -264,6 +266,7 @@ func avanzar_muertes(dt:float,cam:Vector3,reloj:float,nivel):
    sp.basis=Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-a)
    sp.position=Vector3(m.origen.x,suelo+.045+h*.5*cos(a),m.origen.z)
    sp.modulate=Color.WHITE.lerp(Color(.38,.17,.10),smoothstep(.35,.60,fase))
+   Bordes.sprite(sp)
    sp.show()
   else:
    ceniza_generica(sp,e,cam,reloj,suelo)

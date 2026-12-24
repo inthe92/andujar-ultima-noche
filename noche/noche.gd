@@ -10,6 +10,8 @@ var vista_armas:Node3D
 var arcade_mode:=false
 var paleta_arcade=preload("res://noche/arcade/paleta.gd").new()
 var vista_brutal
+var vista_suave:Control
+var vista_suave_medidas:=Vector3.ZERO
 var arcade_hud
 var feedback_arcade=preload("res://noche/arcade/feedback.gd").new()
 const BRUSH_HANDS=preload("res://noche/desbrozadora.png")
@@ -167,7 +169,17 @@ func _ready():
 	layer.add_child(hud)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	if arcade_mode:hud.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	if arcade_mode:
+		hud.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		vista_suave=Control.new()
+		vista_suave.name="SpriteArmaSuave"
+		vista_suave.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		vista_suave.show_behind_parent=true
+		var mat=ShaderMaterial.new()
+		mat.shader=preload("res://noche/arcade/borde_canvas.gdshader")
+		vista_suave.material=mat
+		hud.add_child(vista_suave)
+		vista_suave.draw.connect(_pintar_arma_suave)
 	hud.draw.connect(paint)
 	touch=DisplayServer.is_touchscreen_available() or (arcade_mode and (OS.has_feature("mobile") or "--tactil" in OS.get_cmdline_user_args()))
 	carnage.movil_ligero=arcade_mode and touch
@@ -875,6 +887,7 @@ func update_view():
 		elif e.get("jefe_arcade",false):sp.modulate=Color(1.30,.84,.62)
 		elif pose==Clan.Pose.FIRE:sp.modulate=Color(1.44,1.26,.94)
 		elif arcade_mode and paleta_arcade.activo:sp.modulate=paleta_arcade.NORMAL
+		if arcade_mode:preload("res://noche/arcade/bordes.gd").sprite(sp)
 		Clan.equipment(pair[2],e,p,yaw,clock,visual_scale)
 		pair[1].position=p+Vector3.UP*.048
 		pair[1].visible=e.k!=Clan.BIRD
@@ -1219,7 +1232,16 @@ func draw_mauser(w,h,y):
 	hud.draw_texture_rect_region(mauser,Rect2(Vector2(0,-.49)*size_,Vector2(.299,.55)*size_),Rect2(Vector2(.701,0)*pixels,Vector2(.299,.55)*pixels))
 	hud.draw_set_transform(Vector2.ZERO)
 
+func _pintar_arma_suave():
+	if arcade_mode and vista_brutal and state=="play" and vista_suave_medidas.z>0.:
+		vista_suave.material.set_shader_parameter("suavizado_borde",preload("res://noche/arcade/bordes.gd").intensidad)
+		vista_brutal.dibujar(vista_suave,weapon,gun,vista_suave_medidas.x,vista_suave_medidas.y,vista_suave_medidas.z,clock,steps,speed.length(),touch)
+
 func draw_gun(w,h,y):
+	if arcade_mode and vista_suave and vista_brutal and vista_brutal.disponible(Arms.displayed(weapon,gun)):
+		vista_suave_medidas=Vector3(w,h,y)
+		vista_suave.show();vista_suave.queue_redraw()
+		return
 	if arcade_mode and vista_brutal and vista_brutal.dibujar(hud,weapon,gun,w,h,y,clock,steps,speed.length(),touch):return
 	# La representación del equipo es una malla 3D junto a la cámara.
 	if is_instance_valid(vista_armas):return
