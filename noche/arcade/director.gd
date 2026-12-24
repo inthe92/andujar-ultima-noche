@@ -7,11 +7,16 @@ const NOMBRES=["¡SE HA ACABADO LA BARRA LIBRE!","ROMEROS DEL MÁS ALLÁ","LA CU
 const FINAL_OLA=20
 const VENTANA_GRUPOS=53.
 const REPOSO_OLA=3.2
-const VIGILAR_CADA=1.0
-const LEJOS=46.
-const LEJOS_SEGUNDOS=8.
-const ATASCO_SEGUNDOS=10.
-const REUBICAR_CADA=2.
+const VIGILAR_CADA=.65
+const LEJOS=27.
+const LEJOS_SEGUNDOS=2.5
+const ATASCO_SEGUNDOS=4.5
+const REUBICAR_CADA=.8
+const MAX_REUBICACIONES=3
+const DIST_MIN=6.5
+const DIST_MAX=18.
+const DIST_FLEX=24.
+const RUTA_MAX=34.
 var superadas:=0
 var victoria:=false
 var iglesia:=false
@@ -53,6 +58,10 @@ var zonas=preload("res://noche/arcade/zonas.gd").new()
 var naranjos=preload("res://noche/arcade/naranjos.gd").new()
 var natal:Vector3
 var puntos:Array[Vector3]=[]
+var nodos_aparicion:Dictionary={}
+var ancla_aparicion=-1
+var vecinos_aparicion:Array=[]
+var distancias_aparicion:Dictionary={}
 func preparar(sim):
  rng.randomize()
  demonios.cargar()
@@ -72,7 +81,7 @@ func preparar(sim):
  acciones.preparar(l,puntos)
  pickups.preparar(l,puntos,natal)
 func refrescar_puntos(l):
- puntos.clear()
+ puntos.clear();nodos_aparicion.clear();vecinos_aparicion.clear();distancias_aparicion.clear();ancla_aparicion=-1
  var origin=l.nodes.get_closest_point(natal)
  if origin<0:return
  var seen={origin:true}
@@ -80,7 +89,7 @@ func refrescar_puntos(l):
  var i=0
  while i<cola.size():
   var id=cola[i];i+=1
-  puntos.append(l.nodes.get_point_position(id))
+  puntos.append(l.nodes.get_point_position(id));nodos_aparicion[id]=true
   for j in l.nodes.get_point_connections(id):
    if not seen.has(j) and not l.nodes.is_point_disabled(j):seen[j]=true;cola.append(j)
 func equipar(p):
@@ -159,64 +168,88 @@ func terminar_grupo():
 func sector_aparicion(q:Vector3,p:Vector3)->int:
  return posmod(roundi(atan2(q.z-p.z,q.x-p.x)/(TAU/8.)),8)
 
-func punto(sim,p,radio=.54)->Vector3:
+# La cercanía real depende de la red de calles, no de un sorteado en
+# todo Andújar. Cacheamos caminos cortos medidos por aristas de AStar.
+func preparar_vecindad(sim,p):
+ var grafo=sim.level.nodes
+ if nodos_aparicion.is_empty():return
+ var suelo=Vector3(p.p.x,sim.level.surface(p.p.x,p.p.z,0.),p.p.z)
+ var origen=grafo.get_closest_point(suelo)
+ if not nodos_aparicion.has(origen):
+  var menor=INF
+  for id in nodos_aparicion:
+   var distancia=grafo.get_point_position(id).distance_squared_to(suelo)
+   if distancia<menor:menor=distancia;origen=id
+ if origen==ancla_aparicion:return
+ ancla_aparicion=origen;vecinos_aparicion.clear();distancias_aparicion.clear()
+ if origen<0:return
+ var frontera:Array[int]=[origen]
+ distancias_aparicion[origen]=0.
+ var cerrados={}
+ var limite=RUTA_MAX if not iglesia else 24.
+ # Dijkstra local: las conexiones existentes ya evitan paredes y vehículos.
+ while not frontera.is_empty():
+  var mejor_i=0
+  for i in range(1,frontera.size()):
+   if distancias_aparicion[frontera[i]]<distancias_aparicion[frontera[mejor_i]]:mejor_i=i
+  var id=frontera.pop_at(mejor_i)
+  if cerrados.has(id):continue
+  var ruta:float=distancias_aparicion[id]
+  if ruta>limite:break
+  cerrados[id]=true
+  var q=grafo.get_point_position(id)
+  vecinos_aparicion.append({"p":q,"ruta":ruta})
+  for j in grafo.get_point_connections(id):
+   if not nodos_aparicion.has(j) or cerrados.has(j):continue
+   var nueva=ruta+q.distance_to(grafo.get_point_position(j))
+   if nueva>limite or nueva>=float(distancias_aparicion.get(j,INF)):continue
+   distancias_aparicion[j]=nueva
+   if j not in frontera:frontera.append(j)
+
+func seleccionar_cercano(sim,p,radio:float,jefe=false,reubicar=false,excluir=-1)->Vector3:
  if puntos.is_empty():return Vector3.INF
+ preparar_vecindad(sim,p)
  var sectores=[0,0,0,0,0,0,0,0]
+ var ocupados:Array=[]
  for e in sim.enemies:
-  if e.life>0:sectores[sector_aparicion(e.p,p.p)]+=1
- var candidato=Vector3.INF
- var mejor=-INF
- # Muestreo acotado: cerca, en el mismo mapa navegable y sin solapar.
- for i in 200:
-  var q=puntos[rng.randi_range(0,puntos.size()-1)]
-  var d=Vector2(q.x-p.p.x,q.z-p.p.z).length()
-  if d<(5.5 if iglesia else 9.) or d>29. or sim.level.blocked(q,radio):continue
-  var libre=true
-  for e in sim.enemies:
-   if e.life>0 and e.p.distance_squared_to(q)<2.25:libre=false;break
-  if not libre:continue
-  var score=30.-absf(d-16.)+rng.randf()*8.
-  # Favorecer distintos cruces sin recorrer la horda por cada candidato.
-  score-=1.4*sectores[sector_aparicion(q,p.p)]
-  if sim.level.visible(q+Vector3.UP,p.p+Vector3.UP):score+=4.
-  if score>mejor:mejor=score;candidato=q
- if candidato!=Vector3.INF:return candidato
- # Un barrio estrecho puede tener pocos nodos válidos. No confiar en
- # otro sorteo global (podría elegir demasiado lejos o no acertar).
- # Primero se agotan TODOS los nodos cercanos; sólo después ampliar radio.
- for rango in [Vector2(5.5 if iglesia else 9.,29.),Vector2(4.5 if iglesia else 7.5,30.),Vector2(4.5 if iglesia else 7.5,55.)]:
-  var mejor_local=-INF;var encontrado=Vector3.INF
-  for q in puntos:
-   var distancia=Vector2(q.x-p.p.x,q.z-p.p.z).length()
-   if distancia<rango.x or distancia>rango.y or sim.level.blocked(q,radio):continue
-   if sim.enemies.any(func(e):return e.life>0 and e.p.distance_squared_to(q)<2.25):continue
-   var score=30.-absf(distancia-16.)-1.4*sectores[sector_aparicion(q,p.p)]
-   if sim.level.visible(q+Vector3.UP,p.p+Vector3.UP):score+=4.
-   if score>mejor_local:mejor_local=score;encontrado=q
-  if encontrado!=Vector3.INF:return encontrado
- # Caso extremo: altura/posición periférica sin área local libre. No
- # esperar indefinidamente ni gastar tres barridos cada cuarto de segundo.
- if fallos_spawn>=3:
-  var encontrado=Vector3.INF;var menor=INF
-  for q in puntos:
-   var distancia=Vector2(q.x-p.p.x,q.z-p.p.z).length()
-   if distancia<3.5 or distancia>=menor or sim.level.blocked(q,radio):continue
-   if sim.enemies.any(func(e):return e.life>0 and e.p.distance_squared_to(q)<2.25):continue
-   menor=distancia;encontrado=q
-  return encontrado
+  if e.life>0 and e.id!=excluir:
+   sectores[sector_aparicion(e.p,p.p)]+=1;ocupados.append(e.p)
+ var frente=Vector3(sin(p.dir.x),0,-cos(p.dir.x))
+ var minima=5.0 if iglesia else (7. if jefe else DIST_MIN)
+ var maxima=12. if iglesia else DIST_MAX
+ var ideal=8. if iglesia else (12. if jefe else 10.5)
+ # Primera corona: presión inmediata. Segunda: espacio estrecho/azotea.
+ # No aparecer al otro barrio aun cuando se agoten los nodos de la primera.
+ for rango in [Vector3(minima,maxima,19. if iglesia else 25.),Vector3(3.8 if iglesia else 4.5,17. if iglesia else DIST_FLEX,24. if iglesia else RUTA_MAX)]:
+  var candidatos=[]
+  for item in vecinos_aparicion:
+   var q:Vector3=item.p
+   var delta=q-p.p;delta.y=0.
+   var dist=delta.length()
+   if dist<rango.x or dist>rango.y or item.ruta>rango.z:continue
+   if sim.level.blocked(q,radio):continue
+   if ocupados.any(func(at):return Vector3(at).distance_squared_to(q)<2.25):continue
+   var detras=frente.dot(delta.normalized())<-.25
+   var score=35.-absf(dist-ideal)*1.6-maxf(0.,float(item.ruta)-dist)*.45
+   score-=1.4*sectores[sector_aparicion(q,p.p)]
+   if detras:score+=3.
+   if not reubicar:score+=rng.randf()*3.
+   candidatos.append({"p":q,"score":score,"detras":detras})
+  candidatos.sort_custom(func(a,b):return a.score>b.score)
+  var reserva=Vector3.INF;var mejor=-INF
+  # Rayos acotados, sin recorrer edificios y toda la ciudad cada aparición.
+  for i in mini(32,candidatos.size()):
+   var c=candidatos[i];var visible=sim.level.visible(p.p+Vector3.UP*1.35,c.p+Vector3.UP*.9)
+   if reubicar and visible and not c.detras:continue
+   var s=float(c.score)+(5. if not visible else 0.)
+   if s>mejor:mejor=s;reserva=c.p
+  if reserva!=Vector3.INF:return reserva
  return Vector3.INF
+
+func punto(sim,p,radio=.54)->Vector3:
+ return seleccionar_cercano(sim,p,radio)
 func punto_jefe(sim,p)->Vector3:
- # El jefe aparece una sola vez: preferir un corredor amplio y visible a
- # media distancia, pero no atascar el final de una ola por el espacio.
- var mejor=-INF;var candidato=Vector3.INF
- for q in puntos:
-  var distancia=Vector2(q.x-p.p.x,q.z-p.p.z).length()
-  if distancia<(5.5 if iglesia else 7.5) or distancia>34. or sim.level.blocked(q,.74):continue
-  var s=28.-absf(distancia-13.)
-  if sim.level.visible(q+Vector3.UP*1.35,p.p+Vector3.UP*1.25):s+=18.
-  if s>mejor:mejor=s;candidato=q
- if candidato!=Vector3.INF:return candidato
- return punto(sim,p,.74)
+ return seleccionar_cercano(sim,p,.74,true)
 
 func sacar_jefe(sim,p)->bool:
  var at=punto_jefe(sim,p)
@@ -260,14 +293,13 @@ func vigilar_rezagados(sim,p,dt):
  espera_reubicar=maxf(0.,espera_reubicar-dt)
  if reloj_vigilancia<VIGILAR_CADA:return
  var paso=reloj_vigilancia;reloj_vigilancia=0.
- var elegido=null;var prioridad=-INF
+ var sospechosos=[]
  for e in sim.enemies:
   if e.life<=0:continue
   if e.get("arcade_held",false):
-   # Un escudo de un jugador sigue intacto; un flag huérfano sería invisible
-   # e intocable para siempre; soltarlo del estado anterior sin matarlo.
    if e.id==p.get("arcade_escudo",-1):continue
    e.arcade_held=false;e.delay=maxf(e.delay,.7)
+  if e.get("jefe_stun",0.)>0.:continue # conservar el remate temporal
   var at:Vector3=e.p
   var invalido=not at.is_finite()
   var distancia=Vector2(at.x-p.p.x,at.z-p.p.z).length() if not invalido else INF
@@ -276,55 +308,38 @@ func vigilar_rezagados(sim,p,dt):
   var avance=not invalido and previa.is_finite() and (at.distance_squared_to(previa)>.18*.18 or distancia<previo-.2)
   e.watch_pos=at;e.watch_dist=distancia
   e.watch_lejos=float(e.get("watch_lejos",0.))+paso if distancia>LEJOS else 0.
-  e.watch_atasco=float(e.get("watch_atasco",0.))+paso if distancia>4. and not avance else 0.
+  e.watch_atasco=float(e.get("watch_atasco",0.))+paso if distancia>(12. if iglesia else DIST_MAX) and not avance else 0.
   if espera_reubicar>0.:continue
-  var sospechoso=invalido or e.watch_lejos>=LEJOS_SEGUNDOS or e.watch_atasco>=ATASCO_SEGUNDOS
-  if not sospechoso:continue
-  # Nunca recolocar un enemigo cercano al alcance/visión del jugador.
-  # Si es lejano y visible, dejamos que llegue por sus propios medios.
+  if not (invalido or e.watch_lejos>=LEJOS_SEGUNDOS or e.watch_atasco>=ATASCO_SEGUNDOS):continue
+  # No desaparecer en pantalla. Incluso si el jugador sólo gira la
+  # cámara, esperar hasta perder línea de visión o quedar a su espalda.
   if not invalido and sim.level.visible(p.p+Vector3.UP*1.35,at+Vector3.UP*.9):
    var delta=at-p.p;delta.y=0.
    var frente=Vector3(sin(p.dir.x),0,-cos(p.dir.x))
    if distancia<LEJOS or frente.dot(delta.normalized())>-.35:continue
   var s=(1000. if invalido else minf(distancia,150.))+float(e.watch_atasco)*2.+(12. if e.get("jefe_arcade",false) else 0.)
-  if s>prioridad:elegido=e;prioridad=s
- if elegido==null:return
- var at=destino_rezagado(sim,p,elegido)
- if at==Vector3.INF:
-  espera_reubicar=REUBICAR_CADA;return
- # Conservar vida, id, especie, jefe, score, bajas, oleada y reservas.
- # Reiniciar exclusivamente posición y estado de ruta/ataque en tránsito.
- elegido.p=at+Vector3.UP*float(elegido.get("brutal_flota",0.))
- elegido.home=at;elegido.goal=p.p;elegido.way=at;elegido.path=0.;elegido.vy=0.
- elegido.charge=0.;elegido.release=0.;elegido.delay=maxf(elegido.delay,.75)
- elegido.last_seen=p.p;elegido.memory=60.;elegido.awake=true
- elegido.watch_pos=elegido.p;elegido.watch_dist=Vector2(at.x-p.p.x,at.z-p.p.z).length()
- elegido.watch_lejos=0.;elegido.watch_atasco=0.
- recuperados+=1;espera_reubicar=REUBICAR_CADA
+  sospechosos.append({"e":e,"s":s})
+ if sospechosos.is_empty():return
+ sospechosos.sort_custom(func(a,b):return a.s>b.s)
+ # Reaproximar varios actores (no nuevas bajas) cuando se corre entre
+ # barrios. Las apariciones llevan el mismo aviso visual que la horda.
+ for i in mini(MAX_REUBICACIONES,sospechosos.size()):
+  var elegido=sospechosos[i].e
+  var at=destino_rezagado(sim,p,elegido)
+  if at==Vector3.INF:continue
+  elegido.p=at+Vector3.UP*float(elegido.get("brutal_flota",0.))
+  elegido.home=at;elegido.goal=p.p;elegido.way=at;elegido.path=0.;elegido.vy=0.
+  elegido.charge=0.;elegido.release=0.;elegido.delay=maxf(elegido.delay,.85)
+  elegido.last_seen=p.p;elegido.memory=60.;elegido.awake=true
+  elegido.watch_pos=elegido.p;elegido.watch_dist=Vector2(at.x-p.p.x,at.z-p.p.z).length()
+  elegido.watch_lejos=0.;elegido.watch_atasco=0.
+  pentagramas.aparecer(Vector3(at.x,sim.level.surface(at.x,at.z,at.y),at.z),elegido.get("brutal_radio",.54))
+  recuperados+=1
+ espera_reubicar=REUBICAR_CADA
 
 func destino_rezagado(sim,p,e)->Vector3:
- var candidatos=[]
  var radio=maxf(.54,minf(.80,float(e.get("brutal_radio",.54))))
- var frente=Vector3(sin(p.dir.x),0,-cos(p.dir.x))
- # Una búsqueda local acotada y sólo tras confirmar rezagado. Preferimos
- # fuera de la vista, a 12–26 m, no delante ni pegado al jugador.
- for q in puntos:
-  var delta=q-p.p;delta.y=0.
-  var dist=delta.length()
-  if dist<(8. if iglesia else 12.) or dist>(19. if iglesia else 26.) or sim.level.blocked(q,radio):continue
-  if sim.enemies.any(func(otro):return otro.id!=e.id and otro.life>0 and otro.p.distance_squared_to(q)<2.25):continue
-  var detras=frente.dot(delta.normalized())<-.35
-  var s=30.-absf(dist-(13. if iglesia else 18.))+(6. if detras else 0.)
-  candidatos.append({"p":q,"s":s,"detras":detras})
- candidatos.sort_custom(func(a,b):return a.s>b.s)
- # Evitar decenas de ray tests caros en el mismo fotograma. Como máximo
- # 32 comprobaciones de visibilidad y una recolocación cada dos segundos.
- var reserva=Vector3.INF
- for i in mini(32,candidatos.size()):
-  var c=candidatos[i]
-  if not sim.level.visible(p.p+Vector3.UP*1.35,c.p+Vector3.UP*.9):return c.p
-  if c.detras and reserva==Vector3.INF:reserva=c.p
- return reserva
+ return seleccionar_cercano(sim,p,radio,e.get("jefe_arcade",false),true,e.id)
 
 # Si no se exploró el mapa o se agotó la motosierra, el jefe deja una
 # desbrozadora visible y recogible en el primer derribo. Reutiliza el

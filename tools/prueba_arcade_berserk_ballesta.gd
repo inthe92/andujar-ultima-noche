@@ -26,10 +26,25 @@ func run():
   var front=Vector3(sin(p.dir.x),0,-cos(p.dir.x));var right=Vector3(cos(p.dir.x),0,sin(p.dir.x))
   sim.shoot(p,front,right)
   check(e.life==55. and p.arcade_cargas[gun]==0,"Impacto potente de ballesta y consume cráneo")
+  check(g.vista_brutal.fotograma(p,gun,0.)=="destello","Destello inmediato de la hoja nueva")
+  p.cool=p.arcade_ciclo-.2
+  check(g.vista_brutal.fotograma(p,gun,0.)=="recobra","El fogonazo desaparece pronto")
+  p.cool=p.arcade_ciclo-.5
+  check(g.vista_brutal.fotograma(p,gun,0.)=="reposo2","Cámara vacía después de disparar")
   sim.shoot(p,front,right)
   check(e.life==55.,"No permite segundo disparo hasta recargar")
   for i in 180:Arms.step(p,1./60.,gun,false,true)
   check(p.arcade_cargas[gun]==1 and p.arcade_reserva[gun]==2,"Recarga de un cráneo, reserva real")
+  check(g.vista_brutal.fotograma(p,gun,0.)=="reposo","Cráneo visible solamente tras cargar")
+  p.arcade_cargas[gun]=0;p.arcade_reserva[gun]=0
+  check(g.vista_brutal.fotograma(p,gun,0.)=="reposo2","Sin munición el sprite queda vacío")
+  p.stage_r=Arms.MAG;p.progress=.1
+  check(g.vista_brutal.fotograma(p,gun,0.)=="tensa","Primera fase de recarga tensa cuerda")
+  p.progress=.5
+  check(g.vista_brutal.fotograma(p,gun,0.)=="inserta","Segunda fase representa insertar cráneo")
+  p.progress=.65;p.arcade_cargas[gun]=1
+  check(g.vista_brutal.fotograma(p,gun,0.)=="reposo","Recarga termina en cráneo encendido")
+  p.stage_r=0;p.progress=0.;p.arcade_reserva[gun]=2
  var propiedad=p.owned
  var reserva=p.arcade_reserva.duplicate()
  d.acciones.otorgar(d,p,0)

@@ -84,6 +84,22 @@ func fotograma(p:Dictionary,kind:int,reloj:float)->String:
  var recarga=int(p.get("stage_r",0))
  var shot=float(p.get("shot",0.))
  var cooldown=float(p.get("cool",0.))
+ # La nueva hoja de ballesta distingue una cámara vacía de una cargada.
+ # El destello es breve y la recuperación acaba en vacío hasta la recarga.
+ if kind==Arms.BALLESTA and grupos_propios.has("ballesta") and s.has("empty"):
+  var cargas:Array=p.get("arcade_cargas",[])
+  var cargada=cargas.size()>kind and int(cargas[kind])>0
+  if recarga>0 and recarga<Arms.TIMES.size():
+   var progreso=float(p.get("progress",0.))/float(Arms.TIMES[recarga])
+   var animacion:Array=s.get("reload",reposo)
+   return str(animacion[0] if progreso<.32 else (animacion[1] if not cargada else animacion[2]))
+  if cambio<=0. and cooldown>0. and int(p.get("shots",0))>0:
+   var ciclo=float(p.get("arcade_ciclo",Arms.ARCADE_CAD[kind]))
+   if ciclo<=0.:ciclo=Arms.cadencia(p,kind)
+   var tiempo=maxf(0.,ciclo-cooldown)
+   var fuego:Array=s.get("fire",reposo)
+   return str(fuego[0] if tiempo<.12 else (fuego[1] if tiempo<.38 else fuego[2]))
+  return str(reposo[0] if cargada else s.empty[0])
  if cambio>0.:
   if cambio<=.105:
    estado="select";fase=1.-cambio/.105

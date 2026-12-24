@@ -3,6 +3,7 @@ const UI=preload("res://noche/interfaz.gd")
 const Match=preload("res://noche/partida.gd")
 var sim
 var acciones_pulsadas:Dictionary={}
+var haptica_arcade=preload("res://noche/arcade/haptica.gd").new()
 var agachado_mando:=false
 @export var encuentros_aislados=true
 var portada
@@ -412,6 +413,10 @@ func retry_mission():
 	inputs.clear()
 	reflect()
 	update_view()
+
+func stop(mode):
+	if arcade_mode:haptica_arcade.cancelar()
+	super.stop(mode)
 
 func begin():
 	if state=="title":yaw=PI if beacon and sim.rescue.chapter else facing
@@ -964,6 +969,11 @@ func reflect():
 	killed=p.kills
 	var lost_health=maxi(0,hp-p.hp)
 	var lost_armour=maxi(0,armour-p.armour)
+	if arcade_mode:
+		var activo=state=="play" and not automatic and not screenshots and not map
+		var evento=haptica_arcade.observar(p,local_stats,lost_health+lost_armour>0 and p.hurt>.035,activo)
+		if evento>0:haptica_arcade.emitir(evento,p.gun,clock)
+
 	if hp<=0 and p.hp>0:screen_damage.clear()
 	if state=="play" and p.hurt>.035 and (lost_health+lost_armour>0 or p.hurt>hurt+.07):
 		# A snapshot may arrive after the peak or with a simultaneous pickup.
