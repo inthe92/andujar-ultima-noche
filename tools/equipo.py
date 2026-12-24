@@ -122,6 +122,7 @@ def pruebas():
                              ("arcade_deck", "ARCADE STEAM DECK · 0 fallos"),
                              ("arcade_records", "ARCADE RECORDS · 0 fallos"),
                              ("arcade_records_integracion", "ARCADE RECORDS INTEGRACION · 0 fallos"),
+                             ("arcade_checkpoint", "ARCADE CHECKPOINT · 0 fallos"),
                              ("vista_brutal", "VISTA BRUTAL · 0 fallos"),
                              ("arcade_fpp_borde", "ARCADE FPP BORDE · 0 fallos"),
                              ("arcade_fpp_hd", "ARCADE FPP HD · 0 fallos"),
@@ -176,7 +177,7 @@ def pruebas():
                 "--centro",
                 *(["--visita"] if test == "arbolado_y_contenedores_3d" else ["--arcade"]),
                 *([] if test in ("arcade_audio", "arbolado_y_contenedores_3d") else ["--solo"]),
-                *(["--tactil"] if test in ("arcade_tactil", "arcade_sierra_encuadre", "arcade_feedback") else []),
+                *(["--tactil"] if test in ("arcade_tactil", "arcade_sierra_encuadre", "arcade_feedback", "arcade_checkpoint") else []),
                 *(["--deck"] if test == "arcade_deck" else []),
             ]
             result = run(godot, "--headless", "--script",

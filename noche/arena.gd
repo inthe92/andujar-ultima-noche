@@ -66,6 +66,7 @@ var voces_arcade
 var musica_arcade
 var diagnostico_arcade_tiempo=0.
 var diagnostico_arcade_web
+var checkpoint_arcade
 var iglesia_arcade
 var visita_arcade_retorno={}
 var visita_arcade_armada=true
@@ -87,6 +88,9 @@ func _ready():
 	var opts=OS.get_cmdline_user_args()
 	arcade_mode=has_node("Centro") and (opts.is_empty() or "--arcade" in opts or (opts.size()==1 and "--tactil" in opts))
 	if arcade_mode:
+		# Las ejecuciones automáticas de QA no escriben ni leen partidas reales.
+		if not Array(opts).any(func(arg):return arg in ["--solo","--bot","--review","--net-test"]):
+			checkpoint_arcade=preload("res://noche/arcade/checkpoint.gd").new()
 		giroscopio.configurar()
 		perfil_deck=PerfilDeck.disponible(opts,(OS.has_feature("linux") or OS.has_feature("macos") or OS.has_feature("windows")) and not OS.has_feature("web"),(OS.get_environment("SteamDeck")=="1" or OS.has_feature("arcade_deck"))) and "--tactil" not in opts
 		if perfil_deck:deck=PerfilDeck.new()
@@ -442,6 +446,39 @@ func prepare():
 	reflect()
 	update_view()
 
+func checkpoint_disponible()->bool:
+	return checkpoint_arcade!=null and checkpoint_arcade.disponible()
+
+func checkpoint_siguiente()->int:
+	return checkpoint_arcade.siguiente() if checkpoint_disponible() else 1
+
+# Misma elección explícita para teclado, ratón, mando y pantalla táctil.
+func iniciar_arcade(continuar:bool):
+	if not arcade_mode or state not in ["title","dead"]:return
+	if state=="dead":prepare()
+	var recuperado=false
+	if continuar and checkpoint_disponible():
+		recuperado=checkpoint_arcade.restaurar(sim)
+		if not recuperado:checkpoint_arcade.borrar()
+	elif checkpoint_arcade:checkpoint_arcade.borrar()
+	if recuperado:
+		var p=sim.players[1]
+		facing=p.dir.x;yaw=p.dir.x;pitch=p.dir.y
+		next_gun=p.gun;arsenal=p.owned
+		local_stats=[p.shots,p.collect,p.leaps,p.kills]
+		reflect();update_view()
+	clear_input();begin()
+	if recuperado:say("PUNTO DE CONTROL · OLEADA %d"%checkpoint_siguiente(),2.7)
+	hud.queue_redraw()
+
+# Rectángulos compartidos por render e input para que no haya taps ambiguos.
+func checkpoint_rect(index:int)->Rect2:
+	var w:float=hud.size.x;var h:float=hud.size.y
+	var alto=clampf(h*.10,44.,62.)
+	var ancho=minf(w*.43,340.) if w>=h else w*.76
+	if w>=h:return Rect2(w*.5-ancho-7. if index==0 else w*.5+7.,h*.73,ancho,alto)
+	return Rect2((w-ancho)*.5,h*.71+float(index)*(alto+8.),ancho,alto)
+
 func start_over():
 	if client:return
 	var start_tick=sim.tick
@@ -466,7 +503,7 @@ func begin():
 	if state=="title":yaw=PI if beacon and sim.rescue.chapter else facing
 	super.begin()
 	if arcade_mode:
-		say("¡QUE EMPIECE LA RESACA!",2.);return
+		say("¡QUE EMPIECE LA ROMERÍA!",2.);return
 	if previewing() or sim.empty_city:msg_time=0.
 	elif beacon and sim.rescue.chapter:say("REFUGIO  ·  ZONA SEGURA",2.)
 	elif beacon and sim.rescue.retries:say("CONTROL  ·  "+Mission.STAGES[sim.rescue.stage()],1.8)
@@ -781,11 +818,12 @@ func entrada_tactil_arcade(event)->bool:
 		if pad_input.rect_fin(0).has_point(event.position):sim.finished=false;clear_input();begin()
 		elif pad_input.rect_fin(1).has_point(event.position):prepare();begin()
 		return true
-	if state=="dead":
-		if pad_input.rect_fin(2).has_point(event.position):prepare();begin()
+	if state in ["title","dead"]:
+		if checkpoint_disponible():
+			if checkpoint_rect(0).has_point(event.position):iniciar_arcade(true)
+			elif checkpoint_rect(1).has_point(event.position):iniciar_arcade(false)
+		elif state=="title" or pad_input.rect_fin(2).has_point(event.position):iniciar_arcade(false)
 		return true
-	if state=="title":
-		clear_input();begin();return true
 	if state=="pause":
 		if pad_input.menu_action(event.position):clear_input();begin()
 		return true
@@ -833,6 +871,19 @@ func _input(event):
 		if seguir:sim.finished=false;begin()
 		elif repetir:prepare();begin()
 		return
+	if arcade_mode and state in ["title","dead"] and checkpoint_disponible() and not automatic and not screenshots:
+		if event is InputEventKey and event.pressed and not event.echo:
+			if event.keycode in [KEY_ENTER,KEY_SPACE]:iniciar_arcade(true)
+			elif event.keycode in [KEY_N,KEY_R]:iniciar_arcade(false)
+			return
+		if event is InputEventJoypadButton and event.pressed:
+			if event.button_index in [JOY_BUTTON_A,JOY_BUTTON_START]:iniciar_arcade(true)
+			elif event.button_index==JOY_BUTTON_Y:iniciar_arcade(false)
+			return
+		if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+			if checkpoint_rect(0).has_point(event.position):iniciar_arcade(true)
+			elif checkpoint_rect(1).has_point(event.position):iniciar_arcade(false)
+			return
 	if arcade_mode and event is InputEventJoypadButton and event.pressed:
 		if state!="play" and event.button_index in [JOY_BUTTON_A,JOY_BUTTON_START]:
 			if state=="dead":prepare()
@@ -1016,8 +1067,12 @@ func _physics_process(dt):
 		for id in inputs.keys():
 			if id!=1 and sim.tick-inputs[id].tick>14:inputs.erase(id)
 		if perfil_deck:deck_pos_previa=pos
+		var checkpoint_antes:int=sim.arcade.superadas if arcade_mode else 0
 		sim.step(inputs,dt)
-		if arcade_mode:actualizar_puerta_arcade()
+		if arcade_mode:
+			if checkpoint_arcade and sim.arcade.superadas>checkpoint_antes and checkpoint_arcade.guardar(sim):
+				sim.arcade.anuncio+=" · GUARDADO" if checkpoint_arcade.persistido else " · PUNTO EN MEMORIA"
+			actualizar_puerta_arcade()
 		if portada and not previewing():portada.archivo.registrar(sim)
 		for entry in inputs.values():entry.reload=false
 		if net and (sim.tick%3==0 or sim.finished):
@@ -1199,6 +1254,7 @@ func reflect():
 			if arcade_mode and arcade_hud and not sim.finished:arcade_hud.guardar(sim.arcade.puntuacion,sim.arcade.ronda,sim.arcade.mejor_combo)
 			stop("dead")
 		if sim.finished:
+			if arcade_mode and checkpoint_arcade and sim.arcade.victoria:checkpoint_arcade.borrar()
 			if arcade_mode and arcade_hud:arcade_hud.guardar(sim.arcade.puntuacion,sim.arcade.ronda,sim.arcade.mejor_combo,maxi(1,roundi(sim.timer*1000.)) if sim.arcade.victoria and sim.arcade.superadas>=sim.arcade.FINAL_OLA else 0)
 			ending_at=clock
 			stop("won")

@@ -9,6 +9,8 @@ const GUNS=Arms.ARCADE_NAMES
 var decor=preload("res://noche/arcade/hud_metal.gd").new()
 var indicador_remate=preload("res://noche/arcade/indicador_remate.gd").new()
 var mostrar_fps:=true
+var portada:Texture2D
+const PORTADA="res://noche/arcade/marca/portada.jpeg"
 var records=preload("res://noche/arcade/records.gd").new()
 
 func reiniciar():
@@ -25,9 +27,9 @@ func dibujar_records(g,w:float,h:float,final:bool):
  if final and not records.nuevos.is_empty():
   decor.texto_fino(g,records.anuncio(),cx,h*.683 if not g.touch else h*.676,w*.94,alto,RED)
 
-func records_portada(g,w:float,h:float):
+func records_portada(g,w:float,h:float,y:float=.12):
  if records.datos.puntos<=0 and records.datos.oleada<=0:return
- decor.texto_fino(g,records.resumen()+" · "+records.tiempo(records.datos.victoria_ms),w*.5,h*.12,w*.94,clampi(int(h*.033),10,17),GOLD)
+ decor.texto_fino(g,records.resumen()+" · "+records.tiempo(records.datos.victoria_ms),w*.5,h*y,w*.94,clampi(int(h*.033),10,17),GOLD)
 
 func dibujar(g):
  var w:float=g.hud.size.x;var h:float=g.hud.size.y
@@ -36,18 +38,8 @@ func dibujar(g):
  if d==null:return
  if g.touch:dibujar_tactil(g,d,w,h);return
  if g.state=="title":
-  # Aviso único, instantáneo, sin vídeo, logo ni introducción narrativa.
-  g.bar(0,0,w,h,Color("#090609"))
-  records_portada(g,w,h)
-  var fs=clampi(int(w/33.),14,27)
-  g.txt("AVISO IMPORTANTÍSIMO",cx,h*.20,clampi(int(w/22.),22,40),RED)
-  g.txt("Este juego es ficción y humor negro.",cx,h*.35,fs,WHITE)
-  g.txt("Si alguien se siente ofendido,",cx,h*.45,fs,WHITE)
-  g.txt("lo sentimos muchísimo. De verdad.",cx,h*.51,fs,WHITE)
-  g.txt("Bueno… que os den.",cx,h*.64,clampi(int(w/24.),21,36),GOLD)
-  g.txt("A  PARA JUGAR" if g.perfil_deck else "INTRO / CLIC / A PARA JUGAR",cx,h*.83,clampi(int(w/37.),13,19),WHITE)
-  g.txt("MÚSICA: DAVID KBD · CC BY 4.0",cx,h*.96,12,Color("#a69c96"))
-  return
+  dibujar_portada(g,w,h);return
+ portada=null
  var pad=decor.altura(w,h)
  var y=h-pad
  if g.state=="play":
@@ -108,7 +100,8 @@ func dibujar(g):
  dibujar_records(g,w,h,g.state!="pause")
  var indicacion="E / Y: INFINITO · INTRO / A: NUEVA PARTIDA" if g.state=="won" else "INTRO / A PARA "+("CONTINUAR" if g.state=="pause" else "OTRA RONDA")
  if g.perfil_deck:indicacion="Y: INFINITO · A: NUEVA PARTIDA" if g.state=="won" else "A / START PARA CONTINUAR" if g.state=="pause" else "A: OTRA RONDA"
- g.txt(indicacion,cx,h*.78,17,WHITE)
+ if g.state=="dead" and g.checkpoint_disponible():botones_checkpoint(g,w,h)
+ else:g.txt(indicacion,cx,h*.78,17,WHITE)
 
 # La vista móvil no dibuja el HUD de escritorio encima de los pulgares.
 # Marco superior e inferior compactos de la misma paleta; el centro de
@@ -116,6 +109,38 @@ func dibujar(g):
 func boton(g,rect:Rect2,etiqueta:String,col:Color=GOLD,activo=false,font=16):
  decor.panel(g,rect,activo)
  decor.texto_fino(g,etiqueta,rect.get_center().x,rect.get_center().y+font*.33,rect.size.x,font,col)
+
+func dibujar_portada(g,w:float,h:float):
+ var cx=w*.5
+ g.bar(0,0,w,h,Color("#090609"))
+ if portada==null and ResourceLoader.exists(PORTADA):portada=load(PORTADA)
+ if portada:
+  # Contain sin recortar el logo original ni el lema impreso de la portada.
+  var tam=portada.get_size();var escala=minf(w*.97/tam.x,h*.50/tam.y)
+  var medida=tam*escala
+  g.hud.draw_texture_rect(portada,Rect2(Vector2(cx-medida.x*.5,h*.025+(h*.50-medida.y)*.5),medida),false)
+ else:
+  g.txt("ANDOOMJAR",cx,h*.24,clampi(int(w/22.),22,40),RED)
+  g.txt("UNA ROMERÍA INFERNAL",cx,h*.32,clampi(int(w/36.),13,23),GOLD)
+ var fs=clampi(int(minf(w,h)*.029),12,21)
+ g.txt("AVISO IMPORTANTÍSIMO",cx,h*.54,fs,RED)
+ decor.texto_fino(g,"Este juego es ficción y humor negro.",cx,h*.58,w*.94,fs,WHITE)
+ decor.texto_fino(g,"Si alguien se siente ofendido, lo sentimos mucho.",cx,h*.62,w*.94,fs,WHITE)
+ decor.texto_fino(g,"Bueno… que os den.",cx,h*.66,w*.94,fs,GOLD)
+ records_portada(g,w,h,.70)
+ if g.checkpoint_disponible():botones_checkpoint(g,w,h)
+ elif g.touch:boton(g,Rect2(cx-minf(150.,w*.38),h*.75,minf(300.,w*.76),clampf(h*.10,44.,62.)),"TOCA PARA JUGAR",GOLD,true,fs)
+ else:g.txt("A PARA JUGAR" if g.perfil_deck else "INTRO / CLIC / A PARA JUGAR",cx,h*.81,fs,WHITE)
+ g.txt("MÚSICA: DAVID KBD · CC BY 4.0",cx,h*.96,12,Color("#a69c96"))
+
+func botones_checkpoint(g,w:float,h:float):
+ var continuar="CONTINUAR · OLA %d"%g.checkpoint_siguiente()
+ var nueva="NUEVA PARTIDA"
+ if not g.touch:
+  continuar+=(" · A" if g.perfil_deck or g.arcade_ultimo_mando else " · INTRO")
+  nueva+=(" · Y" if g.perfil_deck or g.arcade_ultimo_mando else " · N")
+ boton(g,g.checkpoint_rect(0),continuar,GOLD,true,clampi(int(w/42.),12,18))
+ boton(g,g.checkpoint_rect(1),nueva,GOLD,false,clampi(int(w/42.),12,18))
 
 func cabecera_tactil(g,d,w:float)->float:
  var safe=g.pad_input.seguro
@@ -212,19 +237,8 @@ func dibujar_tactil(g,d,w:float,h:float):
  p.layout(g.hud.size)
  var cx=w*.5
  if g.state=="title":
-  g.bar(0,0,w,h,Color("#090609"))
-  records_portada(g,w,h)
-  g.txt("AVISO IMPORTANTÍSIMO",cx,h*.20,clampi(int(w/22.),22,40),RED)
-  if h>w:
-   g.txt("Este juego es ficción",cx,h*.32,21,WHITE)
-   g.txt("y humor negro.",cx,h*.36,21,WHITE)
-  else:g.txt("Este juego es ficción y humor negro.",cx,h*.35,24,WHITE)
-  g.txt("Si alguien se siente ofendido,",cx,h*.45,24,WHITE)
-  g.txt("lo sentimos muchísimo. De verdad.",cx,h*.51,20 if h>w else 24,WHITE)
-  g.txt("Bueno… que os den.",cx,h*.64,30,GOLD)
-  boton(g,Rect2(cx-150.,h*.70,300.,65.),"TOCA PARA JUGAR",GOLD,true,22)
-  g.txt("MÚSICA: DAVID KBD · CC BY 4.0",cx,h*.96,12,Color("#a69c96"))
-  return
+  dibujar_portada(g,w,h);return
+ portada=null
  if g.state=="pause":
   g.draw_settings(cx,h*.5)
   return
@@ -238,6 +252,7 @@ func dibujar_tactil(g,d,w:float,h:float):
   if g.state=="won":
    boton(g,p.rect_fin(0),"MODO INFINITO",GOLD,true,18)
    boton(g,p.rect_fin(1),"NUEVA PARTIDA",GOLD,false,18)
+  elif g.checkpoint_disponible():botones_checkpoint(g,w,h)
   else:boton(g,p.rect_fin(2),"OTRA RONDA",GOLD,true,20)
   return
  var y=h-p.limite_hud
