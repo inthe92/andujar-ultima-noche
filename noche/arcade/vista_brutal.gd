@@ -211,7 +211,10 @@ const PERFILES={
  "punos_berserk":Vector3(.98,1.14,9.),
  "sierra":Vector3(1.04,.92,0.),
  "desbrozadora":Vector3(1.04,.94,0.),
- "lanzacohetes":Vector3(1.04,.93,0.)
+ "lanzacohetes":Vector3(1.04,.93,0.),
+ "accion_patada":Vector3(1.22,1.30,6.),
+ "accion_granada":Vector3(1.15,1.28,7.),
+ "accion_remate":Vector3(1.35,1.43,8.)
 }
 # El arma no es la retícula. Offset artístico relativo al lado corto:
 # las armas de una mano a la derecha, ballesta algo a la izquierda,
@@ -266,20 +269,33 @@ func encuadre_pose(grupo:String,w:float,h:float,bottom:float,tactil:bool,p:Dicti
  var y=bottom-(168.-perfil.z)*escala+lateral*minf(w,h)*.035
  return Vector3(centro-160.*escala,y,escala)
 
+# El estado visual recibe los temporizadores de gameplay. No produce
+# daño, granadas ni remates; si falta el arte retorna al sprite habitual.
+func accion_visual(p:Dictionary)->Dictionary:
+ if not cargar():return {}
+ var opciones=[["accion_remate","arcade_remate_fx",.72],["accion_patada","arcade_kick_fx",.3],["accion_granada","arcade_grenade_fx",.48],["accion_burla","arcade_taunt_fx",.56]]
+ for accion in opciones:
+  var tiempo=float(p.get(accion[1],0.))
+  if tiempo<=0. or not manifest.get("sets",{}).has(accion[0]):continue
+  var sec:Array=manifest.sets[accion[0]].states.get("idle",[])
+  if sec.is_empty():continue
+  var pose=_elegir(sec,clampf(1.-tiempo/float(accion[2]),0.,.999))
+  if _textura(accion[0],pose):return {"grupo":accion[0],"nombre":pose}
+ return {}
+
 func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float,reloj:float,pasos:float,velocidad:float,tactil:bool=false)->bool:
  if p.is_empty():return false
  var kind:int=Arms.displayed(p,gun)
- if not disponible(kind):return false
- var nombre=fotograma(p,kind,reloj)
- var grupo=alias_para(p,kind)
- var especial=""
- var progreso=0.
- if p.get("arcade_kick_fx",0.)>0.:especial="accion_patada";progreso=1.-p.arcade_kick_fx/.3
- elif p.get("arcade_grenade_fx",0.)>0.:especial="accion_granada";progreso=1.-p.arcade_grenade_fx/.48
- elif p.get("arcade_taunt_fx",0.)>0.:especial="accion_burla";progreso=1.-p.arcade_taunt_fx/.56
- if not especial.is_empty() and manifest.get("sets",{}).has(especial):
-  var sec:Array=manifest.sets[especial].states.idle
-  if not sec.is_empty():grupo=especial;nombre=_elegir(sec,progreso)
+ var accion=accion_visual(p)
+ var grupo:String
+ var nombre:String
+ if not accion.is_empty():
+  grupo=accion.grupo;nombre=accion.nombre
+ else:
+  if not disponible(kind):return false
+  nombre=fotograma(p,kind,reloj)
+  grupo=alias_para(p,kind)
+ var accion_propia=grupo.begins_with("accion_") and grupos_propios.has(grupo)
  var tex=_textura(grupo,nombre)
  if tex==null:return false
  var frame:Dictionary=manifest.sets[grupo].frames[nombre]
@@ -288,18 +304,18 @@ func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float
  if frame.has("logical_size"):logico=Vector2(float(frame.logical_size[0]),float(frame.logical_size[1]))
  var ajuste=encuadre_pose(grupo,w,h,bottom,tactil,p,frame,logico)
  var escala=ajuste.z
- var bob=clampf(velocidad/8.0,0.,1.)
+ var bob=0. if accion_propia else clampf(velocidad/8.0,0.,1.)
  var x=ajuste.x+bob*cos(pasos)*5.
  var y=ajuste.y+bob*absf(sin(pasos))*5.
  # Confirmación táctil visual, sin mover cámara/retícula ni modificar la simulación.
  var confirmacion=clampf(float(p.get("hit",0.))/.16,0.,1.)
- if confirmacion>0. and p.get("arcade",false):
+ if not accion_propia and confirmacion>0. and p.get("arcade",false):
   y+=sin(PI*confirmacion)*minf(w,h)*.006*float(1+.25*p.get("arcade_confirm_kind",1))
 
  var cambio=float(p.get("swap_time",0.))
- if cambio>0.:y+=sin(PI*clampf(cambio/.21,0.,1.))*minf(w,h)*.18
- if grupo=="accion_patada":y-=sin(PI*p.arcade_kick_fx/.3)*minf(w,h)*.125
- if p.get("arcade_ads",false):y-=minf(w,h)*.015
+ if not accion_propia and cambio>0.:y+=sin(PI*clampf(cambio/.21,0.,1.))*minf(w,h)*.18
+ if grupo=="accion_patada" and not accion_propia:y-=sin(PI*p.arcade_kick_fx/.3)*minf(w,h)*.125
+ if not accion_propia and p.get("arcade_ads",false):y-=minf(w,h)*.015
  if grupo in ["sierra","desbrozadora","lanzacohetes"] and grupos_propios.has(grupo):
   dibujar_sierra(canvas,tex,frame,Vector2(x,y),escala,Rect2(0,0,w,minf(h,bottom+1.)),grupo)
   return true
