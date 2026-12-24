@@ -8,6 +8,7 @@ const Arms=preload("res://noche/armas.gd")
 var hands:Texture2D
 var vista_armas:Node3D
 var arcade_mode:=false
+var sombras_arcade:MultiMeshInstance3D
 var perfil_deck:=false
 var paleta_arcade=preload("res://noche/arcade/paleta.gd").new()
 var vista_brutal
@@ -152,14 +153,23 @@ func _ready():
 		sp.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		sp.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
 		add_child(sp)
-		var shade=solid(Vector3.ONE,"170d1b")
-		var disc=CylinderMesh.new()
-		disc.material=shade.mesh.material
-		disc.material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-		disc.material.albedo_color=Color(.037,.021,.051,.77)
-		disc.height=.01
-		disc.radial_segments=18
-		shade.mesh=disc
+		var shade:Node3D
+		if arcade_mode:
+			# Las sombras conservan dimensiones, posición y material; las
+			# transformaciones son proxies sin una geometría por enemigo.
+			if not sombras_arcade:preparar_sombras_arcade()
+			shade=Node3D.new()
+			shade.hide()
+			add_child(shade)
+		else:
+			shade=solid(Vector3.ONE,"170d1b")
+			var disc=CylinderMesh.new()
+			disc.material=shade.mesh.material
+			disc.material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+			disc.material.albedo_color=Color(.037,.021,.051,.77)
+			disc.height=.01
+			disc.radial_segments=18
+			shade.mesh=disc
 		var gear=Clan.icon()
 		add_child(gear)
 		sprites.append([sp,shade,gear])
@@ -901,8 +911,41 @@ func update_view():
 		sprites[j][0].visible=false
 		sprites[j][1].visible=false
 		sprites[j][2].visible=false
+	if sombras_arcade:actualizar_sombras_arcade(n)
 	if state=="play":carnage.advance(minf(get_process_delta_time(),.05),self)
 	hud.queue_redraw()
+
+# Un único cilindro y material transparente para la piscina Arcade.
+# El orden de combinación no altera estas sombras del mismo color.
+func preparar_sombras_arcade():
+	var mat=StandardMaterial3D.new()
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color=Color(.037,.021,.051,.77)
+	var disc=CylinderMesh.new()
+	disc.material=mat
+	disc.height=.01
+	disc.radial_segments=18
+	var mm=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.mesh=disc
+	mm.instance_count=45 if has_node("Centro") else 40
+	mm.visible_instance_count=0
+	sombras_arcade=MultiMeshInstance3D.new()
+	sombras_arcade.name="SombrasEnemigosArcade"
+	sombras_arcade.multimesh=mm
+	sombras_arcade.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sombras_arcade)
+
+func actualizar_sombras_arcade(n:int):
+	var mm=sombras_arcade.multimesh
+	var indice=0
+	for j in n:
+		var sombra:Node3D=sprites[j][1]
+		if not sombra.visible:continue
+		mm.set_instance_transform(indice,sombra.transform)
+		indice+=1
+	mm.visible_instance_count=indice
 
 func enemy_attack_sound(e,point,pose):
 	var cue=Clan.Pose.FIRE if e.release>0. else pose

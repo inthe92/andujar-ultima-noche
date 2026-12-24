@@ -90,6 +90,14 @@ func actualizar_luz_entorno(delta:float)->void:
 func preparar(g:Node)->void:
  juego=g
  name="VistaArmas3D"
+ # Arcade usa las ilustraciones 2D; sólo se crea la iluminación cuando
+ # el modelo 3D de respaldo de verdad entre en uso.
+ if not juego.arcade_mode:preparar_luces()
+ set_process(true)
+ hide()
+
+func preparar_luces()->void:
+ if is_instance_valid(iluminacion):return
  # Pequeña luz de rebote para que se lean los volúmenes también lejos de
  # faroles; no ilumina la calle ni altera las luces cercanas ni el HDR.
  iluminacion=OmniLight3D.new()
@@ -109,8 +117,6 @@ func preparar(g:Node)->void:
  destello_luz.light_cull_mask=Model.LAYER
  destello_luz.shadow_enabled=false
  add_child(destello_luz)
- set_process(true)
- hide()
 
 func _crear(kind:int)->void:
  while equipos.size()<=kind:
@@ -173,6 +179,7 @@ func _process(delta:float)->void:
   hide()
   return
  var dt:=minf(delta,.05)
+ preparar_luces()
  actualizar_luz_entorno(dt)
  var kind:int=5 if juego.pos.y<-.01 and juego.has_node("Centro") else int(Arms.displayed(p,juego.gun))
  if juego.arcade_mode and kind>=Arms.COUNT:kind=Arms.RIFLE # fallback sin arte local
