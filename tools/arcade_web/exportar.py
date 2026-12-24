@@ -64,7 +64,7 @@ def empaquetar():
  DIST.mkdir(parents=True)
  for file in ('index.html','arranque.js','gyro.js','manifest.webmanifest'):shutil.copyfile(SELF/file,DIST/file)
  shutil.copytree(SELF/'iconos',DIST/'iconos')
- shutil.copyfile(ROOT/'noche/arcade/marca/portada.jpeg',DIST/'portada.jpeg')
+ shutil.copyfile(ROOT/'noche/arcade/marca/logo.png',DIST/'logo.png')
  # La atribución de los recursos públicos se entrega junto con el juego.
  shutil.copyfile(ROOT/'docs/creditos.md',DIST/'creditos.txt')
  for src,name in [('COPYING.txt','freedoom-licencia.txt'),('CREDITOS-FREEDOOM.txt','freedoom-creditos.txt')]:

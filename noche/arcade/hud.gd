@@ -12,7 +12,7 @@ var mostrar_fps:=true
 var portada:Texture2D
 var filtro_portada_activo=false
 var filtro_portada_anterior=CanvasItem.TEXTURE_FILTER_PARENT_NODE
-const PORTADA="res://noche/arcade/marca/portada.jpeg"
+const PORTADA="res://noche/arcade/marca/logo.png"
 var records=preload("res://noche/arcade/records.gd").new()
 
 func reiniciar():
@@ -130,7 +130,7 @@ func dibujar_portada(g,w:float,h:float):
  g.bar(0,0,w,h,Color("#090609"))
  if portada==null and ResourceLoader.exists(PORTADA):portada=load(PORTADA)
  if portada:
-  # Contain sin recortar el logo original ni el lema impreso de la portada.
+  # Contain mantiene íntegros todos los extremos del emblema y su lema.
   var tam=portada.get_size();var escala=minf(w*.97/tam.x,h*.50/tam.y)
   var medida=tam*escala
   g.hud.draw_texture_rect(portada,Rect2(Vector2(cx-medida.x*.5,h*.025+(h*.50-medida.y)*.5),medida),false)
