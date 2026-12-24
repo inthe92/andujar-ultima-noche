@@ -23,6 +23,7 @@ var buttons={}
 var menu={}
 var shot=false
 var arcade=false
+var clasico=false
 var seguro=12.
 var limite_hud=69.
 var limite_cabecera=49.
@@ -139,7 +140,7 @@ func press_arcade(id,p:Vector2,_cerca:bool)->String:
 		if fire_id<0:
 			fire_id=id;shot=true;anchor[id]=p
 		return ""
-	if p.distance_to(centers.jump)<radii.jump*1.06:
+	if not clasico and p.distance_to(centers.jump)<radii.jump*1.06:
 		if jump_id<0:
 			jump_id=id;return "jump"
 		return ""

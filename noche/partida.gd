@@ -304,6 +304,8 @@ func step(inputs,dt):
 				p.dir=direccion_apuntado_historia(direccion_base,p.gun)
 				right=Vector3(cos(p.dir.x),0,sin(p.dir.x))
 				front=Vector3(right.z,0,-right.x)
+			elif arcade and input.get("clasico",false):
+				p.dir=preload("res://noche/arcade/clasico.gd").direccion_disparo(self,p,direccion_base)
 			shoot(p,front,right)
 			p.dir=direccion_base
 		if p.p.y<0.:continue

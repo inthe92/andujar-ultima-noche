@@ -268,7 +268,7 @@ func mandos_tactil(g,d):
  g.hud.draw_circle(start+p.stick*r*.70,r*.40,Color("#fff0cfa7"))
  if p.move_id<0:g.txt("MOVER",start.x,start.y+5.,15,WHITE)
  elif p.sprinting():g.txt("CORRER",start.x,start.y-r-8.,14,GOLD)
- for k in ["fire","jump"]:
+ for k in (["fire"] if g.clasico_arcade.activo else ["fire","jump"]):
   var at:Vector2=p.centers[k];var radius:float=p.radii[k]
   var active=p.fire_id>=0 if k=="fire" else p.jump_id>=0
   var c=RED if k=="fire" else GOLD

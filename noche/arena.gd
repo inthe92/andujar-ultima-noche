@@ -66,6 +66,7 @@ var voces_arcade
 var musica_arcade
 var diagnostico_arcade_tiempo=0.
 var diagnostico_arcade_web
+var clasico_arcade
 var checkpoint_arcade
 var menu_arcade=preload("res://noche/arcade/menu_principal.gd").new()
 var iglesia_arcade
@@ -92,6 +93,9 @@ func _ready():
 		# Las ejecuciones automáticas de QA no escriben ni leen partidas reales.
 		if not Array(opts).any(func(arg):return arg in ["--solo","--bot","--review","--net-test"]) and "--script" not in OS.get_cmdline_args():
 			checkpoint_arcade=preload("res://noche/arcade/checkpoint.gd").new()
+		clasico_arcade=preload("res://noche/arcade/clasico.gd").new(not Array(opts).any(func(arg):return arg in ["--solo","--bot","--review","--net-test"]))
+		pad_input.clasico=clasico_arcade.activo
+		clasico_arcade.cambiado.connect(_aplicar_clasico)
 		giroscopio.configurar()
 		perfil_deck=PerfilDeck.disponible(opts,(OS.has_feature("linux") or OS.has_feature("macos") or OS.has_feature("windows")) and not OS.has_feature("web"),(OS.get_environment("SteamDeck")=="1" or OS.has_feature("arcade_deck"))) and "--tactil" not in opts
 		if perfil_deck:deck=PerfilDeck.new()
@@ -810,6 +814,23 @@ func aplicar_giroscopio(giro:Vector2):
 	if giro!=Vector2.ZERO:
 		rotate_aim(Vector2(giro.x,giro.y*(-1. if pad_input.invert else 1.)))
 
+func _aplicar_clasico(valor:bool):
+	pad_input.clasico=valor
+	clear_input();acciones_pulsadas.clear();agachado_mando=false
+	if not valor:return
+	pitch=0.
+	if sim and sim.players.has(1):
+		var p=sim.players[1]
+		p.dir=Vector2(p.dir.x,0.)
+		p.arcade_roll=0.;p.arcade_ads=false
+	if is_instance_valid(camera) and state=="play":camera.rotation.x=0.
+
+func rotate_aim(d):
+	if arcade_mode and clasico_arcade and clasico_arcade.activo:
+		yaw=wrapf(yaw+d.x,-PI,PI);pitch=0.
+		return
+	super.rotate_aim(d)
+
 func entrada_tactil_arcade(event)->bool:
 	if not arcade_mode:return false
 	if perfil_deck and (event is InputEventScreenTouch or event is InputEventScreenDrag):return true
@@ -847,7 +868,7 @@ func entrada_tactil_arcade(event)->bool:
 	var accion=pad_input.press(event.index,event.position,false)
 	match accion:
 		"pause":stop("pause")
-		"jump":jump=true
+		"jump":jump=not clasico_arcade.activo
 		"reload":request_reload()
 		"weapon":swap(1)
 	return true
@@ -912,7 +933,7 @@ func _input(event):
 		if state=="play":
 			match event.button_index:
 				JOY_BUTTON_START:stop("pause")
-				JOY_BUTTON_A:jump=true
+				JOY_BUTTON_A:jump=not clasico_arcade.activo
 				JOY_BUTTON_X:request_reload()
 				JOY_BUTTON_Y:acciones_pulsadas.shield=true
 				JOY_BUTTON_B:acciones_pulsadas.kick=true
@@ -925,6 +946,7 @@ func _input(event):
 				JOY_BUTTON_RIGHT_SHOULDER:swap(1)
 			return
 	if arcade_mode and state=="play":
+		if clasico_arcade.activo and event is InputEventKey and event.keycode==KEY_SPACE:return
 		if event is InputEventMouseMotion and not touch:
 			if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED or event.button_mask&MOUSE_BUTTON_MASK_LEFT:
 				rotate_aim(event.relative*.00255*Vector2(pad_input.GAIN[pad_input.sensitivity[0]],pad_input.GAIN[pad_input.sensitivity[1]]*(-1. if pad_input.invert else 1.)))
@@ -1054,9 +1076,10 @@ func _physics_process(dt):
 		gatillo=Input.get_joy_axis(portada.pad.id,JOY_AXIS_TRIGGER_RIGHT)>.45
 	if not browsing and not bloqueado_deck:yaw+=dt*2.7*(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)))
 	if state!="play" or browsing:axes=Vector2.ZERO
-	if arcade_mode and touch and state=="play" and pad_input.ayuda_apuntado and (pad_input.aim_id>=0 or pad_input.fire_id>=0 or pad_input.shot):
+	if arcade_mode and not clasico_arcade.activo and touch and state=="play" and pad_input.ayuda_apuntado and (pad_input.aim_id>=0 or pad_input.fire_id>=0 or pad_input.shot):
 		var ajuste=preload("res://noche/arcade/asistencia.gd").ajustar(sim,sim.players[1],Vector2(yaw,pitch),dt)
 		yaw=ajuste.x;pitch=ajuste.y
+	if arcade_mode and clasico_arcade.activo:pitch=0.
 	var control={"axes":axes.limit_length(1.),"dir":Vector2(yaw,pitch),"fire":not tour and not browsing and state=="play" and (gatillo or firing or pad_input.firing_now() or (not arcade_mode and Input.is_key_pressed(KEY_CTRL))),"jump":jump,"fast":wants_sprint(),"gun":next_gun,"reload":reload_pressed}
 	if arcade_mode:
 		# En móvil, quedarse sin cargador no obliga a buscar un botón.
@@ -1079,6 +1102,10 @@ func _physics_process(dt):
 		if bloqueado_deck:
 			control.axes=Vector2.ZERO;control.jump=false;control.reload=false;control.ads=false;control.fast=false;control.sprint=false
 			for accion in ["kick","grenade","light","roll","shield","taunt","unload","dropammo"]:control.erase(accion)
+	if arcade_mode and clasico_arcade.activo:
+		# Sólo las acciones de locomoción avanzadas quedan desactivadas.
+		# Armas/recarga/remates y plataformas automáticas conservan sus reglas.
+		control.clasico=true;control.jump=false;control.ads=false;control.crouch=false;control.erase("roll")
 	if story_view and arsenal==0:control.fire=false
 	if reload_pressed:reload_seq+=1
 	reload_pressed=false
@@ -1464,7 +1491,9 @@ func update_view():
 		yaw=aim.x
 		pitch=aim.y
 		in_reveal=false
+	if arcade_mode and clasico_arcade.activo and state=="play":pitch=0.
 	super.update_view()
+	if arcade_mode and clasico_arcade.activo and state=="play":camera.rotation.x=0.
 	if perfil_deck and state=="play" and deck_pos_previa.is_finite() and deck_pos_previa.distance_to(pos)<2.5:
 		camera.position+=deck_pos_previa.lerp(pos,Engine.get_physics_interpolation_fraction())-pos
 	if arcade_mode:remate_tercera.actualizar(self)
