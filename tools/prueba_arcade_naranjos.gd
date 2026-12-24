@@ -21,7 +21,19 @@ func run():
  check(atlas.get_size()==Vector2(576,1344) and mat.get_shader_parameter("filas")==4.,"El atlas HD se divide en exactamente 3 columnas y 4 filas, no en seis filas")
  check(a.lote.mesh.size.is_equal_approx(Vector2(128,224)/112.),"La densidad HD no altera la geometría ni el anclaje del árbol")
  check(a.lote!=null and a.lote.visible_instance_count==a.arboles.size() and a.arboles.all(func(r):return not r.modelo.visible and r.estado==0),"Todos los árboles del lote sanos usan ahora un lote 2D; malla oculta")
- check(g.get_node("Centro/Arbolado").get_children().filter(func(n):return n.has_method("medida_original") and int(n.familia)>3).all(func(n):return n.modelo.visible),"Otras especies mantienen su geometría 3D")
+ check(a.estaticos.size()==20 and a.estaticos.filter(func(r):return r.familia==5).size()==14 and a.estaticos.filter(func(r):return r.familia==6).size()==6,"14 almeces y seis jacarandas originales")
+ check(a.lote_estatico!=null and a.lote_estatico.visible_instance_count==20 and a.estaticos.all(func(r):return not r.modelo.visible),"Segundo lote 2D: ninguna malla de árbol visible")
+ check(a.raiz.cast_shadow==0 and a.raiz_estatica.cast_shadow==0,"Ninguna sombra dinámica añadida a los lotes")
+ var tris_antes=0
+ for r in a.estaticos:
+  var nodos=r.modelo.find_children("*","MeshInstance3D",true,false)
+  if r.modelo is MeshInstance3D:nodos.push_front(r.modelo)
+  for n in nodos:
+   for surf in n.mesh.get_surface_count():
+    var indices=n.mesh.surface_get_array_index_len(surf)
+    tris_antes+=(indices if indices>0 else n.mesh.surface_get_array_len(surf))/3
+ check(tris_antes>40,"Reducción de geometría original: %s triángulos a 40" % tris_antes)
+ print("ARBOLES 3D->2D: ",tris_antes," -> 40, 67 quads =134 triángulos")
  var n_alcorques=g.district.alcorques_urbanos.alcorques
  var i=0
  for j in a.arboles.size():
@@ -89,6 +101,28 @@ func run():
  await foto(g,"arcade-platano-calcinado")
  a.avanzar(4.);check(pl.estado==5 and nivel.blocked(pos)==colision,"Plátano: tocón con colisión intacta")
  await foto(g,"arcade-platano-tocon")
+ var posiciones_estaticas=[]
+ for r in a.estaticos:
+  posiciones_estaticas.append([r.p,nivel.blocked(r.p)])
+ for familia in [5,6]:
+  if DisplayServer.get_name()=="headless":break
+  var opciones=[]
+  for r in a.estaticos:
+   if r.familia!=familia:continue
+   var pp=d.puntos.filter(func(q):return q.distance_to(r.p)>9. and q.distance_to(r.p)<16. and nivel.visible(q+Vector3.UP,r.p+Vector3.UP*3.1))
+   for q in pp:
+    var limpio=true
+    for otro in a.estaticos+a.arboles:
+     if otro.p==r.p:continue
+     var cercano=Geometry3D.get_closest_point_to_segment(otro.p,q,r.p)
+     if cercano.distance_to(otro.p)<1.9:
+      limpio=false;break
+    if limpio:opciones.append({"r":r,"q":q})
+  if opciones.is_empty():continue
+  var opcion=opciones[0]
+  jugador.p=opcion.q;g.reflect()
+  var dir=opcion.r.p-opcion.q;g.yaw=atan2(dir.x,-dir.z);g.pitch=.09;g.update_view();g.hud.queue_redraw()
+  await foto(g,"arcade-almez-2d" if familia==5 else "arcade-jacaranda-2d")
  var prev_calcinados=a.total_calcinados
  for j in a.arboles.size():a.encender(j)
  check(a.activos.size()==a.MAX_ACTIVOS and a.lote.visible_instance_count==a.arboles.size(),"Máximo seis incendios simultáneos y lote único")
@@ -97,9 +131,11 @@ func run():
  g.prepare();var siguiente=g.sim.arcade.naranjos
  check(siguiente.arboles.size()==a.arboles.size() or a.arboles.is_empty(),"Reinicio elimina gestor anterior")
  check(siguiente.arboles.all(func(r):return r.estado==0 and not r.modelo.visible) and siguiente.lote.visible_instance_count==siguiente.arboles.size(),"Reinicio devuelve todos los sprites sanos del lote")
- var primeros=siguiente.arboles.duplicate()
+ check(siguiente.estaticos.size()==20 and siguiente.lote_estatico.visible_instance_count==20 and siguiente.estaticos.all(func(r):return not r.modelo.visible),"Reinicio conserva ambos lotes 2D")
+ var primeros=siguiente.arboles.duplicate()+siguiente.estaticos.duplicate()
  siguiente.desmontar()
  check(primeros.all(func(r):return r.modelo.visible==r.visible_original),"Salir del gestor restituye el modelo original")
+ check(posiciones_estaticas.all(func(r):return g.sim.level.blocked(r[0])==r[1]),"Las 20 posiciones conservan su colisión preexistente al desmontar el lote")
  g.queue_free();await process_frame
  print("ARCADE ARBOLADO · ",errores," fallos")
  quit(errores)

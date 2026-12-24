@@ -13,6 +13,9 @@ const DURACION=[0.,2.2,2.7,2.9,3.8,0.]
 # Familias de los modelos existentes: tres variantes de naranjo, plátano.
 const ESPECIES={0:0,1:0,2:0,3:1}
 var arboles:Array=[]
+var estaticos:Array=[]
+var raiz_estatica:MultiMeshInstance3D
+var lote_estatico:MultiMesh
 var activos:Array=[]
 var mundo
 var raiz:MultiMeshInstance3D
@@ -36,9 +39,24 @@ func montar(parent:Node3D,layout:Node3D,nivel):
   push_warning("Atlas de árbol inválido; se conservan modelos 3D")
   return
  var familias_disponibles=FILAS_ATLAS/2
+ var atlas_original:Texture2D=preload("res://andujar/atlas/arbolado_centro.png")
+ var estaticos_validos=atlas_original and atlas_original.get_size()==Vector2(1536,1024)
  if parent.has_node("NaranjosIncendioArcade"):parent.get_node("NaranjosIncendioArcade").free()
  for item in layout.get_tree().get_nodes_in_group("modelo_3d_sustituto"):
-  if not layout.is_ancestor_of(item) or not item.has_method("medida_original"):continue
+  if not layout.get_parent().is_ancestor_of(item) or not item.has_method("medida_original"):continue
+  if int(item.familia) in [5,6] and estaticos_validos and is_instance_valid(item.modelo):
+   # Reutiliza el recorte original, incluida su escala y punto de anclaje,
+   # sin sustituir el almez por un naranjo ni inventar fases de incendio.
+   var medida_estatica:Vector2=item.medida_original()
+   var escala_estatica:Vector3=item.global_transform.basis.get_scale().abs()
+   var h_estatica=medida_estatica.y*escala_estatica.y
+   if h_estatica<.3:continue
+   estaticos.append({"n":item,"modelo":item.modelo,"visible_original":item.modelo.visible,
+    "familia":int(item.familia),"p":item.global_position,"local":parent.to_local(item.global_position),
+    "w":medida_estatica.x*escala_estatica.x,"h":h_estatica,
+    "offset_y":item.offset.y*item.pixel_size*escala_estatica.y})
+   item.modelo.hide()
+   continue
   var especie:int=ESPECIES.get(int(item.familia),-1)
   if especie<0 or especie>=familias_disponibles or not is_instance_valid(item.modelo):continue
   var medida:Vector2=item.medida_original()
@@ -58,7 +76,27 @@ func montar(parent:Node3D,layout:Node3D,nivel):
  lote.instance_count=arboles.size();lote.visible_instance_count=0;raiz.multimesh=lote
  parent.add_child(raiz)
  refrescar_lote()
- print("ÁRBOLES ARCADE · ",arboles.size()," modelos; máximo ",MAX_ACTIVOS," incendios activos")
+ montar_estaticos(parent,atlas_original)
+ print("ÁRBOLES ARCADE · ",arboles.size()," sprites animables + ",estaticos.size()," sprites originales; máximo ",MAX_ACTIVOS," incendios activos")
+
+func montar_estaticos(parent:Node3D,textura:Texture2D):
+ if estaticos.is_empty():return
+ raiz_estatica=MultiMeshInstance3D.new();raiz_estatica.name="ArbolesOriginalesArcade"
+ raiz_estatica.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ var mat=ShaderMaterial.new();mat.shader=preload("res://noche/arcade/arbol_original.gdshader");mat.set_shader_parameter("atlas",textura)
+ var quad=QuadMesh.new();quad.size=Vector2.ONE;quad.material=mat
+ lote_estatico=MultiMesh.new();lote_estatico.transform_format=MultiMesh.TRANSFORM_3D;lote_estatico.use_custom_data=true;lote_estatico.mesh=quad
+ lote_estatico.instance_count=estaticos.size()
+ for i in estaticos.size():
+  var row:Dictionary=estaticos[i]
+  var center:Vector3=row.local+Vector3.UP*row.offset_y
+  var basis=Basis().scaled(Vector3(row.w,row.h,row.w))
+  lote_estatico.set_instance_transform(i,Transform3D(basis,center))
+  lote_estatico.set_instance_custom_data(i,Color(1. if row.familia==6 else 0.,0.,0.,0.))
+ lote_estatico.visible_instance_count=estaticos.size()
+ raiz_estatica.multimesh=lote_estatico
+ parent.add_child(raiz_estatica)
+
 
 func estado_visual(row:Dictionary,estado:int):
  # Cada fase utiliza su fila real del atlas; ni la malla original ni
@@ -128,6 +166,9 @@ func refrescar_lote():
 func desmontar():
  for row in arboles:
   if is_instance_valid(row.modelo):row.modelo.visible=row.visible_original
+ for row in estaticos:
+  if is_instance_valid(row.modelo):row.modelo.visible=row.visible_original
  if is_instance_valid(raiz):raiz.free()
- arboles.clear();activos.clear();total_calcinados=0
- lote=null;raiz=null;mundo=null
+ if is_instance_valid(raiz_estatica):raiz_estatica.free()
+ arboles.clear();estaticos.clear();activos.clear();total_calcinados=0
+ lote=null;raiz=null;lote_estatico=null;raiz_estatica=null;mundo=null
