@@ -10,6 +10,8 @@ var decor=preload("res://noche/arcade/hud_metal.gd").new()
 var indicador_remate=preload("res://noche/arcade/indicador_remate.gd").new()
 var mostrar_fps:=true
 var portada:Texture2D
+var filtro_portada_activo=false
+var filtro_portada_anterior=CanvasItem.TEXTURE_FILTER_PARENT_NODE
 const PORTADA="res://noche/arcade/marca/portada.jpeg"
 var records=preload("res://noche/arcade/records.gd").new()
 
@@ -39,7 +41,7 @@ func dibujar(g):
  if g.touch:dibujar_tactil(g,d,w,h);return
  if g.state=="title":
   dibujar_portada(g,w,h);return
- portada=null
+ cerrar_portada(g)
  var pad=decor.altura(w,h)
  var y=h-pad
  if g.state=="play":
@@ -110,7 +112,17 @@ func boton(g,rect:Rect2,etiqueta:String,col:Color=GOLD,activo=false,font=16):
  decor.panel(g,rect,activo)
  decor.texto_fino(g,etiqueta,rect.get_center().x,rect.get_center().y+font*.33,rect.size.x,font,col)
 
+func cerrar_portada(g):
+ portada=null
+ if filtro_portada_activo:
+  g.hud.texture_filter=filtro_portada_anterior
+  filtro_portada_activo=false
+
 func dibujar_portada(g,w:float,h:float):
+ if not filtro_portada_activo:
+  filtro_portada_anterior=g.hud.texture_filter
+  g.hud.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+  filtro_portada_activo=true
  var cx=w*.5
  g.bar(0,0,w,h,Color("#090609"))
  if portada==null and ResourceLoader.exists(PORTADA):portada=load(PORTADA)
@@ -238,7 +250,7 @@ func dibujar_tactil(g,d,w:float,h:float):
  var cx=w*.5
  if g.state=="title":
   dibujar_portada(g,w,h);return
- portada=null
+ cerrar_portada(g)
  if g.state=="pause":
   g.draw_settings(cx,h*.5)
   return

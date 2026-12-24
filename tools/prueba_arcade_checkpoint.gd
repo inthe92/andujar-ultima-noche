@@ -65,6 +65,8 @@ func run():
  check(g.checkpoint_arcade.guardar(sim),"Checkpoint de oleada 19")
  g.checkpoint_arcade=Checkpoint.new(ruta);g.stop("dead");g.prepare();g.state="title"
  await foto("titulo-vertical")
+ root.size=Vector2i(1053,486);await process_frame;g.fit_window();g.pad_input.layout(g.hud.size)
+ await foto("titulo-horizontal")
  tap(g.checkpoint_rect(0).get_center())
  sim=g.sim;d=sim.arcade;p=sim.players[1]
  check(g.state=="play" and d.ronda==19 and d.superadas==19 and p.hp==55,"Título continúa desde la 19")
