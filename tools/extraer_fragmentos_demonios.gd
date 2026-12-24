@@ -1,12 +1,12 @@
 extends SceneTree
 # Hoja propia 4×3 de 2304×1728. Únicamente piezas fantásticas y efectos;
-# no se incorpora la cabeza separada ni la salpicadura roja de las celdas 0/8.
+# se incorpora la salpicadura roja estilizada; la cabeza separada se omite.
 const ROOT="res://noche/arcade/recursos_propios/"
 const C=192
 const SRC=576
 const COLS=4
 const ROWS=3
-const LIMPIAS=[1,2,3,4,5,6,7,9,10,11]
+const LIMPIAS=[1,2,3,4,5,6,7,8,9,10,11]
 func quitar_blanco(c:Color,fx:bool)->Color:
  var mn=minf(c.r,minf(c.g,c.b));var mx=maxf(c.r,maxf(c.g,c.b));var chroma=mx-mn
  var hot=smoothstep(.04,.18,c.r-c.b)*smoothstep(.76,.97,c.r)*smoothstep(.47,.67,c.g)
@@ -42,7 +42,7 @@ func _initialize():
   for y in range(2,C-2):
    for x in range(2,C-2):
     var sx=left+roundi((float(x)+.5)*SRC/C);var sy=top+roundi((float(y)+.5)*SRC/C)
-    var c=fuente.get_pixel(sx,sy);var recorte=quitar_blanco(c,id>=9)
+    var c=fuente.get_pixel(sx,sy);var recorte=quitar_blanco(c,id>=8)
     if id==10 and Vector2(x-C*.5,y-C*.5).length()<23. and nucleo(fuente,sx,sy,left,top,c):recorte=Color(c.r,c.g,c.b,maxf(recorte.a,.90))
     celda.set_pixel(x,y,recorte)
   if celda.get_used_rect().size.x<10:push_error("Celda fantasía vacía");quit(2);return

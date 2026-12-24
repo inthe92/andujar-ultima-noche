@@ -7,8 +7,8 @@ const CAP_ARCADE=48
 const RESTOS_ARCADE=36
 const CAP_MOVIL=24
 const RESTOS_MOVIL=20
-# Atlas propio de adornos y energía de monstruos fantásticos. Nunca se usan
-# cabeza separada ni salpicadura roja: las derrotas conservan su ceniza propia.
+# Atlas propio de adornos, energía y salpicadura roja de monstruos ficticios.
+# La cabeza separada se omite; la derrota conserva su animación de ceniza.
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const FRAGMENTOS="res://noche/arcade/recursos_propios/fragmentos_demonios.png"
 const FC=192
@@ -19,6 +19,7 @@ const ARMADURA=4
 const CUERNO=5
 const CADENA=6
 const BACULO=7
+const SANGRE=8
 const HUMO=9
 const CHISPA=10
 const BRASAS=11
@@ -43,6 +44,9 @@ var seed_fx=RandomNumberGenerator.new()
 var drops=[]
 var pool
 var fragmentos:Texture2D
+var remate_seq_visto:=0
+var remates_pendientes:Array=[]
+var remates_fx:=0
 
 const UP=Vector3.UP
 func _ready():
@@ -79,13 +83,14 @@ func reset():
 	seen.clear()
 	previous.clear()
 	impactos_previos.clear()
+	remate_seq_visto=0;remates_pendientes.clear();remates_fx=0
 	for b in pieces:
 		b.node.visible=false
 		b.life=0.
 
 func rand(a,b):return seed_fx.randf_range(a,b)
 
-func emit(tex,p,v,floor_y,size,duration,flat=false,permanent=false):
+func emit(tex,p,v,floor_y,size,duration,flat=false,permanent=false,prioridad=0):
 	var b
 	var limite=CAP_MOVIL if movil_ligero else (CAP_ARCADE if arcade_ligero else CAP)
 	var limite_restos=RESTOS_MOVIL if movil_ligero else RESTOS_ARCADE
@@ -108,8 +113,18 @@ func emit(tex,p,v,floor_y,size,duration,flat=false,permanent=false):
 			settling.append(b)
 		else:pieces.append(b)
 	else:
-		b=pieces[cursor]
-		cursor=(cursor+1)%limite
+		# La piscina no crece por el remate. Una chispa ordinaria nunca
+		# sobrescribe sangre/fragmentos prioritarios aún visibles del remate.
+		var slot=cursor
+		if arcade_ligero:
+			var hallado=false
+			for i in limite:
+				if pieces[slot].life<=0. or int(pieces[slot].get("prioridad",0))<=prioridad:
+					hallado=true;break
+				slot=(slot+1)%limite
+			if not hallado:return null
+		b=pieces[slot]
+		cursor=(slot+1)%limite
 	var node=b.node
 	node.material_override=null
 	node.region_enabled=false
@@ -133,6 +148,10 @@ func emit(tex,p,v,floor_y,size,duration,flat=false,permanent=false):
 	b.age=0.
 	b.flotante=false
 	b.fx_arcade=false
+	b.prioridad=prioridad
+	b.remate_seq=0
+	b.min_cerca=.12
+	b.opacidad_fx=1.
 	return b
 
 func spray(p,amount,base):
@@ -144,13 +163,14 @@ func spray(p,amount,base):
 
 # Los fragmentos y fogonazos comparten exactamente la piscina anterior de
 # 48 (Mac/Deck) o 24 (móvil). No se añaden restos permanentes ni luces.
-func fragmento(celda:int,p:Vector3,v:Vector3,base:float,tam:float,duracion:float,flotante=false):
+func fragmento(celda:int,p:Vector3,v:Vector3,base:float,tam:float,duracion:float,flotante=false,prioridad=0,remate_seq=0):
 	if not fragmentos:return null
 	var limite=CAP_MOVIL if movil_ligero else CAP_ARCADE
 	while pieces.size()>limite:
 		var sobrante=pieces.pop_back();sobrante.node.queue_free()
 	cursor=posmod(cursor,limite)
-	var b=emit(fragmentos,p,v,base,tam,duracion)
+	var b=emit(fragmentos,p,v,base,tam,duracion,false,false,prioridad)
+	if b==null:return null
 	var sp:Sprite3D=b.node
 	sp.region_enabled=true
 	sp.region_rect=Rect2(celda%4*FC,floori(float(celda)/4.)*FC,FC,FC)
@@ -158,8 +178,57 @@ func fragmento(celda:int,p:Vector3,v:Vector3,base:float,tam:float,duracion:float
 	sp.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	sp.alpha_scissor_threshold=.22
 	if flotante:sp.alpha_cut=SpriteBase3D.ALPHA_CUT_DISABLED
-	b.size=sp.pixel_size;b.flotante=flotante;b.fx_arcade=true;b.celda=celda
+	b.size=sp.pixel_size;b.flotante=flotante;b.fx_arcade=true;b.celda=celda;b.remate_seq=remate_seq
 	return b
+
+func marca_roja(game,p:Vector3,tam:float,duracion:float,prioridad:int,remate_seq=0):
+	# Marca horizontal en el suelo de vida finita; comparte la misma piscina.
+	var suelo:float=game.sim.level.surface(p.x,p.z,p.y+.10)+.075
+	var b=fragmento(SANGRE,Vector3(p.x,suelo,p.z),Vector3.ZERO,suelo,tam,duracion,true,prioridad,remate_seq)
+	if b==null:return
+	b.rest=true;b.flat=true;b.turn=0.;b.opacidad_fx=.72
+	b.node.modulate=Color(.62,.42,.42,.72)
+	b.node.basis=Basis(Vector3.RIGHT,-PI*.5)*Basis(Vector3.BACK,b.angle)
+
+func evento_remate(game)->Dictionary:
+	if game.sim==null or not game.sim.players.has(1):return {}
+	return game.sim.players[1].get("arcade_remate_evento",{})
+
+func agendar_remate(game,e=null)->bool:
+	var evento=evento_remate(game)
+	if evento.is_empty():return false
+	var coincide=e!=null and e.id==evento.get("id",-1)
+	var seq=int(evento.get("seq",0))
+	if seq>remate_seq_visto:
+		remate_seq_visto=seq
+		var altura:float=float(e.get("brutal_altura",2.0)) if coincide else 2.0
+		# El fogonazo llega al gesto de impacto del remate, independientemente de
+		# que la cámara real pueda hacer su encuadre o no (el daño ya está hecho).
+		if remates_pendientes.size()>=3:remates_pendientes.pop_front()
+		remates_pendientes.append({"evento":evento.duplicate(),"restante":.34,"alto":altura})
+	return coincide
+
+func estallido_remate(game,pendiente:Dictionary):
+	var e:Dictionary=pendiente.evento
+	var p:Vector3=e.victima
+	var h:float=pendiente.alto
+	var seq:int=e.get("seq",0)
+	var at=p+UP*h*.55
+	var base=p.y+.058
+	var cantidad=3 if movil_ligero else 5
+	# Gran salpicadura centrada y detalles rojos fugaces; a diferencia de
+	# sangre ordinaria, mantienen lectura a corta distancia sin cebar la vista.
+	var principal=fragmento(SANGRE,at,UP*.24,base,1.08 if movil_ligero else 1.28,.92,true,3,seq)
+	if principal!=null:principal.min_cerca=.68;principal.opacidad_fx=.95
+	for j in cantidad:
+		var punto=at+Vector3(rand(-.24,.24),rand(-.16,.22),rand(-.24,.24))
+		var vel=Vector3(rand(-2.2,2.2),rand(.35,2.3),rand(-2.2,2.2))
+		fragmento(SANGRE,punto,vel,base,rand(.19,.42),rand(.45,.84),false,3,seq)
+	var piezas:Array=FAMILIAS_FRAGMENTO.get(str(e.get("alias","")),[CUERNO,CADENA,ARMADURA])
+	for j in (1 if movil_ligero else 2):
+		fragmento(piezas[j%piezas.size()],at,Vector3(rand(-2.,2.),rand(1.,2.8),rand(-2.,2.)),base,rand(.34,.55),1.25,false,3,seq)
+	marca_roja(game,p,1.55 if movil_ligero else 1.9,3.0,3,seq)
+	remates_fx+=1
 
 func impacto_arcade(game,e,p:Vector3,hit:bool):
 	# La simulación y el director de demonios ya resuelven daño, derribo y
@@ -169,23 +238,30 @@ func impacto_arcade(game,e,p:Vector3,hit:bool):
 	var at:Vector3=e.get("impacto",p+UP*h*.63)
 	if e.life>0:
 		if hit:
-			fragmento(CHISPA,at,Vector3(rand(-.3,.3),rand(.12,.6),rand(-.3,.3)),base,rand(.38,.60),.32,true)
-			if not movil_ligero and e.get("jefe_arcade",false):fragmento(BRASAS,at,Vector3.UP*.28,base,.46,.50,true)
+			var fuerte=bool(e.get("jefe_arcade",false)) or e.get("cut",false)
+			fragmento(SANGRE,at,Vector3(rand(-.3,.3),rand(.12,.6),rand(-.3,.3)),base,rand(.65,.94) if fuerte else rand(.48,.72),.52,true,1)
+			if fuerte or int(e.get("golpes",0))%3==0:
+				fragmento(CHISPA,at,UP*.36,base,.38,.28,true,0)
 		return
 	if seen.has(e.id):return
 	seen[e.id]=true
 	var heavy=bool(e.get("jefe_arcade",false)) or e.death in [2,Arms.CUT_DEATH]
+	var remate=agendar_remate(game,e)
 	game.audio("impacto",-8. if heavy else -13.,rand(.83,1.2))
-	if not fragmentos:return
+	if not fragmentos or remate:return
 	var piezas:Array=FAMILIAS_FRAGMENTO.get(str(e.get("brutal","")),[CUERNO,CADENA,ARMADURA])
 	var origen=p+UP*h*.52
+	if not remate:
+		fragmento(SANGRE,origen,UP*.18,base,rand(.85,1.12) if heavy else rand(.60,.88),.65,true,2)
+		if not movil_ligero and heavy:fragmento(SANGRE,origen+UP*.2,Vector3(rand(-1.,1.),.55,rand(-1.,1.)),base,.42,.55,false,2)
+		marca_roja(game,p,rand(1.05,1.4) if heavy else rand(.75,1.),2.3,1)
 	var cantidad=2 if movil_ligero else (4 if heavy else 3)
 	for j in cantidad:
 		var celda:int=piezas[(j+seed_fx.randi_range(0,piezas.size()-1))%piezas.size()]
 		var vel=Vector3(rand(-2.2,2.2),rand(.8,2.6),rand(-2.2,2.2))
-		fragmento(celda,origen,vel,base,rand(.23,.44),rand(.7,1.45))
-	fragmento(HUMO,origen,UP*.72,base,rand(.68,.92),1.0,true)
-	if not movil_ligero or heavy:fragmento(BRASAS,origen,UP*.38,base,rand(.52,.75),.7,true)
+		fragmento(celda,origen,vel,base,rand(.23,.44),rand(.7,1.45),false,0)
+	fragmento(HUMO,origen,UP*.72,base,rand(.68,.92),1.0,true,0)
+	if not movil_ligero or heavy:fragmento(BRASAS,origen,UP*.38,base,rand(.52,.75),.7,true,0)
 
 func impact(game,e,p):
 	var id=e.id
@@ -281,8 +357,27 @@ func impact(game,e,p):
 		b.angle=0.
 		b.turn=rand(-6.,6.) if heavy or (high and i==0) else rand(-1.1,1.1)
 
+# Reloj común de eventos de presentación. La ruta congelada llama sólo
+# avanzar_remate: los efectos de la horda no avanzan ni caducan durante ella.
+func preparar_remates(dt,game):
+	agendar_remate(game)
+	for i in range(remates_pendientes.size()-1,-1,-1):
+		var r=remates_pendientes[i];r.restante-=dt
+		if r.restante<=0.:
+			estallido_remate(game,r);remates_pendientes.remove_at(i)
+
+func avanzar_remate(dt,game):
+	if not arcade_ligero:return
+	preparar_remates(dt,game)
+	# Sólo las partículas que pertenecen al evento actual: ni un remate
+	# anterior ni las salpicaduras normales envejecen mientras se congela.
+	for b in pieces:
+		if b.life>0. and int(b.get("remate_seq",0))==remate_seq_visto and remate_seq_visto>0:
+			_move_piece(dt,game,b)
+
 func advance(dt,game):
 	if arcade_ligero:
+		preparar_remates(dt,game)
 		limpieza_tiempo+=dt
 		if limpieza_tiempo>=1.:
 			limpieza_tiempo=0.
@@ -308,7 +403,7 @@ func _move_piece(dt,game,b):
 	if b.get("flotante",false):
 		sp.position+=b.v*dt
 		b.angle+=b.turn*dt*.16
-		sp.modulate.a=clampf(b.life/.2,0.,1.)
+		sp.modulate.a=float(b.get("opacidad_fx",1.))*clampf(b.life/.25,0.,1.)
 	elif not b.rest:
 		b.v.y-=14.*dt
 		b.angle+=b.turn*dt
@@ -332,7 +427,7 @@ func _move_piece(dt,game,b):
 	sp.basis=facing*Basis(Vector3.BACK,b.angle)
 	if b.rest and not sp.region_enabled and not b.flat:
 		sp.modulate=Color("902c3b")
-	var close=1. if is_inf(b.life) else clampf(sp.position.distance_to(game.camera.position)*.64,.12,1.)
+	var close=1. if is_inf(b.life) else clampf(sp.position.distance_to(game.camera.position)*.64,float(b.get("min_cerca",.12)),1.)
 	sp.pixel_size=b.size*close*minf(1.,b.life*3.)*(minf(1.,.28+b.age*1.6) if b.flat else 1.)
 
 # Irregular central pool with narrow trails, separate droplets and a broken wet rim.
