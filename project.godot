@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="ANDÚJAR ARCADE: LA ÚLTIMA RESACA"
-config/icon="res://noche/arcade/marca/icono.svg"
+config/icon="res://noche/arcade/marca/icono_hd.png"
 run/main_scene="res://noche/portada/inicio.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Godot/app_userdata/Andujar Arcade"
