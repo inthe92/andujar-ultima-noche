@@ -45,7 +45,7 @@ func run():
  check(p.arcade_granadas==antes-1 and a.granadas.size()==1 and vista.accion_visual(p).grupo=="accion_granada","Petardo real consume una unidad y activa arte propio")
  p.arcade_grenade_fx=0.;p.arcade_kick_fx=0.
  # Flag de presentación del remate, separado de su lógica y cámara externa.
- p.arcade_remate_fx=.72;p.arcade_kick_fx=.3
+ p.arcade_remate_fx=preload("res://noche/arcade/brutal_acciones.gd").DURACION_REMATE;p.arcade_kick_fx=.3
  check(vista.accion_visual(p).grupo=="accion_remate","Prioridad del remate sobre patada")
  p.arcade_remate_fx=0.;check(vista.accion_visual(p).grupo=="accion_patada","Sin remate se mantiene patada")
  p.arcade_kick_fx=0.;check(vista.accion_visual(p).is_empty(),"Al acabar la acción, vuelve al arma")
@@ -57,7 +57,7 @@ func run():
   g.pad_input.layout(g.hud.size)
   var botones=g.pad_input.buttons.keys()
   check(not "kick" in botones and not "grenade" in botones and not "remate" in botones,"No se añaden botones táctiles")
-  for prueba in [["accion_patada","arcade_kick_fx",.3,"impacto"],["accion_granada","arcade_grenade_fx",.48,"lanza"],["accion_remate","arcade_remate_fx",.72,"estalla"]]:
+  for prueba in [["accion_patada","arcade_kick_fx",.3,"impacto"],["accion_granada","arcade_grenade_fx",.48,"lanza"],["accion_remate","arcade_remate_fx",preload("res://noche/arcade/brutal_acciones.gd").DURACION_REMATE,"estalla"]]:
    var alias:String=prueba[0]
    var sec:Array=vista.manifest.sets[alias].states.idle
    var indice=sec.find(prueba[3])

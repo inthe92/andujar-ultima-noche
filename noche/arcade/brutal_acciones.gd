@@ -5,6 +5,9 @@ const Arms=preload("res://noche/armas.gd")
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const PREMIOS_ARTE=[Arte.CRUZ,Arte.BAUL,Arte.ESCUDO,Arte.COMBUSTIBLE]
 const ARMADURA_SECRETA=4
+const DURACION_REMATE=1.28
+const DISTANCIA_REMATE=2.4
+const VIDA_REMATE=28.
 const MAX_GRANADAS=4
 const MAX_BARRILES=8
 const MAX_PREMIOS=8
@@ -50,23 +53,30 @@ func objetivo(sim,p,front:Vector3,r:float)->Variant:
   if not sim.level.visible(p.p+Vector3.UP*p.arcade_eye,e.p+Vector3.UP*.7):continue
   target=e;best=dist
  return target
+# Una sola regla para el golpe y el indicador. Los jefes se terminan
+# exclusivamente con las herramientas de corte previstas por sus fases.
+func es_rematable(e)->bool:
+ return e!=null and e.life>0. and e.life<=VIDA_REMATE and not e.get("arcade_held",false) and not e.get("jefe_arcade",false)
+func objetivo_remate(sim,p,front:Vector3):
+ if p.get("arcade_kick",0.)>0. or p.get("arcade_remate_fx",0.)>0.:return null
+ var e=objetivo(sim,p,front,DISTANCIA_REMATE)
+ return e if es_rematable(e) else null
 func patada(sim,d,p,front):
- if p.arcade_kick>0.:return
+ if p.arcade_kick>0. or p.get("arcade_remate_fx",0.)>0.:return
  p.arcade_kick=.55;p.arcade_kick_fx=.3;patadas+=1
- var e=objetivo(sim,p,front,2.4)
+ var e=objetivo(sim,p,front,DISTANCIA_REMATE)
  if e==null:return
- if e.life<=28. or p.arcade_berserk>0.:
-  if e.life<=28.:
-   d.resaca.dano(sim,d,p,e,e.life+1.)
-   # Las fases del jefe nunca se saltan ni se premia una baja inexistente.
-   if e.life<=0.:
-    remates+=1
-    p.hp=mini(100,p.hp+8);d.puntuacion+=150
-    d.anuncio="¡REMATE! +8 VIDA";d.aviso=1.4
-    p.arcade_remate_fx=.72
-    p.arcade_remate_seq=int(p.get("arcade_remate_seq",0))+1
-    p.arcade_remate_evento={"seq":p.arcade_remate_seq,"id":e.id,"alias":e.get("brutal",""),"origen":p.p,"victima":e.p,"flota":e.get("brutal_flota",0.),"jefe":e.get("jefe_arcade",false)}
-   return
+ if es_rematable(e):
+  d.resaca.dano(sim,d,p,e,e.life+1.)
+  # Las fases del jefe nunca se saltan ni se premia una baja inexistente.
+  if e.life<=0.:
+   remates+=1
+   p.hp=mini(100,p.hp+8);d.puntuacion+=150
+   d.anuncio="¡REMATE! +8 VIDA";d.aviso=maxf(1.4,DURACION_REMATE+.18)
+   p.arcade_remate_fx=DURACION_REMATE
+   p.arcade_remate_seq=int(p.get("arcade_remate_seq",0))+1
+   p.arcade_remate_evento={"seq":p.arcade_remate_seq,"id":e.id,"alias":e.get("brutal",""),"origen":p.p,"victima":e.p,"flota":e.get("brutal_flota",0.),"jefe":e.get("jefe_arcade",false)}
+  return
  var golpe=(80. if p.arcade_berserk>0. else 30.)*d.resaca.poder()
  d.resaca.dano(sim,d,p,e,golpe)
  if e.life>0:

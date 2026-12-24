@@ -5,6 +5,7 @@ var sim
 var acciones_pulsadas:Dictionary={}
 var haptica_arcade=preload("res://noche/arcade/haptica.gd").new()
 var remate_tercera=preload("res://noche/arcade/remate_tercera.gd").new()
+var arcade_ultimo_mando:=false
 var agachado_mando:=false
 const PerfilDeck=preload("res://noche/arcade/perfil_deck.gd")
 const RuedaDeck=preload("res://noche/arcade/rueda_deck.gd")
@@ -454,7 +455,7 @@ func retry_mission():
 	update_view()
 
 func stop(mode):
-	remate_tercera.cancelar(self)
+	remate_tercera.omitir(self)
 	if qa_local and mode=="pause":qa_local.recordar_pausa(self)
 	if arcade_mode:haptica_arcade.cancelar()
 	super.stop(mode)
@@ -798,6 +799,15 @@ func entrada_tactil_arcade(event)->bool:
 	return true
 
 func _input(event):
+	if arcade_mode:
+		if event is InputEventJoypadButton and event.pressed or event is InputEventJoypadMotion and absf(event.axis_value)>.22:arcade_ultimo_mando=true
+		elif event is InputEventKey and event.pressed or event is InputEventMouseButton and event.pressed or event is InputEventMouseMotion and event.relative.length_squared()>4.:arcade_ultimo_mando=false
+		if remate_tercera.activo():
+			var saltar=(event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_Q) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_B)
+			if saltar:remate_tercera.omitir(self);get_viewport().set_input_as_handled();return
+			var pausar=(event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE,KEY_P]) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_START)
+			if not pausar and (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion or event is InputEventMouseMotion or event is InputEventMouseButton):
+				get_viewport().set_input_as_handled();return
 	if qa_local and qa_local.entrada(self,event):
 		get_viewport().set_input_as_handled()
 		return
@@ -914,6 +924,11 @@ func _input(event):
 	if portada and state=="pause" and not portada.visible:portada.pausar()
 
 func _physics_process(dt):
+	# Congelación local de la simulación del mundo, no Engine.time_scale.
+	# La cámara/HUD de remate conservan su propio reloj en _process.
+	if arcade_mode and remate_tercera.activo():
+		acciones_pulsadas.clear();jump=false;reload_pressed=false
+		return
 	if arcade_mode:
 		var giro=giroscopio.procesar(state,touch and not automatic and not screenshots)
 		aplicar_giroscopio(giro)
@@ -987,8 +1002,6 @@ func _physics_process(dt):
 		if bloqueado_deck:
 			control.axes=Vector2.ZERO;control.jump=false;control.reload=false;control.ads=false;control.fast=false;control.sprint=false
 			for accion in ["kick","grenade","light","roll","shield","taunt","unload","dropammo"]:control.erase(accion)
-	if remate_tercera.activo() and (control.fire or control.axes.length_squared()>.08 or control.jump or control.reload or control.get("kick",false) or control.gun!=gun):
-		remate_tercera.cancelar(self)
 	if story_view and arsenal==0:control.fire=false
 	if reload_pressed:reload_seq+=1
 	reload_pressed=false
@@ -1010,6 +1023,9 @@ func _physics_process(dt):
 		if net and (sim.tick%3==0 or sim.finished):
 			if not multiplayer.get_peers().is_empty():snapshot.rpc(Packet.write(sim))
 		reflect()
+		# La toma nace en el mismo tick del golpe, incluso si el render tarda;
+		# así WASD/stick sostenido no consume el remate antes de verlo.
+		if arcade_mode and sim.players.has(1) and remate_tercera.nuevo_evento(sim.players[1]):update_view()
 	if sync_test and sim.players.size()>= (4 if "--four" in OS.get_cmdline_user_args() else 2):
 		var id=sim.players.keys().filter(func(k):return k!=1)[0]
 		if sim.players.values().all(func(p):return p.shots>0 and (sync_weapon<0 or p.gun==sync_weapon)) and (snapshots>=25 or server_receives>=87*(sim.players.size()-1)):
@@ -1233,6 +1249,18 @@ func animate_avatar_shaker(tool,p):
 			comb.get_node("Varilla"+str(rod)).mesh.material.albedo_color=tint
 
 func _process(dt):
+	if arcade_mode and remate_tercera.activo():
+		# Sólo la cámara, el protagonista y la víctima real avanzan.
+		# El resto de los enemigos, proyectiles, efectos, oleadas y física
+		# conservan su fotograma/estado; tampoco avanza clock del juego.
+		var victima_id=remate_tercera.victima_id
+		var visual_dt=clampf(dt,0.,.10)
+		remate_tercera.avanzar_visual(self,visual_dt)
+		if sim and sim.arcade and victima_id>=0:
+			sim.arcade.demonios.avanzar_muertes(visual_dt,camera.global_position,clock,sim.level,victima_id)
+			if carnage.has_method("avanzar_remate"):carnage.call("avanzar_remate",visual_dt,self)
+		hud.queue_redraw()
+		return
 	if qa_local:qa_local.muestrear(state=="play",Time.get_ticks_usec())
 	if perfil_deck and deck and is_instance_valid(rueda_deck):deck.actualizar(self)
 	if terror_psicologico:terror_psicologico.avanzar(self,dt)

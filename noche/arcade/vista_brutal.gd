@@ -273,7 +273,7 @@ func encuadre_pose(grupo:String,w:float,h:float,bottom:float,tactil:bool,p:Dicti
 # daño, granadas ni remates; si falta el arte retorna al sprite habitual.
 func accion_visual(p:Dictionary)->Dictionary:
  if not cargar():return {}
- var opciones=[["accion_remate","arcade_remate_fx",.72],["accion_patada","arcade_kick_fx",.3],["accion_granada","arcade_grenade_fx",.48],["accion_burla","arcade_taunt_fx",.56]]
+ var opciones=[["accion_remate","arcade_remate_fx",preload("res://noche/arcade/brutal_acciones.gd").DURACION_REMATE],["accion_patada","arcade_kick_fx",.3],["accion_granada","arcade_grenade_fx",.48],["accion_burla","arcade_taunt_fx",.56]]
  for accion in opciones:
   var tiempo=float(p.get(accion[1],0.))
   if tiempo<=0. or not manifest.get("sets",{}).has(accion[0]):continue

@@ -7,6 +7,7 @@ const RED=Color("#c04d35")
 const DARK=Color("#25221ded")
 const GUNS=Arms.ARCADE_NAMES
 var decor=preload("res://noche/arcade/hud_comic.gd").new()
+var indicador_remate=preload("res://noche/arcade/indicador_remate.gd").new()
 var mostrar_fps:=true
 var records=preload("res://noche/arcade/records.gd").new()
 
@@ -90,7 +91,8 @@ func dibujar(g):
      if retenido.k<3:g.hud.draw_texture_rect_region(preload("res://noche/romeros.png"),Rect2(w*.1,y-w*.15,w*.15,w*.15),region)
   g.txt(status,minf(w*.33,320.),banner+25.,clampi(int(w/100.),9,13),GOLD)
   if g.perfil_deck and not g.rueda_deck.abierta:g.txt("RB MANTÉN · RUEDA",w*.86,banner+25.,13,GOLD)
-  if p.get("arcade_kick_fx",0.)>0.:g.txt("¡PATADA!",cx,h*.67,20,RED)
+  if p.get("arcade_kick_fx",0.)>0. and p.get("arcade_remate_fx",0.)<=0.:g.txt("¡PATADA!",cx,h*.67,20,RED)
+  indicador_remate.dibujar(g,d,w,y)
   if g.weapon.get("note",0.)>0. and ["MUNICIÓN","SALUD","ESCUDO:","DUAL:","CARGADOR"].any(func(pre):return str(g.weapon.get("msg","")).begins_with(pre)):
    g.txt(g.weapon.msg,cx,h*.68,clampi(int(w/55.),12,19),GOLD)
   if d.caos_tiempo>0.:

@@ -322,11 +322,12 @@ func ceniza_generica(sp:Sprite3D,e:Dictionary,cam:Vector3,reloj:float,suelo:floa
  sp.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y;sp.basis=Basis.IDENTITY
  if dibujar(sp,ceniza,cam,reloj,true):sp.modulate=Color.WHITE
 
-func avanzar_muertes(dt:float,cam:Vector3,reloj:float,nivel):
+func avanzar_muertes(dt:float,cam:Vector3,reloj:float,nivel,solo_id:int=-1):
  if muertes.is_empty():return
  for i in muertes.size():
   var m=muertes[i]
   if m==null:continue
+  if solo_id>=0 and int(m.e.id)!=solo_id:continue
   if m.terminada:
    m.t_ceniza+=clampf(dt,0.,.12)
    if m.t_ceniza>=DURACION_CENIZA:
@@ -362,6 +363,8 @@ func avanzar_muertes(dt:float,cam:Vector3,reloj:float,nivel):
   else:
    ceniza_generica(sp,e,cam,reloj,suelo)
   if fase>=1.:m.terminada=true
+ # Durante la toma no limpiar ni alterar cadáveres ajenos.
+ if solo_id>=0:return
  # 36 animaciones simultáneas; sólo 8 cenizas breves, con caducidad.
  var finales:Array[int]=[]
  for i in muertes.size():
