@@ -230,7 +230,7 @@ func setup(g):
  add_child(hazard)
  # El tema de YuE se decodifica en flujo.
  music.playback_type=AudioServer.PLAYBACK_TYPE_STREAM
- sound(self,music,preload("res://noche/romeria.ogg"),M.ALTAVOCES,42.,-8.)
+ sound(self,music,load("res://noche/romeria.ogg") if ResourceLoader.exists("res://noche/romeria.ogg") else null,M.ALTAVOCES,42.,-8.)
  music.max_distance=0.
  music.attenuation_filter_cutoff_hz=2800.
  music.attenuation_filter_db=-15.
@@ -506,7 +506,7 @@ func advance(g,dt):
 # La canción pertenece a un altavoz del mundo. El fundido continúa aunque
 # termine pronto la conversación de Ollerías o se recoja el arma.
 func actualizar_romeria(g,m,audible):
- if not ConfigAudio.ROMERIA:
+ if music.stream==null or not ConfigAudio.ROMERIA:
   if music.playing:music.stop()
   return
  var t=0.

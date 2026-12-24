@@ -7,6 +7,7 @@ const RECOGIDA=3
 const IMPACTO=4
 const BAJA=5
 const HERIDA=6
+const SELECTOR=7
 var habilitada=true
 var movil=false
 var lista=false
@@ -29,6 +30,7 @@ func configurar():
 static func perfil(tipo:int,gun:int)->Vector3:
  # x = motor fino; y = motor grave/intensidad; z = segundos.
  match tipo:
+  SELECTOR:return Vector3(.20,.045,.024)
   HERIDA:return Vector3(.65,.82,.105)
   BAJA:return Vector3(.65,.40,.056)
   IMPACTO:return Vector3(.44,.16,.029)
@@ -62,11 +64,12 @@ func admitir(tipo:int,gun:int,reloj:float)->Vector3:
  if tipo<=0:return Vector3.ZERO
  if reloj<ultima:ultima=-100.;prioridad=0;duracion=0.
  # Un evento importante puede sustituir uno leve; jamás vibración continua.
- if reloj-ultima<maxf(.095,duracion) and tipo<=prioridad:return Vector3.ZERO
+ var importancia=RECOGIDA if tipo==SELECTOR else tipo
+ if reloj-ultima<maxf(.095,duracion) and importancia<=prioridad:return Vector3.ZERO
  if reloj-ultima<.035:return Vector3.ZERO
  var pulso=perfil(tipo,gun)
  if pulso.z<=0.:return Vector3.ZERO
- ultima=reloj;prioridad=tipo;duracion=pulso.z
+ ultima=reloj;prioridad=importancia;duracion=pulso.z
  return pulso
 
 func emitir(tipo:int,gun:int,reloj:float):

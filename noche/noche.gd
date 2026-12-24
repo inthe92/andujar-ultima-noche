@@ -8,6 +8,7 @@ const Arms=preload("res://noche/armas.gd")
 var hands:Texture2D
 var vista_armas:Node3D
 var arcade_mode:=false
+var perfil_deck:=false
 var paleta_arcade=preload("res://noche/arcade/paleta.gd").new()
 var vista_brutal
 var vista_suave:Control
@@ -181,7 +182,7 @@ func _ready():
 		hud.add_child(vista_suave)
 		vista_suave.draw.connect(_pintar_arma_suave)
 	hud.draw.connect(paint)
-	touch=DisplayServer.is_touchscreen_available() or (arcade_mode and (OS.has_feature("mobile") or "--tactil" in OS.get_cmdline_user_args()))
+	touch=not perfil_deck and (DisplayServer.is_touchscreen_available() or (arcade_mode and (OS.has_feature("mobile") or "--tactil" in OS.get_cmdline_user_args())))
 	carnage.movil_ligero=arcade_mode and touch
 	pad_input.layout(hud.size)
 	get_window().focus_exited.connect(lost_focus)
@@ -214,7 +215,7 @@ func _ready():
 	lines=preload("res://noche/frases.gd").new(self)
 	music=AudioStreamPlayer.new()
 	music.name="MusicaFondo"
-	music.stream=preload("res://noche/rusty_piano_drones.mp3")
+	if not arcade_mode and ResourceLoader.exists("res://noche/rusty_piano_drones.mp3"):music.stream=load("res://noche/rusty_piano_drones.mp3")
 	# Decodificar sobre la marcha evita cargar dos minutos de PCM en el móvil.
 	music.playback_type=AudioServer.PLAYBACK_TYPE_STREAM
 	music.volume_db=-36.
@@ -1107,7 +1108,7 @@ func draw_pad():
 func update_music(dt,other_music=false,reading=false):
 	# Dirección sonora sin banda sonora. No tocar el bus Master, que
 	# comparten las voces, los efectos y las fuentes de ambiente.
-	if not preload("res://noche/ambiente/config_audio.gd").MUSICA:
+	if music.stream==null or not preload("res://noche/ambiente/config_audio.gd").MUSICA:
 		if music.playing:music.stop()
 		music.stream_paused=false
 		return

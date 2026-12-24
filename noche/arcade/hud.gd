@@ -44,7 +44,7 @@ func dibujar(g):
   g.txt("Si alguien se siente ofendido,",cx,h*.45,fs,WHITE)
   g.txt("lo sentimos muchísimo. De verdad.",cx,h*.51,fs,WHITE)
   g.txt("Bueno… que os den.",cx,h*.64,clampi(int(w/24.),21,36),GOLD)
-  g.txt("INTRO / CLIC / A PARA JUGAR",cx,h*.83,clampi(int(w/37.),13,19),WHITE)
+  g.txt("A  PARA JUGAR" if g.perfil_deck else "INTRO / CLIC / A PARA JUGAR",cx,h*.83,clampi(int(w/37.),13,19),WHITE)
   g.txt("MÚSICA: DAVID KBD · CC BY 4.0",cx,h*.96,12,Color("#a69c96"))
   return
  var pad=decor.altura(w,h)
@@ -89,6 +89,7 @@ func dibujar(g):
      var region=preload("res://noche/cofradia.gd").region(retenido.k,false)
      if retenido.k<3:g.hud.draw_texture_rect_region(preload("res://noche/romeros.png"),Rect2(w*.1,y-w*.15,w*.15,w*.15),region)
   g.txt(status,minf(w*.33,320.),banner+25.,clampi(int(w/100.),9,13),GOLD)
+  if g.perfil_deck and not g.rueda_deck.abierta:g.txt("RB MANTÉN · RUEDA",w*.86,banner+25.,13,GOLD)
   if p.get("arcade_kick_fx",0.)>0.:g.txt("¡PATADA!",cx,h*.67,20,RED)
   if g.weapon.get("note",0.)>0. and ["MUNICIÓN","SALUD","ESCUDO:","DUAL:","CARGADOR"].any(func(pre):return str(g.weapon.get("msg","")).begins_with(pre)):
    g.txt(g.weapon.msg,cx,h*.68,clampi(int(w/55.),12,19),GOLD)
@@ -103,7 +104,9 @@ func dibujar(g):
  g.txt("%07d PUNTOS"%d.puntuacion,cx,h*.42,30,GOLD)
  g.txt("OLA %d   ·   %d BAJAS   ·   RACHA %d"%[d.ronda,g.killed,d.mejor_combo],cx,h*.53,16,WHITE)
  dibujar_records(g,w,h,g.state!="pause")
- g.txt("E / Y: INFINITO · INTRO / A: NUEVA PARTIDA" if g.state=="won" else "INTRO / A PARA "+("CONTINUAR" if g.state=="pause" else "OTRA RONDA"),cx,h*.78,17,WHITE)
+ var indicacion="E / Y: INFINITO · INTRO / A: NUEVA PARTIDA" if g.state=="won" else "INTRO / A PARA "+("CONTINUAR" if g.state=="pause" else "OTRA RONDA")
+ if g.perfil_deck:indicacion="Y: INFINITO · A: NUEVA PARTIDA" if g.state=="won" else "A / START PARA CONTINUAR" if g.state=="pause" else "A: OTRA RONDA"
+ g.txt(indicacion,cx,h*.78,17,WHITE)
 
 # La vista móvil no dibuja el HUD de escritorio encima de los pulgares.
 # Marco superior e inferior compactos de la misma paleta; el centro de

@@ -5,6 +5,12 @@ var sim
 var acciones_pulsadas:Dictionary={}
 var haptica_arcade=preload("res://noche/arcade/haptica.gd").new()
 var agachado_mando:=false
+const PerfilDeck=preload("res://noche/arcade/perfil_deck.gd")
+const RuedaDeck=preload("res://noche/arcade/rueda_deck.gd")
+var deck
+var rueda_deck
+var deck_pos_previa:=Vector3.INF
+
 @export var encuentros_aislados=true
 var portada
 var cajas
@@ -74,7 +80,11 @@ func draw_arena(town):
 func _ready():
 	var opts=OS.get_cmdline_user_args()
 	arcade_mode=has_node("Centro") and (opts.is_empty() or "--arcade" in opts or (opts.size()==1 and "--tactil" in opts))
-	if arcade_mode:giroscopio.configurar()
+	if arcade_mode:
+		giroscopio.configurar()
+		perfil_deck=PerfilDeck.disponible(opts,(OS.has_feature("linux") or OS.has_feature("macos") or OS.has_feature("windows")) and not OS.has_feature("web"),(OS.get_environment("SteamDeck")=="1" or OS.has_feature("arcade_deck"))) and "--tactil" not in opts
+		if perfil_deck:deck=PerfilDeck.new()
+
 	pvp="--dm" in opts
 	sync_test="--net-test" in opts
 	if sync_test:
@@ -153,6 +163,11 @@ func _ready():
 		add_child(bolt)
 		orbs.append(bolt)
 	super._ready()
+	if perfil_deck:
+		rueda_deck=RuedaDeck.new()
+		hud.add_child(rueda_deck);rueda_deck.preparar(self)
+		deck.configurar(self,opts)
+		Input.joy_connection_changed.connect(_deck_mando_conexion)
 	if visitantes:visitantes.preparar(sprites[0][1].mesh)
 	if district and sim.empty_city and not tour:
 		inventory=preload("res://noche/inventario.gd").new()
@@ -420,6 +435,7 @@ func stop(mode):
 	super.stop(mode)
 
 func begin():
+	deck_pos_previa=pos
 	if state=="title":yaw=PI if beacon and sim.rescue.chapter else facing
 	super.begin()
 	if arcade_mode:
@@ -688,7 +704,16 @@ func entrar_iglesia_arcade()->bool:
 	print("SAN MIGUEL ARCADE · ",d.puntos.size()," nodos alcanzables")
 	return true
 
+func _deck_mando_conexion(device:int,connected:bool):
+	if not connected and deck and deck.gyro_id==device:deck.gyro_id=-1
+	if not connected and is_instance_valid(rueda_deck) and rueda_deck.id_mando==device:rueda_deck.cancelar()
+
+func lost_focus():
+	if perfil_deck and state=="play" and not automatic and not screenshots:stop("pause")
+	else:super.lost_focus()
+
 func clear_input():
+	if is_instance_valid(rueda_deck):rueda_deck.cancelar()
 	super.clear_input()
 	giroscopio.recenter()
 	acciones_pulsadas.clear()
@@ -706,6 +731,7 @@ func aplicar_giroscopio(giro:Vector2):
 
 func entrada_tactil_arcade(event)->bool:
 	if not arcade_mode:return false
+	if perfil_deck and (event is InputEventScreenTouch or event is InputEventScreenDrag):return true
 	if event is InputEventMouseButton or event is InputEventMouseMotion:
 		# Algunos navegadores mandan además el puntero sintético del mismo toque.
 		if touch and (event.device==InputEvent.DEVICE_ID_EMULATION or Time.get_ticks_msec()-ultimo_toque_arcade<420):return true
@@ -746,6 +772,18 @@ func entrada_tactil_arcade(event)->bool:
 	return true
 
 func _input(event):
+	if perfil_deck and is_instance_valid(rueda_deck) and not automatic and not screenshots:
+		if event is InputEventJoypadButton and event.button_index==JOY_BUTTON_RIGHT_SHOULDER:
+			if event.pressed and state=="play":
+				rueda_deck.presionar(Time.get_ticks_msec(),event.device)
+				firing=false;jump=false;reload_pressed=false;acciones_pulsadas.clear()
+			elif not event.pressed and rueda_deck.id_mando==event.device:rueda_deck.liberar()
+			return
+		if rueda_deck.bloqueada():
+			if (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_START) or (event is InputEventKey and event.pressed and event.keycode in [KEY_ESCAPE,KEY_P]):stop("pause")
+			return
+		if event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_Y and cerca_san_miguel() and not automatic:
+			if abrir_san_miguel():return
 	if arcade_mode and not automatic and not screenshots and entrada_tactil_arcade(event):
 		hud.queue_redraw()
 		get_viewport().set_input_as_handled()
@@ -860,17 +898,32 @@ func _physics_process(dt):
 	var browsing=inventory!=null and map
 	if (state!="play" or browsing) and not net:return
 	if story_view and sim.rescue.reading:return
-	if not browsing:pitch=clampf(pitch+dt*1.77*(float(Input.is_key_pressed(KEY_PAGEUP))-float(Input.is_key_pressed(KEY_PAGEDOWN))),-1.19,1.19)
+	var bloqueado_deck=perfil_deck and is_instance_valid(rueda_deck) and rueda_deck.bloqueada()
+	if not browsing and not bloqueado_deck:pitch=clampf(pitch+dt*1.77*(float(Input.is_key_pressed(KEY_PAGEUP))-float(Input.is_key_pressed(KEY_PAGEDOWN))),-1.19,1.19)
 	var axes=pad_input.stick+Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	var gatillo=false
+	if bloqueado_deck:
+		var controles=Input.get_connected_joypads()
+		var mando=rueda_deck.id_mando
+		var direccion=Vector2(Input.get_joy_axis(mando,JOY_AXIS_RIGHT_X),Input.get_joy_axis(mando,JOY_AXIS_RIGHT_Y)) if mando in controles else Vector2.ZERO
+		rueda_deck.actualizar(Time.get_ticks_msec(),direccion)
 	if arcade_mode and not browsing and state=="play" and not Input.get_connected_joypads().is_empty():
 		var pad=Input.get_connected_joypads()[0]
 		var stick=Vector2(Input.get_joy_axis(pad,JOY_AXIS_LEFT_X),Input.get_joy_axis(pad,JOY_AXIS_LEFT_Y))
 		var aimed=Vector2(Input.get_joy_axis(pad,JOY_AXIS_RIGHT_X),Input.get_joy_axis(pad,JOY_AXIS_RIGHT_Y))
-		if stick.length()>.15:axes+=stick
-		if aimed.length()>.15:
-			yaw+=aimed.x*dt*2.7
-			pitch=clampf(pitch-aimed.y*dt*1.9,-1.19,1.19)
+		if not bloqueado_deck:
+			if perfil_deck:
+				axes+=PerfilDeck.stick(stick,.13)
+				var giro_deck=PerfilDeck.stick(aimed,.12,1.65)
+				yaw+=giro_deck.x*dt*3.1
+				pitch=clampf(pitch-giro_deck.y*dt*2.3,-1.19,1.19)
+				var delta_gyro:Vector2=deck.gyro(pad,dt)
+				yaw=wrapf(yaw+delta_gyro.x,-PI,PI);pitch=clampf(pitch+delta_gyro.y,-1.19,1.19)
+			else:
+				if stick.length()>.15:axes+=stick
+				if aimed.length()>.15:
+					yaw+=aimed.x*dt*2.7
+					pitch=clampf(pitch-aimed.y*dt*1.9,-1.19,1.19)
 		gatillo=Input.get_joy_axis(pad,JOY_AXIS_TRIGGER_RIGHT)>.4
 	if portada and not browsing and state=="play":
 		axes+=portada.pad.axes(JOY_AXIS_LEFT_X)
@@ -878,7 +931,7 @@ func _physics_process(dt):
 		yaw+=giro.x*2.7
 		pitch=clampf(pitch-giro.y*1.9,-1.19,1.19)
 		gatillo=Input.get_joy_axis(portada.pad.id,JOY_AXIS_TRIGGER_RIGHT)>.45
-	if not browsing:yaw+=dt*2.7*(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)))
+	if not browsing and not bloqueado_deck:yaw+=dt*2.7*(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)))
 	if state!="play" or browsing:axes=Vector2.ZERO
 	if arcade_mode and touch and state=="play" and pad_input.ayuda_apuntado and (pad_input.aim_id>=0 or pad_input.fire_id>=0 or pad_input.shot):
 		var ajuste=preload("res://noche/arcade/asistencia.gd").ajustar(sim,sim.players[1],Vector2(yaw,pitch),dt)
@@ -898,6 +951,13 @@ func _physics_process(dt):
 			var pad=Input.get_connected_joypads()[0]
 			control.ads=control.ads or Input.get_joy_axis(pad,JOY_AXIS_TRIGGER_LEFT)>.4
 			control.sprint=control.sprint or Input.is_joy_button_pressed(pad,JOY_BUTTON_LEFT_STICK)
+	if perfil_deck and is_instance_valid(rueda_deck):
+		var fuego_presionado=gatillo or firing or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		var fuego_habilitado=rueda_deck.fuego_permitido(fuego_presionado)
+		control.fire=control.fire and fuego_habilitado
+		if bloqueado_deck:
+			control.axes=Vector2.ZERO;control.jump=false;control.reload=false;control.ads=false;control.fast=false;control.sprint=false
+			for accion in ["kick","grenade","light","roll","shield","taunt","unload","dropammo"]:control.erase(accion)
 	if story_view and arsenal==0:control.fire=false
 	if reload_pressed:reload_seq+=1
 	reload_pressed=false
@@ -911,6 +971,7 @@ func _physics_process(dt):
 		inputs[1]=control
 		for id in inputs.keys():
 			if id!=1 and sim.tick-inputs[id].tick>14:inputs.erase(id)
+		if perfil_deck:deck_pos_previa=pos
 		sim.step(inputs,dt)
 		if arcade_mode:actualizar_puerta_arcade()
 		if portada and not previewing():portada.archivo.registrar(sim)
@@ -973,7 +1034,7 @@ func reflect():
 	if arcade_mode:
 		var activo=state=="play" and not automatic and not screenshots and not map
 		var evento=haptica_arcade.observar(p,local_stats,lost_health+lost_armour>0 and p.hurt>.035,activo)
-		if evento>0:haptica_arcade.emitir(evento,p.gun,clock)
+		if evento>0:haptica_arcade.emitir(evento,p.gun,Time.get_ticks_msec()/1000. if perfil_deck else clock)
 
 	if hp<=0 and p.hp>0:screen_damage.clear()
 	if state=="play" and p.hurt>.035 and (lost_health+lost_armour>0 or p.hurt>hurt+.07):
@@ -1141,6 +1202,7 @@ func animate_avatar_shaker(tool,p):
 			comb.get_node("Varilla"+str(rod)).mesh.material.albedo_color=tint
 
 func _process(dt):
+	if perfil_deck and deck and is_instance_valid(rueda_deck):deck.actualizar(self)
 	if terror_psicologico:terror_psicologico.avanzar(self,dt)
 	if voces_arcade:voces_arcade.avanzar(self,dt)
 	if story_view:story_view.voces.avanzar(self,dt)
@@ -1257,6 +1319,8 @@ func update_view():
 		pitch=aim.y
 		in_reveal=false
 	super.update_view()
+	if perfil_deck and state=="play" and deck_pos_previa.is_finite() and deck_pos_previa.distance_to(pos)<2.5:
+		camera.position+=deck_pos_previa.lerp(pos,Engine.get_physics_interpolation_fraction())-pos
 	if not (beacon or story_view) or not sim.rescue or state!="play" or sim.rescue.entrance<=0.:return
 	in_reveal=true
 	for pair in sprites:

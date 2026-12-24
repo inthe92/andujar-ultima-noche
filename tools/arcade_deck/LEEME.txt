@@ -1,0 +1,35 @@
+ANDÚJAR ARCADE · LA ÚLTIMA RESACA
+Edición nativa Steam Deck / Linux x86_64 · beta
+
+1. Descomprime esta carpeta en tu Steam Deck (modo Escritorio).
+2. Haz ejecutable AndujarArcade.x86_64 y Jugar-Deck.sh si el gestor ZIP
+   no conservó permisos: chmod +x AndujarArcade.x86_64 Jugar-Deck.sh
+3. Añade AndujarArcade.x86_64 a Steam como juego que no es de Steam.
+   No marques forzar Proton: el binario es Linux nativo de Godot.
+   También puedes abrir Jugar-Deck.sh directamente.
+4. En Gaming Mode: Steam Input, plantilla mando con trackpad como ratón.
+   Opcional: activa gyro como ratón al tocar el stick derecho o con LT
+   para precisión. Si el mando expone sensor físico y no Steam Input
+   virtual, el juego activa gyro nativo con LT. --sin-gyro lo desactiva.
+5. Deck OLED: objetivo 90 FPS a 1280 × 800; Deck LCD: limita a 60 Hz
+   en Steam. En una pantalla externa de 120 Hz, añade como opción de
+   lanzamiento: -- --deck-120 --arcade --centro
+   El render 3D ajusta su escala 60–100 % conservando interfaz nativa.
+   FPS sostenidos, gyro y respuesta táctil real deben medirse en Deck.
+
+MANDO
+Stick izquierdo: mover; derecho: apuntar; LT: apuntado; RT: disparar.
+A: salto / jugar / continuar; X: recargar; Y: entrar / escudo.
+B: patada; LB: anterior; RB: toque siguiente; mantener RB: rueda.
+Con la rueda abierta el mundo sigue a 20 %. Stick derecho: elegir;
+suelta RB para equipar. Debes soltar el gatillo antes de volver a disparar.
+Cruceta arriba: petardos; abajo: luz; izquierda/derecha: esquivar.
+Stick izquierdo pulsado: correr; View: agachado; Start: pausa.
+Pausa, muerte, desconexión del mando y pérdida de foco cierran rueda.
+
+Audio estéreo espacial de las fuentes del mundo y música CC BY 4.0.
+Vibración de dos intensidades y pulsos distintos según acción; Steam Input
+la traduce según disponibilidad. --sin-vibracion desactiva feedback.
+No se promete API Steamworks de HD haptics ni pruebas físicas todavía.
+
+No necesita red ni navegador. Incluye la licencia y los créditos.
