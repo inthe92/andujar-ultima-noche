@@ -178,6 +178,7 @@ func simplificar_arcade():
   environment.ssao_enabled=false
  if get_parent().arcade_mode:
   preload("res://noche/arcade/farolas_2d.gd").aplicar(get_parent())
+  preload("res://noche/arcade/decoracion_2d.gd").aplicar(get_parent())
   get_parent().paleta_arcade.preparar(get_parent())
  set_process(false)
 

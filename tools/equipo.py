@@ -162,6 +162,7 @@ def pruebas():
                              ("impulsos_arcade", "IMPULSOS · 0 fallos"),
                              ("arcade_vehiculos", "ARCADE VEHÍCULOS · 0 fallos"),
                              ("arbolado_y_contenedores_3d", "MODELOS 3D · árboles 67 · contenedores 4 · fallos 0"),
+                             ("decoracion_2d", "DECOR QA · 0 fallos"),
                              ("arcade_rendimiento", "ARCADE RENDIMIENTO · 0 fallos")]:
             args = ["--tactil"] if test in ("arcade_vertical", "arcade_asistencia", "arcade_gyro", "arcade_records_integracion") else [
                 "--centro",
