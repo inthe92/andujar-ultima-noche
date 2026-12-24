@@ -17,6 +17,14 @@ func run():
  check(dem.manifest.has("romero") and dem.manifest.has("romera") and dem.manifest.has("cofrade") and dem.manifest.has("caballo") and dem.manifest.has("paloma") and dem.manifest.has("cofrade_maza") and dem.raiz_recursos==dem.ROOT_PROPIO,"Los seis originales siguen en el elenco propio")
  var num_frames=0
  for dato in dem.manifest.values():num_frames+=dato.files.size()
+ var cargadas_al_inicio=dem.cache.keys().filter(func(k):return k.begins_with(dem.raiz_recursos)).size()
+ check(cargadas_al_inicio<num_frames and cargadas_al_inicio>=dem.manifest.romero.files.size(),"Precarga inicial acotada a primera oleada: %s/%s texturas"%[cargadas_al_inicio,num_frames])
+ var antes=dem.siguiente_precarga
+ var hechas=dem.precargar_paso(3,1)
+ check(hechas<=1 and dem.siguiente_precarga>=antes,"Trabajo incremental acotado por frame")
+ var t_carga=Time.get_ticks_usec()
+ dem.precargar()
+ print("ARCADE PRECARGA · completar auditoría ",(Time.get_ticks_usec()-t_carga)/1000.," ms")
  var texturas=dem.cache.keys().filter(func(k):return k.begins_with(dem.raiz_recursos))
  check(num_frames>=245 and texturas.size()==num_frames,"Todos los sprites propios precargados: "+str(num_frames))
  # Referencias relativas a las hojas originales de los seis enemigos:

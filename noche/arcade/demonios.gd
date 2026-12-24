@@ -36,6 +36,9 @@ const DURACION_MUERTE=1.70
 var manifest:Dictionary={}
 var raiz_recursos:=ROOT_PROPIO
 static var cache:Dictionary={}
+var cola_precarga:Array[Dictionary]=[]
+var siguiente_precarga:=0
+var ms_precarga_inicial:=0.0
 var vistos:Dictionary={}
 var maza_ola=-1
 var maza_apariciones=0
@@ -51,6 +54,7 @@ func cargar():
   if not FileAccess.file_exists(path):continue
   var raw=JSON.parse_string(FileAccess.get_file_as_string(path))
   if hoja_direccional(raw):manifest[alias]=raw
+ preparar_cola_precarga()
 
 # Una hoja frontal o un recorte incompleto no puede entrar en la horda.
 func hoja_direccional(raw)->bool:
@@ -176,10 +180,41 @@ func textura(alias:String,nombre:String)->Texture2D:
  if ResourceLoader.exists(path,"Texture2D"):tex=ResourceLoader.load(path,"Texture2D")
  if tex!=null:cache[k]=tex
  return tex
+# Cargar sólo la primera oleada antes de mostrar la portada. Las demás
+# texturas permanecen sin materializar mientras aún no son necesarias.
+func preparar_cola_precarga():
+ cola_precarga.clear();siguiente_precarga=0
+ var orden=manifest.keys()
+ orden.sort_custom(func(a,b):return int(ESPECIES[a].ola)<int(ESPECIES[b].ola))
+ for alias in orden:
+  for frame in manifest[alias].files:
+   if not cache.has(ROOT_PROPIO+alias+"/"+frame):
+    cola_precarga.append({"alias":alias,"frame":frame,"ola":ESPECIES[alias].ola})
+func precargar_inicial():
+ var inicio=Time.get_ticks_usec()
+ while siguiente_precarga<cola_precarga.size() and int(cola_precarga[siguiente_precarga].ola)<=1:
+  var row=cola_precarga[siguiente_precarga];textura(row.alias,row.frame);siguiente_precarga+=1
+ ms_precarga_inicial=(Time.get_ticks_usec()-inicio)/1000.
+ print("ARCADE PRECARGA · primera oleada ",siguiente_precarga," de ",cola_precarga.size()," texturas nuevas · ",snappedf(ms_precarga_inicial,.1)," ms")
+# Una textura (a lo sumo dos en portada/intermedio), próximas dos oleadas.
+# Nunca carga la cola completa durante una horda. Si un enemigo se muestra
+# antes de su turno, textura() garantiza la carga puntual y conserva el caché.
+func precargar_paso(ola:int,cap:=1,presupuesto_usec:=1400)->int:
+ var inicio=Time.get_ticks_usec()
+ var hechas=0
+ while siguiente_precarga<cola_precarga.size() and hechas<cap:
+  var row=cola_precarga[siguiente_precarga]
+  if int(row.ola)>ola:break
+  siguiente_precarga+=1
+  if cache.has(ROOT_PROPIO+row.alias+"/"+row.frame):continue
+  textura(row.alias,row.frame);hechas+=1
+  if Time.get_ticks_usec()-inicio>=presupuesto_usec:break
+ return hechas
 func precargar():
- # PNG pequeños originales, una sola vez; nunca se lee disco en cada frame.
+ # Ruta explícita de auditoría de la integridad de todas las imágenes.
  for alias in manifest:
   for frame in manifest[alias].files:textura(alias,frame)
+ siguiente_precarga=cola_precarga.size()
 func info_frame(e,cam:Vector3,reloj:float,final=false)->Dictionary:
  var alias:String=e.get("brutal","")
  if not manifest.has(alias):return {}

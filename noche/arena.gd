@@ -324,7 +324,7 @@ func prepare():
 			sim.arcade.botin.montar(city)
 			sim.arcade.pickups.montar(city)
 			sim.arcade.demonios.montar(city)
-			sim.arcade.demonios.precargar()
+			sim.arcade.demonios.precargar_inicial()
 			sim.arcade.acciones.montar(city,city.cam)
 		facing=2.46
 	if district and sim.empty_city and (encuentros_aislados or story_view) and not tour:
@@ -1268,6 +1268,10 @@ func _process(dt):
 					break
 	var fiesta=story_view and sim.rescue.fiesta_activa()
 	if arcade_mode and sim.players.has(1) and not sim.visita_iglesia:
+		# Precarga acotada sólo durante portada, pausa entre oleadas o con margen de FPS.
+		var d_pre=sim.arcade
+		if state=="title" or (state=="play" and d_pre.pausa>0.):d_pre.demonios.precargar_paso(maxi(2,d_pre.ronda+2),2)
+		elif state=="play" and Engine.get_frames_per_second()>=60:d_pre.demonios.precargar_paso(d_pre.ronda+1,1)
 		# Informe local limitado: el navegador conserva la última fotografía del
 		# estado por si recarga inesperadamente. No se envía al servidor.
 		if OS.has_feature("web") and state=="play":
