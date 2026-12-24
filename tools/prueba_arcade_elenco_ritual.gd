@@ -102,6 +102,27 @@ func run():
   check(sim.bolts.size()==1 and sim.bolts[0].arte_proyectil==9,"Ataque alternativo de incensario con una sola descarga")
   e.release=.2
   check(d.resaca.multiplicador(e,Arms.BALLESTA)>d.resaca.multiplicador(e,Arms.SIDEARM) and d.resaca.multiplicador(e,Arms.RIFLE)>1.,"Armas especializadas contra la criatura aérea")
+ check(vistos.has("borracha_infernal"),"Borracha infernal aparece en las hordas desde oleada cinco")
+ var borracha=dem.manifest.get("borracha_infernal",{})
+ if not borracha.is_empty():
+  var vista_b=borracha.frames[borracha.states.idle[0]]
+  var distintas={}
+  for v in vista_b.values():distintas[v.name]=true
+  check(distintas.size()==8 and vista_b.values().all(func(v):return not v.flip),"Borracha: ocho vistas originales sin espejos")
+  sim.enemies.clear();sim.add_enemy(d.natal,dem.ESPECIES.borracha_infernal.k)
+  var e=sim.enemies.back();dem.configurar(e,"borracha_infernal",9);e.arcade=true
+  p.p=d.natal+Vector3.BACK*6.;e.aim=p.p+Vector3.UP
+  e.especial_alt=false;sim.bolts.clear();sim.enemy_attack(e,p,6.)
+  check(sim.bolts.size()==1,"A distancia lanza un proyectil")
+  e.especial_alt=true;sim.bolts.clear();p.hp=100;p.armour=0;p.safe=0.;p.hurt=0.;p.arcade_invul=0.
+  var cerca=d.puntos.filter(func(q):return q.distance_to(e.p)>.5 and q.distance_to(e.p)<2.2 and sim.level.visible(q+Vector3.UP*.75,e.p+Vector3.UP*.75))
+  if not cerca.is_empty():
+   p.p=cerca[0];sim.enemy_attack(e,p,p.p.distance_to(e.p))
+   check(sim.bolts.is_empty() and p.hp<100,"La estocada sólo daña de cerca")
+  else:check(false,"Punto de prueba de contacto accesible")
+  p.p=e.p+Vector3.BACK*6.;p.hp=100;p.safe=0.;p.hurt=0.
+  sim.enemy_attack(e,p,6.)
+  check(p.hp==100 and sim.bolts.is_empty(),"La estocada no alcanza desde lejos")
  check(not vistos.has("virgen_noche") and not vistos.has("portador_trono"),"Jefes exclusivos nunca aparecen como horda")
  check(vistos.has("nazareno_fuego") and vistos.has("tamborilero_animas") and vistos.has("cantora_saetas"),"Variantes especiales aparecen entre la horda")
  g.queue_free();await process_frame

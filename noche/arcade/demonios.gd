@@ -17,6 +17,7 @@ const ESPECIES={
  "tamborilero_animas":{"nombre":"TAMBORILERO DE LAS ÁNIMAS","ola":5,"k":0,"hp":115,"alto":2.45,"radio":.62,"vel":2.4,"lanz":true,"alcance":17.,"hold":10.,"cd":3.6,"bolt":4,"dmg":11,"especial":true,"rafaga":3,"windup":.88,"release":.45},
  "portador_trono":{"nombre":"PORTADOR DEL TRONO","ola":10,"k":2,"hp":360,"alto":3.35,"radio":.95,"vel":2.15,"lanz":false,"alcance":4.3,"hold":2.1,"cd":3.15,"bolt":-1,"dmg":27,"especial":true,"boss_only":true,"maza":true,"radio_golpe":3.8,"radio_barrido":4.6,"windup":1.05},
  "cantora_saetas":{"nombre":"CANTORA DE SAETAS","ola":7,"k":5,"hp":90,"alto":2.0,"radio":.62,"vel":3.2,"lanz":true,"alcance":16.,"hold":8.5,"cd":3.1,"bolt":5,"dmg":10,"flota":1.1,"especial":true,"rafaga":3,"windup":.78,"release":.43},
+ "borracha_infernal":{"nombre":"BORRACHA INFERNAL","ola":5,"k":1,"hp":92,"alto":2.12,"radio":.45,"vel":3.35,"lanz":true,"alcance":12.,"hold":3.4,"cd":2.6,"bolt":4,"dmg":12,"especial":true,"rafaga":1,"windup":.74,"release":.46},
  "demonio_alada":{"nombre":"LA INCENSARIA ALADA","ola":9,"k":5,"hp":135,"alto":2.35,"radio":.62,"vel":3.05,"lanz":true,"alcance":18.,"hold":10.5,"cd":3.8,"bolt":5,"dmg":15,"flota":1.45,"especial":true,"rafaga":2,"windup":.98,"release":.56},
  "mayordomo_caos":{"nombre":"MAYORDOMO DEL CAOS","ola":9,"k":2,"hp":200,"alto":2.8,"radio":.65,"vel":1.8,"lanz":false,"alcance":3.5,"hold":1.45,"cd":3.3,"bolt":-1,"dmg":24,"especial":true,"maza":true,"radio_golpe":3.1,"radio_barrido":3.7,"windup":.95},
  "virgen_noche":{"nombre":"VIRGEN DE LA NOCHE OSCURA","ola":20,"k":2,"hp":450,"alto":3.8,"radio":.9,"vel":1.65,"lanz":true,"alcance":20.,"hold":10.,"cd":2.8,"bolt":5,"dmg":16,"especial":true,"boss_only":true,"rafaga":5,"windup":1.05,"release":.60},
@@ -110,7 +111,7 @@ func configurar(e,alias:String,ronda:int):
  e.brutal_hold=row.hold
  e.brutal_cd=row.cd
  e.brutal_bolt=row.bolt
- e.brutal_proyectil={"romero":0,"romera":1,"cofrade":4,"caballo":7,"paloma":8,"tamborilero_animas":6,"cantora_saetas":2,"demonio_alada":0,"virgen_noche":0}.get(alias,0)
+ e.brutal_proyectil={"romero":0,"romera":1,"cofrade":4,"caballo":7,"paloma":8,"tamborilero_animas":6,"cantora_saetas":2,"borracha_infernal":0,"demonio_alada":0,"virgen_noche":0}.get(alias,0)
  e.brutal_dmg=ceili(row.dmg*minf(1.50,1.10+.025*ronda))
  e.brutal_flota=row.get("flota",0.)
  e.brutal_rumbo=Vector3.BACK

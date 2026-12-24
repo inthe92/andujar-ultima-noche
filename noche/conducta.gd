@@ -67,6 +67,7 @@ static func attack(e,distance,clear,aim,dt):
 		e.charge=e.get("brutal_windup",WINDUP[e.k]) if e.get("arcade_especial",false) else WINDUP[e.k]
 		if e.has("brutal_proyectil"):
 			e.especial_alt=int(e.get("especial_secuencia",0))%2==1
+			if e.get("brutal","")=="borracha_infernal":e.especial_alt=distance<=2.3
 			e.especial_secuencia=int(e.get("especial_secuencia",0))+1
 		return 1
 	if e.release>0.:

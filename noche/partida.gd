@@ -583,6 +583,11 @@ func monsters(dt):
 
 func enemy_attack(e,target,distance):
 	if arcade and e.has("brutal"):
+		if e.get("brutal","")=="borracha_infernal" and e.get("especial_alt",false):
+			if target!=null and distance<2.3 and level.visible(e.p+UP*.75,target.p+UP*.75):
+				if target.has("life"):arcade.resaca.dano(self,arcade,players[1],target,e.brutal_dmg)
+				else:wound(target,e.brutal_dmg,e.p-target.p)
+			return
 		if e.brutal_bolt<0:
 			if target!=null and distance<2.1:
 				if target.has("life"):arcade.resaca.dano(self,arcade,players[1],target,e.brutal_dmg)
