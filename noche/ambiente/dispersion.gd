@@ -182,6 +182,7 @@ func simplificar_arcade():
   preload("res://noche/arcade/farolas_2d.gd").aplicar(get_parent())
   preload("res://noche/arcade/decoracion_2d.gd").aplicar(get_parent())
   get_parent().paleta_arcade.preparar(get_parent())
+  preload("res://noche/arcade/ritos_ciudad.gd").montar(get_parent())
   var cam=get_parent().city.cam
   if not cam.has_node("CapasCieloArcade"):
    var capas=preload("res://noche/arcade/cielo_capas.gd").new()

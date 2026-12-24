@@ -23,15 +23,32 @@ func montar(parent):
  ambiente=world.environment.duplicate()
  ambiente.glow_enabled=false
  ambiente.fog_enabled=false
- ambiente.ambient_light_energy=.42
+ # Penumbra fría de base; los focos de las velas y retablo conservan
+ # pequeños refugios de luz cálida. Sin iluminación ambiental uniforme.
+ ambiente.ambient_light_color=Color("#7785a0")
+ ambiente.ambient_light_energy=.11
+ ambiente.adjustment_enabled=true
+ ambiente.adjustment_brightness=.94
+ ambiente.adjustment_contrast=1.10
  world.free()
  # Menos luces simultáneas y ninguna sombra dinámica para móvil/web.
  for luz in escena.find_children("*","Light3D",true,false):
   luz.shadow_enabled=false
+  var grupo=String(luz.get_parent().name)
+  if grupo=="IluminacionDePilares":
+   luz.light_color=Color("#b72029");luz.light_energy*=.24
+  elif grupo=="VelasDelPasillo" or grupo=="CandelabrosDeForja":
+   luz.light_color=Color("#ff542c");luz.light_energy*=.82
+  elif luz.name=="ClaridadDelAltar":
+   luz.light_color=Color("#ee3429");luz.light_energy*=.55
+  elif luz.name=="LuzAmbienteNave":luz.light_energy*=.12
+  else:
+   luz.light_color=Color("#ff7250");luz.light_energy*=.42
  var velas=escena.get_node("VelasDelPasillo")
  for i in velas.get_child_count():
   var luz=velas.get_child(i)
   if luz is OmniLight3D and i%2==0:luz.hide()
+ convertir_nave()
  escena.position=ORIGEN
  parent.add_child(escena)
  for s in escena.find_children("*","CollisionShape3D",true,false):
@@ -48,6 +65,50 @@ func montar(parent):
     if not celdas.has(k):celdas[k]=[]
     celdas[k].append(idx)
  hacer_nav()
+
+# Sustituir filas centrales fusionadas por cuatro bancos de madera en los
+# laterales. El modo Historia conserva el interior original.
+func caja_banco(parent:Node3D,at:Vector3,tam:Vector3,mat:Material):
+ var b=MeshInstance3D.new();var mesh=BoxMesh.new();mesh.size=tam
+ b.mesh=mesh;b.material_override=mat;b.position=at
+ b.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ parent.add_child(b)
+func convertir_nave():
+ var filas=escena.get_node("BancosDeLaNave")
+ filas.free()
+ var decor=Node3D.new();decor.name="BancosLateralesArcade";escena.add_child(decor)
+ var madera=StandardMaterial3D.new();madera.albedo_color=Color("#41231c");madera.roughness=.97
+ for x in [-9.55,9.55]:
+  for z in [12.1,-2.0]:
+   var banco=Node3D.new();banco.name="BancoLateral"
+   decor.add_child(banco);banco.position=Vector3(x,0,z);banco.rotation.y=PI*.5 if x<0 else -PI*.5
+   caja_banco(banco,Vector3(0,.46,0),Vector3(2.8,.11,.44),madera)
+   caja_banco(banco,Vector3(0,.82,.235),Vector3(2.8,.38,.09),madera)
+   caja_banco(banco,Vector3(0,1.025,.235),Vector3(2.8,.055,.13),madera)
+   for lado in [-1,1]:
+    caja_banco(banco,Vector3(lado*1.32,.475,0),Vector3(.14,.95,.50),madera)
+   var cuerpo=StaticBody3D.new();banco.add_child(cuerpo)
+   var col=CollisionShape3D.new();var forma=BoxShape3D.new();forma.size=Vector3(2.8,.98,.58)
+   col.shape=forma;col.position=Vector3(0,.49,0);cuerpo.add_child(col)
+ # Sellos permanentes con el atlas ritual original. Tres planos, una malla.
+ var atlas=load("res://noche/arcade/recursos_propios/pentagrama_spawn.png") as Texture2D
+ if atlas:
+  var quad=QuadMesh.new();quad.size=Vector2.ONE
+  var mat=ShaderMaterial.new();mat.shader=preload("res://noche/arcade/pentagrama.gdshader");mat.set_shader_parameter("atlas",atlas)
+  quad.material=mat
+  var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_custom_data=true;mm.mesh=quad;mm.instance_count=3
+  var sellos=MultiMeshInstance3D.new();sellos.name="SellosInfernal";sellos.multimesh=mm
+  sellos.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;escena.add_child(sellos)
+  for i in 3:
+   var pos=[Vector3(0,.055,-9.2),Vector3(-6.8,.055,5.),Vector3(6.8,.055,5.)][i]
+   var tam=[7.8,2.8,2.8][i]
+   mm.set_instance_transform(i,Transform3D(Basis(Vector3.RIGHT,-PI*.5).scaled_local(Vector3(tam,tam*1.30,1.)),pos))
+   mm.set_instance_custom_data(i,Color(4./255.,.72,0.,1.))
+ # Color de llamas y velas: conservar geometría y reducir su iluminación.
+ for llama in escena.find_children("Llama*","MeshInstance3D",true,false):
+  var fuego=StandardMaterial3D.new();fuego.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+  fuego.albedo_color=Color("#ff4a24");llama.material_override=fuego
+
 
 static func xy(p:Vector3)->Vector2:return Vector2(p.x,p.z)
 static func celda(p:Vector3)->Vector2i:return Vector2i((xy(p)/4.).floor())

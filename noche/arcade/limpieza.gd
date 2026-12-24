@@ -37,7 +37,7 @@ static func recoger(n:Node,lista:Array):
  for hijo in n.get_children():
   # Sólo los caballos de ambiente marcados en el mapa (no el enemigo
   # Corcel). Se libera el nodo completo antes de indexar colisiones.
-  if hijo.is_in_group("caballo_3d") or hijo.scene_file_path.get_file().get_basename() in RETIRAR:
+  if hijo.is_in_group("caballo_3d") or hijo.is_in_group("banco_3d") or hijo.scene_file_path.get_file().get_basename() in RETIRAR:
    lista.append(hijo)
   else:recoger(hijo,lista)
 static func aplicar(raiz:Node):

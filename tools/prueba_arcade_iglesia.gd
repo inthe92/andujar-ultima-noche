@@ -29,9 +29,10 @@ func run():
  check(d.iglesia and d.ronda==20 and d.pendientes==90 and not sim.finished,"Ola 20 comienza sólo dentro de San Miguel")
  if not d.iglesia:quit(1);return
  var l=sim.level
- check(g.iglesia_arcade==l and l.escena.has_node("BancosDeLaNave") and not l.escena.has_node("Visitante") and g.city.cam.current,"Escena real de San Miguel, cámara y controles de Arcade")
+ check(g.iglesia_arcade==l and l.escena.has_node("BancosLateralesArcade") and not l.escena.has_node("BancosDeLaNave") and not l.escena.has_node("Visitante") and g.city.cam.current,"Escena real de San Miguel, cámara y controles de Arcade")
  check(d.zonas.creditos==saldo and d.puntuacion==43210 and p.owned==Arms.ARCADE_MASCARA and p.reserve==90 and p.rifle==21,"Equipo, reserva, crédito, puntuación intactos")
- check(l.dentro(p.p,.34) and l.blocked(l.ORIGEN+Vector3(-4.95,0,4.52)) and l.blocked(l.ORIGEN+Vector3(2.79,0,4.65)) and not l.blocked(l.ORIGEN+Vector3(0,0,2.)), "Suelo, bancos y pilares físicos, pasillo libre")
+ check(l.dentro(p.p,.34) and l.blocked(l.ORIGEN+Vector3(-4.95,0,4.52)) and not l.blocked(l.ORIGEN+Vector3(2.79,0,4.65)) and not l.blocked(l.ORIGEN+Vector3(0,0,2.)), "Suelo y pilares físicos, nave central despejada")
+ check(l.ambiente.ambient_light_energy<.15 and l.escena.has_node("SellosInfernal") and l.escena.get_node("BancosLateralesArcade").get_child_count()==4,"Penumbra ritual, cuatro bancos laterales y sin filas centrales")
  check(d.puntos.size()>300 and d.puntos.all(func(q):return l.dentro(q,.54) and not l.blocked(q,.54)),"Navegación conectada a toda la nave, sin spawns externos")
  check(not l.visible(l.ORIGEN+Vector3(-4.95,1.3,1),l.ORIGEN+Vector3(-4.95,1.3,8)),"Pilar oculta línea de visión")
  var inp={"axes":Vector2.ZERO,"dir":Vector2.ZERO,"fire":false,"jump":false,"fast":false,"gun":4,"reload":false}

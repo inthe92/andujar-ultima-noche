@@ -47,7 +47,7 @@ func run():
   g.reflect();g.update_view();g.hud.queue_redraw()
   for i in 8:await RenderingServer.frame_post_draw
   root.get_texture().get_image().save_png("/tmp/arcade-visita-san-miguel.png")
- check(l.escena.has_node("BancosDeLaNave") and not l.escena.has_node("Visitante") and g.city.cam.current,"Interior verdadero, misma cámara, sin segundo viewport")
+ check(l.escena.has_node("BancosLateralesArcade") and not l.escena.has_node("Visitante") and g.city.cam.current,"Interior verdadero, misma cámara, sin segundo viewport")
  await caminar(g,true,80)
  check(p.p.z<l.ENTRADA.z-3. and g.visita_arcade_salida_armada,"Camina dentro, salida se rearma únicamente tras explorar")
  check(sim.timer==tiempo and e.p==antes and e.life==vida and p.hp==salud and sim.enemies.size()==enemigos and d.ronda==4 and d.pendientes==10,"Combate y reloj congelados, enemigo vivo conservado")

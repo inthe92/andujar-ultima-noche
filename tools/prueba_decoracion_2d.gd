@@ -23,26 +23,24 @@ func run():
  root.add_child(g);g.set_process(false);g.set_physics_process(false);g.muted=true
  await process_frame
  g.begin()
- var bancos=0;var recursos={}
+ check(poses.size()==11,"La escena original conserva 11 bancos urbanos para Historia")
  for item in poses:
-  if not is_instance_valid(item):errores+=1;continue
-  var plano=item.get_node_or_null("Decoracion2DArcade") as MeshInstance3D
-  check(plano!=null and plano.mesh is QuadMesh and item.mesh==null and item.visible,"Plano sin geometría antigua: "+str(item.name))
-  if plano:recursos[plano.mesh.get_instance_id()]=true
-  check(item.transform.basis.is_equal_approx(poses[item].basis) and Vector2(item.position.x,item.position.z).is_equal_approx(Vector2(poses[item].origin.x,poses[item].origin.z)),"Posición y escala conservadas: "+str(item.name))
-  bancos+=1
-  var c=item.get_node("Base/Limite")
-  check(c.shape==shapes[c].shape and c.transform.is_equal_approx(shapes[c].local) and not c.disabled and c.is_visible_in_tree() and c.is_in_group("obstaculo_centro"),"Collider original activo: "+str(item.name))
-  check(g.district.blocked(c.global_position,.05),"Índice de colisión acepta banco: "+str(item.name))
+  check(not is_instance_valid(item),"Banco urbano retirado antes de navegar")
+ for c in shapes:
+  check(not is_instance_valid(c),"Sin collider de banco residual")
  for row in caballos:
   check(not is_instance_valid(row.n) and not g.has_node(row.ruta),"Caballo retirado antes del índice: "+str(row.ruta))
   check(not g.district.blocked(row.p,.12),"Huella sin bloqueo invisible: "+str(row.ruta))
- check(bancos==11 and get_nodes_in_group("caballo_3d").is_empty() and recursos.size()==1,"11 bancos, 0 caballos, un atlas compartido")
+ check(get_nodes_in_group("banco_3d").is_empty() and get_nodes_in_group("caballo_3d").is_empty(),"Sin bancos urbanos ni caballos de ambiente")
  var info=g.get_meta("arcade_decor_2d",{})
- check(info.get("cantidad")==11 and info.get("tris_antes")==21296 and info.get("tris_despues")==22,"21.296 → 22 triángulos de bancos")
+ check(info.get("cantidad")==0 and info.get("tris_despues")==0,"Se evita la carga del atlas de bancos")
  var limpieza=g.get_meta("arcade_limpieza",{})
  check(int(limpieza.get("CaballoCastano",0))+int(limpieza.get("CaballoTordo",0))==8,"La retirada registra 8 caballos y no toca enemigos")
  check(g.get_meta("arcade_farolas_2d",{}).get("cantidad")==38,"Las 38 farolas 2D se conservan")
+ var ritos=g.get_meta("arcade_ritos_ciudad",{})
+ check(ritos.get("zonas",[]).size()==10 and ritos.get("total",0)>=20,"Marcas rituales discretas cubren las diez zonas de la ciudad")
+ var lote=g.city.get_node_or_null("CiudadMalditaArcade")
+ check(lote!=null and lote is MultiMeshInstance3D and lote.get_child_count()==0 and lote.multimesh.instance_count==ritos.get("total",0),"Un solo lote visual sin colisiones ni procesos por señal")
  check(g.sim.arcade.demonios.ESPECIES.has("caballo") and g.sim.arcade.demonios.ESPECIES.caballo.nombre=="CORCEL DEL INFIERNO","El Corcel enemigo sigue en el elenco")
  g.queue_free();await process_frame
  print("DECOR QA · ",errores," fallos")
