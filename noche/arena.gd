@@ -9,6 +9,7 @@ const PerfilDeck=preload("res://noche/arcade/perfil_deck.gd")
 const RuedaDeck=preload("res://noche/arcade/rueda_deck.gd")
 var deck
 var rueda_deck
+var qa_local
 var deck_pos_previa:=Vector3.INF
 
 @export var encuentros_aislados=true
@@ -84,6 +85,10 @@ func _ready():
 		giroscopio.configurar()
 		perfil_deck=PerfilDeck.disponible(opts,(OS.has_feature("linux") or OS.has_feature("macos") or OS.has_feature("windows")) and not OS.has_feature("web"),(OS.get_environment("SteamDeck")=="1" or OS.has_feature("arcade_deck"))) and "--tactil" not in opts
 		if perfil_deck:deck=PerfilDeck.new()
+		if OS.has_feature("macos") and not perfil_deck and (OS.has_feature("arcade_qa") or "--qa-local" in opts):
+			var QA=load("res://noche/arcade/qa_local.gd")
+			if QA.disponible(opts,arcade_mode,true,perfil_deck,OS.has_feature("arcade_qa")):
+				qa_local=QA.new();qa_local.iniciar()
 
 	pvp="--dm" in opts
 	sync_test="--net-test" in opts
@@ -431,10 +436,12 @@ func retry_mission():
 	update_view()
 
 func stop(mode):
+	if qa_local and mode=="pause":qa_local.recordar_pausa(self)
 	if arcade_mode:haptica_arcade.cancelar()
 	super.stop(mode)
 
 func begin():
+	if qa_local:qa_local.olvidar_pausa()
 	deck_pos_previa=pos
 	if state=="title":yaw=PI if beacon and sim.rescue.chapter else facing
 	super.begin()
@@ -772,6 +779,9 @@ func entrada_tactil_arcade(event)->bool:
 	return true
 
 func _input(event):
+	if qa_local and qa_local.entrada(self,event):
+		get_viewport().set_input_as_handled()
+		return
 	if perfil_deck and is_instance_valid(rueda_deck) and not automatic and not screenshots:
 		if event is InputEventJoypadButton and event.button_index==JOY_BUTTON_RIGHT_SHOULDER:
 			if event.pressed and state=="play":
@@ -1401,7 +1411,9 @@ func paint():
 		if vista_suave:
 			vista_suave_medidas=Vector3.ZERO
 			if state!="play":vista_suave.hide()
-		arcade_hud.dibujar(self);return
+		arcade_hud.dibujar(self)
+		if qa_local:qa_local.dibujar(self)
+		return
 	if portada and portada.visible:return
 	if cajas and cajas.showing>=0:
 		cajas.paint(self)
@@ -1653,3 +1665,6 @@ func review():
 		Clan.animate(orbs[k],b,camera,0.)
 	await snap("ofrendas")
 	get_tree().quit()
+
+func _exit_tree():
+	if qa_local:qa_local.cerrar()
