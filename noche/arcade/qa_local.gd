@@ -186,7 +186,7 @@ func reportar(g)->bool:
  estado="INFORME GUARDADO · EXPLÍCASELO A DOT"
  en_curso=false;g.hud.queue_redraw()
  if abrir_destino and DisplayServer.get_name()!="headless":
-  DisplayServer.clipboard_set("Andújar Arcade · Incidencia "+id+" · ola "+str(datos.ola)+" · "+str(datos.arma)+". He guardado una captura y datos locales. Te explico qué ocurre:")
+  DisplayServer.clipboard_set("Andoomjar · Incidencia "+id+" · ola "+str(datos.ola)+" · "+str(datos.arma)+". He guardado una captura y datos locales. Te explico qué ocurre:")
   OS.shell_open(destino())
  return true
 
