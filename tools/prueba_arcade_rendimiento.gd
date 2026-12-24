@@ -13,6 +13,26 @@ func run():
  check(fx.arcade_ligero and not fx.halos and not fx.environment.glow_enabled and not fx.environment.fog_enabled and not fx.niebla_rasante,"Sin halos, bloom ni niebla")
  check(is_equal_approx(fx.environment.adjustment_brightness,.78) and is_equal_approx(fx.environment.ambient_light_energy,.24) and not fx.environment.ssao_enabled and fx.post_rect==null,"Noche menos luminosa con el ajuste integrado, sin post adicional")
  check(fx.proximas==null and not fx.is_processing(),"Sin focos, sombras dinámicas ni reconstrucción de iluminación en cada frame")
+ var farolas:Dictionary=g.get_meta("arcade_farolas_2d",{})
+ check(farolas.get("cantidad",0)==38 and farolas.get("tris_antes",0)>2500000 and farolas.get("tris_despues",0)==76,"38 luminarias: sprites 2D en vez de geometría de alto coste")
+ var farolas_ok=0
+ for grupo in ["farola_ollerias","aplique_ollerias","farol_soportal"]:
+  for item in get_nodes_in_group(grupo):
+   if not g.is_ancestor_of(item) or not item.has_meta("arcade_farola_2d"):continue
+   var m=item.get_node_or_null("Modelo/Mesh")
+   var sprite=item.get_node_or_null("Modelo/Farola2DArcade")
+   if m!=null and m.mesh==null and sprite is Sprite3D and sprite.texture!=null:farolas_ok+=1
+ check(farolas_ok==38,"Sprites conservan nodos originales; mallas liberadas de la instancia")
+ check(g.sombras_arcade!=null and g.sombras_arcade.multimesh.mesh.get_surface_count()==1,"Un lote de sombras para toda la horda")
+ var visibles=0
+ for i in g.sprites.size():
+  g.sprites[i][1].visible=(i%3!=0)
+  if g.sprites[i][1].visible:visibles+=1
+ g.actualizar_sombras_arcade(g.sprites.size())
+ check(g.sombras_arcade.multimesh.visible_instance_count==visibles,"Lote incluye exactamente las sombras activas")
+ g.actualizar_sombras_arcade(0)
+ check(g.sombras_arcade.multimesh.visible_instance_count==0,"Lote limpia sombras cuando no quedan enemigos")
+ check(g.vista_armas.find_children("*","Light3D",true,false).is_empty(),"Las armas 2D no crean dos luces de respaldo al inicio")
  var fuego=0
  for n in g.find_children("*","Sprite3D",true,false):
   if n.get_script() and "hoguera_volumen.gd" in n.get_script().resource_path:
