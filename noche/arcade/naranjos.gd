@@ -2,20 +2,18 @@ extends RefCounted
 # FX puramente visual de Arcade: el mapa, colisiones y alcorques no se modifican.
 const ROOT="res://noche/arcade/recursos_propios/"
 const MAX_ACTIVOS=6
-const REF=112.
-const TAM=Vector2(128,224) # dimensiones lógicas del quad, independientes de la densidad del atlas
-const COLUMNAS_ATLAS=3
-const FILAS_ATLAS=4
-const TAM_HD=Vector2i(192,336)
-const TAM_ATLAS_HD=Vector2i(TAM_HD.x*COLUMNAS_ATLAS,TAM_HD.y*FILAS_ATLAS)
-const ANCLA_Y=214.
+const REF=448.
+const TAM=Vector2(480,640)
+const COLUMNAS_ATLAS=4
+const FILAS_ATLAS=2
+const TAM_ATLAS_HD=Vector2i(1920,1280)
+const TAM_CENIZAS_HD=Vector2i(1408,960)
+const ANCLA_Y=632.
 const DURACION=[0.,2.2,2.7,2.9,3.8,0.]
-# Familias de los modelos existentes: tres variantes de naranjo, plátano.
-const ESPECIES={0:0,1:0,2:0,3:1}
+# Familias del mapa: naranjo, plátano, almez, jacaranda.
+const ESPECIES={0:0,1:0,2:0,3:1,5:2,6:3}
+const ASPECTOS=[377./448.,375./448.,395./448.,394./448.]
 var arboles:Array=[]
-var estaticos:Array=[]
-var raiz_estatica:MultiMeshInstance3D
-var lote_estatico:MultiMesh
 var activos:Array=[]
 var mundo
 var raiz:MultiMeshInstance3D
@@ -25,82 +23,48 @@ var total_calcinados:=0
 func montar(parent:Node3D,layout:Node3D,nivel):
  desmontar()
  mundo=nivel
- var textura:Texture2D
- # Arte importado normal en exportación; durante QA se permite cargar PNG
- # fuente por si todavía no se ha ejecutado la importación del editor.
- if ResourceLoader.exists(ROOT+"NaranjoIncendio.png","Texture2D"):
-  textura=ResourceLoader.load(ROOT+"NaranjoIncendio.png","Texture2D")
- # La textura importada puede estar pendiente de actualizar en desarrollo.
- if (not textura or Vector2i(textura.get_size())!=TAM_ATLAS_HD) and not OS.has_feature("web"):
-  var im=Image.load_from_file(ProjectSettings.globalize_path(ROOT+"NaranjoIncendio.png"))
-  if im and not im.is_empty():textura=ImageTexture.create_from_image(im)
- if not textura or Vector2i(textura.get_size())!=TAM_ATLAS_HD:
-  # Si el atlas no es íntegro, conservar los árboles 3D del mapa.
-  push_warning("Atlas de árbol inválido; se conservan modelos 3D")
+ var textura=cargar_atlas("ArboladoUrbanoHD.png",TAM_ATLAS_HD)
+ var cenizas=cargar_atlas("ArboladoCenizasHD.png",TAM_CENIZAS_HD)
+ if not textura or not cenizas:
+  push_warning("Atlas de árbol HD inválido; se conservan modelos 3D")
   return
- var familias_disponibles=FILAS_ATLAS/2
- var atlas_original:Texture2D=preload("res://andujar/atlas/arbolado_centro.png")
- var estaticos_validos=atlas_original and atlas_original.get_size()==Vector2(1536,1024)
  if parent.has_node("NaranjosIncendioArcade"):parent.get_node("NaranjosIncendioArcade").free()
  for item in layout.get_tree().get_nodes_in_group("modelo_3d_sustituto"):
   if not layout.get_parent().is_ancestor_of(item) or not item.has_method("medida_original"):continue
-  if int(item.familia) in [5,6] and estaticos_validos and is_instance_valid(item.modelo):
-   # Reutiliza el recorte original, incluida su escala y punto de anclaje,
-   # sin sustituir el almez por un naranjo ni inventar fases de incendio.
-   var medida_estatica:Vector2=item.medida_original()
-   var escala_estatica:Vector3=item.global_transform.basis.get_scale().abs()
-   var h_estatica=medida_estatica.y*escala_estatica.y
-   if h_estatica<.3:continue
-   estaticos.append({"n":item,"modelo":item.modelo,"visible_original":item.modelo.visible,
-    "familia":int(item.familia),"p":item.global_position,"local":parent.to_local(item.global_position),
-    "w":medida_estatica.x*escala_estatica.x,"h":h_estatica,
-    "offset_y":item.offset.y*item.pixel_size*escala_estatica.y})
-   item.modelo.hide()
-   continue
   var especie:int=ESPECIES.get(int(item.familia),-1)
-  if especie<0 or especie>=familias_disponibles or not is_instance_valid(item.modelo):continue
+  if especie<0 or especie>=4 or not is_instance_valid(item.modelo):continue
   var medida:Vector2=item.medida_original()
   var escala_original:Vector3=item.global_transform.basis.get_scale()
-  var h:float=medida.y*escala_original.y
+  var h:float=medida.y*absf(escala_original.y)
   if h<.3:continue
   # La sustitución es solo visual: no se elimina nodo, escala o colisión.
-  var ancho=clampf((medida.x*escala_original.x/h)/.85,.75,1.30)
+  var ancho=clampf((medida.x*absf(escala_original.x)/h)/ASPECTOS[especie],.75,1.30)
   var espejo=posmod(hash(str(item.name)),2)==1
   arboles.append({"especie":especie,"ancho":ancho,"espejo":espejo,"n":item,"modelo":item.modelo,"visible_original":item.modelo.visible,"p":item.global_position,"local":parent.to_local(item.global_position),"h":h,"estado":0,"t":0.})
   item.modelo.hide()
  raiz=MultiMeshInstance3D.new();raiz.name="NaranjosIncendioArcade"
  raiz.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- var mat=ShaderMaterial.new();mat.shader=preload("res://noche/arcade/naranjo_incendio.gdshader");mat.set_shader_parameter("atlas",textura);mat.set_shader_parameter("filas",float(FILAS_ATLAS))
+ var mat=ShaderMaterial.new();mat.shader=preload("res://noche/arcade/naranjo_incendio.gdshader");mat.set_shader_parameter("atlas",textura);mat.set_shader_parameter("cenizas",cenizas)
  var quad=QuadMesh.new();quad.size=TAM/REF;quad.material=mat
  lote=MultiMesh.new();lote.transform_format=MultiMesh.TRANSFORM_3D;lote.use_custom_data=true;lote.mesh=quad
  lote.instance_count=arboles.size();lote.visible_instance_count=0;raiz.multimesh=lote
  parent.add_child(raiz)
  refrescar_lote()
- montar_estaticos(parent,atlas_original)
- print("ÁRBOLES ARCADE · ",arboles.size()," sprites animables + ",estaticos.size()," sprites originales; máximo ",MAX_ACTIVOS," incendios activos")
+ print("ÁRBOLES ARCADE HD · ",arboles.size()," sprites de cuatro especies; máximo ",MAX_ACTIVOS," incendios activos")
 
-func montar_estaticos(parent:Node3D,textura:Texture2D):
- if estaticos.is_empty():return
- raiz_estatica=MultiMeshInstance3D.new();raiz_estatica.name="ArbolesOriginalesArcade"
- raiz_estatica.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- var mat=ShaderMaterial.new();mat.shader=preload("res://noche/arcade/arbol_original.gdshader");mat.set_shader_parameter("atlas",textura)
- var quad=QuadMesh.new();quad.size=Vector2.ONE;quad.material=mat
- lote_estatico=MultiMesh.new();lote_estatico.transform_format=MultiMesh.TRANSFORM_3D;lote_estatico.use_custom_data=true;lote_estatico.mesh=quad
- lote_estatico.instance_count=estaticos.size()
- for i in estaticos.size():
-  var row:Dictionary=estaticos[i]
-  var center:Vector3=row.local+Vector3.UP*row.offset_y
-  var basis=Basis().scaled(Vector3(row.w,row.h,row.w))
-  lote_estatico.set_instance_transform(i,Transform3D(basis,center))
-  lote_estatico.set_instance_custom_data(i,Color(1. if row.familia==6 else 0.,0.,0.,0.))
- lote_estatico.visible_instance_count=estaticos.size()
- raiz_estatica.multimesh=lote_estatico
- parent.add_child(raiz_estatica)
-
+func cargar_atlas(archivo:String,medida:Vector2i)->Texture2D:
+ var textura:Texture2D
+ if ResourceLoader.exists(ROOT+archivo,"Texture2D"):
+  textura=ResourceLoader.load(ROOT+archivo,"Texture2D")
+ if (not textura or Vector2i(textura.get_size())!=medida) and not OS.has_feature("web"):
+  var im=Image.load_from_file(ProjectSettings.globalize_path(ROOT+archivo))
+  if im and not im.is_empty():textura=ImageTexture.create_from_image(im)
+ if not textura or Vector2i(textura.get_size())!=medida:return null
+ return textura
 
 func estado_visual(row:Dictionary,estado:int):
- # Cada fase utiliza su fila real del atlas; ni la malla original ni
- # la colisión del marcador se recrean durante cada cambio.
+ # Estados 1–3 comparten la única pose real de incendio; 4–5 usan
+ # sus originales de calcinado y tocón. No se inventan fases de arte.
  row.estado=estado
 
 func encender(indice:int)->bool:
@@ -166,9 +130,6 @@ func refrescar_lote():
 func desmontar():
  for row in arboles:
   if is_instance_valid(row.modelo):row.modelo.visible=row.visible_original
- for row in estaticos:
-  if is_instance_valid(row.modelo):row.modelo.visible=row.visible_original
  if is_instance_valid(raiz):raiz.free()
- if is_instance_valid(raiz_estatica):raiz_estatica.free()
- arboles.clear();estaticos.clear();activos.clear();total_calcinados=0
- lote=null;raiz=null;lote_estatico=null;raiz_estatica=null;mundo=null
+ arboles.clear();activos.clear();total_calcinados=0
+ lote=null;raiz=null;mundo=null
