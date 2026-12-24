@@ -4,6 +4,7 @@ const Match=preload("res://noche/partida.gd")
 var sim
 var acciones_pulsadas:Dictionary={}
 var haptica_arcade=preload("res://noche/arcade/haptica.gd").new()
+var remate_tercera=preload("res://noche/arcade/remate_tercera.gd").new()
 var agachado_mando:=false
 const PerfilDeck=preload("res://noche/arcade/perfil_deck.gd")
 const RuedaDeck=preload("res://noche/arcade/rueda_deck.gd")
@@ -73,6 +74,9 @@ var ambiente_antes_iglesia:Environment
 var san_miguel_overlay:CanvasLayer
 var san_miguel_music_paused=false
 var san_miguel_process_mode=0
+
+func remate_tercera_activo()->bool:
+	return arcade_mode and remate_tercera.activo()
 
 func draw_arena(town):
 	sim.level.render(town)
@@ -273,6 +277,7 @@ func build_arena_items():
 	for item in sim.items:crates.append(cache_box(item.kind))
 
 func prepare():
+	remate_tercera.reiniciar(self)
 	visita_arcade_retorno.clear()
 	visita_arcade_armada=true
 	visita_arcade_salida_armada=false
@@ -449,6 +454,7 @@ func retry_mission():
 	update_view()
 
 func stop(mode):
+	remate_tercera.cancelar(self)
 	if qa_local and mode=="pause":qa_local.recordar_pausa(self)
 	if arcade_mode:haptica_arcade.cancelar()
 	super.stop(mode)
@@ -981,6 +987,8 @@ func _physics_process(dt):
 		if bloqueado_deck:
 			control.axes=Vector2.ZERO;control.jump=false;control.reload=false;control.ads=false;control.fast=false;control.sprint=false
 			for accion in ["kick","grenade","light","roll","shield","taunt","unload","dropammo"]:control.erase(accion)
+	if remate_tercera.activo() and (control.fire or control.axes.length_squared()>.08 or control.jump or control.reload or control.get("kick",false) or control.gun!=gun):
+		remate_tercera.cancelar(self)
 	if story_view and arsenal==0:control.fire=false
 	if reload_pressed:reload_seq+=1
 	reload_pressed=false
@@ -1349,6 +1357,7 @@ func update_view():
 	super.update_view()
 	if perfil_deck and state=="play" and deck_pos_previa.is_finite() and deck_pos_previa.distance_to(pos)<2.5:
 		camera.position+=deck_pos_previa.lerp(pos,Engine.get_physics_interpolation_fraction())-pos
+	if arcade_mode:remate_tercera.actualizar(self)
 	if not (beacon or story_view) or not sim.rescue or state!="play" or sim.rescue.entrance<=0.:return
 	in_reveal=true
 	for pair in sprites:

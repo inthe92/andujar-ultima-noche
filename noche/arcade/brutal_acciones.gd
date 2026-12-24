@@ -28,7 +28,7 @@ var linterna:SpotLight3D
 var reloj:=0.
 func equipar(p):
  p.arcade_granadas=3
- p.arcade_kick=0.;p.arcade_kick_fx=0.;p.arcade_roll=0.;p.arcade_roll_cd=0.
+ p.arcade_kick=0.;p.arcade_kick_fx=0.;p.arcade_remate_fx=0.;p.arcade_remate_evento={};p.arcade_remate_seq=0;p.arcade_roll=0.;p.arcade_roll_cd=0.
  p.arcade_roll_dir=Vector3.ZERO;p.arcade_roll_sign=0.
  p.arcade_eye=1.48;p.arcade_marcha=1.;p.arcade_ads=false;p.arcade_dual=false
  p.arcade_linterna=false;p.arcade_escudo=-1;p.arcade_escudo_hp=0
@@ -57,10 +57,15 @@ func patada(sim,d,p,front):
  if e==null:return
  if e.life<=28. or p.arcade_berserk>0.:
   if e.life<=28.:
-   remates+=1
    d.resaca.dano(sim,d,p,e,e.life+1.)
-   p.hp=mini(100,p.hp+8);d.puntuacion+=150
-   d.anuncio="¡REMATE! +8 VIDA";d.aviso=1.4
+   # Las fases del jefe nunca se saltan ni se premia una baja inexistente.
+   if e.life<=0.:
+    remates+=1
+    p.hp=mini(100,p.hp+8);d.puntuacion+=150
+    d.anuncio="¡REMATE! +8 VIDA";d.aviso=1.4
+    p.arcade_remate_fx=.72
+    p.arcade_remate_seq=int(p.get("arcade_remate_seq",0))+1
+    p.arcade_remate_evento={"seq":p.arcade_remate_seq,"id":e.id,"alias":e.get("brutal",""),"origen":p.p,"victima":e.p,"flota":e.get("brutal_flota",0.),"jefe":e.get("jefe_arcade",false)}
    return
  var golpe=(80. if p.arcade_berserk>0. else 30.)*d.resaca.poder()
  d.resaca.dano(sim,d,p,e,golpe)
@@ -100,7 +105,7 @@ func absorber(sim,d,p,dmg:int)->int:
  if p.arcade_escudo_hp<=0:soltar(sim,d,p,true)
  return dmg-absorbed
 func entrada(sim,d,p,input,dt,landed,front,right):
- for k in ["arcade_kick","arcade_kick_fx","arcade_roll_cd","arcade_roll","arcade_berserk","arcade_invul","arcade_burla_cd","arcade_grenade_fx","arcade_taunt_fx"]:p[k]=maxf(0.,p[k]-dt)
+ for k in ["arcade_kick","arcade_kick_fx","arcade_remate_fx","arcade_roll_cd","arcade_roll","arcade_berserk","arcade_invul","arcade_burla_cd","arcade_grenade_fx","arcade_taunt_fx"]:p[k]=maxf(0.,p[k]-dt)
  if p.arcade_berserk<=0. and p.get("arcade_arma_preberserk",-1)>=0:Arms.terminar_berserk(p)
  p.arcade_ads=input.get("ads",false) and Arms.firearm(p.gun) and p.arcade_roll<=0.
  var crouch=input.get("crouch",false)

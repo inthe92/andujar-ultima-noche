@@ -1284,6 +1284,9 @@ func _pintar_arma_suave():
 		vista_brutal.dibujar(vista_suave,weapon,gun,vista_suave_medidas.x,vista_suave_medidas.y,vista_suave_medidas.z,clock,steps,speed.length(),touch)
 
 func draw_gun(w,h,y):
+	if arcade_mode and has_method("remate_tercera_activo") and call("remate_tercera_activo"):
+		if vista_suave:vista_suave.hide();vista_suave_medidas=Vector3.ZERO
+		return
 	if arcade_mode and vista_suave and vista_brutal and vista_brutal.disponible(Arms.displayed(weapon,gun)):
 		vista_suave_medidas=Vector3(w,h,y)
 		vista_suave.show();vista_suave.queue_redraw()
@@ -1419,6 +1422,7 @@ func mostrar_reticula()->bool:
 	return state=="play" and not map and not tour and hp>0 and not (pos.y<-.01 and has_node("Centro"))
 
 func draw_reticle():
+	if arcade_mode and has_method("remate_tercera_activo") and call("remate_tercera_activo"):return
 	if not mostrar_reticula():return
 	var center=(hud.size*.5).round()
 	var spread=(3. if arcade_mode and weapon.get("arcade_ads",false) else 5.)+(flash*(62. if gun==Arms.SHOTGUN else 29.) if Arms.firearm(gun) else 0.)
