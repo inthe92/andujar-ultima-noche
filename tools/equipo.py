@@ -153,7 +153,7 @@ def pruebas():
                              ("arcade_muertes", "ARCADE MUERTES · 0 fallos"),
                              ("arcade_acciones", "ARCADE ACCIONES · 0 fallos"),
                              ("arcade_objetos", "ARCADE OBJETOS · 0 fallos"),
-                             ("arcade_naranjos", "ARCADE ARBOLADO · 0 fallos"),
+                             ("arcade_naranjos", "ARCADE ARBOLADO HD · 0 fallos"),
                              ("arcade_tactil", "ARCADE TÁCTIL · 0 fallos"),
                              ("arcade_vertical", "ARCADE VERTICAL · 0 fallos"),
                              ("arcade_asistencia", "ARCADE ASISTENCIA · 0 fallos"),
