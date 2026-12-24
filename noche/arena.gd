@@ -89,6 +89,15 @@ func _ready():
 			var QA=load("res://noche/arcade/qa_local.gd")
 			if QA.disponible(opts,arcade_mode,true,perfil_deck,OS.has_feature("arcade_qa")):
 				qa_local=QA.new();qa_local.iniciar()
+				# Mismos valores visuales del export web Compatibility; conservar
+				# Forward+ original y las otras plataformas sin cambios.
+				if RenderingServer.get_current_rendering_method()=="gl_compatibility":
+					var atmosfera=get_node_or_null("Atmosfera") as WorldEnvironment
+					if atmosfera and atmosfera.environment:
+						atmosfera.environment=atmosfera.environment.duplicate()
+						atmosfera.environment.adjustment_brightness=.95
+						atmosfera.environment.adjustment_contrast=1.06
+						atmosfera.environment.ambient_light_energy=.31
 
 	pvp="--dm" in opts
 	sync_test="--net-test" in opts
@@ -193,6 +202,10 @@ func _ready():
 		get_tree().remove_meta("developer_menu")
 		open_developer()
 	elif (net and not client) or (district and "--solo" in opts and not net):begin()
+	if qa_local and state=="title":
+		if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
+		else:await get_tree().process_frame
+		print("ARCADE MAC · aviso de entrada listo")
 
 func previewing():
 	return developer and developer.selected>=0
