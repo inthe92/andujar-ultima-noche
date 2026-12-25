@@ -10,6 +10,8 @@ La idea original de Andújar · Última noche es de **Sebastián Peinado** y **A
 
 Usamos IA generativa como herramienta de apoyo en la programación, las pruebas y la creación de arte. Con Codex escribimos y revisamos código de Godot. También usamos IA para generar algunos recursos gráficos, como los sprites de los civiles agachados y las bengalas.
 
+La cinemática de la web está hecha con IA generativa. El vídeo del apartado «El juego» está grabado dentro del juego.
+
 ## Música y grabaciones
 
 En la plaza del Ayuntamiento suena la versión metal de romería aportada por el equipo (YuE2_cover_00003). El tema anterior, «Hierro de abril», se conserva en el proyecto.

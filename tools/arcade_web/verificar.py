@@ -25,6 +25,10 @@ for name,expected in assets.items():assert hashlib.sha256((DIST/name).read_bytes
 app=json.loads((DIST/'manifest.webmanifest').read_text())
 assert app['start_url']=='./' and app['scope']=='./' and app['display']=='standalone'
 html=(DIST/'index.html').read_text()
+# La portada no puede apuntar a un medio que no se publique.
+portada=html+(DIST/'portada.css').read_text()+(DIST/'portada.js').read_text()
+medios=set(re.findall(r'medios/[\w-]+\.(?:webp|jpg|mp4|woff2)',portada))|{f'medios/{t}-{j}.webp' for t in ('jefe','cara') for j in re.findall(r'"id": "(\w+)"',portada)}
+assert len(medios)>=26 and not [m for m in medios if m not in assets],f'Faltan medios de la portada: {[m for m in medios if m not in assets]}'
 assert 'rel="manifest" href="manifest.webmanifest"' in html
 for dim in (16,32,48,180,192,512):
  name=f'iconos/icono-{dim}.png';data=(DIST/name).read_bytes()
