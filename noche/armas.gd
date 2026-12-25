@@ -84,6 +84,7 @@ static func init(p):
 	p.dry=false
 	p.was_down=false
 	p.arcade_ciclo=0.
+	p.arcade_anim_sierra=0. # sólo reloj visual del bucle de la motosierra Arcade
 	p.stop_load=false
 
 static func loaded(p):
@@ -139,6 +140,7 @@ static func change(p,desired):
 	p.stop_load=false
 	p.swap_time=.21
 	p.arcade_ciclo=0.
+	p.arcade_anim_sierra=0.
 	p.shot=0.
 	p.cool=.21
 
@@ -155,6 +157,8 @@ static func terminar_berserk(p):
 static func step(p,dt,want,down,request):
 	p.cool=maxf(0.,p.cool-dt)
 	p.shot=maxf(0.,p.shot-dt)
+	if p.get("arcade",false) and p.gun==BRUSH:
+		p.arcade_anim_sierra=float(p.get("arcade_anim_sierra",0.))+dt if p.shot>0. else 0.
 	p.swap_time=maxf(0.,p.swap_time-dt)
 	p.buffer=maxf(0.,p.buffer-dt)
 	p.shaker_recover=maxf(0.,p.shaker_recover-dt)
@@ -242,6 +246,7 @@ static func consume(p):
 	if loaded(p)<=0 or p.stage_r!=IDLE or p.cool>.0001:return false
 	p.cool=cadencia(p,p.gun)
 	if p.get("arcade",false):p.arcade_ciclo=p.cool
+	if p.get("arcade",false) and p.gun==BRUSH and p.shot<=0.:p.arcade_anim_sierra=0.
 	p.shot=.115 if firearm(p.gun) else cadencia(p,p.gun)+.025
 	p.buffer=0.
 	p.shots+=1

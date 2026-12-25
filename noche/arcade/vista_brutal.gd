@@ -68,6 +68,21 @@ func _elegir(lista:Array,progreso:float)->String:
  if lista.is_empty():return ""
  return str(lista[clampi(int(progreso*lista.size()),0,lista.size()-1)])
 
+# Una llama larga parece un arma congelada. El destello usa sólo una
+# fracción breve del ciclo real, dejando las demás poses para el peso y
+# recuperación. No cambia la cadencia ni la munición de la simulación.
+func disparo_propio(lista:Array,tiempo:float,duracion:float)->String:
+ if lista.size()<2 or duracion<=0.:return _elegir(lista,0.)
+ var n=0
+ for pose in lista:
+  if not str(pose).begins_with("destello"):break
+  n+=1
+ if n==0 or n==lista.size():return _elegir(lista,tiempo/duracion)
+ var destello=minf(.065,duracion*.43)
+ if tiempo<destello:return str(lista[clampi(int(tiempo/destello*n),0,n-1)])
+ var fase=clampf((tiempo-destello)/(duracion-destello),0.,.999)
+ return str(lista[n+clampi(int(fase*(lista.size()-n)),0,lista.size()-n-1)])
+
 ## Estado visual reproducible a partir de los datos ya existentes del arma.
 func alias_para(p:Dictionary,kind:int)->String:
  var base=ALIAS[kind]
@@ -98,7 +113,7 @@ func fotograma(p:Dictionary,kind:int,reloj:float)->String:
    if ciclo<=0.:ciclo=Arms.cadencia(p,kind)
    var tiempo=maxf(0.,ciclo-cooldown)
    var fuego:Array=s.get("fire",reposo)
-   return str(fuego[0] if tiempo<.12 else (fuego[1] if tiempo<.38 else fuego[2]))
+   return str(fuego[0] if tiempo<.075 else (fuego[1] if tiempo<.38 else fuego[2]))
   return str(reposo[0] if cargada else s.empty[0])
  if cambio>0.:
   if cambio<=.105:
@@ -108,6 +123,13 @@ func fotograma(p:Dictionary,kind:int,reloj:float)->String:
  elif recarga>0 and recarga<Arms.TIMES.size():
   estado={Arms.OPEN:"open",Arms.INSERT:"insert",Arms.CLOSE:"close"}.get(recarga,"reload")
   fase=clampf(float(p.get("progress",0.))/float(Arms.TIMES[recarga]),0.,.999)
+ elif kind==Arms.BRUSH and p.get("arcade",false) and grupos_propios.has("sierra") and shot>0.:
+  # El daño sigue a su frecuencia real; seis poses de corte forman un
+  # bucle independiente en vez de reiniciar la escena en cada contacto.
+  var cortes:Array=s.get("fire",reposo)
+  if not p.get("was_down",true) and shot<.07:return str(cortes.back())
+  var t=float(p.get("arcade_anim_sierra",0.))
+  return _elegir(cortes,fposmod(t,.32)/.32)
  elif kind==10:
   if shot>0.:
    estado="fire"
@@ -128,6 +150,8 @@ func fotograma(p:Dictionary,kind:int,reloj:float)->String:
   var tiempo=maxf(0.,cadencia-cooldown)
   var duracion=cadencia if kind in [Arms.SHOTGUN,Arms.SIDEARM,Arms.BALLESTA] else minf(.55 if kind==Arms.LANZACOHETES else (.46 if kind==Arms.DOBLE else .21),cadencia)
   if tiempo<duracion:
+   if p.get("arcade",false) and grupos_propios.has(alias_para(p,kind)):
+    return disparo_propio(s.get("fire",reposo),tiempo,duracion)
    estado="fire";fase=clampf(tiempo/duracion,0.,.999)
  elif kind==Arms.BRUSH:
   fase=fposmod(reloj*8.,1.)
@@ -300,7 +324,9 @@ func encuadre_pose(grupo:String,w:float,h:float,bottom:float,tactil:bool,p:Dicti
 # daño, granadas ni remates; si falta el arte retorna al sprite habitual.
 func accion_visual(p:Dictionary)->Dictionary:
  if not cargar():return {}
- var opciones=[["accion_remate","arcade_remate_fx",preload("res://noche/arcade/brutal_acciones.gd").DURACION_REMATE],["accion_patada","arcade_kick_fx",.3],["accion_granada","arcade_grenade_fx",.48],["accion_burla","arcade_taunt_fx",.56]]
+ # Hasta disponer de un remate propio de machete, la patada real
+ # precede a la muerte de la criatura: nunca mostrar un escudo rompiéndose.
+ var opciones=[["accion_patada","arcade_remate_fx",preload("res://noche/arcade/brutal_acciones.gd").DURACION_REMATE],["accion_patada","arcade_kick_fx",.3],["accion_granada","arcade_grenade_fx",.48],["accion_burla","arcade_taunt_fx",.56]]
  for accion in opciones:
   var tiempo=float(p.get(accion[1],0.))
   if tiempo<=0. or not manifest.get("sets",{}).has(accion[0]):continue

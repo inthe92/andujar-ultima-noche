@@ -39,7 +39,7 @@ func cancelar(g,restaurar=true):
 # La segunda pulsación real Q/B omite la toma y su animación FPP,
 # sin repetir daño ni recompensa ni inmovilizar al jugador.
 func omitir(g):
- if en_curso and g.sim!=null and g.sim.players.has(1):
+ if g.arcade_mode and g.sim!=null and g.sim.players.has(1):
   g.sim.players[1].arcade_remate_fx=0.
  cancelar(g)
 

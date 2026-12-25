@@ -99,13 +99,13 @@ func run():
  boton(JOY_BUTTON_B,true);boton(JOY_BUTTON_B,false)
  for i in 2:await process_frame
  check(not g.remate_tercera_activo() and p.arcade_remate_fx==0. and int(p.arcade_remate_seq)==seq and d.puntuacion==pts,"Segunda pulsación B cancela sin otra baja")
- # Verificación de indicador: jefe no puede anunciar Q/B.
+ # Verificación del indicador: el jefe final aturdido ofrece Q/B.
  sim.enemies.clear();p.p=at;p.v=Vector3.ZERO;p.arcade_kick=0.;p.arcade_remate_fx=0.
  var jefe=crear(sim,d,target,"cofrade",20.)
  jefe.jefe_arcade=true;jefe.jefe_nombre="JEFE DE PRUEBA";jefe.jefe_vida=1000.;jefe.jefe_fase=3;jefe.jefe_stun=3.;jefe.jefe_stun_total=5.
  g.yaw=0.;g.reflect();g.update_view()
  indic=g.arcade_hud.indicador_remate.candidatos(g,d)
- check(indic.objetivo==null and indic.marcas.is_empty(),"Jefe derribado no ofrece remate falso con Q/B")
+ check(indic.objetivo!=null and indic.objetivo.id==jefe.id,"Jefe en derribo final ofrece ejecución Q/B")
  # Guardar fuera del reloj de la animación.
  for n in fotos:fotos[n].save_png("user://"+n+".png")
  print("REMATE ENTRADA REAL · ",errores," fallos · ",OS.get_user_data_dir())

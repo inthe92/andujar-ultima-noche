@@ -137,11 +137,42 @@ func coincidencias(actual:Array,salvado:Array,claves:Array)->bool:
    if actual[i].get(k,-1)!=salvado[i].get(k,-1):return false
  return true
 
+# Compatibilidad conservadora: las filas se identifican por tipo y posición.
+# Primero conserva coincidencias exactas y luego permite una única pareja
+# cercana (<=2m). Nunca adivina entre dos objetos ni repone consumibles.
+func correspondencias(actual:Array,salvado:Array,claves:Array)->Array:
+ if actual.size()!=salvado.size():return []
+ if coincidencias(actual,salvado,["p"]+claves):return range(actual.size())
+ var mapa:Array=[];mapa.resize(actual.size());mapa.fill(-1)
+ var usados:Dictionary={}
+ for i in actual.size():
+  var candidatos=[]
+  for j in salvado.size():
+   if usados.has(j):continue
+   if claves.any(func(k):return actual[i].get(k,-1)!=salvado[j].get(k,-1)):continue
+   if actual[i].p==salvado[j].p:candidatos.append(j)
+  if candidatos.size()==1:mapa[i]=candidatos[0];usados[candidatos[0]]=true
+  elif candidatos.size()>1:return []
+ for i in actual.size():
+  if mapa[i]>=0:continue
+  var candidatos=[]
+  for j in salvado.size():
+   if usados.has(j):continue
+   if claves.any(func(k):return actual[i].get(k,-1)!=salvado[j].get(k,-1)):continue
+   if actual[i].p.distance_to(salvado[j].p)<=2.:candidatos.append(j)
+  if candidatos.size()!=1:return []
+  mapa[i]=candidatos[0];usados[candidatos[0]]=true
+ return mapa
+
 func restaurar(sim)->bool:
  if not disponible() or not valido(datos) or sim.arcade==null or not sim.players.has(1):return false
  var d=sim.arcade;var p=sim.players[1]
- # Un mapa incompatible descarta el punto, no repone tesoros consumidos.
- if not coincidencias(d.pickups.objetos,datos.objetos,["p","k","gun","secreto"]) or not coincidencias(sim.items,datos.items,["p","kind"]) or not coincidencias(d.acciones.barriles,datos.barriles,["p"]):return false
+ # Validar todo antes de modificar el jugador. Si no es posible migrar
+ # inequívocamente las recogidas, el menú conserva el guardado original.
+ var objetos=correspondencias(d.pickups.objetos,datos.objetos,["k","gun","secreto"])
+ var items=correspondencias(sim.items,datos.items,["kind"])
+ var barriles=correspondencias(d.acciones.barriles,datos.barriles,[])
+ if objetos.size()!=d.pickups.objetos.size() or objetos.size()!=datos.objetos.size() or items.size()!=sim.items.size() or items.size()!=datos.items.size() or barriles.size()!=d.acciones.barriles.size() or barriles.size()!=datos.barriles.size():return false
  for k in datos.jugador:p[k]=datos.jugador[k].duplicate() if datos.jugador[k] is Array else datos.jugador[k]
  p.p=punto_seguro(sim,datos.pos);p.dir=datos.dir;p.v=Vector3.ZERO;p.vy=0.;p.safe=2.
  p.arcade_caos=float(datos.director.caos_tiempo)>0.
@@ -150,9 +181,9 @@ func restaurar(sim)->bool:
  d.ronda=datos.ola;d.superadas=datos.ola;d.jefe_derrotado=true;d.pendientes=0;d.pausa=1.2
  d.anuncio="PUNTO DE CONTROL · OLEADA %d"%siguiente();d.aviso=2.7
  sim.timer=datos.tiempo;sim.enemies.clear();sim.bolts.clear();sim.drops.clear()
- for i in d.pickups.objetos.size():d.pickups.objetos[i].t=datos.objetos[i].t
- for i in sim.items.size():sim.items[i].wait=datos.items[i].wait
- for i in d.acciones.barriles.size():d.acciones.barriles[i].vivo=datos.barriles[i].vivo
+ for i in d.pickups.objetos.size():d.pickups.objetos[i].t=datos.objetos[objetos[i]].t
+ for i in sim.items.size():sim.items[i].wait=datos.items[items[i]].wait
+ for i in d.acciones.barriles.size():d.acciones.barriles[i].vivo=datos.barriles[barriles[i]].vivo
  d.botin.cajas=datos.cajas.duplicate(true);d.acciones.premios=datos.premios.duplicate(true)
  for k in ACCIONES:d.acciones.set(k,datos.acciones[k])
  for k in BOTIN:d.botin.set(k,datos.botin[k])

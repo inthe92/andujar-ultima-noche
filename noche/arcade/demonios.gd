@@ -222,7 +222,11 @@ func info_frame(e,cam:Vector3,reloj:float,final=false)->Dictionary:
  var estado="walk"
  var fase=0.
  if final or e.life<=0:
-  estado="death";fase=1. if final else clampf(e.get("fase_muerte_visual",1.-e.dead/1.05),0.,.999)
+  estado="death"
+  var avance=clampf(e.get("fase_muerte_visual",1.-e.dead/1.05),0.,.999)
+  # Reacción inmediata, asentamiento más pausado; todas las poses reales
+  # siguen presentes y la duración total/retirada de cenizas no cambia.
+  fase=1. if final else 1.-pow(1.-avance,1.30)
  elif e.get("jefe_stun",0.)>0.:
   estado="death"
   var duracion:float=e.get("jefe_stun_total",2.6)
@@ -231,7 +235,7 @@ func info_frame(e,cam:Vector3,reloj:float,final=false)->Dictionary:
   # Sólo se usan los primeros fotogramas de caída; jamás los de ceniza.
   var ultimo:int=mini(int(data.states.death.size())-1,2 if alias in ["nazareno_fuego","tamborilero_animas"] else (1 if alias in ["virgen_noche","portador_trono","mayordomo_caos"] else maxi(1,int(data.states.death.size())-4)))
   fase=(float(roundi(tramo*ultimo))+.25)/float(data.states.death.size())
- elif e.release>0. or (e.charge>0. and e.flash<=0.):
+ elif e.release>0. or (e.charge>0. and (e.flash<=0. or e.get("jefe_arcade",false))):
   estado="attack"
   # Cinco poses dibujadas: preparar, apuntar, fogonazo, retroceso, recuperar.
   # El fogonazo coincide con el release real de la simulación y no la carga.
@@ -276,8 +280,12 @@ func dibujar(sp:Sprite3D,e,cam:Vector3,reloj:float,final=false):
  sp.alpha_scissor_threshold=.4
  sp.offset=Vector2((data.w*.5-data.ox)*(-1. if info.flip else 1.),0.)
  sp.position=e.p+Vector3.UP*(data.oy-data.h*.5)*info.escala
- if e.get("brutal","")=="cofrade_maza" and e.life>0 and e.charge<=0. and e.release<=0. and e.stride>.001:
-  sp.position.y+=absf(sin(e.phase*.6))*.035
+ # Si sólo existe una vista de marcha, un balanceo minúsculo ligado a
+ # metros recorridos evita la rigidez total, sin deformar la silueta ni
+ # fingir que hay fotogramas de piernas. No se aplica en vuelo ni ataque.
+ var alias:String=e.get("brutal","")
+ if manifest[alias].states.walk.size()==1 and e.life>0 and e.get("jefe_stun",0.)<=0. and e.get("brutal_flota",0.)<=.1 and e.flash<=0. and e.charge<=0. and e.release<=0. and e.stride>.001:
+  sp.position.y+=absf(sin(e.phase*.6))*minf(.035,float(e.brutal_altura)*.014)
  Bordes.sprite(sp,e.get("brutal","")=="virgen_noche")
  sp.visible=true
  return true

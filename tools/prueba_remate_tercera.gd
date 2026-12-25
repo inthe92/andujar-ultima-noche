@@ -79,14 +79,14 @@ func run():
  g.touch=false
  e=remate(g,p,d,target,"caballo")
  check(e.life<=0 and not g.remate_tercera.activo(),"Víctima no humanoide conserva FPP y modelo propio")
- # Un jefe en fase final sólo cae con herramienta válida; la patada no
- # debe conceder puntos, salud o evento de remate aunque tenga vida <=28.
+ # Un jefe en fase final sí cae con la ejecución Q/B, sin herramienta.
+ # No usa el encuadre lateral reservado al humanoide ordinario.
  e=crear(sim,d,target,"cofrade",20.)
  e.jefe_arcade=true;e.jefe_vida=1000.;e.jefe_fase=3;e.jefe_stun=3.;e.jefe_stun_total=5.
  p.arcade_kick=0.;p.arcade_remate_fx=0.;p.hp=70
  var seq=p.arcade_remate_seq;var antes=d.puntuacion
  d.acciones.patada(sim,d,p,Vector3.FORWARD)
- check(e.life>0 and p.arcade_remate_seq==seq and p.hp==70 and d.puntuacion==antes,"Patada no remata al jefe ni concede recompensa falsa")
+ check(e.life<=0 and p.arcade_remate_seq==seq+1 and p.hp==78 and d.puntuacion>antes,"Ejecución final concede una única recompensa al jefe")
  e=remate(g,p,d,target,"romero")
  check(g.remate_tercera.activo(),"Remate tras evento de jefe válido")
  g.start_over()

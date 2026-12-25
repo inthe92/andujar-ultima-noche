@@ -82,6 +82,10 @@ var san_miguel_process_mode=0
 func remate_tercera_activo()->bool:
 	return arcade_mode and remate_tercera.activo()
 
+# La congelación de una ejecución no depende de poder mostrar cámara externa.
+func remate_congelado()->bool:
+	return arcade_mode and not net and state=="play" and sim!=null and sim.players.has(1) and sim.players[1].hp>0 and float(sim.players[1].get("arcade_remate_fx",0.))>0. and int(sim.players[1].get("arcade_remate_seq",0))>0
+
 func draw_arena(town):
 	sim.level.render(town)
 	if district:preload("res://noche/objetos.gd").dress($Centro,town.heat)
@@ -465,7 +469,12 @@ func iniciar_arcade(continuar:bool):
 	var recuperado=false
 	if continuar and checkpoint_disponible():
 		recuperado=checkpoint_arcade.restaurar(sim)
-		if not recuperado:checkpoint_arcade.borrar()
+		if not recuperado:
+			# Una actualización no puede destruir el único guardado sin decisión.
+			stop("title")
+			menu_arcade.aviso="MAPA INCOMPATIBLE · GUARDADO CONSERVADO"
+			hud.queue_redraw()
+			return
 	elif checkpoint_arcade:checkpoint_arcade.borrar()
 	if recuperado:
 		var p=sim.players[1]
@@ -879,11 +888,11 @@ func _input(event):
 	if arcade_mode:
 		if event is InputEventJoypadButton and event.pressed or event is InputEventJoypadMotion and absf(event.axis_value)>.22:arcade_ultimo_mando=true
 		elif event is InputEventKey and event.pressed or event is InputEventMouseButton and event.pressed or event is InputEventMouseMotion and event.relative.length_squared()>4.:arcade_ultimo_mando=false
-		if remate_tercera.activo():
+		if remate_congelado():
 			var saltar=(event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_Q) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_B)
 			if saltar:remate_tercera.omitir(self);get_viewport().set_input_as_handled();return
 			var pausar=(event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE,KEY_P]) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_START)
-			if not pausar and (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion or event is InputEventMouseMotion or event is InputEventMouseButton):
+			if not pausar and (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion or event is InputEventMouseMotion or event is InputEventMouseButton or event is InputEventScreenTouch or event is InputEventScreenDrag):
 				get_viewport().set_input_as_handled();return
 	if qa_local and qa_local.entrada(self,event):
 		get_viewport().set_input_as_handled()
@@ -1026,8 +1035,8 @@ func _input(event):
 func _physics_process(dt):
 	# Congelación local de la simulación del mundo, no Engine.time_scale.
 	# La cámara/HUD de remate conservan su propio reloj en _process.
-	if arcade_mode and remate_tercera.activo():
-		acciones_pulsadas.clear();jump=false;reload_pressed=false
+	if remate_congelado():
+		acciones_pulsadas.clear();jump=false;reload_pressed=false;pad_input.clear()
 		return
 	if arcade_mode:
 		var estado_gyro=("pause" if menu_arcade.vista=="ajustes" and state in ["title","pause"] else ("title" if state=="pause" else state))
@@ -1360,13 +1369,16 @@ func animate_avatar_shaker(tool,p):
 			comb.get_node("Varilla"+str(rod)).mesh.material.albedo_color=tint
 
 func _process(dt):
-	if arcade_mode and remate_tercera.activo():
-		# Sólo la cámara, el protagonista y la víctima real avanzan.
-		# El resto de los enemigos, proyectiles, efectos, oleadas y física
-		# conservan su fotograma/estado; tampoco avanza clock del juego.
-		var victima_id=remate_tercera.victima_id
+	if remate_congelado():
+		# Tanto FPP (web/móvil/jefes) como cámara externa tienen reloj visual propio.
+		# El resto de la simulación y el reloj de partida permanecen congelados.
+		var p:Dictionary=sim.players[1]
+		var victima_id=int(p.get("arcade_remate_evento",{}).get("id",-1))
 		var visual_dt=clampf(dt,0.,.10)
-		remate_tercera.avanzar_visual(self,visual_dt)
+		if remate_tercera.activo():remate_tercera.avanzar_visual(self,visual_dt)
+		else:
+			p.arcade_remate_fx=maxf(0.,float(p.arcade_remate_fx)-visual_dt)
+			fit_window()
 		if sim and sim.arcade and victima_id>=0:
 			sim.arcade.demonios.avanzar_muertes(visual_dt,camera.global_position,clock,sim.level,victima_id)
 			if carnage.has_method("avanzar_remate"):carnage.call("avanzar_remate",visual_dt,self)
