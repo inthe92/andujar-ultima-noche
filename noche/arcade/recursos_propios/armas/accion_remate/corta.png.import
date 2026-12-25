@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://drkco6bnjmedd"
-path="res://.godot/imported/manos.png-3ec2e2d35a564b596e059f8f6e50ac65.ctex"
+uid="uid://02mmljkbh6ny"
+path="res://.godot/imported/corta.png-c80e1cacc5c52615750e8daab3064b77.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://noche/arcade/recursos_propios/armas/accion_remate/manos.png"
-dest_files=["res://.godot/imported/manos.png-3ec2e2d35a564b596e059f8f6e50ac65.ctex"]
+source_file="res://noche/arcade/recursos_propios/armas/accion_remate/corta.png"
+dest_files=["res://.godot/imported/corta.png-c80e1cacc5c52615750e8daab3064b77.ctex"]
 
 [params]
 

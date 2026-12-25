@@ -8,12 +8,12 @@ const PREMIOS_ARTE=[Arte.CRUZ,Arte.BAUL,Arte.ESCUDO,Arte.COMBUSTIBLE]
 const ARMADURA_SECRETA=4
 const Llamas=preload("res://noche/arcade/lanzallamas.gd")
 const ANTORCHA=12
-const DURACION_REMATE=1.28
+const DURACION_REMATE=.95
 # Segundo de la toma en que el golpe llega a la víctima. Lo comparten la caída,
-# la sangre y el sonido. El puño toca al empezar su tercer dibujo; la patada en
-# primera persona, en el quinto de ocho.
+# la sangre y el sonido. El puño toca al empezar su tercer dibujo; en primera
+# persona, machete y patada tocan en el quinto de ocho.
 const CONTACTO_PUNO=DURACION_REMATE*.30
-const CONTACTO_PATADA=DURACION_REMATE*.50
+const CONTACTO_PATADA=DURACION_REMATE*.32
 const DISTANCIA_REMATE=2.4
 const VIDA_REMATE=28.
 const MAX_GRANADAS=4

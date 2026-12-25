@@ -56,7 +56,7 @@ func run():
  var propias=d.demonios.muertes.filter(func(v):return v!=null and v.e.id==e.id and v.e.brutal=="romero")
  check(not propias.is_empty(),"Víctima conserva demonio propio, no se sustituye por genérico")
  for i in [0,1,2]:
-  p.arcade_remate_fx=[1.05,.72,.24][i]
+  p.arcade_remate_fx=[.82,.56,.19][i]*d.acciones.DURACION_REMATE
   d.demonios.avanzar_muertes(.16,g.camera.global_position,g.clock,sim.level)
   g.update_view()
   check(g.remate_tercera.activo() and g.remate_tercera.heroe.texture!=null,"Fotograma real de remate "+str(i))

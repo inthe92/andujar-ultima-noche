@@ -48,12 +48,15 @@ var fragmentos:Texture2D
 var remate_seq_visto:=0
 var remates_pendientes:Array=[]
 var remates_fx:=0
+# Sólo Arcade: salpicaduras, paredes manchadas y charcos.
+var sangre=null
 
 const UP=Vector3.UP
 func _ready():
 	seed_fx.seed=883
 	if arcade_ligero:
 		fragmentos=Arte.textura(FRAGMENTOS)
+		sangre=preload("res://noche/arcade/sangre.gd").new();sangre.montar(self)
 	else:
 		for i in 4:drops.append(stain(20))
 		pool=puddle()
@@ -85,6 +88,7 @@ func reset():
 	previous.clear()
 	impactos_previos.clear()
 	remate_seq_visto=0;remates_pendientes.clear();remates_fx=0
+	if sangre:sangre.limpiar()
 	for b in pieces:
 		b.node.visible=false
 		b.life=0.
@@ -182,15 +186,6 @@ func fragmento(celda:int,p:Vector3,v:Vector3,base:float,tam:float,duracion:float
 	b.size=sp.pixel_size;b.flotante=flotante;b.fx_arcade=true;b.celda=celda;b.remate_seq=remate_seq
 	return b
 
-func marca_roja(game,p:Vector3,tam:float,duracion:float,prioridad:int,remate_seq=0):
-	# Marca horizontal en el suelo de vida finita; comparte la misma piscina.
-	var suelo:float=game.sim.level.surface(p.x,p.z,p.y+.10)+.075
-	var b=fragmento(SANGRE,Vector3(p.x,suelo,p.z),Vector3.ZERO,suelo,tam,duracion,true,prioridad,remate_seq)
-	if b==null:return
-	b.rest=true;b.flat=true;b.turn=0.;b.opacidad_fx=.72
-	b.node.modulate=Color(.62,.42,.42,.72)
-	b.node.basis=Basis(Vector3.RIGHT,-PI*.5)*Basis(Vector3.BACK,b.angle)
-
 func evento_remate(game)->Dictionary:
 	if game.sim==null or not game.sim.players.has(1):return {}
 	return game.sim.players[1].get("arcade_remate_evento",{})
@@ -216,19 +211,11 @@ func estallido_remate(game,pendiente:Dictionary):
 	var seq:int=e.get("seq",0)
 	var at=p+UP*h*.55
 	var base=p.y+.058
-	var cantidad=3 if movil_ligero else 5
-	# Gran salpicadura centrada y detalles rojos fugaces; a diferencia de
-	# sangre ordinaria, mantienen lectura a corta distancia sin cebar la vista.
-	var principal=fragmento(SANGRE,at,UP*.24,base,1.08 if movil_ligero else 1.28,.92,true,3,seq)
-	if principal!=null:principal.min_cerca=.68;principal.opacidad_fx=.95
-	for j in cantidad:
-		var punto=at+Vector3(rand(-.24,.24),rand(-.16,.22),rand(-.24,.24))
-		var vel=Vector3(rand(-2.2,2.2),rand(.35,2.3),rand(-2.2,2.2))
-		fragmento(SANGRE,punto,vel,base,rand(.19,.42),rand(.45,.84),false,3,seq)
+	var dir:Vector3=p-Vector3(e.get("origen",game.pos));dir.y=0.
+	sangre.remate(game,p,h,dir.normalized() if dir.length_squared()>.01 else sangre.rumbo(game,at))
 	var piezas:Array=FAMILIAS_FRAGMENTO.get(str(e.get("alias","")),[CUERNO,CADENA,ARMADURA])
 	for j in (1 if movil_ligero else 2):
 		fragmento(piezas[j%piezas.size()],at,Vector3(rand(-2.,2.),rand(1.,2.8),rand(-2.,2.)),base,rand(.34,.55),1.25,false,3,seq)
-	marca_roja(game,p,1.55 if movil_ligero else 1.9,3.0,3,seq)
 	remates_fx+=1
 	game.audio("impacto",-8.,rand(.83,1.2))
 
@@ -241,7 +228,7 @@ func impacto_arcade(game,e,p:Vector3,hit:bool):
 	if e.life>0:
 		if hit:
 			var fuerte=bool(e.get("jefe_arcade",false)) or e.get("cut",false)
-			fragmento(SANGRE,at,Vector3(rand(-.3,.3),rand(.12,.6),rand(-.3,.3)),base,rand(.65,.94) if fuerte else rand(.48,.72),.52,true,1)
+			sangre.herida(game,e,at,fuerte)
 			if fuerte or int(e.get("golpes",0))%3==0:
 				fragmento(CHISPA,at,UP*.36,base,.38,.28,true,0)
 		return
@@ -253,10 +240,7 @@ func impacto_arcade(game,e,p:Vector3,hit:bool):
 	if not fragmentos or remate:return
 	var piezas:Array=FAMILIAS_FRAGMENTO.get(str(e.get("brutal","")),[CUERNO,CADENA,ARMADURA])
 	var origen=p+UP*h*.52
-	if not remate:
-		fragmento(SANGRE,origen,UP*.18,base,rand(.85,1.12) if heavy else rand(.60,.88),.65,true,2)
-		if not movil_ligero and heavy:fragmento(SANGRE,origen+UP*.2,Vector3(rand(-1.,1.),.55,rand(-1.,1.)),base,.42,.55,false,2)
-		marca_roja(game,p,rand(1.05,1.4) if heavy else rand(.75,1.),2.3,1)
+	if float(e.get("llamas",0.))<=0.:sangre.muerte(game,p,h,heavy)
 	var cantidad=2 if movil_ligero else (4 if heavy else 3)
 	for j in cantidad:
 		var celda:int=piezas[(j+seed_fx.randi_range(0,piezas.size()-1))%piezas.size()]
@@ -371,6 +355,7 @@ func preparar_remates(dt,game):
 func avanzar_remate(dt,game):
 	if not arcade_ligero:return
 	preparar_remates(dt,game)
+	if sangre:sangre.avanzar(game,dt)
 	# Sólo las partículas que pertenecen al evento actual: ni un remate
 	# anterior ni las salpicaduras normales envejecen mientras se congela.
 	for b in pieces:
@@ -383,6 +368,7 @@ func advance(dt,game):
 		# fotograma que la inicia no debe adelantar la sangre al golpe.
 		var en_toma:bool=game.sim!=null and game.sim.players.has(1) and float(game.sim.players[1].get("arcade_remate_fx",0.))>0.
 		preparar_remates(0. if en_toma else dt,game)
+		if sangre and not en_toma:sangre.avanzar(game,dt)
 		limpieza_tiempo+=dt
 		if limpieza_tiempo>=1.:
 			limpieza_tiempo=0.

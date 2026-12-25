@@ -195,6 +195,7 @@ func _ready():
 	hud.draw.connect(paint)
 	touch=not perfil_deck and (DisplayServer.is_touchscreen_available() or (arcade_mode and (OS.has_feature("mobile") or "--tactil" in OS.get_cmdline_user_args())))
 	carnage.movil_ligero=arcade_mode and touch
+	if carnage.sangre:carnage.sangre.movil=touch;carnage.sangre.iluminar(city.heat)
 	pad_input.layout(hud.size)
 	get_window().focus_exited.connect(lost_focus)
 	for key in ["pistola","bomba","herida","recoge","grito","paso","salto","impacto","cerrojo","cartucho","cargador","laton","descarga","cabezal_roto"]:

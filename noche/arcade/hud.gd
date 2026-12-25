@@ -99,6 +99,7 @@ func dibujar(g):
  g.draw_gun(w,h,h)
  g.screen_damage.veil(g.hud,Vector2(w,h),g.hp,g.clock,1. if g.screen_damage.electric else .3)
  marcos.dibujar(g,Rect2(0.,0.,w,h))
+ g.ejecucion.dibujar(g,w,h,y)
  g.draw_reticle()
  var banner=decor.superior(g,d,w,h,mostrar_fps)
  decor.dibujar(g,d,w,h,y)
@@ -368,6 +369,7 @@ func dibujar_tactil(g,d,w:float,h:float):
  g.screen_damage.veil(g.hud,Vector2(w,h),g.hp,g.clock,1. if g.screen_damage.electric else .3)
  # En vertical, entre la cabecera y el pie: debajo de ellos no se vería.
  marcos.dibujar(g,Rect2(0.,w*.155,w,y-w*.155) if h>w else Rect2(0.,0.,w,h))
+ g.ejecucion.dibujar(g,w,h,y)
  g.draw_reticle()
  guia_arma(g,d,w,h)
  avisos(g,d,w,cabecera_tactil(g,d,w))

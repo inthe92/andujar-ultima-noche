@@ -8,6 +8,7 @@ const IMPACTO=4
 const BAJA=5
 const HERIDA=6
 const SELECTOR=7
+const REMATE=8
 var habilitada=true
 var movil=false
 var lista=false
@@ -32,6 +33,7 @@ static func perfil(tipo:int,gun:int)->Vector3:
  match tipo:
   SELECTOR:return Vector3(.20,.045,.024)
   HERIDA:return Vector3(.65,.82,.105)
+  REMATE:return Vector3(1.,1.,.14)
   BAJA:return Vector3(.65,.40,.056)
   IMPACTO:return Vector3(.44,.16,.029)
   RECOGIDA:return Vector3(.27,.12,.026)

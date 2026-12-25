@@ -516,7 +516,9 @@ func avanzar_muertes(dt:float,cam:Vector3,reloj:float,nivel,solo_id:int=-1):
    e.p=m.origen
    if m.origen.y>suelo+.05:e.p.y=lerpf(m.origen.y,suelo,smoothstep(0.,.38,fase))
    sp.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y;sp.basis=Basis.IDENTITY;sp.modulate=Color.WHITE
-   dibujar(sp,e,cam,reloj,fase>=1.)
+   # Tras una ejecución el cuerpo ya vuela en trozos: no se dibuja también entero.
+   if m.get("despiezado",false):sp.hide()
+   else:dibujar(sp,e,cam,reloj,fase>=1.)
   elif fase<.60:
    # Infectados antiguos sin hoja de muerte propia: caída de la silueta
    # retro y oscurecimiento, sin reutilizar un monstruo prestado.

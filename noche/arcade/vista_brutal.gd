@@ -3,6 +3,7 @@ extends RefCounted
 ## dibujar() se llama desde el evento draw del CanvasItem; devuelve false para
 ## que el juego use su representación habitual si faltan recursos.
 const Arms=preload("res://noche/armas.gd")
+const Acciones=preload("res://noche/arcade/brutal_acciones.gd")
 const ROOT="res://noche/arcade/recursos_brutal/"
 const ROOT_LIBRE="res://noche/arcade/recursos_freedoom/"
 const ROOT_PROPIO="res://noche/arcade/recursos_propios/"
@@ -413,17 +414,48 @@ func encuadre_pose(grupo:String,w:float,h:float,bottom:float,tactil:bool,p:Dicti
 # daño, granadas ni remates; si falta el arte retorna al sprite habitual.
 func accion_visual(p:Dictionary)->Dictionary:
  if not cargar():return {}
- # Hasta disponer de un remate propio de machete, la patada real
- # precede a la muerte de la criatura: nunca mostrar un escudo rompiéndose.
- var opciones=[["accion_patada","arcade_remate_fx",preload("res://noche/arcade/brutal_acciones.gd").DURACION_REMATE],["accion_patada","arcade_kick_fx",.3],["accion_granada","arcade_grenade_fx",.48],["accion_burla","arcade_taunt_fx",.56]]
+ # ejecucion.gd decide el arma del remate: machete o patada.
+ var remate="accion_remate" if p.get("arcade_remate_evento",{}).get("arma","")=="machete" else "accion_patada"
+ var opciones=[[remate,"arcade_remate_fx",Acciones.DURACION_REMATE],["accion_patada","arcade_kick_fx",.3],["accion_granada","arcade_grenade_fx",.48],["accion_burla","arcade_taunt_fx",.56]]
  for accion in opciones:
   var tiempo=float(p.get(accion[1],0.))
   if tiempo<=0. or not manifest.get("sets",{}).has(accion[0]):continue
   var sec:Array=manifest.sets[accion[0]].states.get("idle",[])
   if sec.is_empty():continue
-  var pose=_elegir(sec,clampf(1.-tiempo/float(accion[2]),0.,.999))
+  var avance=1.-tiempo/float(accion[2])
+  if accion[1]=="arcade_remate_fx":
+   # La quinta de las ocho poses es la del golpe y llega con él.
+   var toca:float=Acciones.CONTACTO_PATADA/Acciones.DURACION_REMATE
+   avance=avance/toca*.5 if avance<toca else .5+(avance-toca)/(1.-toca)*.5
+  var pose=_elegir(sec,clampf(avance,0.,.999))
   if _textura(accion[0],pose):return {"grupo":accion[0],"nombre":pose}
  return {}
+
+# El remate es lo único que puede cruzar el centro: el mundo está parado y no se
+# apunta. Entra desde abajo, carga hacia atrás, se echa encima al golpear y se va.
+func dibujar_remate(canvas:CanvasItem,tex:Texture2D,frame:Dictionary,machete:bool,w:float,h:float,bottom:float,resta:float):
+ var t:float=Acciones.DURACION_REMATE-resta;var c:float=Acciones.CONTACTO_PATADA;var tau=t-c
+ var vertical=h>w
+ # Machete: la lona de 168 puntos llena la pantalla; los antebrazos salen por los lados.
+ var alto:float=(minf(h*.62,w*1.22) if vertical else h*1.16) if machete else minf(w,h)*(.86 if vertical else .92)
+ var golpe=exp(-tau*9.) if tau>=0. else 0.
+ var carga=sin(PI*clampf(t/c,0.,1.)) if tau<0. else 0.
+ var sale=smoothstep(.62,1.,t/Acciones.DURACION_REMATE)
+ var escala=alto/168.*(1.+(.16 if machete else .30)*golpe-.05*carga)
+ var lugar=Vector2(w*.5,bottom+alto*(.17 if machete and not vertical else .02))
+ lugar.y+=alto*(.55*pow(1.-clampf(t/.07,0.,1.),2.)+.85*sale*sale+.03*carga)
+ if machete:
+  # El tajo barre de arriba a la derecha hacia abajo a la izquierda.
+  var tajo=smoothstep(c*.72,c+.05,t)
+  lugar+=Vector2(lerpf(.07*clampf(t/(c*.7),0.,1.),-.05,tajo),lerpf(-.05*clampf(t/(c*.7),0.,1.),.02,tajo))*minf(w,h)
+ lugar+=Vector2(sin(tau*83.),cos(tau*67.))*minf(w,h)*.012*golpe
+ var logico=Vector2(tex.get_size())/float(frame.get("density",2))
+ var origen=lugar+(Vector2(float(frame.x),float(frame.y))-Vector2(160.,168.))*escala
+ var dibujo=Rect2(origen,logico*escala)
+ var clip=dibujo.intersection(Rect2(0,0,w,minf(h,bottom+1.)))
+ if not clip.has_area():return
+ var paso=Vector2(tex.get_size())/dibujo.size
+ canvas.draw_texture_rect_region(tex,clip,Rect2((clip.position-dibujo.position)*paso,clip.size*paso))
 
 # Cada hoja tiene entre seis y dieciocho poses, sin dibujos intermedios. Al
 # cambiar de pose el arma entra baja y sube hasta su sitio en una décima, con
@@ -459,6 +491,9 @@ func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float
  var tex=_textura(grupo,nombre)
  if tex==null:return false
  var frame:Dictionary=manifest.sets[grupo].frames[nombre]
+ if float(p.get("arcade_remate_fx",0.))>0. and grupo in ["accion_remate","accion_patada"]:
+  dibujar_remate(canvas,tex,frame,grupo=="accion_remate",w,h,bottom,p.arcade_remate_fx)
+  return true
  var density=maxf(1.,float(frame.get("density",1)))
  var logico=Vector2(tex.get_size())/density
  if frame.has("logical_size"):logico=Vector2(float(frame.logical_size[0]),float(frame.logical_size[1]))

@@ -30,14 +30,15 @@ func run():
  var p:Vector3=g.pos+Vector3(1.,0.,1.)
  var e={"id":70001,"k":0,"p":p,"brutal":"cofrade_maza","brutal_altura":2.84,"life":100.,"flash":.12,"death":0,"golpes":1}
  car.impact(g,e,p)
- check(car.pieces.size()==1 and car.pieces[0].celda==car.SANGRE and car.pieces[0].node.texture==car.fragmentos,"Golpe reproduce salpicadura roja original")
+ var gotas:int=car.sangre.gotas.size()
+ check(gotas>0 and car.sangre.cola.size()==1,"Un golpe salpica y busca una pared")
  car.impact(g,e,p)
- check(car.pieces.size()==1,"Mismo impacto no duplica el efecto")
+ check(car.sangre.gotas.size()==gotas and car.sangre.cola.size()==1,"Mismo impacto no duplica el efecto")
  e.life=0.;e.death=2;e.arcade_muerte_registrada=true
  car.impact(g,e,p)
  var n=car.pieces.size()
  check(n>1 and car.remains.is_empty() and car.pieces.all(func(b):return b.fx_arcade and b.celda!=0),"Derrota añade sangre/fragmentos/brasas sin restos permanentes")
- check(car.pieces.any(func(b):return b.celda==car.SANGRE and b.flat and b.life>2.),"Marca roja horizontal con caducidad breve")
+ check(car.sangre.manchas.any(func(m):return m.suelo and m.celda in car.sangre.CHARCO) and car.sangre.gotas.size()>gotas,"La baja deja un charco y más gotas")
  car.impact(g,e,p)
  check(car.pieces.size()==n,"Misma derrota sólo una vez")
  # Evento de remate real en una posición alcanzable del mapa.
@@ -63,7 +64,7 @@ func run():
  check(car.remates_pendientes.size()==1 and car.remates_fx==0,"Salpicadura grande espera gesto del remate")
  for i in 7:car.avanzar_remate(.1,g)
  check(is_equal_approx(previo_fx.life,vida_previa),"Durante el remate sólo avanza su FX; el resto queda congelado")
- check(car.remates_fx==1 and car.remates_pendientes.is_empty() and car.pieces.filter(func(b):return b.life>0. and b.prioridad==3 and b.celda==car.SANGRE).size()>=5,"Remate genera varios FX rojos prioritarios y marca propia")
+ check(car.remates_fx==1 and car.remates_pendientes.is_empty() and car.sangre.puestas>=5 and car.pieces.any(func(b):return b.life>0. and b.prioridad==3),"Remate salpica a lo grande y deja charcos y restos propios")
  player.arcade_remate_fx=.38;g.reflect();g.update_view()
  await foto(g,"remate")
  var preferentes=car.pieces.filter(func(b):return b.life>0. and b.prioridad==3).size()

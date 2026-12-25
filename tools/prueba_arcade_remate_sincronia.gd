@@ -40,7 +40,7 @@ func run():
    g._process(DT);t+=DT
    if m.t>0. and cae<0.:cae=t
    if g.carnage.remates_fx>fx0 and sangra<0.:sangra=t
-   var pose=g.remate_tercera.fotograma==2 if externa else str(g.vista_brutal.accion_visual(p).get("nombre",""))=="impacto"
+   var pose=g.remate_tercera.fotograma==2 if externa else str(g.vista_brutal.accion_visual(p).get("nombre","")) in ["impacto","corta"]
    if pose and toca<0.:toca=t
    if cae<0.:quieta=quieta and dem.ficha(m.e,g.camera.global_position,0.).frame in dem.manifest[alias].states[espera].slice(0,1)
   var ok=externa==(not caso[1] and not caso[2]) and quieta and [cae,sangra,toca].all(func(v):return absf(v-contacto)<=DT*2.01)

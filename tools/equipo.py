@@ -134,6 +134,8 @@ def pruebas():
                              ("arcade_cofres", "ARCADE COFRES · 0 fallos"),
                              ("arcade_lanzallamas", "ARCADE LANZALLAMAS · 0 fallos"),
                              ("arcade_marcos", "ARCADE MARCOS · 0 fallos"),
+                             ("arcade_sangre", "ARCADE SANGRE · 0 fallos"),
+                             ("arcade_ejecucion", "ARCADE EJECUCION · 0 fallos"),
                              ("arcade_rafaga", "ARCADE RAFAGA · 0 fallos"),
                              ("arcade_remate_sincronia", "ARCADE REMATE SINCRONIA · 0 fallos"),
                              ("arcade_feedback", "ARCADE FEEDBACK · 0 fallos"),

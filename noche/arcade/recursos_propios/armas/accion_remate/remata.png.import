@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b0l41pxlqiuqk"
-path="res://.godot/imported/estalla.png-4f27fa06aa9934e6cb6f4195fb7b38b6.ctex"
+uid="uid://hkksv47n6tip"
+path="res://.godot/imported/remata.png-a72d4fc2a98e3ae3cef5af42e7113e3b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://noche/arcade/recursos_propios/armas/accion_remate/estalla.png"
-dest_files=["res://.godot/imported/estalla.png-4f27fa06aa9934e6cb6f4195fb7b38b6.ctex"]
+source_file="res://noche/arcade/recursos_propios/armas/accion_remate/remata.png"
+dest_files=["res://.godot/imported/remata.png-a72d4fc2a98e3ae3cef5af42e7113e3b.ctex"]
 
 [params]
 

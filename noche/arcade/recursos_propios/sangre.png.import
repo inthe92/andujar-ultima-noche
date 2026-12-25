@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cgsx23w5mw5wa"
-path="res://.godot/imported/humo.png-99e10c685e13f8e4012b74fc9fd01862.ctex"
+uid="uid://c32iy812scpf6"
+path="res://.godot/imported/sangre.png-6f29c156a2d3312a2674bc506253b359.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://noche/arcade/recursos_propios/armas/accion_remate/humo.png"
-dest_files=["res://.godot/imported/humo.png-99e10c685e13f8e4012b74fc9fd01862.ctex"]
+source_file="res://noche/arcade/recursos_propios/sangre.png"
+dest_files=["res://.godot/imported/sangre.png-6f29c156a2d3312a2674bc506253b359.ctex"]
 
 [params]
 

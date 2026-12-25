@@ -83,7 +83,7 @@ func run():
  var ms=Time.get_ticks_msec()-inicio
  tecla(KEY_W,false);tecla(KEY_Q,false)
  check(consistente,"Mundo congelado exactamente: jugador, vida, velocity, enfriamientos, enemigo, bolts, granada, timer, tick, oleada, puntuación y botín")
- check(cuadros>=8 and frames_vistos.size()>=4 and ms>=1070 and ms<4500,"Toma íntegra a tiempo real: %d ms · %d frames · %d poses"%[ms,cuadros,frames_vistos.size()])
+ check(cuadros>=8 and frames_vistos.size()>=4 and ms>=duracion*830. and ms<4500,"Toma íntegra a tiempo real: %d ms · %d frames · %d poses"%[ms,cuadros,frames_vistos.size()])
  check(not g.remate_tercera_activo() and p.arcade_remate_fx<=0.,"Final devuelve cámara y controles solas")
  # El mundo avanza nuevamente después de la toma.
  var tick=sim.tick

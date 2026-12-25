@@ -5,6 +5,7 @@ var sim
 var acciones_pulsadas:Dictionary={}
 var haptica_arcade=preload("res://noche/arcade/haptica.gd").new()
 var remate_tercera=preload("res://noche/arcade/remate_tercera.gd").new()
+var ejecucion=preload("res://noche/arcade/ejecucion.gd").new()
 var arcade_ultimo_mando:=false
 var agachado_mando:=false
 const PerfilDeck=preload("res://noche/arcade/perfil_deck.gd")
@@ -299,7 +300,7 @@ func build_arena_items():
 	for item in sim.items:crates.append(cache_box(item.kind))
 
 func prepare():
-	remate_tercera.reiniciar(self)
+	remate_tercera.reiniciar(self);ejecucion.limpiar()
 	visita_arcade_retorno.clear()
 	visita_arcade_armada=true
 	visita_arcade_salida_armada=false
@@ -352,7 +353,7 @@ func prepare():
 			sim.arcade.leyendas.montar(city)
 			sim.arcade.botin.montar(city)
 			sim.arcade.pickups.montar(city);sim.arcade.cofres.montar(city);sim.arcade.lanzallamas.montar(city)
-			sim.arcade.demonios.montar(city)
+			sim.arcade.demonios.montar(city);ejecucion.montar(city)
 			sim.arcade.demonios.precargar_inicial()
 			sim.arcade.acciones.montar(city,city.cam)
 		facing=2.46
@@ -870,6 +871,7 @@ func entrada_tactil_arcade(event)->bool:
 	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):return false
 	touch=true;ultimo_toque_arcade=Time.get_ticks_msec();firing=false
 	carnage.movil_ligero=true
+	if carnage.sangre:carnage.sangre.movil=true
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	if pad_input.layout(hud.size):jump=false;giroscopio.recenter()
 	if event is InputEventScreenTouch and (event.canceled or not event.pressed):
@@ -1427,11 +1429,13 @@ func _process(dt):
 		# El resto de la simulación y el reloj de partida permanecen congelados.
 		var p:Dictionary=sim.players[1]
 		var victima_id=int(p.get("arcade_remate_evento",{}).get("id",-1))
-		var visual_dt=clampf(dt,0.,.10)
+		# Al conectar el golpe, la toma se clava un instante.
+		var visual_dt=ejecucion.compas(clampf(dt,0.,.10))
 		if remate_tercera.activo():remate_tercera.avanzar_visual(self,visual_dt)
 		else:
 			p.arcade_remate_fx=maxf(0.,float(p.arcade_remate_fx)-visual_dt)
 			fit_window()
+		ejecucion.avanzar(self,visual_dt)
 		if sim and sim.arcade and victima_id>=0:
 			sim.arcade.demonios.avanzar_muertes(visual_dt,camera.global_position,clock,sim.level,victima_id)
 			if carnage.has_method("avanzar_remate"):carnage.call("avanzar_remate",visual_dt,self)
@@ -1498,6 +1502,7 @@ func _process(dt):
 				if diagnostico_arcade_web!=null:
 					var d=sim.arcade
 					diagnostico_arcade_web.update(JSON.stringify({"wave":d.ronda,"alive":d.vivos(sim),"pending":d.pendientes,"entities":sim.enemies.size(),"seconds":int(sim.timer),"fps":Engine.get_frames_per_second(),"textureMB":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)/1048576.,"memoryMB":OS.get_static_memory_usage()/1048576.}))
+		if state=="play":ejecucion.avanzar(self,minf(dt,.1))
 		sim.arcade.demonios.avanzar_muertes(dt,pos,clock,sim.level)
 		sim.arcade.resaca.render(sim.players[1])
 		sim.arcade.pentagramas.render()
@@ -1576,7 +1581,7 @@ func update_view():
 	if Suave.tramo<1.:
 		camera.position+=Suave.entre(pos_previa,pos)-pos
 		camera.position.y+=(alto_previo-weapon.get("arcade_eye",1.48)-rise)*(1.-Suave.tramo)
-	if arcade_mode:remate_tercera.actualizar(self)
+	if arcade_mode:remate_tercera.actualizar(self);ejecucion.camara(self)
 	if not (beacon or story_view) or not sim.rescue or state!="play" or sim.rescue.entrance<=0.:return
 	in_reveal=true
 	for pair in sprites:
