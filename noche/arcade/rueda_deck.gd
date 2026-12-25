@@ -44,7 +44,7 @@ static func indice(d:Vector2)->int:
  return posmod(roundi(atan2(d.x,-d.y)/(TAU/ORDEN.size())),ORDEN.size())
 
 func elegible(arma:int)->bool:
- return arma in ORDEN and bool(g.arsenal&(1<<arma)) and Arms.available(arma,g.shells,true)
+ return arma in ORDEN and bool(g.arsenal&(1<<arma)) and Arms.available(arma,g.shells,true) and not Arms.seca(g.weapon,arma)
 
 func actualizar(ahora:int,d:Vector2):
  if inicio<0:return

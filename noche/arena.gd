@@ -632,7 +632,7 @@ func swap(direction=1):
 		for i in opciones.size():
 			actual=posmod(actual+direction,opciones.size())
 			choice=opciones[actual]
-			if arsenal&(1<<choice) and Arms.available(choice,shells,true):
+			if arsenal&(1<<choice) and Arms.available(choice,shells,true) and not Arms.seca(weapon,choice):
 				select_weapon(choice);return
 		return
 	for i in Arms.COUNT:
@@ -644,6 +644,9 @@ func request_weapon(desired):
 	if arcade_mode and not desired in Arms.ARCADE_ACTIVAS:return
 	if not arsenal&(1<<desired):
 		say("BUSCA EL ARMA EN LA CIUDAD")
+		return
+	if arcade_mode and Arms.seca(weapon,desired):
+		say("SIN MUNICIÓN · "+Arms.ARCADE_NAMES[desired])
 		return
 	next_gun=desired
 
@@ -898,6 +901,16 @@ func entrada_tactil_arcade(event)->bool:
 		"weapon":swap(1)
 	return true
 
+# Mientras dura un remate no se juega, pero sí se atiende a qué dedo o botón
+# se aprieta o se suelta. Si no, al volver el arma callaba o disparaba sola.
+func seguir_pulsaciones(event):
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+		if not touch:firing=event.pressed
+	elif event is InputEventScreenDrag:pad_input.drag(event.index,event.position)
+	elif event is InputEventScreenTouch:
+		if event.canceled or not event.pressed:pad_input.release(event.index)
+		else:pad_input.press(event.index,event.position,false)
+
 func _input(event):
 	if arcade_mode:
 		if event is InputEventJoypadButton and event.pressed or event is InputEventJoypadMotion and absf(event.axis_value)>.22:arcade_ultimo_mando=true
@@ -907,7 +920,7 @@ func _input(event):
 			if saltar:remate_tercera.omitir(self);get_viewport().set_input_as_handled();return
 			var pausar=(event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE,KEY_P]) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_START)
 			if not pausar and (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion or event is InputEventMouseMotion or event is InputEventMouseButton or event is InputEventScreenTouch or event is InputEventScreenDrag):
-				get_viewport().set_input_as_handled();return
+				seguir_pulsaciones(event);get_viewport().set_input_as_handled();return
 	if qa_local and qa_local.entrada(self,event):
 		get_viewport().set_input_as_handled()
 		return
@@ -1058,7 +1071,8 @@ func _physics_process(dt):
 	# Congelación local de la simulación del mundo, no Engine.time_scale.
 	# La cámara/HUD de remate conservan su propio reloj en _process.
 	if remate_congelado():
-		acciones_pulsadas.clear();jump=false;reload_pressed=false;pad_input.clear()
+		# Lo que sigue pulsado, sigue pulsado al volver: no hay que soltar el fuego.
+		acciones_pulsadas.clear();jump=false;reload_pressed=false;pad_input.shot=false
 		return
 	if arcade_mode:
 		var estado_gyro=("pause" if menu_arcade.vista=="ajustes" and state in ["title","pause"] else ("title" if state=="pause" else state))
@@ -1239,6 +1253,7 @@ func reflect():
 	armour=p.armour
 	hp=p.hp
 	if arcade_mode and gun==Arms.SHAKER and p.gun!=Arms.SHAKER:next_gun=p.gun
+	if arcade_mode and p.has("arcade_relevo"):next_gun=p.arcade_relevo;p.erase("arcade_relevo")
 	gun=p.gun
 	shells=p.ammo
 	if shells<=0 and gun==Arms.SIDEARM and next_gun==Arms.SHOTGUN:next_gun=Arms.SIDEARM

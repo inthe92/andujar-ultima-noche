@@ -125,6 +125,20 @@ static func collect_head(p):
 static func available(gun,ammo,arcade=false):
 	return (gun in ARCADE_ACTIVAS if arcade else gun>=0 and gun<COUNT) and (gun!=SHOTGUN or ammo>0)
 
+# Arcade: ni en el cargador ni en la reserva. La pistola y el cuerpo a cuerpo nunca se secan.
+static func seca(p,gun)->bool:
+	match gun:
+		SIDEARM:return false
+		SHOTGUN:return p.ammo<=0
+		RIFLE:return p.rifle+p.reserve<=0
+	return firearm(gun) and p.arcade_cargas[gun]+p.arcade_reserva[gun]<=0
+
+const RELEVO=[RIFLE,SHOTGUN,DOBLE,BALLESTA,LANZACOHETES]
+static func relevo(p)->int:
+	for gun in RELEVO:
+		if p.owned&(1<<gun) and not seca(p,gun):return gun
+	return SIDEARM
+
 static func next_weapon(gun,ammo,direction=1):
 	var desired=posmod(gun+direction,RIFLE)
 	if not available(desired,ammo):
@@ -185,6 +199,12 @@ static func step(p,dt,want,down,request):
 			want=SHAKER
 			request=false
 	var semi=p.get("arcade",false) and semiautomatica(p.gun)
+	# Sin una bala más, el arma se cambia sola al acabar su último disparo.
+	if p.get("arcade",false) and want==p.gun and p.stage_r==IDLE and p.cool<=.0001 and seca(p,p.gun):
+		want=relevo(p)
+		p.arcade_relevo=want
+		p.msg="CARGADOR VACÍO · "+ARCADE_NAMES[want]
+		p.note=1.1
 	if p.ammo<=0 and p.gun==SHOTGUN and want==SHOTGUN and p.cool<=.0001:want=SIDEARM
 	change(p,want)
 	semi=p.get("arcade",false) and semiautomatica(p.gun)
