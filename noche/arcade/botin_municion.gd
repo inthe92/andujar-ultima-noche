@@ -137,8 +137,8 @@ func actualizar(sim,p,dt):
  var paso=acumulado;acumulado=0.
  for c in cajas.duplicate():
   c.t-=paso
-  if c.t<=0. or (c.k==Arte.BOTIQUIN and p.hp>=100):cajas.erase(c);continue
-  if c.get("botin_adaptativo",false) and (not p.owned&(1<<c.gun) or stock(p,c.gun)>=OBJETIVOS[c.gun]):
+  if c.t<=0. or (c.k==Arte.BOTIQUIN and p.hp>=100 and sim.players.size()<2):cajas.erase(c);continue
+  if sim.players.size()<2 and c.get("botin_adaptativo",false) and (not p.owned&(1<<c.gun) or stock(p,c.gun)>=OBJETIVOS[c.gun]):
    cajas.erase(c);continue
   if c.p.distance_squared_to(p.p)<1.55*1.55 and sim.level.visible(p.p+Vector3.UP*.35,c.p+Vector3.UP*.35) and recoger(p,c):
    cajas.erase(c);recogidas+=1;p.collect+=1;p.note=1.6;p.msg=("SALUD +"+str(c.amount)) if c.k==Arte.BOTIQUIN else "MUNICIÓN · "+NOMBRES[c.k]

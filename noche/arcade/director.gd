@@ -2,6 +2,7 @@ extends RefCounted
 # Olas sin límite de tiempo, presupuesto finito de actores simultáneos.
 const Arms=preload("res://noche/armas.gd")
 const Clan=preload("res://noche/cofradia.gd")
+const Coop=preload("res://noche/arcade/coop.gd")
 const MAX_VIVOS=36
 const NOMBRES=["¡SE HA ACABADO LA BARRA LIBRE!","ROMEROS DEL MÁS ALLÁ","LA CUADRILLA DE LOS IMPOSIBLES","CORTEJO FÚNEBRE","EL ÚLTIMO TERCIO"]
 const FINAL_OLA=20
@@ -21,6 +22,12 @@ const DIST_MAX=18.
 const DIST_FLEX=24.
 const RUTA_MAX=34.
 var superadas:=0
+var derrota:=false # en cooperativo, cuando no queda nadie en pie
+var relevo:=Coop.RELEVO
+var turno_guia:=0
+var gentio:=1. # más demonios cuantos más seáis
+var aguante_jefe:=1.
+static var semilla:=0 # la que comparten las pantallas de una misma partida; 0, al azar
 var victoria:=false
 var iglesia:=false
 var abrir_iglesia:Callable
@@ -75,7 +82,8 @@ var ancla_aparicion=-1
 var vecinos_aparicion:Array=[]
 var distancias_aparicion:Dictionary={}
 func preparar(sim):
- rng.randomize()
+ if semilla==0:rng.randomize()
+ else:rng.seed=semilla
  demonios.cargar()
  leyendas.limpiar();leyendas.barajar(rng);infierno.limpiar()
  sim.enemies.clear()
@@ -154,7 +162,7 @@ func jefe(sim):
  for e in sim.enemies:
   if e.get("jefe_arcade",false) and e.life>0:return e
  return null
-func tamano(n:int)->int:return bendiciones.horda(mini(12+5*n+(8 if n%5==0 else 0),90))
+func tamano(n:int)->int:return roundi(bendiciones.horda(mini(12+5*n+(8 if n%5==0 else 0),90))*gentio)
 # Da por limpias las oleadas hasta la indicada, con sus jefes, y paga lo mismo que
 # matándolos sin racha. Una sola mano al final: cada oleada saltada sube la reliquia.
 func arrasar(sim,p,hasta:int)->int:
@@ -360,7 +368,7 @@ func coronar(sim,p,at:Vector3,alias:String,parte:=1.):
  # Más resistencia que un enemigo corriente incluso ante armas avanzadas.
  var vida=550+mini(82*(ronda-1),2500)
  if elite_pendiente:vida=roundi(vida*1.35)
- vida=roundi(bendiciones.vida_jefe(vida)*parte)
+ vida=roundi(bendiciones.vida_jefe(vida)*parte*aguante_jefe)
  demonios.configurar(e,alias,ronda)
  e.brutal_altura=maxf(e.brutal_altura,altura)
  e.brutal_radio=maxf(e.brutal_radio,.80)
@@ -404,10 +412,11 @@ func vigilar_rezagados(sim,p,dt):
   if e.life<=0:continue
   if e.get("enterrado",false) or e.get("presenta",false):continue
   if e.get("arcade_held",false):
-   if e.id==p.get("arcade_escudo",-1):continue
+   if sim.players.values().any(func(q):return e.id==q.get("arcade_escudo",-1)):continue
    e.arcade_held=false;e.delay=maxf(e.delay,.7)
   if e.get("jefe_stun",0.)>0.:continue # conservar el remate temporal
   var at:Vector3=e.p
+  p=Coop.cerca(sim,at,p)
   var invalido=not at.is_finite()
   var distancia=Vector2(at.x-p.p.x,at.z-p.p.z).length() if not invalido else INF
   var previa:Vector3=e.get("watch_pos",at)
@@ -435,6 +444,7 @@ func vigilar_rezagados(sim,p,dt):
  # barrios. Las apariciones llevan el mismo aviso visual que la horda.
  for i in mini(MAX_REUBICACIONES,sospechosos.size()):
   var elegido=sospechosos[i].e
+  p=Coop.cerca(sim,elegido.p,p)
   var at=destino_rezagado(sim,p,elegido)
   if at==Vector3.INF:continue
   elegido.p=at+Vector3.UP*float(elegido.get("brutal_flota",0.))
@@ -452,9 +462,9 @@ func destino_rezagado(sim,p,e)->Vector3:
  return seleccionar_cercano(sim,p,radio,e.get("jefe_arcade",false),true,e.id)
 
 func actualizar(sim,dt):
- if not sim.players.has(1):return
- var p=sim.players[1]
- if p.hp<=0:return
+ var p=Coop.guia(sim,self,dt)
+ if p==null:return
+ gentio=Coop.horda(sim);aguante_jefe=Coop.jefe(sim)
  if not victoria and iglesia and superadas>=FINAL_OLA:
   victoria=true
   sim.finished=true
@@ -469,17 +479,19 @@ func actualizar(sim,dt):
  pentagramas.actualizar(dt)
  if not iglesia and sim.level==tejados.nivel:tejados.desatascar(p)
  acciones.actualizar(sim,self,p,dt)
- botin.actualizar(sim,p,dt)
- pickups.actualizar(sim,p,botin,dt)
- cofres.actualizar(sim,p,dt)
+ var quien=Coop.toca(sim,self,p)
+ botin.actualizar(sim,quien,dt)
+ pickups.actualizar(sim,quien,botin,dt)
+ cofres.actualizar(sim,quien,dt)
  resaca.actualizar(sim,self,p,dt)
  leyendas.actualizar(sim,self,p,dt)
  cohetes.actualizar(sim,self,p,dt)
  lanzallamas.actualizar(sim,self,p,dt)
- bomba.actualizar(sim,self,p,dt)
+ bomba.actualizar(sim,self,p if bomba.fase!="" or bomba.objeto.is_empty() else Coop.cerca(sim,bomba.objeto.p,p),dt)
  presentacion.actualizar(sim,self,p,dt)
  infierno.actualizar(sim,self,p,dt)
  bendiciones.actualizar(sim,self,p,dt)
+ if Coop.varios(sim):Coop.demas(sim,self,p,dt)
  # La racha espera durante el contador: no hay a quién disparar.
  if cuenta_atras(sim)<=0:combo_tiempo=maxf(0.,combo_tiempo-dt)
  if combo_tiempo<=0.:combo=0
@@ -500,6 +512,8 @@ func actualizar(sim,dt):
      anuncio="PREPARANDO SAN MIGUEL";aviso=1.5;return
     iglesia=true
    empezar(p)
+   for q in sim.players.values():
+    if not is_same(q,p):bendiciones.empieza_ola(q);q.brush_spares=mini(2,q.brush_spares+1)
    bomba.empieza_ola(sim,self,p)
    if iglesia and ronda==FINAL_OLA:
     anuncio="OLEADA 20 · LA ÚLTIMA MISA";aviso=4.
@@ -602,8 +616,11 @@ func tras_tick(sim):
   zonas.creditos+=250
   superadas=maxi(superadas,ronda)
   if sim.players.has(1):
-   bendiciones.superada(self,sim.players[1])
-   if not iglesia:acciones.acercar_barriles(sim,self,sim.players[1])
+   var p=sim.players[1]
+   for q in sim.players.values():
+    if not is_same(q,p) and bendiciones.nivel("despensa")>0:bendiciones.municion(q,.5)
+   bendiciones.superada(self,p)
+   if not iglesia:acciones.acercar_barriles(sim,self,Coop.cerca(sim,p.p,p))
   anuncio="¡JEFE ABATIDO · OLEADA LIMPIA!  +%d PTS"% (ronda*250)
   aviso=3.2
   if not leyendas.huellas.is_empty():anuncio="LOS NIÑOS CALLAN · SIGUE LAS HUELLAS";aviso=4.

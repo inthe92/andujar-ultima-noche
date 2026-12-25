@@ -111,6 +111,7 @@ func dibujar(g):
     g.hud.draw_texture_rect(info.tex,Rect2(w*.13,y-alto,alto*tam.x/tam.y,alto),false)
    elif retenido.k<3:
     g.hud.draw_texture_rect_region(preload("res://noche/romeros.png"),Rect2(w*.1,y-w*.15,w*.15,w*.15),preload("res://noche/cofradia.gd").region(retenido.k,false))
+ if g.net:g.coop.dibujar(g,decor,w,h)
  guia_arma(g,d,w,h)
  avisos(g,d,w,banner,extra)
  if g.perfil_deck and g.rueda_deck and not g.rueda_deck.usada:g.deck.mandos.aviso(g,"R1","MANTÉN: RUEDA",Vector2(w-104.,banner+22.),24.)
@@ -238,17 +239,25 @@ func dibujar_menu_arcade(g,w:float,h:float):
  elif m.vista=="mandos":
   decor.texto_fino(g,"MANDOS",cx,h*.115,w*.9,44,ORO)
   g.deck.mandos.lamina(g,w,h)
+ elif m.vista=="coop":
+  losa_menu(g,w,h,h*.05,58.,30.)
+  decor.texto_fino(g,"COOPERATIVO",cx,h*(.135 if h<w else .11),w*.9,clampi(int(h*.08),30,46),ORO)
+  decor.filete(cx,h*(.165 if h<w else .13),minf(w*.6,320.))
+  if not is_instance_valid(m.casilla):
+   decor.texto_fino(g,"De dos a cuatro, en la misma red o por dirección.",cx,h*.225,w*.86,20,ALMA)
+   decor.texto_fino(g,"Conectando…" if g.net else ("Buscando partidas en tu red…" if g.coop.hallados.is_empty() else "Partidas en tu red:"),cx,h*.285,w*.86,17,decor.TENUE)
  elif m.vista=="confirmar":
   losa_menu(g,w,h,h*.21,34.,40.)
   decor.texto_fino(g,"¿SEGURO?",cx,h*.335,w*.9,40,decor.SANGRE)
   decor.filete(cx,h*.375,minf(w*.6,320.))
-  decor.texto_fino(g,"La partida nueva sustituirá el guardado." if m.confirmar=="nueva" else "La pelea actual no se guarda.",cx,h*.455,w*.84,22,ALMA)
-  if m.confirmar=="salir_menu":decor.texto_fino(g,"Conservarás el último punto de control.",cx,h*.515,w*.84,18,decor.TENUE)
+  decor.texto_fino(g,"La partida nueva sustituirá el guardado." if m.confirmar=="nueva" else (("Si te vas, se acaba para todos." if not g.client else "Los demás siguen sin ti.") if g.net else "La pelea actual no se guarda."),cx,h*.455,w*.84,22,ALMA)
+  if m.confirmar=="salir_menu" and not g.net:decor.texto_fino(g,"Conservarás el último punto de control.",cx,h*.515,w*.84,18,decor.TENUE)
  else:
   losa_menu(g,w,h,h*.10,44.,36.)
-  decor.texto_fino(g,"PAUSA",cx,h*.225,w*.9,clampi(int(h*.092),34,52),ORO)
+  decor.texto_fino(g,"PARTIDA EN RED" if g.net else "PAUSA",cx,h*.225,w*.9,clampi(int(h*.092),34,52),ORO)
   decor.filete(cx,h*.26,minf(w*.6,320.))
   decor.texto_fino(g,"OLA %d · %s PTS"%[g.sim.arcade.ronda,decor.miles(g.sim.arcade.puntuacion)],cx,h*.325,w*.84,22,ALMA)
+  if g.net:decor.texto_fino(g,"La pelea sigue · "+("tu dirección: "+" o ".join(PackedStringArray(g.Coop.propias().slice(0,2))) if not g.client else "%d en la partida"%g.sim.players.size()),cx,h*.365,w*.84,17,decor.TENUE)
   if g.checkpoint_disponible():decor.texto_fino(g,"Punto de control · Ola %d"%g.checkpoint_siguiente(),cx,h*.365,w*.84,17,decor.TENUE)
   Roge.resumen(self,g,w,h*(.70 if h>w else .38))
  filas_menu(g,w,h)
@@ -394,6 +403,7 @@ func dibujar_tactil(g,d,w:float,h:float):
  marcos.dibujar(g,Rect2(0.,w*.155,w,y-w*.155) if h>w else Rect2(0.,0.,w,h));d.infierno.dibujar(g,Rect2(0.,0.,w,y))
  g.ejecucion.dibujar(g,w,h,y)
  g.draw_reticle()
+ if g.net:g.coop.dibujar(g,decor,w,h)
  guia_arma(g,d,w,h)
  avisos(g,d,w,cabecera_tactil(g,d,w))
  if g.weapon.get("impulso_aire",false):decor.titulo(g,"¡IMPULSO!",w*.5,h*.63,240.,24,Color("#48ebff"))

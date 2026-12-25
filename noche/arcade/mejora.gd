@@ -52,7 +52,8 @@ func dibujar(hud,g,w:float,h:float):
  hud.fondo(g,w,h,Color("#080605d2"))
  decor.texto_fino(g,"ELIGE TU MEJORA",w*.5,h*(.062 if vertical else .088),w*.9,clampi(int(minf(w,h)*.072),28,44),Hud.ORO)
  var nota="Sin prisa: la partida espera"
- if tandas>1:nota="Mejora %d de %d · la partida espera"%[tanda,tandas]
+ if g.net:nota="La primera que elija cualquiera vale para todos"
+ elif tandas>1:nota="Mejora %d de %d · la partida espera"%[tanda,tandas]
  elif b.empuje>0:nota="Subiste de nivel: vale por %d"%(1+b.empuje)
  decor.texto_fino(g,nota,w*.5,h*(.098 if vertical else .143),w*.92,18,Hud.ALMA)
  for i in n:

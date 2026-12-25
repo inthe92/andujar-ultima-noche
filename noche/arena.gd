@@ -12,6 +12,7 @@ const PerfilDeck=preload("res://noche/arcade/perfil_deck.gd")
 const RuedaDeck=preload("res://noche/arcade/rueda_deck.gd")
 var deck
 var rueda_deck
+var grafica # luces, escalado y freno de calidad: la Deck o un PC con Vulkan
 var qa_local
 var pos_previa:=Vector3.INF
 var alto_previo:=0.
@@ -60,6 +61,11 @@ var sync_weapon=-1
 var ticks_test=0
 const Packet=preload("res://noche/paquete.gd")
 var waiting=false
+# Cooperativo del Arcade: reglas, copias y salas de la red local.
+const Coop=preload("res://noche/arcade/coop.gd")
+var coop=Coop.new()
+var guardado_aparte
+var cartas_vistas:Array=[]
 var snapshots=0
 var server_receives=0
 var was_pause=false
@@ -207,6 +213,10 @@ func _ready():
 		rueda_deck=RuedaDeck.new()
 		hud.add_child(rueda_deck);rueda_deck.preparar(self)
 		deck.configurar(self,opts)
+		grafica=deck
+	elif arcade_mode and not touch and not OS.has_feature("web") and not OS.has_feature("mobile") and DisplayServer.get_name()!="headless" and PerfilDeck.Luces.sirve():
+		grafica=PerfilDeck.new();grafica.configurar_pc(self)
+	if perfil_deck:
 		Input.joy_connection_changed.connect(_deck_mando_conexion)
 	if arcade_mode:menu_arcade.configurar(self,checkpoint_arcade!=null)
 	if visitantes:visitantes.preparar(sprites[0][1].mesh)
@@ -475,6 +485,11 @@ func checkpoint_siguiente()->int:
 # Misma elección explícita para teclado, ratón, mando y pantalla táctil.
 func iniciar_arcade(continuar:bool):
 	if not arcade_mode or state not in ["title","dead","won"]:return
+	if net:
+		# Otra ronda con los mismos: sólo la abre quien creó la partida.
+		if client:menu_arcade.aviso="Empieza quien creó la partida.";return
+		sim.arcade.semilla=(randi()&0x3fffffff)|1;coop.semilla=sim.arcade.semilla
+		prepare();empezar_coop();return
 	if state in ["dead","won"]:prepare()
 	var recuperado=false
 	if continuar and checkpoint_disponible():
@@ -514,9 +529,11 @@ func abrir_taberna():
 
 # El jefe ha caído: todo quieto y sin reloj hasta que se elige la mejora.
 func abrir_mejora():
+	cartas_vistas=sim.arcade.bendiciones.oferta.duplicate()
 	stop("pause");menu_arcade.abrir_mejora(self);audio("recoge",-10.,.72);hud.queue_redraw()
 
 func volver_menu_arcade():
+	if net:cerrar_coop()
 	# Conservar el último checkpoint; no convertir la pelea en guardado.
 	stop("title")
 	prepare()
@@ -565,6 +582,7 @@ func begin():
 func network(host):
 	var peer=ENetMultiplayerPeer.new()
 	client=host!=""
+	coop=Coop.new() if arcade_mode else coop
 	var code=peer.create_client(host,24589) if client else peer.create_server(24589,3)
 	if code!=OK:
 		push_error("No se pudo iniciar ENet "+str(code))
@@ -578,6 +596,7 @@ func network(host):
 		multiplayer.connected_to_server.connect(func():
 			me=multiplayer.get_unique_id()
 			linked=true
+			if arcade_mode:coop.yo=me;me=1
 			print("CONECTADO ",me)
 		)
 		multiplayer.connection_failed.connect(disconnected)
@@ -586,6 +605,9 @@ func network(host):
 		multiplayer.peer_connected.connect(func(id):
 			sim.spawn(id)
 			linked=true
+			if arcade_mode:
+				coop.incorporar(sim,sim.players[id]);coop.espejo.olvidar()
+				sim.arcade.anuncio="¡LLEGA OTRO ROMERO!";sim.arcade.aviso=2.
 			print("ALTA ",id," ",sim.players[id].p)
 		)
 		multiplayer.peer_disconnected.connect(func(id):
@@ -599,12 +621,73 @@ func disconnected():
 		get_tree().quit(5)
 		return
 	if "--net-test" in OS.get_cmdline_user_args():return
+	var cortado=arcade_mode and client
 	net=false
 	client=false
 	me=1
 	multiplayer.multiplayer_peer=OfflineMultiplayerPeer.new()
+	if arcade_mode:cerrar_coop(false)
 	prepare()
 	state="title"
+	if cortado:menu_arcade.reiniciar(self);menu_arcade.aviso="Se perdió la conexión con la partida.";Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;hud.queue_redraw()
+
+# --- Cooperativo ---------------------------------------------------------------
+# El guardado en solitario se aparta mientras dura: jugar en compañía ni lo
+# continúa, ni lo pisa, ni lo cobra.
+func crear_coop()->bool:
+	if not arcade_mode or net:return false
+	guardado_aparte=checkpoint_arcade;checkpoint_arcade=null
+	sim.arcade.semilla=(randi()&0x3fffffff)|1
+	network("")
+	if not net:cerrar_coop();return false
+	coop.semilla=sim.arcade.semilla;coop.nombre=Coop.mote()
+	prepare()
+	empezar_coop()
+	return true
+func empezar_coop():
+	sim.arcade.bendiciones.empezar(sim.arcade,sim.players[1],taberna.niveles)
+	for id in sim.players:
+		if id!=1:sim.players[id].p=Coop.hueco(sim,sim.players[1].p)
+	coop.empezar_partida(self)
+	local_stats=[0,0,0,0]
+	reflect();update_view();clear_input();begin()
+func unirse_coop(ip:String)->bool:
+	if not arcade_mode or net or not Coop.direccion(ip):return false
+	guardado_aparte=checkpoint_arcade;checkpoint_arcade=null
+	network(ip)
+	if not net:cerrar_coop();return false
+	return true
+func cerrar_coop(cerrar=true):
+	coop.callar()
+	for id in avatars:avatars[id].queue_free()
+	avatars.clear();inputs.clear()
+	if cerrar and net:
+		linked=false;multiplayer.multiplayer_peer.close()
+	multiplayer.multiplayer_peer=OfflineMultiplayerPeer.new()
+	for s in [multiplayer.connected_to_server,multiplayer.connection_failed,multiplayer.server_disconnected,multiplayer.peer_connected,multiplayer.peer_disconnected]:
+		for c in s.get_connections():s.disconnect(c.callable)
+	net=false;client=false;waiting=false;me=1
+	sim.arcade.semilla=0
+	if guardado_aparte!=null:checkpoint_arcade=guardado_aparte;guardado_aparte=null
+# La primera copia trae la semilla: con ella el invitado levanta la misma ciudad.
+func preparar_invitado(semilla:int):
+	sim.arcade.semilla=semilla
+	var antes=state
+	if antes!="title":state="title"
+	prepare()
+	sim.players[1].erase("visto")
+	waiting=false;local_stats=[0,0,0,0]
+	begin()
+
+@rpc("any_peer","call_remote","unreliable_ordered",1)
+func mandos_red(bytes:PackedByteArray):
+	if arcade_mode and net and not client:coop.mandos(self,multiplayer.get_remote_sender_id(),bytes)
+@rpc("any_peer","call_remote","reliable",3)
+func gesto_red(bytes:PackedByteArray):
+	if arcade_mode and net and not client:coop.gesto(self,multiplayer.get_remote_sender_id(),bytes)
+@rpc("authority","call_remote","reliable",4)
+func espejo_red(bytes:PackedByteArray):
+	if arcade_mode and client and linked:coop.recibir(self,bytes)
 
 @rpc("any_peer","call_remote","unreliable_ordered",1)
 func controls(axes:Vector2,dir:Vector2,fire_:bool,jump_:bool,fast_:bool,weapon_id:int,sequence:int):
@@ -711,7 +794,7 @@ func cerrar_san_miguel():
 	say("SAN MIGUEL · JARDINES",1.3)
 
 func actualizar_puerta_arcade():
-	if not arcade_mode or sim.finished or sim.arcade.iglesia or state!="play" or map:return
+	if not arcade_mode or net or sim.finished or sim.arcade.iglesia or state!="play" or map:return
 	var p=sim.players[1]
 	if p.hp<=0:return
 	if sim.visita_iglesia:
@@ -799,6 +882,12 @@ func entrar_iglesia_arcade()->bool:
 	p.p=nivel.ENTRADA;p.v=Vector3.ZERO;p.vy=0.;p.dir=Vector2.ZERO
 	p.elevated=false;p.on_ladder=false;p.impulso_aire=false;p.arcade_roll=0.
 	p.safe=maxf(p.safe,1.5);p.arcade_escudo=-1;p.arcade_escudo_hp=0
+	if net and not client:
+		coop.espejo.olvidar()
+		for q in sim.players.values():
+			if is_same(q,p):continue
+			q.p=Coop.hueco(sim,nivel.ENTRADA);q.v=Vector3.ZERO;q.vy=0.;q.impulso_aire=false;q.arcade_roll=0.;q.safe=maxf(q.safe,1.5);q.arcade_escudo=-1;q.arcade_escudo_hp=0
+			if q.hp<=0:q.hp=60;q.arcade_suelo=0.
 	yaw=0.;pitch=0.
 	d.botin.cajas.clear();d.acciones.granadas.clear();d.acciones.premios.clear()
 	d.acciones.barriles.clear();d.acciones.barril_desde.clear()
@@ -1251,7 +1340,14 @@ func _physics_process(dt):
 		control.fire=true
 		control.axes=Vector2(.33,-.28)
 	jump=false
-	if client:
+	if client and arcade_mode:
+		if linked and coop.completo and multiplayer.multiplayer_peer.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED:
+			pos_previa=pos;alto_previo=weapon.get("arcade_eye",1.48)+rise
+			for lista in [sim.enemies,sim.bolts,sim.arcade.cohetes.bolas,sim.arcade.acciones.granadas,sim.arcade.bendiciones.balas.animas]:Suave.recordar(lista)
+			coop.enviar(self,control)
+			coop.adelantar(self,control,dt)
+			pos=sim.players[1].p;speed=sim.players[1].v
+	elif client:
 		if linked and multiplayer.multiplayer_peer.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED:controls.rpc_id(1,control.axes,control.dir,control.fire,control.jump,control.fast,control.gun,reload_seq)
 	else:
 		inputs[1]=control
@@ -1272,8 +1368,10 @@ func _physics_process(dt):
 			if sim.arcade.superadas>checkpoint_antes and sim.arcade.bendiciones.activa:taberna.cobrar(sim.arcade.zonas.creditos)
 			actualizar_puerta_arcade()
 		if portada and not previewing():portada.archivo.registrar(sim)
+		if net and arcade_mode:
+			coop.aguardar(self,dt);coop.tras_paso(self,dt);coop.anunciar(self,dt)
 		for entry in inputs.values():entry.reload=false
-		if net and (sim.tick%3==0 or sim.finished):
+		if net and not arcade_mode and (sim.tick%3==0 or sim.finished):
 			if not multiplayer.get_peers().is_empty():snapshot.rpc(Packet.write(sim))
 		reflect()
 		# La toma nace en el mismo tick del golpe, incluso si el render tarda;
@@ -1425,12 +1523,17 @@ func reflect():
 				avatar_brush(actor)
 				avatar_shaker(actor)
 				avatars[id]=actor
-			avatars[id].visible=sim.players[id].hp>0 and pos.distance_squared_to(sim.players[id].p)>(.04 if pvp else 1.21)
+			avatars[id].visible=(sim.players[id].hp>0 or arcade_mode) and pos.distance_squared_to(sim.players[id].p)>(.04 if pvp else 1.21)
 			avatars[id].position=sim.players[id].p
 			avatars[id].rotation.y=-sim.players[id].dir.x
 			var other=sim.players[id]
 			var cutting_tool=other.gun==Arms.BRUSH
 			avatars[id].get_node("Superviviente").pose(other,pos,yaw,not Arms.firearm(other.gun))
+			if arcade_mode:
+				# Tendido hasta que alguien lo levante.
+				var cuerpo_=avatars[id].get_node("Superviviente");var tendido:bool=other.hp<=0
+				cuerpo_.rotation.z=PI*.5 if tendido else 0.
+				if tendido:cuerpo_.position.y=.42
 			var brush=avatars[id].get_node("Desbrozadora")
 			brush.visible=cutting_tool
 			if cutting_tool:
@@ -1449,17 +1552,17 @@ func reflect():
 		pitch=0.
 		begin()
 	if state=="play":
-		if hp<=0 and not net:
-			if arcade_mode and arcade_hud and not sim.finished:arcade_hud.guardar(sim.arcade.puntuacion,sim.arcade.ronda,sim.arcade.mejor_combo)
-			if arcade_mode and sim.arcade.bendiciones.activa:
+		if (hp<=0 and not net) or (net and arcade_mode and sim.arcade.derrota):
+			if arcade_mode and not net and arcade_hud and not sim.finished:arcade_hud.guardar(sim.arcade.puntuacion,sim.arcade.ronda,sim.arcade.mejor_combo)
+			if arcade_mode and not net and sim.arcade.bendiciones.activa:
 				taberna.cobrar(sim.arcade.zonas.creditos)
 				# Morir acaba la partida. Las empezadas antes de las cartas conservan su punto.
 				if checkpoint_arcade and not sim.arcade.bendiciones.antigua:checkpoint_arcade.borrar()
 			stop("dead")
 		if sim.finished:
 			if arcade_mode and checkpoint_arcade and sim.arcade.victoria:checkpoint_arcade.borrar()
-			if arcade_mode and arcade_hud:arcade_hud.guardar(sim.arcade.puntuacion,sim.arcade.ronda,sim.arcade.mejor_combo,maxi(1,roundi(sim.timer*1000.)) if sim.arcade.victoria and sim.arcade.superadas>=sim.arcade.FINAL_OLA else 0)
-			if arcade_mode and sim.arcade.bendiciones.activa:taberna.cobrar(sim.arcade.zonas.creditos)
+			if arcade_mode and not net and arcade_hud:arcade_hud.guardar(sim.arcade.puntuacion,sim.arcade.ronda,sim.arcade.mejor_combo,maxi(1,roundi(sim.timer*1000.)) if sim.arcade.victoria and sim.arcade.superadas>=sim.arcade.FINAL_OLA else 0)
+			if arcade_mode and not net and sim.arcade.bendiciones.activa:taberna.cobrar(sim.arcade.zonas.creditos)
 			ending_at=clock
 			stop("won")
 
@@ -1528,7 +1631,7 @@ func _process(dt):
 		hud.queue_redraw()
 		return
 	if qa_local:qa_local.muestrear(state=="play",Time.get_ticks_usec())
-	if perfil_deck and deck and is_instance_valid(rueda_deck):deck.actualizar(self)
+	if grafica and (grafica.pc or is_instance_valid(rueda_deck)):grafica.actualizar(self)
 	if terror_psicologico:terror_psicologico.avanzar(self,dt)
 	if voces_arcade:voces_arcade.avanzar(self,dt)
 	if story_view:story_view.voces.avanzar(self,dt)
@@ -1589,7 +1692,14 @@ func _process(dt):
 					var d=sim.arcade
 					diagnostico_arcade_web.update(JSON.stringify({"wave":d.ronda,"alive":d.vivos(sim),"pending":d.pendientes,"entities":sim.enemies.size(),"seconds":int(sim.timer),"fps":Engine.get_frames_per_second(),"textureMB":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)/1048576.,"memoryMB":OS.get_static_memory_usage()/1048576.}))
 		if state=="play":ejecucion.avanzar(self,minf(dt,.1))
-		if state=="play" and not net and not map and not automatic and not screenshots and hp>0 and not sim.finished and sim.arcade.bendiciones.mejora.lista(sim.arcade.bendiciones):abrir_mejora()
+		if state=="title" and menu_arcade.vista=="coop" and not net:coop.escuchar(dt);hud.queue_redraw()
+		if net:
+			# Ya ha elegido alguien: fuera cartas, o a por la siguiente mano.
+			if state=="pause" and menu_arcade.vista=="mejora":
+				var mano_=sim.arcade.bendiciones.oferta
+				if mano_.is_empty():menu_arcade.reiniciar(self);clear_input();begin()
+				elif mano_!=cartas_vistas:cartas_vistas=mano_.duplicate();menu_arcade.abrir_mejora(self,true)
+		if state=="play" and not map and not automatic and not screenshots and (hp>0 or net) and not sim.finished and sim.arcade.bendiciones.mejora.lista(sim.arcade.bendiciones):abrir_mejora()
 		sim.arcade.demonios.avanzar_muertes(dt,pos,clock,sim.level)
 		sim.arcade.resaca.render(sim.players[1])
 		sim.arcade.pentagramas.render()
@@ -1604,12 +1714,13 @@ func _process(dt):
 	if arcade_mode:
 		for de in [sim.arcade.bomba,sim.arcade.presentacion,sim.arcade.infierno]:
 			for s in de.sonidos:audio(s[0],s[1],s[2])
+			if net and not client:coop.oidos.append_array(de.sonidos)
 			de.sonidos.clear()
 	if arcade_mode and sim.arcade.lanzallamas.chorro:
 		soplido_llamas-=dt
 		if soplido_llamas<=0.:soplido_llamas=.24;audio("siseo",-7.,.55)
 	update_view()
-	if perfil_deck and deck:deck.luces.avanzar(self,dt)
+	if grafica:grafica.luces.avanzar(self,dt)
 	if story_view:
 		story_view.advance(self,minf(dt,.08))
 		if sim.rescue.reading or sim.rescue.act not in [2,3,4]:return

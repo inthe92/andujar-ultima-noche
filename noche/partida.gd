@@ -227,6 +227,9 @@ func step(inputs,dt):
 	for id in players.keys():
 		var p=players[id]
 		if p.hp<=0:
+			if arcade and online:
+				arcade.Coop.caido(self,p,dt)
+				continue
 			p.respawn-=dt
 			if online and p.respawn<=0:spawn(id)
 			continue
@@ -598,9 +601,11 @@ func monsters(dt):
 			if distance<best and level.visible(e.p+UP*1.12,player.p+UP*1.08):
 				target=player
 				best=distance
-		if arcade and players.has(1) and players[1].hp>0:
-			e.last_seen=players[1].p
-			e.memory=60.
+		if arcade and players.has(1):
+			var presa=arcade.Coop.cerca(self,e.p,players[1])
+			if presa.hp>0:
+				e.last_seen=presa.p
+				e.memory=60.
 		if arcade and e.get("arcade_rival",-1)>=0:
 			for rival in enemies:
 				if rival.id!=e.arcade_rival or rival.life<=0 or rival.get("arcade_held",false):continue

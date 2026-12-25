@@ -112,6 +112,13 @@ func ajustes(g):
  check(otro.peldano==Deck.ESCALERA.size()-1 and Deck.ESCALERA[-1][1]==0,"Si no llega a los FPS acaba soltando los efectos")
  otro=Deck.new();for i in 10:otro.ajuste(45,3.)
  check(otro.peldano==0,"Con la gráfica sobrada no se quita nitidez por culpa del procesador")
+ var pc=Deck.new();pc.efectos=5;pc.escalera=Deck.ESCALERA_PC;pc.pc=true
+ check(pc.escalera[0]==[1.,5] and Deck.ESCALERA[0][1]<5 and pc.escalera[-1][1]==0,"ULTRA es de PC; la Deck empieza un escalón por debajo y los dos pueden bajar del todo")
+ var baja=true
+ for t in [Deck.ESCALERA,Deck.ESCALERA_PC]:
+  for i in range(1,t.size()):baja=baja and t[i][1]<=t[i-1][1]
+ check(baja,"Cada peldaño pide menos efectos que el anterior")
+ check(Deck.ESCALADOS==["FSR 1","FSR 2"] and g.deck.escalado==0,"FSR 1 en la Deck; FSR 2 se elige en Ajustes")
  check(Deck.real(90,60.)==60 and Deck.real(90,89.9)==90,"Una Deck LCD apunta a 60 y una OLED a 90")
 
 func run():

@@ -8,8 +8,12 @@ const OBJETIVO_EXTERNO=120
 const MIN_ESCALA=.60
 const MAX_ESCALA=1.
 # Nitidez y efectos bajan por turnos: nunca se paga todo con resolución.
-const ESCALERA=[[1.,3],[.92,3],[.85,3],[.85,2],[.77,2],[.70,2],[.70,1],[.60,1],[.60,0]]
-const EFECTOS=["NO","SUAVES","MEDIOS","TODOS"]
+# En la Deck «TODOS» es a petición: el modo de fábrica se queda en ALTOS.
+const ESCALERA_PC=[[1.,5],[.88,5],[1.,4],[.85,4],[.85,3],[.77,3],[.77,2],[.67,2],[.67,1],[.60,0]]
+const ESCALERA=[[1.,4],[1.,3],[.92,3],[.85,3],[.85,2],[.77,2],[.70,2],[.70,1],[.60,1],[.60,0]]
+const EFECTOS=["NO","SUAVES","MEDIOS","ALTOS","TODOS","ULTRA"]
+const ESCALADOS=["FSR 1","FSR 2"]
+const PC_TOPE=144
 var luces=Luces.new()
 var mandos=Mandos.new()
 var vibracion=Vibracion.new()
@@ -18,6 +22,9 @@ var objetivo=OBJETIVO_PORTATIL
 var escala=1.
 var peldano=0
 var efectos=3 # tope elegido en Ajustes
+var escalado=0 # FSR 1 respeta el píxel; FSR 2 junta cuadros y limpia los bordes
+var escalera:Array=ESCALERA
+var pc=false # ordenador: mismas luces y freno, sin mandos ni pantalla completa
 var estable=0
 var paciencia=4
 var acaba_de_subir=0
@@ -43,14 +50,12 @@ static func real(pedido:int,refresco:float)->int:
 func configurar(g,opciones:PackedStringArray):
  objetivo=real(limite(opciones),DisplayServer.screen_get_refresh_rate() if DisplayServer.get_name()!="headless" else -1.)
  gyro_activo=not "--sin-gyro" in opciones
- peldano=2 if objetivo>90 else 0
+ peldano=3 if objetivo>90 else 0
  Input.use_accumulated_input=false
  luces.montar(g)
  g.haptica_arcade.mezcla=vibracion
  if "--sin-vibracion" in opciones:vibracion.fuerza=0
  var v=g.get_viewport()
- v.scaling_3d_mode=Viewport.SCALING_3D_MODE_FSR if Luces.sirve() else Viewport.SCALING_3D_MODE_BILINEAR
- v.fsr_sharpness=.35
  if DisplayServer.get_name()!="headless":
   RenderingServer.viewport_set_measure_render_time(v.get_viewport_rid(),true)
   if "--deck-ventana" not in opciones:g.get_window().mode=Window.MODE_FULLSCREEN
@@ -61,10 +66,26 @@ func configurar(g,opciones:PackedStringArray):
  aplicar(g);ultimo_ms=Time.get_ticks_msec()
  print("ARCADE DECK · ",motor()," · ",RenderingServer.get_video_adapter_name()," · ",objetivo," FPS objetivo · escala 3D ",escala," · efectos ",luces.nivel," · audio ",AudioServer.get_speaker_mode())
 
+# Ordenador con Vulkan: la misma imagen que la consola, al ritmo de su pantalla.
+func configurar_pc(g):
+ pc=true;escalera=ESCALERA_PC;efectos=5;escalado=1
+ objetivo=real(PC_TOPE,DisplayServer.screen_get_refresh_rate())
+ luces.montar(g)
+ RenderingServer.viewport_set_measure_render_time(g.get_viewport().get_viewport_rid(),true)
+ DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+ Engine.max_fps=0
+ aplicar(g);ultimo_ms=Time.get_ticks_msec()
+ print("ARCADE PC · ",motor()," · ",RenderingServer.get_video_adapter_name()," · ",objetivo," FPS objetivo")
+
+func tope()->int:return 5 if pc else 4
+
 func aplicar(g):
- escala=ESCALERA[peldano][0]
+ var v=g.get_viewport()
+ v.scaling_3d_mode=Viewport.SCALING_3D_MODE_BILINEAR if not Luces.sirve() else (Viewport.SCALING_3D_MODE_FSR2 if escalado==1 else Viewport.SCALING_3D_MODE_FSR)
+ v.fsr_sharpness=.35
+ escala=escalera[peldano][0]
  g.get_viewport().scaling_3d_scale=escala
- luces.poner(mini(efectos,ESCALERA[peldano][1]))
+ luces.poner(mini(efectos,escalera[peldano][1]))
 
 # Con el tiempo real de la gráfica se sabe si es ella la que no llega; si va
 # sobrada y aun así faltan cuadros, quitarle nitidez no arreglaría nada.
@@ -73,16 +94,16 @@ func ajuste(fps:float,gpu:=0.)->float:
  acaba_de_subir=maxi(0,acaba_de_subir-1)
  if gpu>tope*.92 if gpu>0. else fps<objetivo*.92:
   if acaba_de_subir>0:paciencia=mini(paciencia*2,64)
-  peldano=mini(peldano+1,ESCALERA.size()-1);estable=0
+  peldano=mini(peldano+1,escalera.size()-1);estable=0
  elif gpu<tope*.66 if gpu>0. else fps>=objetivo*.99:
   estable+=1
   if estable>=paciencia and peldano>0:peldano-=1;estable=0;acaba_de_subir=4
  else:estable=0
- escala=ESCALERA[peldano][0]
+ escala=escalera[peldano][0]
  return escala
 
 func actualizar(g):
- if DisplayServer.get_name()=="headless" or g.state!="play" or g.rueda_deck.bloqueada():return
+ if DisplayServer.get_name()=="headless" or g.state!="play" or (not pc and g.rueda_deck.bloqueada()):return
  var ahora=Time.get_ticks_msec()
  if ahora-ultimo_ms<1000:return
  ultimo_ms=ahora
@@ -93,7 +114,7 @@ func actualizar(g):
 
 # Lo que enseña Ajustes para saber cómo va la consola sin salir del juego.
 func resumen()->String:
- return "%s · objetivo %d FPS · nitidez %d %% · efectos %s%s"%[motor(),objetivo,roundi(escala*100.),EFECTOS[luces.nivel].to_lower()," · gráfica %.1f ms"%gpu_ms if gpu_ms>0. else ""]
+ return "%s · objetivo %d FPS · nitidez %d %% · %s · efectos %s%s"%[motor(),objetivo,roundi(escala*100.),ESCALADOS[escalado],EFECTOS[luces.nivel].to_lower()," · gráfica %.1f ms"%gpu_ms if gpu_ms>0. else ""]
 
 # Si algo impide usar la gráfica con Vulkan, que se vea: lo demás no importa.
 static func motor()->String:

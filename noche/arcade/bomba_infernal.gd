@@ -76,7 +76,7 @@ func limpiar():
 
 # --- Conseguirla -------------------------------------------------------------
 func empieza_ola(sim,d,p):
- if d.iglesia or not objeto.is_empty() or lleva(p) or d.ronda<proxima:return
+ if d.iglesia or not objeto.is_empty() or sim.players.values().any(lleva) or d.ronda<proxima:return
  var sitios:Array=d.tejados.rincones(12,true).filter(func(q):return q.distance_to(p.p)>22. and d.cofres.lista.all(func(c):return c.p.distance_to(q)>2.5))
  if sitios.is_empty():return
  # Ni al lado ni en la otra punta.
@@ -101,17 +101,19 @@ func entrada(sim,d,p,input:Dictionary,dt:float)->Dictionary:
  if fase=="onda":suelto=suelto or not input.fire
  apretado=input.fire
  var axes:Vector2=input.axes;var dir:Vector2=input.dir
- if fase in ["subir","cima"]:
+ var pilota:bool=p.get("arcade_pilota",true)
+ if fase in ["subir","cima"] and pilota:
   var gira=Vector2(angle_difference(previo.x,dir.x),dir.y-previo.y)
   var paso=Vector3(axes.x,0,axes.y)*48.*dt+Vector3(gira.x,0,-gira.y)*42.
   mira+=paso.rotated(UP,-rumbo)*(altura/ALTURAS[1])
   apuntar(sim,d)
- previo=dir
+ if pilota:previo=dir
  var quieto=input.duplicate()
  quieto.axes=Vector2.ZERO;quieto.fire=false;quieto.jump=false;quieto.reload=false;quieto.dir=Vector2(rumbo,0.)
  for k in ["kick","grenade","roll","shield","taunt","unload","dropammo","bomba"]:quieto.erase(k)
  return quieto
 func detonar(sim,d,p,dir:Vector2):
+ for q in sim.players.values():q.arcade_pilota=is_same(q,p)
  suelto=false;p.arcade_bomba=0;fase="plantar";t=0.;origen=p.p;mira=p.p;meta=p.p;rumbo=dir.x;inclinacion=dir.y;previo=dir
  nivel=maxi(1,mejora(d));pedidas=OLEADAS[nivel];saltadas=[];caidos=0
  aerea=0. if d.iglesia else AEREAS[nivel][0]+T_VUELTA
@@ -262,7 +264,9 @@ func camara(g):
  var p=g.sim.players[1];var ojo:float=p.get("arcade_eye",1.48)
  var vertical:bool=g.hud.size.y>g.hud.size.x
  if girar:
-  girar=false;g.yaw=rumbo;g.pitch=0.;previo=Vector2(rumbo,0.);cam.rotation=Vector3(0,-rumbo,0)
+  girar=false
+  if p.get("arcade_pilota",true):g.yaw=rumbo;g.pitch=0.
+  previo=Vector2(rumbo,0.);cam.rotation=Vector3(0,-rumbo,0)
  if manda():
   if not lejos and fase!="plantar":vista_lejana(g,true)
   var alta=origen*Vector3(1,0,1)+UP*altura;var abajo=-1.42

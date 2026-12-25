@@ -142,6 +142,7 @@ def pruebas():
                              ("arcade_feedback", "ARCADE FEEDBACK · 0 fallos"),
                              ("arcade_haptica", "ARCADE HAPTICA · 0 fallos"),
                              ("arcade_deck", "ARCADE STEAM DECK · 0 fallos"),
+                             ("arcade_coop", "ARCADE COOPERATIVO · 0 fallos"),
                              ("arcade_records", "ARCADE RECORDS · 0 fallos"),
                              ("arcade_records_integracion", "ARCADE RECORDS INTEGRACION · 0 fallos"),
                              ("arcade_checkpoint", "ARCADE CHECKPOINT · 0 fallos"),

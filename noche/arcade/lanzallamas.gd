@@ -21,7 +21,6 @@ const MAX_ARDIENDO=24
 const FUEGO="res://noche/arcade/FuegoPixels.png"
 var bolas:Array=[]
 var chorro:=false
-var tic:=0.
 var tic_quema:=0.
 var emision:=0.
 var boca:=.34 # bajo la mirada; en vertical el arma queda más abajo
@@ -58,6 +57,11 @@ func actualizar(sim,d,p,dt:float):
   p.arcade_llamas=maxf(0.,antes-dt)
   if p.arcade_llamas<=0.:d.anuncio="SE ACABÓ EL LANZALLAMAS";d.aviso=1.4;chorro=false
  else:chorro=false
+ # El de un compañero también gasta y también suena.
+ if sim.players.size()>1:
+  for q in sim.players.values():
+   if not is_same(q,p):q.arcade_llamas=maxf(0.,float(q.get("arcade_llamas",0.))-dt)
+  chorro=sim.players.values().any(func(q):return q.hp>0 and float(q.get("arcade_chorro",0.))>0. and float(q.get("arcade_llamas",0.))>0.)
  quemar(sim,d,p,dt)
 # Sustituye al disparo del arma mientras quede combustible.
 func disparar(sim,d,p,dt:float,pulsado:bool):
@@ -65,7 +69,7 @@ func disparar(sim,d,p,dt:float,pulsado:bool):
  # Relojes de la lámina: cuánto lleva abierto el chorro y su última bocanada.
  if chorro:p.arcade_chorro=float(p.get("arcade_chorro",0.))+dt;p.arcade_apaga=.22
  else:p.arcade_chorro=0.;p.arcade_apaga=maxf(0.,float(p.get("arcade_apaga",0.))-dt)
- if not chorro:tic=0.;return
+ if not chorro:p.arcade_tic=0.;return
  var eye:Vector3=p.p+UP*p.get("arcade_eye",1.48)
  var front=Vector3(sin(p.dir.x),0,-cos(p.dir.x));var recto=(front+UP*tan(p.dir.y)).normalized();var right=Vector3(-front.z,0,front.x)
  emision-=dt
@@ -75,9 +79,9 @@ func disparar(sim,d,p,dt:float,pulsado:bool):
   var hacia=rumbo.rotated(UP,rng.randf_range(-.2,.2))+UP*rng.randf_range(-.05,.10)
   bolas.append({"p":salida,"v":hacia*rng.randf_range(15.,20.),"t":0.,"vida":rng.randf_range(.5,.72),"giro":rng.randf()*TAU,"c":5 if rng.randf()<.75 else 4})
  emision=maxf(emision,0.)
- tic-=dt
- if tic>0.:return
- tic+=TIC
+ p.arcade_tic=float(p.get("arcade_tic",0.))-dt
+ if p.arcade_tic>0.:return
+ p.arcade_tic+=TIC
  var fuerza:float=DANO*float(p.get("arcade_dano",1.))
  for e in sim.enemies.duplicate():
   if e.life<=0. or e.get("arcade_held",false) or not alcanza(sim,eye,recto,e.p+UP*.9):continue

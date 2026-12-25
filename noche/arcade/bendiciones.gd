@@ -281,6 +281,7 @@ func actualizar(sim,d,p,dt:float):
    if not e.has("con_prisa"):e.con_prisa=true;e.brutal_velocidad=float(e.get("brutal_velocidad",2.8))*1.25
  mejora.actualizar(sim,d,p,self,dt)
  var aire:bool=p.get("impulso_aire",false)
+ if sim.players.size()>1:en_aire=p.get("arcade_en_aire",false);p.arcade_en_aire=aire
  if en_aire and not aire and nivel("pisoton")>0:cola.append({"p":p.p,"t":0.,"r":4.5,"d":90.})
  en_aire=aire
  balas.actualizar(sim,d,p,self,dt)

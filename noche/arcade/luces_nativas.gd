@@ -6,7 +6,8 @@ const Suave=preload("res://noche/arcade/suavizado.gd")
 const Llamas=preload("res://noche/arcade/lanzallamas.gd")
 const Efectos=preload("res://noche/arcade/efectos_graficos.gd")
 const Arms=preload("res://noche/armas.gd")
-const CAP=18
+const CAP=32
+const SOMBRAS=[0,0,0,0,3,7] # cuántas luces la arrojan: las que más pesan
 const LEJOS=44.
 const FUEGO=Color(1.,.43,.13)
 const FAROL=Color(1.,.60,.27)
@@ -15,7 +16,7 @@ const ROJO=Color(1.,.12,.07)
 const FOGONAZO=Color(1.,.72,.38)
 # Color medio de cada fila de la hoja de proyectiles, medido en el propio arte.
 const PROYECTIL=[Color(1,.62,.35),Color(1,.65,.37),Color(1,.54,.84),Color(.93,1,.45),Color(1,.64,.41),Color(1,.36,.33),Color(1,.63,.42),Color(1,.68,.47),Color(1,.56,.51),Color(1,.64,.43),Color(1,.65,.43),Color(1,.76,.36)]
-var nivel=3 # 0 nada, 1 resplandor, 2 luces cercanas, 3 todo
+var nivel=3 # 0 nada, 1 resplandor, 2 luces cercanas, 3 suelo mojado, bruma y ascuas, 4 sombras y reflejos, 5 ULTRA (PC)
 var pase:MeshInstance3D
 var mat:ShaderMaterial
 var acabado:ColorRect
@@ -24,6 +25,11 @@ var fijas:Array=[]
 var vistas:Array=[]
 var luz:=PackedVector4Array()
 var tono:=PackedVector4Array()
+var foco:=PackedVector4Array()
+var ascuas:GPUParticles3D
+var bajo_techo=false
+var trueno:=9.
+var fogata:=9.
 var n:=0
 var reloj:=0.
 var repaso:=0.
@@ -49,20 +55,56 @@ func montar(g):
  final=ShaderMaterial.new();final.shader=preload("res://noche/arcade/acabado_nativo.gdshader")
  acabado=ColorRect.new();acabado.material=final;acabado.mouse_filter=Control.MOUSE_FILTER_IGNORE
  capa.add_child(acabado);acabado.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
- luz.resize(CAP);tono.resize(CAP)
+ luz.resize(CAP);tono.resize(CAP);foco.resize(CAP)
+ encender_ascuas(g)
  poner(nivel)
 
+# Pavesas que suben de los fuegos de la ciudad: cuadros, como todo lo demás.
+func encender_ascuas(g):
+ var m=ParticleProcessMaterial.new()
+ m.emission_shape=ParticleProcessMaterial.EMISSION_SHAPE_BOX;m.emission_box_extents=Vector3(13.,3.2,13.)
+ m.direction=Vector3(.35,1.,.1);m.spread=28.;m.initial_velocity_min=.18;m.initial_velocity_max=.75
+ m.gravity=Vector3(.10,.10,0.)
+ m.turbulence_enabled=true;m.turbulence_noise_strength=.9;m.turbulence_noise_scale=2.6;m.turbulence_influence_min=.04;m.turbulence_influence_max=.12
+ m.scale_min=.5;m.scale_max=1.35
+ var c=Gradient.new();c.offsets=PackedFloat32Array([0.,.12,.55,1.]);c.colors=PackedColorArray([Color(1.,.5,.12,0.),Color(1.,.55,.16,1.),Color(1.,.25,.06,.8),Color(.35,.05,.03,0.)])
+ var r=GradientTexture1D.new();r.gradient=c;m.color_ramp=r
+ var q=QuadMesh.new();q.size=Vector2(.026,.026)
+ var s=StandardMaterial3D.new();s.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;s.vertex_color_use_as_albedo=true
+ s.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;s.blend_mode=BaseMaterial3D.BLEND_MODE_ADD;s.billboard_mode=BaseMaterial3D.BILLBOARD_PARTICLES;s.disable_fog=true
+ s.albedo_color=Color(1.7,1.5,1.3)
+ q.material=s
+ ascuas=GPUParticles3D.new();ascuas.name="AscuasNativas";ascuas.process_material=m;ascuas.draw_pass_1=q
+ ascuas.amount=320;ascuas.lifetime=5.5;ascuas.preprocess=5.;ascuas.local_coords=false;ascuas.fixed_fps=30
+ ascuas.visibility_aabb=AABB(Vector3(-16.,-6.,-16.),Vector3(32.,16.,32.));ascuas.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ g.add_child(ascuas)
+
 func poner(v:int):
- nivel=clampi(v,0,3)
+ nivel=clampi(v,0,5)
+ if ascuas:ascuas.visible=nivel>=3;ascuas.emitting=nivel>=3
  if pase:pase.visible=nivel>=2
  if acabado:acabado.visible=nivel>=1
  if mat:mat.set_shader_parameter("oclusion",1. if nivel>=3 else 0.)
+ suelo()
+ if final:final.set_shader_parameter("contraste",.34 if nivel>=5 else (.18 if nivel==4 else 0.))
  if ambiente:resplandor(ambiente)
+
+# En la iglesia no llueve: losa apenas encerada y un hilo de humo.
+func suelo():
+ if mat==null:return
+ mat.set_shader_parameter("mojado",0. if nivel<3 else (.45 if bajo_techo else 1.))
+ mat.set_shader_parameter("espejo",0. if nivel<4 else (.55 if bajo_techo else 1.))
+ mat.set_shader_parameter("finura",18 if nivel>=5 else 9);mat.set_shader_parameter("hondura",30 if nivel>=5 else 15);mat.set_shader_parameter("recodos",14 if nivel>=5 else 8)
+ mat.set_shader_parameter("ambiente",.62 if nivel>=5 else (.74 if nivel==4 else .80));mat.set_shader_parameter("brio",1.22 if nivel>=5 else (1.1 if nivel==4 else 1.))
+ mat.set_shader_parameter("perfil",1. if nivel>=5 else (.7 if nivel==4 else 0.))
+ mat.set_shader_parameter("sombras",.80 if nivel>=5 else .72 if nivel>=4 else 0.)
+ mat.set_shader_parameter("niebla",0. if nivel<3 else (.35 if bajo_techo else 1.))
+ if ascuas:ascuas.amount_ratio=(1. if nivel>=5 else .4)*(.35 if bajo_techo else 1.)
 
 func resplandor(env:Environment):
  env.glow_enabled=nivel>=1
  env.glow_blend_mode=Environment.GLOW_BLEND_MODE_SCREEN
- env.glow_intensity=.6;env.glow_strength=1.;env.glow_bloom=0.
+ env.glow_intensity=.78 if nivel>=5 else .6;env.glow_strength=1.;env.glow_bloom=0.
  env.glow_hdr_threshold=.80;env.glow_hdr_scale=1.6;env.glow_hdr_luminance_cap=3.
  for k in 7:env.set_glow_level(k,[0.,.55,.8,.7,.35,0.,0.][k])
 
@@ -89,16 +131,18 @@ func fijar(p:Vector3,c:Color,r:float,k:float,aire:float,temblor:float):
 
 func poner_luz(p:Vector3,r:float,c:Color,k:float,aire:float):
  if n>=CAP or k<=.004:return
+ foco[n]=Vector4.ZERO
+ if nivel>=5:aire*=1.15
  luz[n]=Vector4(p.x,p.y,p.z,r);tono[n]=Vector4(c.r*k,c.g*k,c.b*k,aire);n+=1
 
 func elegir(cam:Camera3D):
  var ojo=cam.global_position;var frente=-cam.global_basis.z;var l=[]
  for f in fijas:
   var q:Vector3=f.p-ojo;var d=q.length()
-  if d>LEJOS or q.dot(frente)<-f.r:continue
+  if d>(LEJOS*1.35 if nivel>=5 else LEJOS) or q.dot(frente)<-f.r:continue
   l.append([d-(4. if f.v>0. else 0.),f])
  l.sort_custom(func(a,b):return a[0]<b[0])
- var cabe=11 if nivel>=3 else 7
+ var cabe=18 if nivel>=5 else (11 if nivel>=3 else 7)
  for f in vistas:f.quiere=false
  for i in mini(cabe,l.size()):
   l[i][1].quiere=true
@@ -112,6 +156,8 @@ func avanzar(g,dt:float):
  var env=cam.environment if cam.environment else cam.get_world_3d().environment
  if env and env!=ambiente:ambiente=env;resplandor(env)
  if g.district!=ciudad:recoger(g)
+ if ascuas:ascuas.global_position=cam.global_position+Vector3.UP*.6
+ if bajo_techo!=bool(g.sim.arcade.iglesia):bajo_techo=g.sim.arcade.iglesia;suelo()
  var p=g.sim.players[g.me]
  var vivo:bool=g.state=="play"
  var disparos=int(p.get("shots",0))
@@ -138,9 +184,33 @@ func avanzar(g,dt:float):
   var f=vistas[i];f.v=move_toward(f.v,1. if f.quiere else 0.,dt*3.5)
   if f.v<=0. and not f.quiere:vistas.remove_at(i);continue
   var t=1.-f.tiembla*(.16+.13*sin(reloj*11.3+f.s)+.09*sin(reloj*23.7+f.s*2.3))
-  var lejos=1.-smoothstep(LEJOS*.62,LEJOS,f.p.distance_to(cam.global_position))
+  var lejos=1.-smoothstep(LEJOS*.62,LEJOS*(1.35 if nivel>=5 else 1.),f.p.distance_to(cam.global_position))
   poner_luz(f.p,f.r,f.c,f.k*f.v*t*lejos,f.aire)
+ arrojar(cam.global_position)
+ tormenta(dt)
+ mat.set_shader_parameter("relojes",fmod(reloj,4096.));mat.set_shader_parameter("foco",foco)
  mat.set_shader_parameter("cuantas",n);mat.set_shader_parameter("luz",luz);mat.set_shader_parameter("tono",tono)
+
+# Relámpago lejano, sin trueno ni destello blanco: dos latidos rojizos y tarda.
+func tormenta(dt:float):
+ fogata+=dt;trueno-=dt
+ if nivel<5 or bajo_techo:mat.set_shader_parameter("relampago",0.);return
+ if trueno<=0.:
+  trueno=randf_range(13.,27.);fogata=0.
+  var a=randf()*TAU;mat.set_shader_parameter("rayo_de",Vector3(cos(a)*.62,.60,sin(a)*.62).normalized())
+ mat.set_shader_parameter("relampago",.62*exp(-pow((fogata-.10)/.07,2.))+.42*exp(-maxf(0.,fogata-.30)*4.2)*smoothstep(.22,.32,fogata))
+
+# Sólo hacen sombra las luces que de verdad se notan desde donde miras. La del
+# propio disparo no: sale del ojo y no se vería.
+func arrojar(ojo:Vector3):
+ if nivel<4:return
+ var l=[]
+ for i in n:
+  var q=Vector3(luz[i].x,luz[i].y,luz[i].z);var d=q.distance_to(ojo)
+  if d<2.2:continue
+  l.append([maxf(tono[i].x,maxf(tono[i].y,tono[i].z))*luz[i].w/(d+4.),i])
+ l.sort_custom(func(a,b):return a[0]>b[0])
+ for i in mini(SOMBRAS[nivel],l.size()):foco[l[i][1]].x=1.
 
 # Lo que se mueve tiene sitio antes que las farolas.
 func vivas(g,cam:Camera3D,p,vivo:bool):
@@ -155,6 +225,7 @@ func vivas(g,cam:Camera3D,p,vivo:bool):
   if f.tipo==Efectos.EXPLOSION and n<5:poner_luz(f.p+Vector3.UP*.4,6.+f.tam*3.,FUEGO,2.9*pow(maxf(0.,1.-f.t/.62),1.6),.10)
  for b in d.cohetes.bolas:
   if n<6:poner_luz(Suave.punto(b),7.,FUEGO,2.1,.16)
+ balas(d.infierno,ojo)
  var tiros_=g.sim.bolts
  if tiros_.size()>3:
   tiros_=tiros_.duplicate();tiros_.sort_custom(func(a,b):return a.p.distance_squared_to(ojo)<b.p.distance_squared_to(ojo))
@@ -164,3 +235,22 @@ func vivas(g,cam:Camera3D,p,vivo:bool):
  if d.pickups:
   for o in d.pickups.objetos:
    if n<CAP-7 and o.gun>=0 and o.espera<=0. and o.p.distance_to(ojo)<26.:poner_luz(o.p+Vector3.UP*.7,4.2,ROJO,1.2,.07)
+
+# La lluvia de un jefe alumbra la plaza: se juntan las que van pegadas y cada
+# grupo es un foco con el color de su clase.
+func balas(f,ojo:Vector3):
+ if f.n==0:return
+ var grupos=[]
+ for i in f.n:
+  if f.espera[i]>0.:continue
+  var at:Vector3=f.pos[i];var d=at.distance_squared_to(ojo)
+  if d>900.:continue
+  var puesto=false
+  for o in grupos:
+   if o.k==f.tipo[i] and o.p.distance_squared_to(at)<6.8:
+    o.suma+=at;o.c+=1;o.d=minf(o.d,d);puesto=true;break
+  if not puesto:grupos.append({"p":at,"suma":at,"c":1,"d":d,"k":f.tipo[i]})
+ grupos.sort_custom(func(a,b):return a.d<b.d)
+ for i in mini(12 if nivel>=5 else (8 if nivel>=3 else 4),grupos.size()):
+  var o=grupos[i]
+  poner_luz(o.suma/o.c,4.6+minf(2.,o.c*.4),f.TONOS[o.k],1.15+minf(.9,o.c*.18),.05)

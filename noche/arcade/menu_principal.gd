@@ -24,13 +24,17 @@ func configurar(g,guardar:bool):
    g.pad_input.ayuda_apuntado=bool(cfg.get_value("arcade","asistencia",g.pad_input.ayuda_apuntado))
    if g.deck:
     g.deck.gyro_activo=g.deck.gyro_activo and bool(cfg.get_value("deck","gyro",true))
-    g.deck.efectos=clampi(int(cfg.get_value("deck","efectos",3)),0,3);g.deck.aplicar(g)
     if g.deck.vibracion.fuerza>0:g.deck.vibracion.fuerza=clampi(int(cfg.get_value("deck","vibracion",2)),0,3)
     g.deck.mandos.esquema=clampi(int(cfg.get_value("deck","mandos",0)),0,1)
+  if g.grafica:
+   g.grafica.efectos=clampi(int(cfg.get_value("imagen","efectos",g.grafica.efectos)),0,g.grafica.tope());g.grafica.escalado=clampi(int(cfg.get_value("imagen","escalado",g.grafica.escalado)),0,1);g.grafica.aplicar(g)
   aplicar_volumen(g)
  reiniciar(g)
 
+var casilla:LineEdit
+var ultima_ip:=""
 func reiniciar(g):
+ quitar_casilla()
  vista="principal";confirmar="";aviso="";stick_menu=Vector2.ZERO
  seleccionado=1 if g.state=="title" and g.checkpoint_disponible() else 0
 
@@ -47,8 +51,9 @@ func guardar_prefs(g):
  if not persistir:return
  var cfg=ConfigFile.new()
  cfg.set_value("audio","volumen",volumen)
+ if g.grafica:cfg.set_value("imagen","efectos",g.grafica.efectos);cfg.set_value("imagen","escalado",g.grafica.escalado)
  if g.deck:
-  for par in [["gyro",g.deck.gyro_activo],["efectos",g.deck.efectos],["vibracion",g.deck.vibracion.fuerza],["mandos",g.deck.mandos.esquema]]:cfg.set_value("deck",par[0],par[1])
+  for par in [["gyro",g.deck.gyro_activo],["vibracion",g.deck.vibracion.fuerza],["mandos",g.deck.mandos.esquema]]:cfg.set_value("deck",par[0],par[1])
  else:
   # Fuera de la Deck se conserva lo que se eligió en ella.
   var previa=ConfigFile.new()
@@ -72,6 +77,13 @@ func opciones(g)->Array:
  if vista=="mejora":return g.sim.arcade.bendiciones.mejora.opciones(g.sim.arcade)
  if vista=="leyendas":return [{"id":"anterior","txt":"ANTERIOR"},{"id":"siguiente","txt":"SIGUIENTE · %d DE %d"%[leyenda+1,Archivo.FICHAS.size()]},{"id":"volver","txt":"VOLVER"}]
  if vista=="mandos":return [{"id":"esquema","txt":"BOTONES · "+g.deck.mandos.ESQUEMAS[g.deck.mandos.esquema]},{"id":"volver","txt":"VOLVER"}]
+ if vista=="coop":
+  if g.net:return [{"id":"cancelar_coop","txt":"CANCELAR"}]
+  var salas=[{"id":"crear_coop","txt":"CREAR PARTIDA"}]
+  for ip in g.coop.hallados.keys().slice(0,3):
+   var s=g.coop.hallados[ip]
+   salas.append({"id":"unirse_coop","ip":ip,"activo":s.n<g.Coop.MAXIMO,"txt":"%s · %d DE %d · OLEADA %d"%[s.nombre,s.n,g.Coop.MAXIMO,maxi(1,s.ola)]})
+  salas.append({"id":"ip_coop","txt":"UNIRSE POR DIRECCIÓN"});salas.append({"id":"volver","txt":"VOLVER"});return salas
  if vista=="confirmar":return [{"id":"si","txt":"CONFIRMAR"},{"id":"no","txt":"CANCELAR"}]
  if vista=="ajustes":
   var a=[{"id":"vol","txt":"VOLUMEN · %d%%"%(volumen*10),"ajuste":true},
@@ -81,13 +93,18 @@ func opciones(g)->Array:
   if g.touch:a.append({"id":"assist","txt":"AYUDA DE APUNTADO · "+("SÍ" if g.pad_input.ayuda_apuntado else "NO")})
   if g.perfil_deck and g.deck:a.append({"id":"gyro","txt":"GIROSCOPIO · "+("SÍ" if g.deck.gyro_activo else "NO")})
   if "clasico_arcade" in g and g.clasico_arcade:a.append({"id":"clasico","txt":"MODO CLÁSICO DOOM · "+("SÍ" if g.clasico_arcade.activo else "NO")})
+  if g.grafica:
+   a.append({"id":"efectos","txt":"EFECTOS · "+g.grafica.EFECTOS[g.grafica.efectos],"ajuste":true})
+   if g.grafica.Luces.sirve():a.append({"id":"escalado","txt":"ESCALADO · "+g.grafica.ESCALADOS[g.grafica.escalado],"ajuste":true})
   if g.perfil_deck and g.deck:
-   a.append({"id":"efectos","txt":"EFECTOS · "+g.deck.EFECTOS[g.deck.efectos],"ajuste":true})
    a.append({"id":"vibracion","txt":"VIBRACIÓN · "+g.deck.vibracion.FUERZAS[g.deck.vibracion.fuerza],"ajuste":true})
    a.append({"id":"mandos","txt":"VER MANDOS"})
   a.append({"id":"volver","txt":"VOLVER"});return a
- if g.state=="title":return [{"id":"nueva","txt":"NUEVA PARTIDA"},{"id":"continuar_guardado","txt":"CONTINUAR · OLA %d"%g.checkpoint_siguiente() if g.checkpoint_disponible() else "CONTINUAR · SIN GUARDADO","activo":g.checkpoint_disponible()},{"id":"taberna","txt":"TABERNA · %s CR"%preload("res://noche/arcade/hud_metal.gd").miles(g.taberna.cr)},{"id":"leyendas","txt":"LEYENDAS"},{"id":"ajustes","txt":"AJUSTES"},{"id":"salir","txt":"SALIR"}]
+ if g.net and g.state!="title":return [{"id":"continuar","txt":"CONTINUAR"},{"id":"ajustes","txt":"AJUSTES"},{"id":"salir_menu","txt":"DEJAR LA PARTIDA"}]
+ if g.state=="title":return [{"id":"nueva","txt":"NUEVA PARTIDA"},{"id":"continuar_guardado","txt":"CONTINUAR · OLA %d"%g.checkpoint_siguiente() if g.checkpoint_disponible() else "CONTINUAR · SIN GUARDADO","activo":g.checkpoint_disponible()},{"id":"taberna","txt":"TABERNA · %s CR"%preload("res://noche/arcade/hud_metal.gd").miles(g.taberna.cr)},{"id":"leyendas","txt":"LEYENDAS"},{"id":"ajustes","txt":"AJUSTES"},{"id":"salir","txt":"SALIR"}]+([{"id":"coop","txt":"COOPERATIVO"}] if con_coop(g) else [])
  return [{"id":"continuar","txt":"CONTINUAR"},{"id":"guardar","txt":"GUARDAR"},{"id":"ajustes","txt":"AJUSTES"},{"id":"salir_menu","txt":"SALIR AL MENÚ"}]
+
+func con_coop(g)->bool:return "coop" in g and g.Coop.puede()
 
 func rectangulo(g,i:int)->Rect2:
  var w:float=g.hud.size.x;var h:float=g.hud.size.y
@@ -124,6 +141,9 @@ func rectangulo(g,i:int)->Rect2:
   var paso=alto+hueco
   var inicio=(h-paso*cant+hueco)*.5+minf(20.,h*.038)
   return Rect2((w-ancho)*.5,inicio+i*paso,ancho,alto)
+ if vista=="coop":
+  var ancho=minf(w*.9,560.);var alto=clampf(h*.095,42.,62.)
+  return Rect2((w-ancho)*.5,h*(.34 if w>=h else .30)+i*(alto+8.),ancho,alto)
  if vista=="confirmar":
   var ancho=minf(w*.43,280.) if w>=h else w*.76
   var alto=clampf(h*.10,44.,62.)
@@ -131,6 +151,8 @@ func rectangulo(g,i:int)->Rect2:
   return Rect2((w-ancho)*.5,h*.62+i*(alto+10.),ancho,alto)
  if w>=h:
   var ancho=minf(w*.44,340.);var alto=minf(clampf(h*.09,34.,56.),(h*.22-7.)*.5)
+  if g.state=="title" and i<2 and con_coop(g):ancho=(ancho*2.+12.-16.)/3.;return Rect2(w*.5-ancho*1.5-8.+i*(ancho+8.),h*.735,ancho,alto)
+  if g.state=="title" and i==6:ancho=(ancho*2.+12.-16.)/3.;return Rect2(w*.5+ancho*.5+8.,h*.735,ancho,alto)
   var inicio=h*.735 if g.state=="title" else h*.45
   if g.state=="title" and i>=2:
    # Segunda fila del título: taberna y leyendas más anchas que ajustes y salir.
@@ -141,6 +163,8 @@ func rectangulo(g,i:int)->Rect2:
  var ancho=minf(w*.82,380.);var alto=minf(clampf(h*.055,32.,59.),(h*.245-24.)*.2) if g.state=="title" else clampf(h*.075,46.,64.)
  var inicio=h*.72 if g.state=="title" else h*.38
  # En vertical, ajustes y salir comparten la última fila.
+ if g.state=="title" and con_coop(g) and i in [2,3]:return Rect2((w-ancho)*.5+(i-2)*(ancho*.5+3.),inicio+3*(alto+6.),ancho*.5-3.,alto)
+ if g.state=="title" and i==6:return Rect2((w-ancho)*.5,inicio+2*(alto+6.),ancho,alto)
  if g.state=="title" and i>=4:return Rect2((w-ancho)*.5+(i-4)*(ancho*.5+3.),inicio+4*(alto+6.),ancho*.5-3.,alto)
  return Rect2((w-ancho)*.5,inicio+i*(alto+6.),ancho,alto)
 
@@ -160,6 +184,7 @@ func vertical(g,dir:int):
   elif destino>=n-2:destino=n-1
   elif destino<0:destino=n-1
   seleccionado=destino;aviso="";return
+ if vista=="principal" and g.state=="title" and con_coop(g):al_lado(g,Vector2(0,dir));return
  if vista=="principal" and g.state=="title":
   var destino:int
   if ancho:destino=(2+seleccionado*2) if seleccionado<2 else (0 if seleccionado<4 else 1)
@@ -168,9 +193,24 @@ func vertical(g,dir:int):
   if not opciones(g)[destino].get("activo",true):destino=0 if ancho or dir<0 else destino+1
   seleccionado=destino;aviso="";return
  mover(g,dir*(2 if vista=="principal" and ancho else 1))
+# La opción más cercana hacia ese lado; si no hay ninguna, da la vuelta.
+func al_lado(g,dir:Vector2):
+ var filas=opciones(g);var de:Vector2=rectangulo(g,seleccionado).get_center();var mejor=INF;var destino=seleccionado
+ for vuelta in [0.,4000.]:
+  for i in filas.size():
+   if i==seleccionado or not filas[i].get("activo",true):continue
+   var v:Vector2=rectangulo(g,i).get_center()-de+dir*vuelta
+   var largo:float=v.dot(dir);var ancho:float=absf(v.dot(dir.orthogonal()))
+   if largo<8. or (vuelta==0. and dir.x!=0. and ancho>8.):continue
+   var nota=largo+ancho*(.6 if dir.y!=0. else 6.)
+   if nota<mejor:mejor=nota;destino=i
+  if destino!=seleccionado:break
+ seleccionado=destino;aviso=""
 # A los lados: pasa página, cambia un ajuste o va a la opción de al lado.
 func horizontal(g,dir:int):
- if vista=="leyendas":pasar(dir);seleccionado=1 if dir>0 else 0
+
+ if vista=="principal" and g.state=="title" and con_coop(g):al_lado(g,Vector2(dir,0))
+ elif vista=="leyendas":pasar(dir);seleccionado=1 if dir>0 else 0
  elif vista=="ajustes" and opciones(g)[seleccionado].get("ajuste",false):activar(g,seleccionado,dir)
  else:mover(g,dir)
 
@@ -188,6 +228,12 @@ func activar(g,i:int,direccion:int=0):
  if vista=="mejora":
   var d=g.sim.arcade;var b=d.bendiciones
   if not b.mejora.armada():return
+  if g.net:
+   if fila.id=="otras" and not fila.activo:aviso="Os faltan %d CR."%(b.precio_otras()-d.zonas.creditos);return
+   var cual=-1 if fila.id=="otras" else i
+   if g.client:g.gesto_red.rpc_id(1,var_to_bytes({"carta":cual}))
+   else:g.coop.elegir(g,1,cual)
+   g.audio("recoge",-8.,1.1);return
   if fila.id=="otras":
    if fila.activo:b.otras(d,g.sim.players[1]);b.mejora.abierta=Time.get_ticks_msec();seleccionado=0;aviso="";g.audio("recoge",-12.,.9)
    else:aviso="Te faltan %d CR."%(b.precio_otras()-d.zonas.creditos)
@@ -209,12 +255,19 @@ func activar(g,i:int,direccion:int=0):
   "invert":g.pad_input.invert=not g.pad_input.invert;guardar_prefs(g)
   "assist":g.pad_input.ayuda_apuntado=not g.pad_input.ayuda_apuntado;guardar_prefs(g)
   "gyro":g.deck.gyro_activo=not g.deck.gyro_activo;guardar_prefs(g)
-  "efectos":g.deck.efectos=clampi(g.deck.efectos+paso,0,3);g.deck.aplicar(g);guardar_prefs(g)
+  "efectos":g.grafica.efectos=clampi(g.grafica.efectos+paso,0,g.grafica.tope());g.grafica.aplicar(g);guardar_prefs(g)
+  "escalado":g.grafica.escalado=1-g.grafica.escalado;g.grafica.aplicar(g);guardar_prefs(g)
   "vibracion":
    var v=g.deck.vibracion;v.fuerza=clampi(v.fuerza+paso,0,3);v.golpe(.7,1.,.28);guardar_prefs(g)
   "mandos":vista="mandos";seleccionado=1;aviso=""
   "esquema":g.deck.mandos.esquema=1-g.deck.mandos.esquema;guardar_prefs(g)
   "taberna":abrir_taberna()
+  "coop":vista="coop";seleccionado=0;aviso=""
+  "crear_coop":
+   if not g.crear_coop():aviso="No se ha podido abrir la partida."
+  "unirse_coop":conectar(g,fila.ip)
+  "ip_coop":pedir_ip(g)
+  "cancelar_coop":g.cerrar_coop();aviso=""
   "leyendas":abrir_leyendas()
   "anterior":pasar(-1)
   "siguiente":pasar(1)
@@ -245,6 +298,26 @@ func activar(g,i:int,direccion:int=0):
    if accion=="nueva":g.iniciar_arcade(false)
    elif accion=="salir_menu":g.volver_menu_arcade()
 
+func conectar(g,ip:String):
+ aviso="Conectando con %s…"%ip
+ if not g.unirse_coop(ip):aviso="Esa dirección no vale."
+ seleccionado=0
+# Una sola casilla: sirve el teclado, el de Android y el de la Deck.
+func pedir_ip(g):
+ if is_instance_valid(casilla):casilla.grab_focus();return
+ casilla=LineEdit.new();casilla.placeholder_text="192.168.1.34";casilla.text=ultima_ip;casilla.max_length=60;casilla.alignment=HORIZONTAL_ALIGNMENT_CENTER
+ casilla.virtual_keyboard_type=LineEdit.KEYBOARD_TYPE_URL;casilla.add_theme_font_size_override("font_size",26)
+ var w:float=g.hud.size.x;var h:float=g.hud.size.y;var ancho=minf(w*.8,420.)
+ casilla.position=Vector2((w-ancho)*.5,h*.22);casilla.size=Vector2(ancho,48.);g.hud.add_child(casilla);casilla.grab_focus()
+ aviso="Escribe la dirección de quien creó la partida."
+ casilla.text_submitted.connect(func(t):
+  ultima_ip=t.strip_edges();quitar_casilla()
+  if not ultima_ip.is_empty():conectar(g,ultima_ip)
+  else:aviso="")
+func quitar_casilla():
+ if is_instance_valid(casilla):casilla.queue_free()
+ casilla=null
+
 func puntero(g,p:Vector2):
  var filas=opciones(g)
  for i in filas.size():
@@ -257,6 +330,9 @@ func puntero(g,p:Vector2):
  if vista=="principal" and g.state=="title" and cuadro.has_point(p):abrir_leyendas()
 
 func entrada(g,e):
+ if is_instance_valid(casilla):
+  if e.is_action_pressed("ui_cancel"):quitar_casilla();aviso=""
+  return
  seleccionado=clampi(seleccionado,0,opciones(g).size()-1)
  if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:puntero(g,e.position)
  if vista=="mejora":
