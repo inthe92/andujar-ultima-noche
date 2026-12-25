@@ -54,7 +54,8 @@ func build(level,town):
  senales.preparar(c,l,toldos.huellas)
  l.senales_trafico=senales.construir()
  l.posiciones_senales=senales.posiciones.duplicate()
- l.papeles_viento=papeles.construir(c,l)
+ # En Arcade el suelo va limpio: ni papeles ni botellas (ver limpieza.gd).
+ if not l.arcade_isla:l.papeles_viento=papeles.construir(c,l)
  l.posiciones_papeles=papeles.posiciones.duplicate()
  charcos.preparar(c,l)
  l.charcos_localizados=charcos.construir()

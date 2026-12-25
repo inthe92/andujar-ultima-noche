@@ -35,6 +35,7 @@ func run():
  var info=g.get_meta("arcade_decor_2d",{})
  check(info.get("cantidad")==0 and info.get("tris_despues")==0,"Se evita la carga del atlas de bancos")
  var limpieza=g.get_meta("arcade_limpieza",{})
+ check(not g.has_node("Residuos") and not g.has_node("Centro/PlazaEspana/RestosPlaza") and g.district.papeles_viento==0,"Suelo sin botellas, latas ni papeles")
  check(int(limpieza.get("CaballoCastano",0))+int(limpieza.get("CaballoTordo",0))==8,"La retirada registra 8 caballos y no toca enemigos")
  check(g.get_meta("arcade_farolas_2d",{}).get("cantidad")==38,"Las 38 farolas 2D se conservan")
  var ritos=g.get_meta("arcade_ritos_ciudad",{})

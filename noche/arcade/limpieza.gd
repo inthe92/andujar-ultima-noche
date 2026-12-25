@@ -5,6 +5,8 @@ extends RefCounted
 const RETIRAR=[
  "VallaJardin","VallaPolicia","VallaObras","Bolardo","Cono",
  "CharcoSangre","RastroSangre","MontonBasura","BolsaBasura","PajaSuelta",
+ # Botellas, latas, vasos y papeles tirados: dos lotes con todo el suelo.
+ "residuos","restos_plaza",
  "MesaTerraza","SillaTerraza","MesaMisa3D","SillaMisa3D",
  "Sombrilla","SombrillaMisa3D","VasoCerveza","TercioAmbar","CajaTercios","MacetaGeranios"
 ]
