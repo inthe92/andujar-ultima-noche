@@ -64,6 +64,7 @@ var lanzallamas=preload("res://noche/arcade/lanzallamas.gd").new()
 var bomba=preload("res://noche/arcade/bomba_infernal.gd").new()
 var presentacion=preload("res://noche/arcade/presentacion.gd").new()
 var leyendas=preload("res://noche/arcade/leyendas.gd").new()
+var infierno=preload("res://noche/arcade/infierno_balas.gd").new()
 var zonas=preload("res://noche/arcade/zonas.gd").new()
 var tejados=preload("res://noche/arcade/tejados.gd").new()
 var naranjos=preload("res://noche/arcade/naranjos.gd").new()
@@ -76,7 +77,7 @@ var distancias_aparicion:Dictionary={}
 func preparar(sim):
  rng.randomize()
  demonios.cargar()
- leyendas.limpiar();leyendas.barajar(rng)
+ leyendas.limpiar();leyendas.barajar(rng);infierno.limpiar()
  sim.enemies.clear()
  sim.bolts.clear()
  sim.drops.clear()
@@ -183,7 +184,7 @@ func empezar(p):
  pausa=0.
  elite_pendiente=ronda%5==0
  jefe_derrotado=false
- leyendas.jefes.clear();leyendas.siervos=0;leyendas.precargar(demonios,ronda)
+ leyendas.jefes.clear();leyendas.siervos=0;leyendas.precargar(demonios,ronda);infierno.limpiar()
  if ronda>1:
   # Sin curación ni blindaje automáticos al iniciar una oleada.
   p.brush_spares=mini(2,p.brush_spares+1)
@@ -477,6 +478,7 @@ func actualizar(sim,dt):
  lanzallamas.actualizar(sim,self,p,dt)
  bomba.actualizar(sim,self,p,dt)
  presentacion.actualizar(sim,self,p,dt)
+ infierno.actualizar(sim,self,p,dt)
  bendiciones.actualizar(sim,self,p,dt)
  # La racha espera durante el contador: no hay a quién disparar.
  if cuenta_atras(sim)<=0:combo_tiempo=maxf(0.,combo_tiempo-dt)

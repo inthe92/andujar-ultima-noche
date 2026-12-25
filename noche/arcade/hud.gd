@@ -94,7 +94,7 @@ func dibujar(g):
  var y=h-decor.altura(w,h)
  g.draw_gun(w,h,h)
  g.screen_damage.veil(g.hud,Vector2(w,h),g.hp,g.clock,1. if g.screen_damage.electric else .3)
- marcos.dibujar(g,Rect2(0.,0.,w,h))
+ marcos.dibujar(g,Rect2(0.,0.,w,h));d.infierno.dibujar(g,Rect2(0.,0.,w,y))
  g.ejecucion.dibujar(g,w,h,y)
  g.draw_reticle()
  var banner=decor.superior(g,d,w,h,mostrar_fps)
@@ -391,7 +391,7 @@ func dibujar_tactil(g,d,w:float,h:float):
  if h>w:decor.mancha(Rect2(0.,apoyo,w,h-apoyo),decor.NOCHE)
  g.screen_damage.veil(g.hud,Vector2(w,h),g.hp,g.clock,1. if g.screen_damage.electric else .3)
  # En vertical, entre la cabecera y el pie: debajo de ellos no se vería.
- marcos.dibujar(g,Rect2(0.,w*.155,w,y-w*.155) if h>w else Rect2(0.,0.,w,h))
+ marcos.dibujar(g,Rect2(0.,w*.155,w,y-w*.155) if h>w else Rect2(0.,0.,w,h));d.infierno.dibujar(g,Rect2(0.,0.,w,y))
  g.ejecucion.dibujar(g,w,h,y)
  g.draw_reticle()
  guia_arma(g,d,w,h)

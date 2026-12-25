@@ -350,7 +350,7 @@ func prepare():
 			sim.arcade.pentagramas.montar(city)
 			sim.arcade.cohetes.montar(city)
 			sim.arcade.bendiciones.balas.montar(city)
-			sim.arcade.leyendas.montar(city)
+			sim.arcade.leyendas.montar(city);sim.arcade.infierno.montar(city)
 			sim.arcade.botin.montar(city)
 			sim.arcade.pickups.montar(city);sim.arcade.cofres.montar(city);sim.arcade.lanzallamas.montar(city);sim.arcade.bomba.montar(city)
 			sim.arcade.demonios.montar(city);ejecucion.montar(city)
@@ -805,7 +805,7 @@ func entrar_iglesia_arcade()->bool:
 	d.resaca.efectos.clear()
 	d.resaca.graficos.limpiar()
 	d.pentagramas.limpiar()
-	d.cohetes.limpiar();d.lanzallamas.limpiar();d.bomba.limpiar();d.presentacion.limpiar();d.bendiciones.balas.limpiar();d.bendiciones.mejora.limpiar();d.bendiciones.cola.clear();d.leyendas.limpiar()
+	d.cohetes.limpiar();d.lanzallamas.limpiar();d.bomba.limpiar();d.presentacion.limpiar();d.bendiciones.balas.limpiar();d.bendiciones.mejora.limpiar();d.bendiciones.cola.clear();d.leyendas.limpiar();d.infierno.limpiar()
 	d.demonios.montar(city)
 	d.naranjos.desmontar()
 	for offset in [Vector3(-8,0,9),Vector3(8,0,-9),Vector3(8,0,9),Vector3(-8,0,-9)]:
@@ -915,6 +915,10 @@ func boton_deck(accion:String):
 			if gun!=Arms.BRUSH:m.arma_previa=gun;select_weapon(Arms.BRUSH)
 			else:select_weapon(m.arma_previa if m.arma_previa>=0 and Arms.available(m.arma_previa,shells,true) else Arms.SIDEARM)
 
+func esquive_tactil():
+	var v:Vector2=pad_input.tomar_esquive()
+	if v!=Vector2.ZERO:acciones_pulsadas.esquive=v;acciones_pulsadas.roll=1
+
 func entrada_tactil_arcade(event)->bool:
 	if not arcade_mode:return false
 	if perfil_deck and (event is InputEventScreenTouch or event is InputEventScreenDrag):return entrada_tactil_deck(event)
@@ -932,10 +936,12 @@ func entrada_tactil_arcade(event)->bool:
 		if event.canceled:
 			if pad_input.fire_id==event.index:pad_input.shot=false
 			if pad_input.jump_id==event.index:jump=false
+		if event.canceled:pad_input.doble=false
 		pad_input.release(event.index)
+		if state=="play":esquive_tactil()
 		return true
 	if event is InputEventScreenDrag:
-		if state=="play":rotate_aim(pad_input.drag(event.index,event.position))
+		if state=="play":rotate_aim(pad_input.drag(event.index,event.position));esquive_tactil()
 		return true
 	if state=="won":
 		if pad_input.rect_fin(0).has_point(event.position):sim.finished=false;clear_input();begin()
@@ -1084,6 +1090,11 @@ func _input(event):
 				KEY_F:acciones_pulsadas.light=true;return
 				KEY_Z:acciones_pulsadas.roll=-1;return
 				KEY_C:acciones_pulsadas.roll=1;return
+				KEY_X:
+					# Hacia donde ya corres; parado, hacia atrás.
+					var v=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
+					acciones_pulsadas.esquive=v.normalized() if v!=Vector2.ZERO else Vector2.DOWN
+					acciones_pulsadas.roll=1;return
 				KEY_V:acciones_pulsadas.shield=true;return
 				KEY_H,KEY_J,KEY_K:acciones_pulsadas.taunt=true;return
 				KEY_T:select_weapon(0);return
@@ -1583,7 +1594,7 @@ func _process(dt):
 		sim.arcade.resaca.render(sim.players[1])
 		sim.arcade.pentagramas.render()
 		sim.arcade.cohetes.render()
-		sim.arcade.bendiciones.balas.render();sim.arcade.leyendas.render(self,dt)
+		sim.arcade.bendiciones.balas.render();sim.arcade.leyendas.render(self,dt);sim.arcade.infierno.render()
 		sim.arcade.botin.render()
 		sim.arcade.pickups.render();sim.arcade.cofres.render();sim.arcade.lanzallamas.render();sim.arcade.bomba.render(sim.arcade)
 		if sim.arcade.acciones.raiz:sim.arcade.acciones.render(sim.players[1])
@@ -1591,7 +1602,7 @@ func _process(dt):
 	else:update_music(dt,fiesta,story_view and sim.rescue.reading)
 	update_tool_motors(dt)
 	if arcade_mode:
-		for de in [sim.arcade.bomba,sim.arcade.presentacion]:
+		for de in [sim.arcade.bomba,sim.arcade.presentacion,sim.arcade.infierno]:
 			for s in de.sonidos:audio(s[0],s[1],s[2])
 			de.sonidos.clear()
 	if arcade_mode and sim.arcade.lanzallamas.chorro:

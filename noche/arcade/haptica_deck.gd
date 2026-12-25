@@ -80,6 +80,7 @@ func observar(g):
  var vy=float(p.get("vy",0.));var antes_vy=float(antes.get("vy",0.));antes.vy=vy
  if not aire and antes_vy<-5.5 and vy>-1.:golpe(.15,clampf(-antes_vy*.055,.25,.85),.13)
  if subida("esquive",float(p.get("arcade_roll",0.))>0.) and p.arcade_roll>0.:golpe(.55,.25,.11)
+ if subida("roce",int(d.infierno.roces)) and d.infierno.racha>0:golpe(.0,.34,.045)
  if subida("patada",float(p.get("arcade_kick",0.))>0.) and p.arcade_kick>0.:golpe(.25,.6,.09)
  var etapa=int(p.get("stage_r",0));var cargadas=Arms.loaded(p) if Arms.firearm(p.gun) else 0
  var paso=subida("etapa",[p.gun,etapa]);var entra=cargadas>int(antes.get("cargadas",cargadas));antes.cargadas=cargadas

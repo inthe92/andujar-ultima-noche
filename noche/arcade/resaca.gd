@@ -138,6 +138,7 @@ func fx(a:Vector3,b:Vector3,col:Color,radio=0.):
 func pulso(sim,d,p,at:Vector3,radio:float,impacto:float,col:Color,gun=-1):
  fx(at,at,col,radio)
  graficos.crear(at+Vector3.UP*.65,graficos.EXPLOSION,clampf(radio*.92,1.8,4.2))
+ d.infierno.explosion(at,radio)
  if d.naranjos:d.naranjos.encender_area(at,radio,impacto)
  # Una explosión es un solo acierto: manda la baja y el mejor de sus efectos.
  var efectos_golpe=[];var antes:int=p.kills

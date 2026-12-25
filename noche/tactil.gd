@@ -27,6 +27,12 @@ var clasico=false
 var seguro=12.
 var limite_hud=69.
 var limite_cabecera=49.
+# Doble toque en la palanca: esquivar hacia donde empujas, sin otro botón.
+const DOBLE_MS=300
+var toque_ms=-9999
+var doble=false
+var ultimo_stick=Vector2.UP
+var esquive=Vector2.ZERO
 
 
 func _init():
@@ -53,6 +59,7 @@ func clear():
 	stick=Vector2.ZERO
 	anchor.clear()
 	shot=false
+	doble=false;esquive=Vector2.ZERO;toque_ms=-9999
 
 func layout(view):
 	if size==view or view.x<=0 or view.y<=0:return false
@@ -149,6 +156,7 @@ func press_arcade(id,p:Vector2,_cerca:bool)->String:
 	if p.x<size.x*.42 and p.y>=size.y*.51:
 		if move_id<0:
 			move_id=id;origen_dedo=p;stick=Vector2.ZERO
+			var ahora=Time.get_ticks_msec();doble=ahora-toque_ms<DOBLE_MS;toque_ms=ahora
 			# La base flotante no pisa el HUD ni el margen del notch.
 			origin=p.clamp(Vector2(seguro+radii.move,size.y*.51),Vector2(size.x*.42-radii.move*.28,size.y-limite_hud-radii.move-4.))
 		return ""
@@ -170,6 +178,7 @@ func menu_action(p):
 
 func release(id):
 	if id==move_id:
+		if doble:esquive=ultimo_stick;doble=false
 		move_id=-1
 		stick=Vector2.ZERO
 	if id==aim_id:aim_id=-1
@@ -210,6 +219,9 @@ func drag(id,p):
 	if id==move_id:
 		var delta=(p-(origen_dedo if arcade else origin))/radii.move
 		stick=delta.normalized()*clampf((delta.length()-.10)/.9,0.,1.)
+		if stick.length()>.3:
+			ultimo_stick=stick.normalized()
+			if doble:esquive=ultimo_stick;doble=false
 		return Vector2.ZERO
 	if not anchor.has(id):return Vector2.ZERO
 	# The fire finger can aim on its own. If the player also swipes with a
@@ -223,6 +235,10 @@ func drag(id,p):
 	anchor[id]+=travel
 	var gain=Vector2(GAIN[sensitivity[0]],GAIN[sensitivity[1]]*(-1. if invert else 1.))
 	return travel*gain*ANGLE/unit
+
+func tomar_esquive()->Vector2:
+	var v=esquive;esquive=Vector2.ZERO
+	return v
 
 func firing_now():
 	var requested=shot or fire_id>=0

@@ -65,6 +65,13 @@ func run():
  check(pad.fire_id<0 and not pad.firing_now() and pad.move_id==3 and pad.aim_id==7,"Cancelar fuego libera solo su dedo y elimina tiro pendiente")
  toque(3,m,false);check(pad.move_id<0 and pad.stick==Vector2.ZERO and pad.aim_id==7,"Soltar joystick mantiene dedo de cámara")
  toque(7,aimed,false);check(pad.aim_id<0,"Soltar segundo dedo libera cámara")
+ # Doble toque en la palanca: esquiva hacia donde empuja; uno solo, no.
+ pad.toque_ms=-9999;p.arcade_roll=0.;p.arcade_roll_cd=0.
+ toque(31,m);arrastra(31,m+Vector2(60,0));g._physics_process(1./60.);check(p.arcade_roll<=0.,"Mover la palanca no esquiva")
+ toque(31,m,false);toque(32,m);arrastra(32,m+Vector2(60,0));g._physics_process(1./60.)
+ var derecha=Vector3(cos(p.dir.x),0,sin(p.dir.x))
+ check(p.arcade_roll>0. and p.arcade_roll_dir.dot(derecha)>.9,"Doble toque en la palanca esquiva hacia ese lado")
+ toque(32,m,false);for i in 60:g._physics_process(1./60.)
  # El dedo de fuego también apunta si no hay segundo dedo de cámara.
  giro=g.yaw;toque(13,f);arrastra(13,f+Vector2(35,0));check(absf(g.yaw-giro)>.05,"Disparar y apuntar con un solo pulgar")
  toque(13,f,false,true)

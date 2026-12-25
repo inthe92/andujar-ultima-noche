@@ -164,7 +164,7 @@ func entrada(sim,d,p,input,dt,landed,front,right):
  p.arcade_eye=move_toward(p.arcade_eye,.87 if crouch or p.arcade_roll>0. else 1.48,dt*4.)
  p.arcade_marcha=.6 if crouch else (.76 if p.arcade_ads else (1.25 if input.get("sprint",false) else 1.))
  if input.get("roll",0)!=0 and landed and p.arcade_roll_cd<=0. and not p.get("impulso_aire",false):
-  p.arcade_roll=.32;p.arcade_roll_cd=1.2;p.arcade_roll_sign=float(input.roll)
+  p.arcade_roll=.32;p.arcade_roll_cd=.85;p.arcade_roll_sign=float(input.roll)
   p.arcade_roll_dir=right*p.arcade_roll_sign;p.safe=maxf(p.safe,.16)
   # Con palanca se esquiva hacia donde empujas; la cámara sólo ladea lo lateral.
   if input.has("esquive"):

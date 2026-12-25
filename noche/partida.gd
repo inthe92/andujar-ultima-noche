@@ -428,7 +428,7 @@ func descarga(p,front,right,eye):
 		var limit=40.
 		for row in rows:limit=minf(limit,row[0])
 		if cristal.call(eye,front+UP*tan(p.dir.y),limit):return
-	if arcade:arcade.cofres.disparar(self,arcade,p,eye,front,rows)
+	if arcade:arcade.cofres.disparar(self,arcade,p,eye,front,rows);arcade.infierno.disparar(self,arcade,p,eye,front,rows)
 	if arcade and arcade.acciones.disparar_barril(self,arcade,p,eye,front,rows):return
 	var impactos=Arms.trace(rows,p)
 	var prev_kills:int=p.kills
@@ -566,6 +566,10 @@ func monsters(dt):
 				if e.get("jefe_fase",0)==3:
 					e.life=maxf(e.life,e.jefe_vida*.23)
 					e.jefe_fase=2
+			continue
+		# Plantado mientras suelta su lluvia de balas.
+		if e.get("canta",false):
+			move_enemy(e,Vector3.ZERO,dt)
 			continue
 		if arcade and e.has("ley"):
 			arcade.leyendas.mover(self,arcade,e,dt)
@@ -792,6 +796,8 @@ func step_bolts(dt):
 		if b.life>0.:
 			for player in players.values():
 				if player.hp<=0 or player.p.y<0.:continue
+				# Rodando se atraviesan los disparos.
+				if arcade and player.get("arcade_roll",0.)>0.:continue
 				var chest=player.p+UP*(player.get("arcade_eye",1.48)*.73)
 				var contact=Geometry3D.get_closest_point_to_segment(chest,b.p,q)
 				if chest.distance_to(contact)>Clan.hit_radius(b.kind) or not level.visible(b.p,contact):continue
