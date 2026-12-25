@@ -38,6 +38,16 @@ func run():
   if caso[1] in ["atlante","decapitado"]:check(jefes.size()==2 and jefes[0].p.distance_to(jefes[1].p)<4.5,"  la pareja sale junta")
   var de:Vector3=p.p;for i in 20:paso(false,Vector2(0,-1))
   check(p.p.distance_to(de)>.3 and absf(g.camera.global_position.y-p.p.y-p.arcade_eye)<.25,"  y devuelve el control")
+ # Con el jefe pegado a un naranjo, la cámara busca un lado sin copas.
+ var tapados=0;var vistos=0
+ for i in mini(12,sim.level.trees.size()):
+  var arbol:Vector3=sim.level.trees[i*int(sim.level.trees.size()/12.)][0];var at=Vector3.INF
+  for q in d.puntos:
+   if q.distance_to(arbol)>2.2 and q.distance_to(arbol)<4. and not sim.level.blocked(q,1.):at=q;break
+  if at==Vector3.INF:continue
+  pr.foco=at;pr.alto=3.6
+  if pr.encuadrar(sim,p):vistos+=1;tapados+=int(sim.level.trees.any(func(x):return pr.tapa(x[0],pr.sitio,at)))
+ check(vistos>=4 and tapados<=vistos/4,"Sin naranjos por medio en %d de %d"%[vistos-tapados,vistos])
  # Se salta disparando, sin gastar bala.
  preparar(12,"bruja");paso();for i in 30:paso()
  var balas=p.shots;paso(true);check(pr.fase=="vuelta","Disparar la salta")

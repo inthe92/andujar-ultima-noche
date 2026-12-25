@@ -349,7 +349,7 @@ func prepare():
 			sim.arcade.resaca.montar(city)
 			sim.arcade.pentagramas.montar(city)
 			sim.arcade.cohetes.montar(city)
-			sim.arcade.bendiciones.balas.montar(city);sim.arcade.bendiciones.reliquias.montar(city)
+			sim.arcade.bendiciones.balas.montar(city)
 			sim.arcade.leyendas.montar(city)
 			sim.arcade.botin.montar(city)
 			sim.arcade.pickups.montar(city);sim.arcade.cofres.montar(city);sim.arcade.lanzallamas.montar(city);sim.arcade.bomba.montar(city)
@@ -511,6 +511,10 @@ func checkpoint_rect(index:int)->Rect2:
 func abrir_taberna():
 	if state!="title":volver_menu_arcade()
 	menu_arcade.abrir_taberna();hud.queue_redraw()
+
+# El jefe ha caído: todo quieto y sin reloj hasta que se elige la mejora.
+func abrir_mejora():
+	stop("pause");menu_arcade.abrir_mejora(self);audio("recoge",-10.,.72);hud.queue_redraw()
 
 func volver_menu_arcade():
 	# Conservar el último checkpoint; no convertir la pelea en guardado.
@@ -801,7 +805,7 @@ func entrar_iglesia_arcade()->bool:
 	d.resaca.efectos.clear()
 	d.resaca.graficos.limpiar()
 	d.pentagramas.limpiar()
-	d.cohetes.limpiar();d.lanzallamas.limpiar();d.bomba.limpiar();d.presentacion.limpiar();d.bendiciones.balas.limpiar();d.bendiciones.reliquias.limpiar();d.bendiciones.cola.clear();d.leyendas.limpiar()
+	d.cohetes.limpiar();d.lanzallamas.limpiar();d.bomba.limpiar();d.presentacion.limpiar();d.bendiciones.balas.limpiar();d.bendiciones.mejora.limpiar();d.bendiciones.cola.clear();d.leyendas.limpiar()
 	d.demonios.montar(city)
 	d.naranjos.desmontar()
 	for offset in [Vector3(-8,0,9),Vector3(8,0,-9),Vector3(8,0,9),Vector3(-8,0,-9)]:
@@ -1507,11 +1511,12 @@ func _process(dt):
 					var d=sim.arcade
 					diagnostico_arcade_web.update(JSON.stringify({"wave":d.ronda,"alive":d.vivos(sim),"pending":d.pendientes,"entities":sim.enemies.size(),"seconds":int(sim.timer),"fps":Engine.get_frames_per_second(),"textureMB":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)/1048576.,"memoryMB":OS.get_static_memory_usage()/1048576.}))
 		if state=="play":ejecucion.avanzar(self,minf(dt,.1))
+		if state=="play" and not net and not map and not automatic and not screenshots and hp>0 and not sim.finished and sim.arcade.bendiciones.mejora.lista(sim.arcade.bendiciones):abrir_mejora()
 		sim.arcade.demonios.avanzar_muertes(dt,pos,clock,sim.level)
 		sim.arcade.resaca.render(sim.players[1])
 		sim.arcade.pentagramas.render()
 		sim.arcade.cohetes.render()
-		sim.arcade.bendiciones.balas.render();sim.arcade.bendiciones.reliquias.render(sim.arcade.bendiciones);sim.arcade.leyendas.render(self,dt)
+		sim.arcade.bendiciones.balas.render();sim.arcade.leyendas.render(self,dt)
 		sim.arcade.botin.render()
 		sim.arcade.pickups.render();sim.arcade.cofres.render();sim.arcade.lanzallamas.render();sim.arcade.bomba.render(sim.arcade)
 		if sim.arcade.acciones.raiz:sim.arcade.acciones.render(sim.players[1])

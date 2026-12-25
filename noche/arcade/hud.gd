@@ -64,11 +64,6 @@ func avisos(g,d,w:float,y:float,extra:String=""):
  if d.caos_tiempo>0.:poder.append("CAOS %d s"%ceili(d.caos_tiempo))
  if not extra.is_empty():poder.append(extra)
  if not poder.is_empty():decor.titulo(g," · ".join(poder),cx,y+21.,w*(.94 if vertical else .5),18,ORO);y+=24.
- var mira:Array=[] if g.sim.visita_iglesia else d.bendiciones.reliquias.texto(d.bendiciones)
- if not mira.is_empty():
-  decor.titulo(g,mira[0],cx,y+27.,w*(.94 if vertical else .6),23,ORO);y+=27.
-  for linea in Roge.lineas(decor,mira[1],w*(.88 if vertical else .5),18)+mira.slice(2):decor.titulo(g,linea,cx,y+21.,w*(.94 if vertical else .6),18,ALMA);y+=21.
-  return
  var cartel:String="" if g.sim.visita_iglesia else d.pickups.cartel
  if not cartel.is_empty():
   decor.titulo(g,cartel,cx,y+21.,w*(.94 if vertical else .6),17,ORO);y+=20.
@@ -222,6 +217,7 @@ func losa_menu(g,w:float,h:float,arriba:float,abajo:float,margen:float):
 func dibujar_menu_arcade(g,w:float,h:float):
  var m=g.menu_arcade;var cx=w*.5
  if m.vista=="leyendas":archivo.pagina(self,g,w,h);return
+ if m.vista=="mejora":g.sim.arcade.bendiciones.mejora.dibujar(self,g,w,h);return
  fondo(g,w,h,Color("#080605d9") if m.vista!="taberna" else Color("#0b0908f2"))
  if m.vista=="taberna":
   if taberna==null:taberna=load(TABERNA)

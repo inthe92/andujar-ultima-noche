@@ -90,22 +90,31 @@ func encuadrar(sim,p)->bool:
  var hacia:Vector3=p.p-foco;hacia.y=0.
  if hacia.length()<2.:hacia=Vector3.BACK
  hacia=hacia.normalized();var ojo:Vector3=p.p+UP*1.48;var pecho=foco+UP*alto*.55
- for lejos in [alto*1.75,alto*1.4,alto*1.1]:
-  for giro in [0.,.4,-.4,.8,-.8,1.3,-1.3,2.,-2.,PI]:
-   var q:Vector3=foco+hacia.rotated(UP,giro)*lejos
-   var suelo:float=sim.level.surface(q.x,q.z,foco.y+.3)
-   if absf(suelo-foco.y)>1.2:continue
-   q.y=suelo
-   if sim.level.blocked(q,.45):continue
-   q.y+=.95
-   if not sim.level.visible(q,pecho) or not sim.level.visible(q,foco+UP*alto*.9):continue
-   # Que ninguna columna ni esquina le coma un costado durante el travelling.
-   var costado=(foco-q).cross(UP).normalized();var limpio=true
-   for z in [-1.,1.]:
-    if sim.level.blocked(q-UP*.95+costado*z*.7,.3) or not sim.level.visible(q+costado*z*.7,pecho+costado*z*1.35) or not sim.level.visible(q-costado*z*.7,pecho+costado*z*1.35):limpio=false
-   if not limpio and lejos>alto*1.2:continue
-   sitio=q;corte=not sim.level.visible(ojo,q);return true
+ var arboles:Array=sim.level.trees if "trees" in sim.level else []
+ # Primero sin ningún naranjo por medio; si no hay manera, con él.
+ for paso in 60:
+  var lejos:float=[alto*1.75,alto*1.4,alto*1.1][int(paso/10)%3]
+  var giro:float=[0.,.4,-.4,.8,-.8,1.3,-1.3,2.,-2.,PI][paso%10]
+  var q:Vector3=foco+hacia.rotated(UP,giro)*lejos
+  if paso<30 and arboles.any(func(a):return tapa(a[0],q,foco)):continue
+  var suelo:float=sim.level.surface(q.x,q.z,foco.y+.3)
+  if absf(suelo-foco.y)>1.2:continue
+  q.y=suelo
+  if sim.level.blocked(q,.45):continue
+  q.y+=.95
+  if not sim.level.visible(q,pecho) or not sim.level.visible(q,foco+UP*alto*.9):continue
+  # Que ninguna columna ni esquina le coma un costado durante el travelling.
+  var costado=(foco-q).cross(UP).normalized();var limpio=true
+  for z in [-1.,1.]:
+   if sim.level.blocked(q-UP*.95+costado*z*.7,.3) or not sim.level.visible(q+costado*z*.7,pecho+costado*z*1.35) or not sim.level.visible(q-costado*z*.7,pecho+costado*z*1.35):limpio=false
+  if not limpio and lejos>alto*1.2:continue
+  sitio=q;corte=not sim.level.visible(ojo,q);return true
  return false
+
+# Un árbol estorba si su copa se mete entre la cámara y el jefe.
+static func tapa(arbol:Vector3,desde:Vector3,hasta:Vector3)->bool:
+ var a=Vector2(desde.x,desde.z);var b=Vector2(hasta.x,hasta.z);var o=Vector2(arbol.x,arbol.z)
+ return Geometry2D.get_closest_point_to_segment(o,a,b).distance_to(o)<2.1 and o.distance_to(b)>1.
 
 func entrada(p,input:Dictionary,dt:float)->Dictionary:
  if fase=="":

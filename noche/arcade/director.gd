@@ -8,7 +8,7 @@ const FINAL_OLA=20
 # Bajas seguidas, sin perder la racha, para cada ronda invitada.
 const RONDA_CADA=7
 const VENTANA_GRUPOS=53.
-const REPOSO_OLA=10. # contador a la vista, para coger reliquias y munición
+const REPOSO_OLA=10. # contador a la vista, para coger munición y moverse
 const VIGILAR_CADA=.65
 const LEJOS=27.
 const LEJOS_SEGUNDOS=2.5

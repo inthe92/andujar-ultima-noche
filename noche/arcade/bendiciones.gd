@@ -73,7 +73,7 @@ var empuje:=0 # niveles ya pagados: la próxima reliquia vale por uno más cada 
 var nivel_jugador:=1
 var disparos:=0
 var cambio:=false
-var reliquias=preload("res://noche/arcade/reliquias.gd").new()
+var mejora=preload("res://noche/arcade/mejora.gd").new()
 var balas=preload("res://noche/arcade/balas_rotas.gd").new()
 
 static func carta(id:String)->Dictionary:return CARTAS.get(id,RACIONES.get(id,{}))
@@ -88,7 +88,7 @@ func saltos(id:String)->int:
 func nombre(id:String)->String:return carta(id).nombre+(" ×%d"%saltos(id) if saltos(id)>1 else "")
 
 func empezar(d,p,compradas:Dictionary):
- activa=true;antigua=false;extra=0;bajas=0;ganadas=0;empuje=0;nivel_jugador=1;disparos=0;cambio=false;balas.limpiar();reliquias.limpiar();niveles={};oferta=[];tiradas=0;cuenta=0;cola=[];en_aire=false
+ activa=true;antigua=false;extra=0;bajas=0;ganadas=0;empuje=0;nivel_jugador=1;disparos=0;cambio=false;balas.limpiar();mejora.limpiar();niveles={};oferta=[];tiradas=0;cuenta=0;cola=[];en_aire=false
  compras=compradas.duplicate()
  angel=meta("angel")>0
  p.armour=mini(100,p.armour+15*meta("chaleco"))
@@ -122,7 +122,7 @@ func dureza()->float:return 1.+DUREZA*total_armas() if activa else 1.
 func pegada()->float:return 1.+PEGADA*total_armas() if activa else 1.
 func tope_grupo()->int:return 14 if activa else 6
 func grupo(base:int)->int:return mini(tope_grupo(),base+1+int(total_armas()/3)) if activa else mini(tope_grupo(),base)
-# Una mano nueva, o a la cola si todavía hay reliquias en el suelo.
+# Una mano nueva, o a la cola si todavía queda otra por elegir.
 func mano(d,p):
  if oferta.is_empty():ofrecer(d,p)
  else:extra=mini(9,extra+1)
@@ -190,7 +190,7 @@ func elegir(d,p,i:int)->String:
  aplicar(d,p);p.hp=mini(p.hp,p.arcade_vida_max)
  cambio=true
  d.anuncio=titulo+(" · Y "+regalo if not regalo.is_empty() else "");d.aviso=1.8 if regalo.is_empty() else 2.8
- # Cogerla revienta el sitio: abre hueco si te habían rodeado.
+ # Al volver, un golpe a tu alrededor abre hueco si te habían rodeado.
  cola.append({"p":p.p,"t":.01,"r":4.,"d":45.})
  if extra>0:extra-=1;ofrecer(d,p)
  return id
@@ -248,7 +248,7 @@ func baja(d,p,e):
  bajas+=1
  if bajas>=bajas_nivel(nivel_jugador):
   bajas-=bajas_nivel(nivel_jugador);nivel_jugador+=1;ganadas+=1
-  if d.aviso<=0.:d.anuncio="¡NIVEL %d!  LA PRÓXIMA RELIQUIA VALE POR %d"%[nivel_jugador,1+ganadas+empuje];d.aviso=1.8
+  if d.aviso<=0.:d.anuncio="¡NIVEL %d!  LA PRÓXIMA MEJORA VALE POR %d"%[nivel_jugador,1+ganadas+empuje];d.aviso=1.8
  if nivel("infierno")>0 and float(e.get("brasa",0.))>0.:balas.estalla_ardiendo(self,e)
  if nivel("vino")>0 and int(e.get("arcade_baja_arma",-1)) in [Arms.BRUSH,Arms.DESBROZADORA]:p.hp=mini(p.arcade_vida_max,p.hp+2*nivel("vino"))
  if nivel("racimo")>0:balas.racimo(self,e.get("p",p.p))
@@ -279,7 +279,7 @@ func actualizar(sim,d,p,dt:float):
  if nivel("prisa")>0:
   for e in sim.enemies:
    if not e.has("con_prisa"):e.con_prisa=true;e.brutal_velocidad=float(e.get("brutal_velocidad",2.8))*1.25
- reliquias.actualizar(sim,d,p,self,dt)
+ mejora.actualizar(sim,d,p,self,dt)
  var aire:bool=p.get("impulso_aire",false)
  if en_aire and not aire and nivel("pisoton")>0:cola.append({"p":p.p,"t":0.,"r":4.5,"d":90.})
  en_aire=aire
@@ -307,5 +307,5 @@ func restaurar(d,p,s:Dictionary):
  activa=true;cola=[];en_aire=false
  antigua=s.is_empty() or s.antigua
  niveles=s.get("niveles",{}).duplicate();oferta=s.get("oferta",[]).duplicate();compras=s.get("compras",{}).duplicate()
- tiradas=s.get("tiradas",0);angel=s.get("angel",false);cuenta=s.get("cuenta",0);extra=s.get("extra",0);empuje=s.get("empuje",0);bajas=s.get("bajas",0);ganadas=0;nivel_jugador=s.get("nivel",1);disparos=0;cambio=false;balas.limpiar();reliquias.limpiar()
+ tiradas=s.get("tiradas",0);angel=s.get("angel",false);cuenta=s.get("cuenta",0);extra=s.get("extra",0);empuje=s.get("empuje",0);bajas=s.get("bajas",0);ganadas=0;nivel_jugador=s.get("nivel",1);disparos=0;cambio=false;balas.limpiar();mejora.limpiar()
  aplicar(d,p)

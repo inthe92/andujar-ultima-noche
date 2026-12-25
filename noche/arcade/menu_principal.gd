@@ -32,6 +32,10 @@ func reiniciar(g):
 
 func abrir_taberna():vista="taberna";seleccionado=0;aviso=""
 
+# Sale solo al caer el jefe; con otra mano pendiente, enseña la siguiente.
+func abrir_mejora(g,siguiente:=false):
+ vista="mejora";aviso="";seleccionado=0;stick_menu=Vector2.ZERO;g.sim.arcade.bendiciones.mejora.abrir(g.sim.arcade.bendiciones,siguiente)
+
 func abrir_leyendas():vista="leyendas";leyenda=Archivo.destacada();seleccionado=1;aviso=""
 func pasar(delta:int):leyenda=posmod(leyenda+delta,Archivo.FICHAS.size())
 
@@ -58,6 +62,7 @@ func opciones(g)->Array:
   var filas=g.taberna.ARTICULOS.map(func(a):return {"id":"articulo","txt":a.nombre})
   filas.append({"id":"devolver","txt":"DEVOLVER TODO","activo":g.taberna.gastado()>0});filas.append({"id":"volver","txt":"VOLVER"})
   return filas
+ if vista=="mejora":return g.sim.arcade.bendiciones.mejora.opciones(g.sim.arcade)
  if vista=="leyendas":return [{"id":"anterior","txt":"ANTERIOR"},{"id":"siguiente","txt":"SIGUIENTE · %d DE %d"%[leyenda+1,Archivo.FICHAS.size()]},{"id":"volver","txt":"VOLVER"}]
  if vista=="confirmar":return [{"id":"si","txt":"CONFIRMAR"},{"id":"no","txt":"CANCELAR"}]
  if vista=="ajustes":
@@ -75,6 +80,7 @@ func opciones(g)->Array:
 func rectangulo(g,i:int)->Rect2:
  var w:float=g.hud.size.x;var h:float=g.hud.size.y
  var cant=opciones(g).size()
+ if vista=="mejora":return g.sim.arcade.bendiciones.mejora.rectangulo(w,h,i,cant-1)
  if vista=="taberna":
   var cols=2 if h>w else 3;var n=cant-2;var filas_=ceili(float(n)/cols)
   var arriba=h*(.115 if h>w else .165);var abajo=h*(.86 if h>w else .80)
@@ -160,6 +166,17 @@ func activar(g,i:int,direccion:int=0):
  var filas=opciones(g)
  if i<0 or i>=filas.size():return
  var fila=filas[i];seleccionado=i
+ if vista=="mejora":
+  var d=g.sim.arcade;var b=d.bendiciones
+  if not b.mejora.armada():return
+  if fila.id=="otras":
+   if fila.activo:b.otras(d,g.sim.players[1]);b.mejora.abierta=Time.get_ticks_msec();seleccionado=0;aviso="";g.audio("recoge",-12.,.9)
+   else:aviso="Te faltan %d CR."%(b.precio_otras()-d.zonas.creditos)
+   return
+  b.elegir(d,g.sim.players[1],i);g.audio("recoge",-8.,1.1)
+  if not b.oferta.is_empty():abrir_mejora(g,true)
+  else:reiniciar(g);b.mejora.limpiar();g.clear_input();g.begin()
+  return
  if not fila.get("activo",true):aviso="No hay punto de control todavía." if vista=="principal" else "No has comprado nada todavía.";return
  var id:String=fila.id
  var paso=1 if direccion>=0 else -1
@@ -216,6 +233,11 @@ func puntero(g,p:Vector2):
 func entrada(g,e):
  seleccionado=clampi(seleccionado,0,opciones(g).size()-1)
  if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:puntero(g,e.position)
+ if vista=="mejora":
+  if e is InputEventMouseMotion:
+   for i in opciones(g).size():
+    if rectangulo(g,i).has_point(e.position):seleccionado=i
+  if e is InputEventKey and e.pressed and not e.echo and e.keycode>=KEY_1 and e.keycode<KEY_1+opciones(g).size()-1:activar(g,e.keycode-KEY_1);return
  if e is InputEventKey and e.pressed and not e.echo:
   match e.keycode:
    KEY_UP:vertical(g,-1)

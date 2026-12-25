@@ -1,5 +1,5 @@
 extends SceneTree
-# Mejoras de partida: se cogen pisándolas, sin pausar, y se acumulan de verdad.
+# Mejoras de partida: se eligen con la partida parada y se acumulan de verdad.
 const Arms=preload("res://noche/armas.gd")
 const Ben=preload("res://noche/arcade/bendiciones.gd")
 var errores:=0
@@ -23,20 +23,38 @@ func run():
  check(b.extra==0 and b.empuje==1 and b.oferta.size()==3 and b.oferta.any(func(id):return b.carta(id).get("arma",false)),"Al caer el jefe, tres reliquias con al menos una de arma, en una sola tanda")
  var arma:String=b.oferta.filter(func(id):return b.carta(id).get("arma",false))[0]
  check(b.saltos(arma)==2 and b.nombre(arma).ends_with("×2"),"El nivel subido hace que valga por dos, y se dice")
- tick(sim,d,p,30)
- var r=b.reliquias.puestas
- check(g.state=="play" and r.size()==3,"Salen al suelo sin pausar la partida")
- check(r.all(func(q):return not sim.level.blocked(q.p,.4) and q.p.distance_to(p.p)>1.5),"Se puede llegar a las tres y ninguna sale encima")
- g.reflect();g.update_view();b.reliquias.render(b)
- check(b.reliquias.nodos.filter(func(n):return n.raiz.visible).size()==3,"Se dibujan las tres")
- # Irse lejos las trae; pisar una se lleva sólo esa.
- b.extra=0
- var lejos=d.puntos.filter(func(q):return q.distance_to(p.p)>30.)[0]
- p.p=lejos;tick(sim,d,p,120)
- check(b.reliquias.puestas.size()>0 and b.reliquias.puestas.all(func(q):return q.p.distance_to(p.p)<16.),"Si te alejas, te siguen")
- tick(sim,d,p,40)
- var q=b.reliquias.puestas[1];p.p=q.p;tick(sim,d,p,2)
- check(b.niveles.get(q.id,0)>=1 and b.niveles.values().reduce(func(x,y):return x+y,0)==2 and b.empuje==0 and b.oferta.is_empty() and b.reliquias.puestas.is_empty() and b.cambio,"Pisar una la da y retira las otras")
+ # Se ve caer al jefe y entonces se para todo, sin reloj que corra.
+ var pr=b.mejora;var m=g.menu_arcade
+ tick(sim,d,p,30);g._process(1./60.);check(g.state=="play" and not pr.lista(b),"Primero se ve caer al jefe")
+ tick(sim,d,p,40);g._process(1./60.);check(g.state=="pause" and m.vista=="mejora" and m.opciones(g).size()==4,"Después se para la partida con las tres cartas y cambiar")
+ var antes_=[d.pausa,sim.timer,p.p]
+ for i in 300:g._physics_process(1./60.)
+ check([d.pausa,sim.timer,p.p]==antes_ and b.oferta.size()==3,"Cinco segundos leyendo: ni la cuenta atrás ni el reloj se mueven")
+ # Las cartas caben, no se pisan y se leen enteras en apaisado, móvil y vertical.
+ for t in [Vector2(960,540),Vector2(844,390),Vector2(390,844),Vector2(1280,800),Vector2(768,1024)]:
+  for n in [3,4]:
+   var rs=range(n+1).map(func(k):return pr.rectangulo(t.x,t.y,k,n));var bien=true
+   for a in n+1:
+    bien=bien and Rect2(Vector2.ZERO,t).encloses(rs[a])
+    for c in a:bien=bien and not rs[a].intersects(rs[c])
+   check(bien,"%d cartas en %d×%d"%[n,t.x,t.y])
+ # El dedo que venía disparando no elige; pasado un momento, sí.
+ b.extra=0;pr.abrir(b);m.activar(g,1);check(g.state=="pause" and b.oferta.size()==3,"Un toque nada más abrir no elige")
+ # La pausa no pierde la mejora.
+ m.retroceder(g);check(m.vista=="principal" and g.state=="pause","Escape enseña la pausa de siempre")
+ m.activar(g,0);check(g.state=="play","Se continúa");g._process(1./60.);check(g.state=="pause" and m.vista=="mejora" and b.oferta.size()==3,"Y la mejora sigue esperando")
+ # Cambiar cuesta; sin créditos no se puede y se dice.
+ pr.abierta=-9999;d.zonas.creditos=0;b.tiradas=0;m.activar(g,3);check(m.aviso.begins_with("Te faltan") and b.tiradas==0,"Sin créditos no se cambian")
+ d.zonas.creditos=2000;m.activar(g,3);check(b.tiradas==1 and b.oferta.size()==3 and d.zonas.creditos==500 and m.vista=="mejora","Con créditos salen otras tres")
+ var elegida:String=b.oferta[1];pr.abierta=-9999
+ var e_=InputEventKey.new();e_.keycode=KEY_2;e_.pressed=true;m.entrada(g,e_)
+ check(b.nivel(elegida)>=1 and b.empuje==0 and b.oferta.is_empty() and b.cambio and g.state=="play" and m.vista=="principal","Elegir una la da y sigue la partida")
+ # Dos mejoras seguidas: una detrás de otra sin volver a la calle en medio.
+ b.niveles={};b.oferta=[];b.extra=0;b.mano(d,p);b.mano(d,p);tick(sim,d,p,70);g._process(1./60.)
+ check(pr.tandas==2 and pr.tanda==1,"Se anuncia que hay dos");pr.abierta=-9999;m.activar(g,0)
+ check(g.state=="pause" and pr.tanda==2 and b.oferta.size()==3,"Y sale la segunda");pr.abierta=-9999;m.activar(g,0);check(g.state=="play" and b.oferta.is_empty(),"Tras la segunda, a la calle")
+ # Ni en plena cinemática de la bomba ni volando.
+ b.mano(d,p);p.impulso_aire=true;tick(sim,d,p,120);check(not pr.lista(b),"Volando no se abre");p.impulso_aire=false;b.oferta=[];b.niveles={}
  # Niveles que no caben: van a otra que ya lleves, y nunca regalan un pacto.
  b.niveles={"explosivas":1};b.empuje=9;b.oferta=["animas","ojo","r_vida"];b.elegir(d,p,0)
  check(b.niveles.animas==3 and b.niveles.explosivas==3 and b.niveles.values().reduce(func(x,y):return x+y,0)==11,"No se pierde ningún nivel")
@@ -89,19 +107,22 @@ func run():
  check(d.vivos(sim)<18,"Una partida rota vacía la calle")
  for i in 400:b.actualizar(sim,d,p,1./60.);b.oferta=[];b.extra=0;p.hp=60
  check(b.balas.animas.is_empty() and b.cola.is_empty(),"La cadena termina sola")
- # Por el camino real: cae el jefe, salen reliquias y la oleada siguiente entra sin elegir.
- b.niveles={};b.oferta=[];b.extra=0;b.ganadas=0;b.aplicar(d,p);sim.enemies.clear();b.reliquias.limpiar()
+ # Por el camino real: cae el jefe, se elige con la partida parada y el contador sigue donde estaba.
+ b.niveles={};b.oferta=[];b.extra=0;b.ganadas=0;b.aplicar(d,p);sim.enemies.clear();pr.limpiar()
  d.ronda=3;d.superadas=2;d.pendientes=0;d.jefe_derrotado=true;d.pausa=0.;p.p=d.natal;p.hp=100;p.armour=100;p.safe=99.
- var siempre=true;var vistas=0
- var cuentas={}
+ var cuentas={};var abierto=0;var quieta=true
  d.combo=5;d.combo_tiempo=3.
- for i in 700:
-  g._physics_process(1./60.);cuentas[d.cuenta_atras(sim)]=true
+ for i in 1000:
+  g._physics_process(1./60.);g._process(1./60.);cuentas[d.cuenta_atras(sim)]=true
+  if g.state=="pause":
+   abierto+=1
+   if abierto==1:antes_=[d.pausa]
+   quieta=quieta and antes_==[d.pausa]
+   if abierto==200:pr.abierta=-9999;m.activar(g,0)
   if i==500:check(d.combo==5,"La racha espera durante el contador")
-  siempre=siempre and g.state=="play";vistas=maxi(vistas,b.reliquias.puestas.size())
- check(d.superadas==3 and vistas>=3 and siempre,"El jefe suelta las reliquias y la partida no se para ni un paso")
+ check(d.superadas==3 and abierto==200 and quieta and b.oferta.is_empty(),"El jefe da una mejora y el contador espera a que elijas")
  check(range(11).all(func(n):return cuentas.has(n)) and cuentas.size()==11,"El contador baja de 10 a 0")
- check(d.ronda==4 and d.vivos(sim)+d.pendientes>0 and b.reliquias.puestas.size()>=3,"La oleada siguiente empieza con las reliquias aún en el suelo")
+ check(d.ronda==4 and d.vivos(sim)+d.pendientes>0,"Y entra la oleada siguiente")
  var Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd");var nuevos=[]
  for id in Ben.CARTAS:
   var c=Ben.CARTAS[id]
