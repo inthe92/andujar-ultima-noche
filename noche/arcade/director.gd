@@ -5,6 +5,8 @@ const Clan=preload("res://noche/cofradia.gd")
 const MAX_VIVOS=36
 const NOMBRES=["¡SE HA ACABADO LA BARRA LIBRE!","ROMEROS DEL MÁS ALLÁ","LA CUADRILLA DE LOS IMPOSIBLES","CORTEJO FÚNEBRE","EL ÚLTIMO TERCIO"]
 const FINAL_OLA=20
+# Bajas seguidas, sin perder la racha, para cada ronda invitada.
+const RONDA_CADA=7
 const VENTANA_GRUPOS=53.
 const REPOSO_OLA=3.2
 const VIGILAR_CADA=.65
@@ -54,6 +56,7 @@ var pickups=preload("res://noche/arcade/pickups.gd").new()
 var botin=preload("res://noche/arcade/botin_municion.gd").new()
 var cohetes=preload("res://noche/arcade/cohetes.gd").new()
 var resaca=preload("res://noche/arcade/resaca.gd").new()
+var debilidades=preload("res://noche/arcade/debilidades.gd").new()
 var zonas=preload("res://noche/arcade/zonas.gd").new()
 var naranjos=preload("res://noche/arcade/naranjos.gd").new()
 var natal:Vector3
@@ -369,6 +372,7 @@ func actualizar(sim,dt):
  caos_tiempo=maxf(0.,caos_tiempo-dt)
  p.arcade_caos=caos_tiempo>0.
  naranjos.avanzar(dt)
+ debilidades.actualizar(dt)
  pentagramas.actualizar(dt)
  acciones.actualizar(sim,self,p,dt)
  botin.actualizar(sim,p,dt)
@@ -465,7 +469,8 @@ func baja(p,e):
  mejor_combo=maxi(mejor_combo,combo)
  puntuacion+=(100*mini(6,1+int(combo/4))+(50 if e.k in [2,3,4,5,9,10,11] else 0))*(2 if caos_tiempo>0. else 1)
  # Munición física: ni las bajas ni las oleadas reponen cargadores.
- botin.baja(p,e)
+ var invita=combo%RONDA_CADA==0
+ var soltado:String=botin.baja(p,e,invita)
  acciones.baja(p,e)
  if combo%8==0 and caos_tiempo<=0.:
   caos_activaciones+=1
@@ -473,14 +478,21 @@ func baja(p,e):
   p.arcade_caos=true
   anuncio=aviso_caos(p.gun)
   aviso=2.8
- elif p.kills%7==0:
-  anuncio="COMBO %d · RONDA INVITADA"%combo
-  aviso=1.1
+  if invita and soltado.is_empty():convidar(p)
+ elif invita:
+  anuncio="¡RONDA INVITADA!  "+(soltado if not soltado.is_empty() else convidar(p))
+  aviso=1.9
  if final_jefe:
   jefe_derrotado=true
   puntuacion+=300+ronda*40
   anuncio="¡JEFE ABATIDO! +%d CR"%premio
   aviso=2.7
+# Si no te hace falta munición, la ronda se paga de otra forma.
+func convidar(p)->String:
+ if int(p.get("arcade_granadas",0))<botin.MAX_PETARDOS:p.arcade_granadas=int(p.get("arcade_granadas",0))+1;return "PETARDO +1"
+ if p.hp<100:p.hp=mini(100,p.hp+10);return "+10 VIDA"
+ puntuacion+=300
+ return "+300 PTS"
 func tras_tick(sim):
  if ronda>0 and superadas<ronda and restantes(sim)==0 and pausa<=0. and jefe_derrotado:
   pausa=REPOSO_OLA

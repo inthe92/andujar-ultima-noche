@@ -7,23 +7,27 @@ const DURATION=.26
 var seen:=0
 var last_kind:=0
 var last_count:=0
+var last_efecto:=0
 var started:=-10.
 var last_sound:=-10.
 
-static func registrar(p:Dictionary,kind:int,amount:int=1):
+# efecto: 1 si el arma castiga a ese demonio, -1 si apenas le hace daño.
+static func registrar(p:Dictionary,kind:int,amount:int=1,efecto:int=0):
  p.arcade_confirm_seq=int(p.get("arcade_confirm_seq",0))+1
  p.arcade_confirm_kind=kind
  p.arcade_confirm_count=amount
+ p.arcade_confirm_efecto=efecto
  p.hit=maxf(float(p.get("hit",0.)),.16)
 
 func observar(p:Dictionary,clock:float)->int:
  var numero=int(p.get("arcade_confirm_seq",0))
  if numero<seen:
-  seen=0;last_kind=0;last_count=0;started=-10.;last_sound=-10.
+  seen=0;last_kind=0;last_count=0;last_efecto=0;started=-10.;last_sound=-10.
  if numero==seen:return 0
  seen=numero
  last_kind=clampi(int(p.get("arcade_confirm_kind",HIT)),HIT,KILL)
  last_count=maxi(1,int(p.get("arcade_confirm_count",1)))
+ last_efecto=clampi(int(p.get("arcade_confirm_efecto",0)),-1,1)
  started=clock
  # Muchos impactos en la misma ráfaga no saturan el mezclador.
  if clock-last_sound<.095 and last_kind!=KILL:return 0
@@ -33,6 +37,17 @@ func observar(p:Dictionary,clock:float)->int:
 
 func intensidad(clock:float)->float:
  return maxf(0.,1.-(clock-started)/DURATION) if last_kind>0 else 0.
+
+# Dorado: castiga. Gris y corto: resiste. Blanco: normal. Rojo: baja.
+# El largo también cambia, para no depender sólo del color.
+func color()->Color:
+ if last_kind==KILL:return Color("#ff5841")
+ if last_efecto>0:return Color("#ffc53d")
+ return Color("#8f8d94") if last_efecto<0 else (Color.WHITE if last_kind==CRITICAL else Color("#ffecd4"))
+func largo()->float:
+ if last_kind==KILL:return 14.
+ return 5. if last_efecto<0 and last_kind==HIT else 10.+(3. if last_efecto>0 else 0.)+(3. if last_kind==CRITICAL else 0.)
+func tono()->float:return 1. if last_kind==KILL else 1.+(.22 if last_efecto>0 else (-.3 if last_efecto<0 else 0.))
 
 static func sonido(kind:int)->AudioStreamWAV:
  # Tono de videojuego original: clic corto de acierto y confirmación de baja

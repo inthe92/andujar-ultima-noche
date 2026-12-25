@@ -416,6 +416,7 @@ func shoot(p,front,right):
 	var impactos=Arms.trace(rows,p)
 	var prev_kills:int=p.kills
 	var critico=false
+	var efectos_golpe=[]
 	for h in impactos:
 		var e=h[0]
 		# trace agrupa todos los perdigones de un cartucho por blanco.
@@ -425,6 +426,9 @@ func shoot(p,front,right):
 		if arcade:
 			var dano:float=h[1]*p.get("arcade_dano",1.)
 			if p.get("arcade_berserk",0.)>0. and p.gun in [Arms.BRUSH,Arms.DESBROZADORA]:dano+=h[1]*.70
+			var efecto:int=arcade.debilidades.medir(arcade.resaca,e,p.gun)
+			efectos_golpe.append(efecto)
+			arcade.debilidades.golpe(arcade.resaca,arcade.demonios,p,e,p.gun,efecto)
 			arcade.resaca.reducir_vida(e,dano*arcade.resaca.multiplicador(e,p.gun))
 		else:e.life-=h[1] if es_historia() else (minf(h[1],e.mordisco.MAX_IMPACTO) if corredor else h[1])
 		if es_historia() and e.has("mordisco"):
@@ -462,7 +466,7 @@ func shoot(p,front,right):
 				if not empty_city and e.has("k"):drop_loot(e)
 			Arms.mark_kill(p)
 	if arcade and not impactos.is_empty():
-		preload("res://noche/arcade/feedback.gd").registrar(p,3 if p.kills>prev_kills else (2 if critico else 1),impactos.size())
+		preload("res://noche/arcade/feedback.gd").registrar(p,3 if p.kills>prev_kills else (2 if critico else 1),impactos.size(),arcade.debilidades.resumir(efectos_golpe))
 		arcade.resaca.impacto_arma(self,arcade,p,impactos[0][0])
 
 func drop_loot(enemy):

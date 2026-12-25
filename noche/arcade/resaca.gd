@@ -78,11 +78,13 @@ func reducir_vida(e,cantidad:float,remate=false):
 # rival: el golpe es de otro demonio. Cuenta como baja, pero no marca acierto.
 func dano(sim,d,p,e,cantidad:float,gun=-1,ejecucion=false,rival=false):
  if e.life<=0:return
+ var efecto:int=0 if rival else d.debilidades.medir(self,e,gun)
  reducir_vida(e,cantidad*multiplicador(e,gun),ejecucion)
  e.flash=.15
  e.golpes=int(e.get("golpes",0))+1
  e.impacto=e.p+Vector3.UP*e.get("brutal_altura",1.75)*.6
- if not rival:preload("res://noche/arcade/feedback.gd").registrar(p,3 if e.life<=0 else 1)
+ if not rival:preload("res://noche/arcade/feedback.gd").registrar(p,3 if e.life<=0 else 1,1,efecto)
+ if not rival:d.debilidades.golpe(self,d.demonios,p,e,gun,efecto)
  e.awake=true
  if e.life>0:return
  e.dead=1.05 if e.has("brutal") else .66;e.death=0;e.cut=false
@@ -102,7 +104,13 @@ func pulso(sim,d,p,at:Vector3,radio:float,impacto:float,col:Color,gun=-1):
  fx(at,at,col,radio)
  graficos.crear(at+Vector3.UP*.65,graficos.EXPLOSION,clampf(radio*.92,1.8,4.2))
  if d.naranjos:d.naranjos.encender_area(at,radio,impacto)
- for e in visibles(sim,at,radio):dano(sim,d,p,e,impacto,gun)
+ # Una explosión es un solo acierto: manda la baja y el mejor de sus efectos.
+ var efectos_golpe=[];var antes:int=p.kills
+ for e in visibles(sim,at,radio):
+  efectos_golpe.append(d.debilidades.medir(self,e,gun));dano(sim,d,p,e,impacto,gun)
+ if not efectos_golpe.is_empty():
+  p.arcade_confirm_kind=3 if p.kills>antes else 1
+  p.arcade_confirm_count=efectos_golpe.size();p.arcade_confirm_efecto=d.debilidades.resumir(efectos_golpe)
 
 func actualizar(_sim,_d,_p,dt):
  graficos.actualizar(dt)

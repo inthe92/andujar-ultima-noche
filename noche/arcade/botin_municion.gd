@@ -67,7 +67,9 @@ func elegir(p)->int:
   if arma==p.gun:peso+=.08
   if peso>mejor:gun=arma;mejor=peso
  return gun
-func baja(p,e):
+# invita: la baja completa una ronda y suelta caja seguro, doble si ya la daba.
+# Devuelve lo que ha caído al suelo.
+func baja(p,e,invita=false)->String:
  bajas+=1
  var arma:int=e.get("arcade_baja_arma",-1)
  # Motosierra: recompensa corta distancia con curación física, no vida gratis.
@@ -80,22 +82,25 @@ func baja(p,e):
   if falta_vida>0 and vida_pendiente<24:
    caja(e.get("p",p.p),Arte.BOTIQUIN)
    cajas.back().amount=falta_vida;cajas.back().t=18.
-   return
+   return NOMBRES[Arte.BOTIQUIN]
  # Desbrozadora: barrido útil en grupos; cada cuatro bajas activa suministro.
  var corte_premio=false
  if arma==Arms.DESBROZADORA:
   desbrozadas+=1;corte_premio=desbrozadas%4==0
  var gun=elegir(p)
- if gun<0 or cajas.size()>=MAX_CAJAS:return
+ if gun<0 or cajas.size()>=MAX_CAJAS:return ""
  var falta=necesidad(p,gun)
  var especial=corte_premio or e.get("municion_arcade",false) or e.get("elite_arcade",false) or e.get("jefe_arcade",false)
  # Incluso un enemigo corriente puede dar suministro, con mayor probabilidad
  # cuanto más escasa sea la munición. No se premia una reserva ya cubierta.
- if not especial and rng.randf()>abundancia()*lerpf(float(FRECUENCIAS[gun])*.15,float(FRECUENCIAS[gun]),float(falta)/float(OBJETIVOS[gun])):return
+ if not especial and not invita and rng.randf()>abundancia()*lerpf(float(FRECUENCIAS[gun])*.15,float(FRECUENCIAS[gun]),float(falta)/float(OBJETIVOS[gun])):return ""
  var at:Vector3=e.get("p",p.p)
  caja(at,tipo(gun))
- cajas.back().gun=gun;cajas.back().amount=mini(LOTES[gun],falta)
+ cajas.back().gun=gun;cajas.back().amount=mini(LOTES[gun]*(2 if invita and especial else 1),falta)
  cajas.back().t=24.;cajas.back().botin_adaptativo=true
+ # La invitación no cuenta además para el petardo de cada cuatro cajas.
+ if invita:cajas.back().invitada=true
+ return NOMBRES[tipo(gun)]
 func caja(at:Vector3,k:int):
  if k<0 or k>=NOMBRES.size():return
  if cajas.size()>=MAX_CAJAS:cajas.pop_front()
@@ -134,7 +139,7 @@ func actualizar(sim,p,dt):
    cajas.erase(c);continue
   if c.p.distance_squared_to(p.p)<1.55*1.55 and sim.level.visible(p.p+Vector3.UP*.35,c.p+Vector3.UP*.35) and recoger(p,c):
    cajas.erase(c);recogidas+=1;p.collect+=1;p.note=1.6;p.msg=("SALUD +"+str(c.amount)) if c.k==Arte.BOTIQUIN else "MUNICIÓN · "+NOMBRES[c.k]
-   if c.get("botin_adaptativo",false) and int(p.get("arcade_granadas",0))<MAX_PETARDOS:
+   if c.get("botin_adaptativo",false) and not c.get("invitada",false) and int(p.get("arcade_granadas",0))<MAX_PETARDOS:
     para_petardo+=1
     if para_petardo>=CAJAS_POR_PETARDO:
      para_petardo=0;p.arcade_granadas=int(p.get("arcade_granadas",0))+1;p.msg+=" · PETARDO +1"

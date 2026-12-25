@@ -823,7 +823,7 @@ func update_view():
 	if arcade_mode and state=="play":
 		var confirmacion=feedback_arcade.observar(weapon,clock)
 		if confirmacion>0 and voices.has("confirmacion_"+str(confirmacion)):
-			audio("confirmacion_"+str(confirmacion),-8. if confirmacion==3 else -12.)
+			audio("confirmacion_"+str(confirmacion),-8. if confirmacion==3 else -12.,feedback_arcade.tono())
 	var vert=hud.size.y>hud.size.x
 	if touch:
 		# Keep the reticle aligned with the shot. Recoil animates the weapon only.
@@ -1434,13 +1434,13 @@ func draw_reticle():
 		if arcade_mode:
 			var efecto=feedback_arcade.intensidad(clock)
 			if efecto>0.:
-				var tipo=feedback_arcade.last_kind
-				var col=Color("#ffce57") if tipo==2 else (Color("#ff5841") if tipo==3 else Color("#ffecd4"))
+				var largo:float=feedback_arcade.largo()
+				var col:Color=feedback_arcade.color()
 				col.a=minf(1.,efecto*1.9)
 				var inner=6.+efecto*5.
 				var diagonal=axis.rotated(PI*.25)
-				hud.draw_line(center+diagonal*inner,center+diagonal*(inner+8.+tipo*2.),Color(0,0,0,col.a*.85),4.)
-				hud.draw_line(center+diagonal*inner,center+diagonal*(inner+8.+tipo*2.),col,2.)
+				hud.draw_line(center+diagonal*inner,center+diagonal*(inner+largo),Color(0,0,0,col.a*.85),4.)
+				hud.draw_line(center+diagonal*inner,center+diagonal*(inner+largo),col,3. if feedback_arcade.last_efecto>0 else 2.)
 		elif marker>0:hud.draw_line(center+axis.rotated(.785)*8,center+axis.rotated(.785)*16,RED,3)
 
 func paint():
