@@ -10,6 +10,8 @@ DIST=ROOT/'sitio/dist'
 RAW=ROOT/'web'
 BLOCK=2*1024**2
 PROHIBIDO='noche/arcade/recursos_brutal/'
+# Láminas de partida del HUD: el juego ya no las carga y pesan 3 MB.
+SIN_USO=tuple('noche/arcade/recursos_propios/'+n for n in ('hud_referencia.png','hud_metal_referencia.jpg','retrato_comic.png'))
 
 def run(*command, **kwargs):
  return subprocess.run(command, cwd=ROOT, check=True, **kwargs)
@@ -30,6 +32,7 @@ def copy_project(dst):
   raise SystemExit('Hay recursos Brutal Doom en Git; abortando publicación.')
  for name in tracked:
   if name!='project.godot' and not name.startswith(('noche/','andujar/')):continue
+  if name.startswith(SIN_USO):continue
   if name.startswith(('noche/arcade/recursos_propios/fuentes/','noche/arcade/recursos_freedoom/monstruos/')) or name=='noche/arcade/recursos_freedoom/monstruos.json':continue
   src=ROOT/name
   if src.is_symlink():raise SystemExit('Enlace simbólico no permitido: '+name)

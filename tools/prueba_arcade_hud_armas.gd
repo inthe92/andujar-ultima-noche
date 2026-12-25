@@ -1,5 +1,5 @@
 extends SceneTree
-const Hud=preload("res://noche/arcade/hud_comic.gd")
+const Hud=preload("res://noche/arcade/hud_metal.gd")
 const Vista=preload("res://noche/arcade/vista_brutal.gd")
 const Arms=preload("res://noche/armas.gd")
 var errores=0

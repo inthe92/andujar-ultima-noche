@@ -1,126 +1,279 @@
-extends "res://noche/arcade/hud_comic.gd"
-# Componentes originales de la nueva propuesta: bronce, hierro y medallones.
+extends RefCounted
+# Piezas de la interfaz Arcade: bronce, hierro y una sola tipografía.
 # Los marcos son independientes de las cifras y se adaptan al área segura.
+const Arms=preload("res://noche/armas.gd")
 const CARTELA=preload("res://noche/arcade/recursos_propios/hud_metal/cartela.png")
 const RETRATO=preload("res://noche/arcade/recursos_propios/hud_metal/retrato.png")
 const ROSTROS=preload("res://noche/arcade/recursos_propios/hud_metal/rostros.png")
 const CORAZON=preload("res://noche/arcade/recursos_propios/hud_metal/corazon.png")
 const ESCUDO=preload("res://noche/arcade/recursos_propios/hud_metal/escudo.png")
 const CALAVERA=preload("res://noche/arcade/recursos_propios/hud_metal/calavera.png")
-const ALA_I=preload("res://noche/arcade/recursos_propios/hud_metal/ala_izq.png")
-const ALA_D=preload("res://noche/arcade/recursos_propios/hud_metal/ala_der.png")
 const ROJO=preload("res://noche/arcade/recursos_propios/hud_metal/rojo.png")
 const AMBAR=preload("res://noche/arcade/recursos_propios/hud_metal/ambar.png")
 const TIPOGRAFIA=preload("res://noche/tipos/cormorantgaramond.ttf")
+const ICONOS=preload("res://noche/arcade/recursos_propios/pickups_armas_giro.png")
+# Paleta única. Nada de la interfaz Arcade usa otros colores de texto.
 const ALMA=Color("#f4dbad")
-const SANGRE=Color("#ff715b")
+const TENUE=Color("#a8957a")
+const APAGADO=Color("#6f665a")
 const ORO=Color("#ffd079")
+const SANGRE=Color("#ff715b")
+const BRONCE=Color("#8c6844")
+const NOCHE=Color("#0b0908")
+# Contorno justo de cada arma en la lámina de objetos.
+const REGIONES={Arms.DOBLE:Rect2(539,158,201,82),Arms.SHOTGUN:Rect2(522,429,235,67),Arms.RIFLE:Rect2(524,660,233,92),Arms.BRUSH:Rect2(523,902,234,106),Arms.DESBROZADORA:Rect2(523,1185,234,79),Arms.LANZACOHETES:Rect2(526,1423,227,97)}
+# Esquina completa de la cartela y grosor de su canto, en píxeles de la lámina.
+const ESQUINA=100.
+const CANTO=34.
+# Altura de las mayúsculas de la tipografía, en fracción del cuerpo.
+const MAYUSCULA=.63
+
+var font=FontVariation.new()
+var iconos={}
 func _init():
- super._init()
  font.base_font=TIPOGRAFIA
- font.variation_embolden=1.1
+ font.variation_opentype={2003265652:700} # wght: negrita dibujada, no engordada
+ font.variation_embolden=.25
  font.opentype_features={1819178349:1} # lnum: cifras de altura uniforme
- font.variation_transform=Transform2D.IDENTITY
-func altura(w:float,h:float)->float:
- return clampf(minf(w,h)*.135,60.,100.)
-func panel(g,r:Rect2,active:bool=false):
- if r.size.x<10. or r.size.y<10.:return
- # Marco nueve cortes: los remaches y cantos no se estiran con la cartela.
- var t=CARTELA.get_size()
- var e=38.
- var b=clampf(minf(r.size.x,r.size.y)*.21,6.,13.)
+ for i in REGIONES:
+  var tex=AtlasTexture.new()
+  tex.atlas=ICONOS;tex.region=REGIONES[i];tex.filter_clip=true
+  iconos[i]=tex
+
+# --- Capa propia -----------------------------------------------------------
+# Los marcos son láminas grandes que se reducen mucho: con el filtro de píxel
+# de las armas salían machacados. Esta capa los reduce con filtro suave y
+# mipmaps, y no toca el filtro del arma ni del mundo.
+var capa:=RID()
+var capa_de:=0
+func empezar(g):
+ if not capa.is_valid() or capa_de!=g.hud.get_instance_id():
+  soltar()
+  capa=RenderingServer.canvas_item_create();capa_de=g.hud.get_instance_id()
+  RenderingServer.canvas_item_set_parent(capa,g.hud.get_canvas_item())
+  RenderingServer.canvas_item_set_default_texture_filter(capa,RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
+  # Delante del arma y detrás de la rueda y del resto de hijos del HUD.
+  RenderingServer.canvas_item_set_draw_index(capa,-1)
+ RenderingServer.canvas_item_clear(capa)
+func soltar():
+ if capa.is_valid():RenderingServer.free_rid(capa)
+ capa=RID();capa_de=0
+func _notification(que):
+ # Al destruirse ya no se pueden llamar funciones propias.
+ if que==NOTIFICATION_PREDELETE and capa.is_valid():RenderingServer.free_rid(capa)
+func imagen(tex:Texture2D,r:Rect2,col:Color=Color.WHITE):tex.draw_rect(capa,r,false,col)
+func trozo(tex:Texture2D,r:Rect2,de:Rect2,col:Color=Color.WHITE):tex.draw_rect_region(capa,r,de,col)
+func mancha(r:Rect2,col:Color):RenderingServer.canvas_item_add_rect(capa,r,col)
+func linea(a:Vector2,b:Vector2,col:Color,ancho:float=1.4):RenderingServer.canvas_item_add_line(capa,a,b,col,ancho)
+func rombo(p:Vector2,r:float,col:Color):
+ RenderingServer.canvas_item_add_polygon(capa,PackedVector2Array([p+Vector2.UP*r,p+Vector2.RIGHT*r,p+Vector2.DOWN*r,p+Vector2.LEFT*r]),PackedColorArray([col]))
+
+# --- Texto -----------------------------------------------------------------
+# Los rótulos se repiten casi todos entre fotogramas: medir una vez cada uno.
+# Las cifras cambian sin fin, así que la memoria se vacía al llenarse.
+const MAX_MEDIDAS=256
+var medidas:Dictionary={}
+func encajar(s:String,w:float,f:int)->Vector2:
+ var clave=[s,w,f]
+ var medida=medidas.get(clave)
+ if medida!=null:return medida
+ var sz=f
+ while sz>8 and font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x>w-8.:sz-=1
+ medida=Vector2(sz,font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x)
+ if medidas.size()>=MAX_MEDIDAS:medidas.clear()
+ medidas[clave]=medida
+ return medida
+# Texto centrado en x, con y como línea base.
+func texto_fino(_g,s:String,x:float,y:float,w:float,f:int,col:Color=ALMA):
+ var medida=encajar(s,w,f)
+ font.draw_string(capa,Vector2(roundf(x-medida.y*.5),roundf(y)),s,HORIZONTAL_ALIGNMENT_LEFT,-1,int(medida.x),col)
+# Sobre el mundo, sin panel detrás: el borde oscuro lo separa del escenario.
+func titulo(_g,s:String,x:float,y:float,w:float,f:int,col:Color=ALMA):
+ var medida=encajar(s,w,f)
+ var en=Vector2(roundf(x-medida.y*.5),roundf(y))
+ font.draw_string_outline(capa,en,s,HORIZONTAL_ALIGNMENT_LEFT,-1,int(medida.x),clampi(int(medida.x*.28),4,9),NOCHE)
+ font.draw_string(capa,en,s,HORIZONTAL_ALIGNMENT_LEFT,-1,int(medida.x),col)
+# Texto dentro de un hueco: centrado en vertical por la altura de sus letras.
+func rotulo(_g,s:String,r:Rect2,f:int,col:Color=ALMA,lado:int=0):
+ if r.size.x<10.:return
+ var medida=encajar(s,r.size.x+8.,f)
+ var x=r.position.x if lado<0 else (r.end.x-medida.y if lado>0 else r.get_center().x-medida.y*.5)
+ font.draw_string(capa,Vector2(roundf(x),roundf(r.get_center().y+medida.x*MAYUSCULA*.5)),s,HORIZONTAL_ALIGNMENT_LEFT,-1,int(medida.x),col)
+static func miles(n:int)->String:
+ var s=str(absi(n));var i=s.length()-3
+ while i>0:s=s.insert(i,".");i-=3
+ return ("-" if n<0 else "")+s
+
+# --- Marcos ----------------------------------------------------------------
+func borde(r:Rect2)->float:return clampf(minf(r.size.x,r.size.y)*.30,9.,21.)
+func hueco(r:Rect2)->Rect2:return r.grow(-(borde(r)*CANTO/ESQUINA+3.))
+func panel(_g,r:Rect2,active:bool=false):
+ if r.size.x<20. or r.size.y<20.:return
+ # Nueve cortes por fuera del adorno: las esquinas nunca se estiran.
+ var t=CARTELA.get_size();var e=ESQUINA;var b=borde(r)
  var xs=[0.,e,t.x-e,t.x];var ys=[0.,e,t.y-e,t.y]
  var dx=[r.position.x,r.position.x+b,r.end.x-b,r.end.x]
  var dy=[r.position.y,r.position.y+b,r.end.y-b,r.end.y]
  for j in 3:
-  for i in 3:
-   g.hud.draw_texture_rect_region(CARTELA,Rect2(dx[i],dy[j],dx[i+1]-dx[i],dy[j+1]-dy[j]),Rect2(xs[i],ys[j],xs[i+1]-xs[i],ys[j+1]-ys[j]),Color.WHITE)
- if active:g.hud.draw_line(r.position+Vector2(b,1.),Vector2(r.end.x-b,r.position.y+1.),ORO,1.)
-func retrato_tactil(g,r:Rect2,_extra:float):
+  for i in 3:trozo(CARTELA,Rect2(dx[i],dy[j],dx[i+1]-dx[i],dy[j+1]-dy[j]),Rect2(xs[i],ys[j],xs[i+1]-xs[i],ys[j+1]-ys[j]))
+ if active:
+  var d=r.grow(-b*CANTO/ESQUINA)
+  mancha(d,Color("#a13a2255"))
+  linea(d.position,Vector2(d.end.x,d.position.y),ORO,1.5);linea(Vector2(d.position.x,d.end.y),d.end,ORO,1.5)
+# Fondo de las pantallas de menú: una losa oscura con filo de bronce.
+func losa(_g,r:Rect2,adorno:bool=true):
+ mancha(r,Color("#0d0a09e6"))
+ for k in [[0.,BRONCE],[4.,Color("#8c684455")]]:
+  var d=r.grow(-k[0])
+  for par in [[d.position,Vector2(d.end.x,d.position.y)],[Vector2(d.end.x,d.position.y),d.end],[d.end,Vector2(d.position.x,d.end.y)],[Vector2(d.position.x,d.end.y),d.position]]:linea(par[0],par[1],k[1])
+ for p in [r.position,Vector2(r.end.x,r.position.y),r.end,Vector2(r.position.x,r.end.y)]:rombo(p,5.,BRONCE);rombo(p,2.5,NOCHE)
+ if adorno:
+  var alto=40.;var ancho=alto*CALAVERA.get_width()/CALAVERA.get_height()
+  imagen(CALAVERA,Rect2(r.get_center().x-ancho*.5,r.position.y-alto*.5,ancho,alto))
+func filete(x:float,y:float,ancho:float):
+ linea(Vector2(x-ancho*.5,y),Vector2(x-9.,y),BRONCE);linea(Vector2(x+9.,y),Vector2(x+ancho*.5,y),BRONCE)
+ rombo(Vector2(x,y),4.,ORO)
+func medidor(_g,x:float,y:float,w:float,h:float,f:float,col:Color):
+ if w<10. or h<2.:return
+ var r=Rect2(x,y,w,h)
+ mancha(r.grow(1.),Color("#87725a"));mancha(r,Color("#151311"))
+ var tex=ROJO if col==SANGRE else AMBAR
+ var t=clampf(f,0.,1.)
+ if t>0.:trozo(tex,Rect2(r.position,Vector2(w*t,h)),Rect2(Vector2.ZERO,tex.get_size()*Vector2(t,1.)))
+
+# --- Retrato ---------------------------------------------------------------
+var ultimo_hp=-1
+var ultimas_bajas=-1
+var ultimo_yaw=0.
+var dolor_hasta=0.
+var sonrisa_hasta=0.
+var mirar_hasta=0.
+var mirada=0
+func reiniciar_cara():
+ ultimo_hp=-1;ultimas_bajas=-1;ultimo_yaw=0.;dolor_hasta=0.;sonrisa_hasta=0.;mirar_hasta=0.;mirada=0
+func elegir_cara(hp:int,dolor:bool,poder:bool,sonrisa:bool,disparo:bool,direccion:int)->int:
+ if hp<=0:return 11
+ if dolor:return 8
+ if poder:return 9
+ if hp<=25:return 7
+ if sonrisa:return 3
+ if disparo:return 10
+ if hp<=45:return 6
+ if hp<=65:return 5
+ if hp<=85:return 4
+ return clampi(direccion,0,2)
+func indice_cara(g)->int:
+ var t:float=g.clock
+ if ultimo_hp<0:
+  ultimo_hp=g.hp;ultimas_bajas=g.killed;ultimo_yaw=g.yaw
+ if g.hp<ultimo_hp:dolor_hasta=t+.48
+ if g.killed>ultimas_bajas:sonrisa_hasta=t+.55
+ var giro=wrapf(g.yaw-ultimo_yaw,-PI,PI)
+ if absf(giro)>.025:
+  mirada=2 if giro>0. else 1;mirar_hasta=t+.32
+ ultimo_hp=g.hp;ultimas_bajas=g.killed;ultimo_yaw=g.yaw
+ var poder=bool(g.weapon.get("arcade_invul",0.)>0. or g.weapon.get("arcade_berserk",0.)>0. or g.sim.arcade.caos_tiempo>0.)
+ return elegir_cara(g.hp,t<dolor_hasta,poder,t<sonrisa_hasta,g.weapon.get("shot",0.)>0.,mirada if t<mirar_hasta else 0)
+func retrato(g,r:Rect2):
  var lado=minf(r.size.x,r.size.y)
  if lado<18.:return
- var c=r.get_center()+Vector2(0.,0.)
- var marco=Rect2(c-Vector2.ONE*lado*.5,Vector2.ONE*lado)
- var a=lado*.562
- var frame=indice_cara(g)
- g.hud.draw_texture_rect_region(ROSTROS,Rect2(c-Vector2.ONE*a*.5,Vector2.ONE*a),Rect2((frame%4)*256,(frame/4)*256,256,256))
- g.hud.draw_texture_rect(RETRATO,marco,false)
-func medidor(g,x:float,y:float,w:float,h:float,f:float,col:Color):
- if w<10. or h<2.:return
- var pos=Vector2(x,y)
- g.hud.draw_rect(Rect2(pos-Vector2.ONE,Vector2(w+2.,h+2.)),Color("#87725a"))
- g.hud.draw_rect(Rect2(pos,Vector2(w,h)),Color("#151311"))
- var tex=ROJO if col==RED or col==SANGRE else AMBAR
- var t=clampf(f,0.,1.)
- if t>0.:g.hud.draw_texture_rect_region(tex,Rect2(pos,Vector2(w*t,h)),Rect2(Vector2.ZERO,tex.get_size()*Vector2(t,1.)))
- for i in range(1,5):
-  g.hud.draw_line(pos+Vector2(w*i/5.,0.),pos+Vector2(w*i/5.,h),Color("#28201d"),1.)
-func estado(g,rect:Rect2,hp:bool):
+ var c=r.get_center();var a=lado*.562;var cara=indice_cara(g)
+ trozo(ROSTROS,Rect2(c-Vector2.ONE*a*.5,Vector2.ONE*a),Rect2((cara%4)*256,(cara/4)*256,256,256))
+ imagen(RETRATO,Rect2(c-Vector2.ONE*lado*.5,Vector2.ONE*lado))
+
+# --- Indicadores -----------------------------------------------------------
+func icono(g,i:int)->Texture2D:
+ return iconos.get(i,g.vista_brutal.icono(i) if g.vista_brutal else null)
+func icono_en(g,arma:int,r:Rect2):
+ var tex=icono(g,arma)
+ if tex==null:return
+ var tam=tex.get_size();tam*=minf(r.size.x/tam.x,r.size.y/tam.y)
+ imagen(tex,Rect2(r.get_center()-tam*.5,tam))
+func altura(w:float,h:float)->float:
+ return clampf(minf(w,h)*.148,64.,102.)
+func ammo_text(g)->String:
+ var p=g.weapon
+ if not Arms.firearm(g.gun):return "∞"
+ if g.gun==Arms.SIDEARM:return "%d / ∞"%Arms.loaded(p)
+ if g.gun==Arms.SHOTGUN:return "%d / %d"%[p.tube,maxi(0,p.ammo-p.tube)]
+ if g.gun==Arms.RIFLE:return "%d / %d"%[p.rifle,p.reserve]
+ return "%d / %d"%[Arms.loaded(p),p.arcade_reserva[g.gun]]
+# Medallón, cifra y barra en una línea. El medallón ya dice qué es cada una.
+func estado(g,r:Rect2,hp:bool):
+ var v:int=g.hp if hp else g.armour
  var col=SANGRE if hp else ORO
- var v=g.hp if hp else g.armour
- panel(g,rect)
- var lado=rect.size.y*.71
- var center=Vector2(rect.position.x+lado*.62,rect.get_center().y)
- g.hud.draw_texture_rect(CORAZON if hp else ESCUDO,Rect2(center-Vector2.ONE*lado*.5,Vector2.ONE*lado),false)
- var x=rect.position.x+lado+6.
- var ancho=rect.end.x-x-8.
- var tag="VIDA" if hp else "ARMADURA"
- var nwidth=rect.size.y*.95
- texto_fino(g,str(v),x+nwidth*.5,rect.position.y+rect.size.y*.72,nwidth,clampi(int(rect.size.y*.69),15,31),col)
- if ancho-nwidth>33.:
-  texto_fino(g,tag,x+nwidth+(ancho-nwidth)*.5,rect.position.y+rect.size.y*.38,ancho-nwidth,clampi(int(rect.size.y*.35),10,16),ALMA)
-  medidor(g,x+nwidth,rect.position.y+rect.size.y*.50,ancho-nwidth,rect.size.y*.23,float(v)/100.,col)
-func celda_tactil(g,r:Rect2,titulo_:String,valor:String,col:Color,icono:Texture2D=null,medida:float=-1.):
- var rect=r.grow(-2.)
- if rect.size.x<10.:return
- if titulo_=="VIDA" or titulo_=="ARMADURA":estado(g,rect,titulo_=="VIDA");return
- panel(g,rect,titulo_=="ARMA")
- var fs=clampi(int(rect.size.y*.25),12,18)
- texto_fino(g,titulo_,rect.get_center().x,rect.position.y+fs+3.,rect.size.x-8.,fs,ALMA)
- var margin=5.
- if icono and rect.size.x>85. and titulo_=="ARMA":
-  var tam=icono.get_size()
-  tam*=minf(rect.size.y*.42/tam.y,rect.size.x*.25/tam.x)
-  g.hud.draw_texture_rect(icono,Rect2(rect.position+Vector2(7.,rect.size.y*.57-tam.y*.5),tam),false)
-  margin+=tam.x+5.
- texto_fino(g,valor,rect.position.x+(rect.size.x+margin)*.5,rect.position.y+rect.size.y*.79,rect.size.x-margin-8.,clampi(int(rect.size.y*(.33 if titulo_=="ARMA" else .50)),16,34),ORO if titulo_=="MUNICIÓN" else ALMA)
+ panel(g,r)
+ var d=hueco(r);var lado=minf(d.size.y+2.,34.)
+ imagen(CORAZON if hp else ESCUDO,Rect2(d.position.x+1.,d.get_center().y-lado*.5,lado,lado))
+ var f=clampi(int(d.size.y*1.02),15,30);var x=d.position.x+lado+5.;var cifra=f*1.62
+ rotulo(g,str(v),Rect2(x,d.position.y,cifra,d.size.y),f,col)
+ x+=cifra+5.
+ var alto=clampf(d.size.y*.40,6.,12.)
+ medidor(g,x,d.get_center().y-alto*.5,d.end.x-x-4.,alto,float(v)/100.,col)
+func celda_municion(g,r:Rect2):
+ panel(g,r)
+ var d=hueco(r)
+ rotulo(g,"MUNICIÓN",Rect2(d.position,Vector2(d.size.x,d.size.y*.34)),clampi(int(d.size.y*.30),11,14),TENUE)
+ rotulo(g,ammo_text(g),Rect2(d.position+Vector2(0.,d.size.y*.34),d.size*Vector2(1.,.66)),clampi(int(d.size.y*.66),18,32),ORO)
+func celda_arma(g,r:Rect2):
+ panel(g,r)
+ var d=hueco(r);var parte=d.size.x*.44
+ icono_en(g,g.gun,Rect2(d.position+Vector2(2.,d.size.y*.10),Vector2(parte-4.,d.size.y*.80)))
+ rotulo(g,Arms.ARCADE_NAMES[g.gun],Rect2(d.position+Vector2(parte+2.,0.),Vector2(d.size.x-parte-4.,d.size.y)),clampi(int(d.size.y*.40),13,20),ALMA)
+# Varias cifras en un mismo marco, separadas por un filo de bronce.
+func tira(g,r:Rect2,partes:Array,f:int):
+ panel(g,r)
+ var d=hueco(r);var total=0.
+ for p in partes:total+=p[1]
+ var x=d.position.x
+ for i in partes.size():
+  var ancho=d.size.x*float(partes[i][1])/total
+  rotulo(g,partes[i][0],Rect2(x+4.,d.position.y,ancho-8.,d.size.y),f,partes[i][2])
+  x+=ancho
+  if i<partes.size()-1:linea(Vector2(x,d.position.y+4.),Vector2(x,d.end.y-4.),Color("#8c6844aa"))
 func superior(g,d,w:float,h:float,mostrar_fps:bool)->float:
- var alto=clampf(h*.058,32.,43.)
- var centro=Rect2(w*.33,3.,w*.34,alto)
- var izquierda=Rect2(8.,3.,w*.32-8.,alto)
- var derecha=Rect2(w*.68,3.,w*.32-8.,alto)
- g.hud.draw_texture_rect(ALA_I,izquierda,false)
- g.hud.draw_texture_rect(ALA_D,derecha,false)
+ var alto=clampf(h*.066,34.,46.)
+ var t=int(g.sim.timer);var f=clampi(int(alto*.46),14,21)
+ var derecha=[["%d BAJAS"%g.killed,1.3,ALMA],["%02d:%02d"%[t/60,t%60],1.,ALMA]]
+ if mostrar_fps:derecha.append(["%d FPS"%Engine.get_frames_per_second(),.9,TENUE])
+ tira(g,Rect2(8.,5.,w*.31-8.,alto),[["%d CR"%d.zonas.creditos,1.,ALMA],[miles(d.puntuacion)+" PTS",1.6,ALMA],["×%d"%d.combo,.75,ORO if d.combo>1 else TENUE]],f)
+ tira(g,Rect2(w*.69,5.,w*.31-8.,alto),derecha,f)
+ var centro=Rect2(w*.325,5.,w*.35,alto)
  panel(g,centro)
- var segundos=int(g.sim.timer)
- var f=clampi(int(alto*.50),13,20)
- var wave="OLEADA %02d%s"%[d.ronda," ∞" if d.victoria else "/%d"%d.FINAL_OLA]
- texto_fino(g,wave,centro.position.x+centro.size.x*.24,centro.position.y+alto*.67,centro.size.x*.45,f,SANGRE)
- var skull=minf(alto*1.14,36.)
- g.hud.draw_texture_rect(CALAVERA,Rect2(centro.get_center()-Vector2.ONE*skull*.5,Vector2.ONE*skull),false)
- texto_fino(g,"%d RESTAN"%d.restantes(g.sim),centro.position.x+centro.size.x*.76,centro.position.y+alto*.67,centro.size.x*.44,f,ORO)
- texto_fino(g,"%d CR · %07d PTS · ×%d"%[d.zonas.creditos,d.puntuacion,d.combo],izquierda.get_center().x,izquierda.position.y+alto*.55,izquierda.size.x*.83,f,ALMA)
- texto_fino(g,"%d BAJAS · %02d:%02d%s"%[g.killed,segundos/60,segundos%60," · %d FPS"%Engine.get_frames_per_second() if mostrar_fps else ""],derecha.get_center().x,derecha.position.y+alto*.55,derecha.size.x*.83,f,ALMA)
- return alto+3.
-func dibujar(g,d,w:float,h:float,_y:float):
+ var c=hueco(centro);var skull=alto*1.02;var lado=(c.size.x-skull)*.5
+ rotulo(g,"OLEADA %d%s"%[d.ronda," ∞" if d.victoria else " / %d"%d.FINAL_OLA],Rect2(c.position,Vector2(lado,c.size.y)),f,SANGRE)
+ rotulo(g,"%d RESTAN"%d.restantes(g.sim),Rect2(c.end.x-lado,c.position.y,lado,c.size.y),f,ORO)
+ var ancho=skull*CALAVERA.get_width()/CALAVERA.get_height()
+ imagen(CALAVERA,Rect2(centro.get_center()-Vector2(ancho,skull)*.5,Vector2(ancho,skull)))
+ return alto+5.
+# Nombre y vida del jefe. Devuelve dónde acaba, para apilar lo siguiente.
+func jefe(g,boss,cx:float,y:float,ancho:float)->float:
+ var r=Rect2(cx-ancho*.5,y,ancho,44.)
+ panel(g,r)
+ var d=hueco(r).grow_individual(-6.,0.,-6.,0.)
+ var fila=Rect2(d.position,Vector2(d.size.x,d.size.y*.62))
+ var aturdido=boss.get("jefe_stun",0.)>0.
+ var cifra=Rect2(fila.end.x-96.,fila.position.y,96.,fila.size.y)
+ rotulo(g,boss.jefe_nombre,Rect2(fila.position,Vector2(fila.size.x-100.,fila.size.y)),17,ALMA,-1)
+ rotulo(g,"ATURDIDO" if aturdido else "%d / %d"%[maxi(0,ceili(boss.life)),boss.jefe_vida],cifra,15,ORO if aturdido else TENUE,1)
+ medidor(g,d.position.x,d.end.y-8.,d.size.x,6.,float(boss.life)/float(boss.jefe_vida),SANGRE)
+ y=r.end.y
+ if aturdido and boss.get("jefe_fase",0)==3:
+  titulo(g,"ACÉRCATE Y EJECUTA · %d s"%ceili(boss.jefe_stun),cx,y+20.,ancho*1.2,18,ORO);y+=24.
+ return y
+func dibujar(g,_d,w:float,h:float,_y:float):
  # Dos islas en las esquinas. Ninguna franja cruza la zona central del arma.
- var a=altura(w,h);var ancho=minf(w*.34,330.)
- var r=Rect2(8.,h-a-6.,ancho,a)
- var cara=Rect2(r.position,Vector2(a,a))
- var rx=r.position.x+a*.88
- var estado_w=ancho-a*.88
- estado(g,Rect2(rx,r.position.y+a*.06,estado_w,a*.43),true)
- estado(g,Rect2(rx,r.position.y+a*.51,estado_w,a*.43),false)
- retrato_tactil(g,cara,0.)
- var arma_w=minf(w*.26,250.)
- var ar=Rect2(w-arma_w-8.,h-a-6.,arma_w,a)
- panel(g,ar)
- texto_fino(g,Arms.ARCADE_NAMES[g.gun],ar.get_center().x,ar.position.y+a*.25,arma_w-16.,clampi(int(a*.23),13,23),ALMA)
- var ico=icono(g,g.gun)
- var offset=0.
- if ico:
-  var tam=ico.get_size();tam*=minf(a*.46/tam.y,arma_w*.28/tam.x)
-  g.hud.draw_texture_rect(ico,Rect2(ar.position+Vector2(10.,a*.64-tam.y*.5),tam),false)
-  offset=tam.x+8.
- texto_fino(g,ammo_text(g),ar.position.x+(arma_w+offset)*.5,ar.position.y+a*.71,arma_w-offset-14.,clampi(int(a*.46),22,42),ORO)
- texto_fino(g,"MUNICIÓN · %d PETARDOS"%g.weapon.get("arcade_granadas",0),ar.get_center().x,ar.end.y-7.,arma_w-12.,clampi(int(a*.14),10,14),ALMA)
+ var a=altura(w,h);var ancho=minf(w*.33,340.);var y=h-a-8.
+ var x=8.+a*.90;var alto=(a-4.)*.5
+ estado(g,Rect2(x,y,ancho-a*.90,alto),true)
+ estado(g,Rect2(x,y+alto+4.,ancho-a*.90,alto),false)
+ retrato(g,Rect2(8.,y,a,a))
+ var arma_w=minf(w*.28,290.);var r=Rect2(w-arma_w-8.,y,arma_w,a)
+ panel(g,r)
+ var d=hueco(r);var parte=d.size.x*.46;var pie=d.size.y*.27
+ icono_en(g,g.gun,Rect2(d.position+Vector2(4.,2.),Vector2(parte-8.,d.size.y-pie-4.)))
+ rotulo(g,"%d PETARDOS"%g.weapon.get("arcade_granadas",0),Rect2(d.position.x,d.end.y-pie,parte,pie),clampi(int(a*.17),13,17),TENUE)
+ linea(Vector2(d.position.x+parte,d.position.y+5.),Vector2(d.position.x+parte,d.end.y-5.),Color("#8c6844aa"))
+ var der=Rect2(d.position.x+parte+6.,d.position.y,d.size.x-parte-8.,d.size.y)
+ rotulo(g,Arms.ARCADE_NAMES[g.gun],Rect2(der.position,Vector2(der.size.x,der.size.y*.36)),clampi(int(a*.21),14,21),ALMA)
+ rotulo(g,ammo_text(g),Rect2(der.position+Vector2(0.,der.size.y*.36),der.size*Vector2(1.,.62)),clampi(int(a*.44),26,46),ORO)

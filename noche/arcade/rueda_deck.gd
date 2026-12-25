@@ -92,7 +92,7 @@ static func direccion(i:int)->Vector2:
  return Vector2.UP.rotated(TAU*float(i)/ORDEN.size())
 
 func texto(t:String,p:Vector2,ancho:float,letra:int,color:Color):
- draw_string(ThemeDB.fallback_font,p-Vector2(ancho*.5,0.),t,HORIZONTAL_ALIGNMENT_CENTER,ancho,letra,color)
+ draw_string(g.arcade_hud.decor.font,p-Vector2(ancho*.5,0.),t,HORIZONTAL_ALIGNMENT_CENTER,ancho,letra,color)
 
 func municion(arma:int)->String:
  var p:Dictionary=g.weapon

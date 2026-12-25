@@ -176,6 +176,7 @@ func _ready():
 	if arcade_mode:
 		sim.activar_arcade(false)
 		arcade_hud=preload("res://noche/arcade/hud.gd").new()
+		hud_font=arcade_hud.decor.font # una sola tipografía en todo Arcade
 		voces_arcade=preload("res://noche/arcade/voces_zombis.gd").new()
 		add_child(voces_arcade)
 		voces_arcade.preparar()

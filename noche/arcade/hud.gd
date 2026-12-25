@@ -1,18 +1,16 @@
 extends RefCounted
 const Arms=preload("res://noche/armas.gd")
-const ArteRomero=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
-const GOLD=Color("#ddb67c")
-const WHITE=Color("#f3dfb8")
-const RED=Color("#c04d35")
-const DARK=Color("#25221ded")
-const GUNS=Arms.ARCADE_NAMES
-var decor=preload("res://noche/arcade/hud_metal.gd").new()
+const Metal=preload("res://noche/arcade/hud_metal.gd")
+const ALMA=Metal.ALMA
+const ORO=Metal.ORO
+const PORTADA="res://noche/arcade/marca/logo.png"
+const CIELO="res://noche/arcade/recursos_propios/cielo_infernal.png"
+var decor=Metal.new()
 var indicador_remate=preload("res://noche/arcade/indicador_remate.gd").new()
 var mostrar_fps:=true
+# Sólo ocupan memoria mientras se ve la portada.
 var portada:Texture2D
-var filtro_portada_activo=false
-var filtro_portada_anterior=CanvasItem.TEXTURE_FILTER_PARENT_NODE
-const PORTADA="res://noche/arcade/marca/logo.png"
+var cielo:Texture2D
 var records=preload("res://noche/arcade/records.gd").new()
 
 # El nombre de la calle se busca al avanzar medio metro, no en cada fotograma.
@@ -31,317 +29,277 @@ func reiniciar():
 func guardar(score:int,ola:int,combo:int,victoria_ms:int=0):
  records.guardar(score,ola,combo,victoria_ms)
 
-func dibujar_records(g,w:float,h:float,final:bool):
- var cx=w*.5
- var alto=clampi(int(h*.034),10,18)
- decor.texto_fino(g,records.resumen(),cx,h*.591,w*.94,alto,GOLD)
- decor.texto_fino(g,records.resumen_victoria(),cx,h*.637,w*.94,alto,WHITE)
- if final and not records.nuevos.is_empty():
-  decor.texto_fino(g,records.anuncio(),cx,h*.683 if not g.touch else h*.676,w*.94,alto,RED)
+func dibujar_records(g,w:float,y:float,paso:float,final:bool):
+ var f=clampi(int(paso*.72),14,19)
+ decor.texto_fino(g,records.resumen(),w*.5,y,w*.9,f,decor.TENUE)
+ decor.texto_fino(g,records.resumen_victoria(),w*.5,y+paso,w*.9,f,decor.TENUE)
+ if final and not records.nuevos.is_empty():decor.texto_fino(g,records.anuncio(),w*.5,y+paso*2.,w*.9,f+2,decor.ORO)
 
-func records_portada(g,w:float,h:float,y:float=.12):
- if records.datos.puntos<=0 and records.datos.oleada<=0:return
- decor.texto_fino(g,records.resumen()+" · "+records.tiempo(records.datos.victoria_ms),w*.5,h*y,w*.94,clampi(int(h*.033),10,17),GOLD)
+func ruta(g,d)->String:
+ if g.sim.visita_iglesia:return "SAN MIGUEL · OLEADA EN PAUSA"
+ if d.iglesia:return "SAN MIGUEL · "+("SUPERVIVENCIA INFINITA" if d.victoria else "ÚLTIMA MISA")
+ return barrio(g)+" · CIUDAD ABIERTA"
+
+# Avisos bajo la cabecera, uno debajo de otro: jefe, anuncio, poderes y, si no
+# hay nada más urgente, la calle.
+func avisos(g,d,w:float,y:float,extra:String=""):
+ var cx=w*.5;var vertical=w<g.hud.size.y
+ var boss=null if g.sim.visita_iglesia else d.jefe(g.sim)
+ if boss!=null:y=decor.jefe(g,boss,cx,y+4.,w*.86 if vertical else minf(w*.44,460.))
+ if d.aviso>0. and not g.sim.visita_iglesia:
+  decor.titulo(g,d.anuncio,cx,y+27.,w*(.94 if vertical else .52),24,ALMA);y+=30.
+ var poder:PackedStringArray=[]
+ if g.weapon.get("arcade_berserk",0.)>0.:poder.append("BERSERK %d s"%ceili(g.weapon.arcade_berserk))
+ if g.weapon.get("arcade_invul",0.)>0.:poder.append("INVULNERABLE")
+ if d.caos_tiempo>0.:poder.append("CAOS %d s"%ceili(d.caos_tiempo))
+ if not extra.is_empty():poder.append(extra)
+ if not poder.is_empty():decor.titulo(g," · ".join(poder),cx,y+21.,w*(.94 if vertical else .5),18,ORO)
+ elif boss==null and d.aviso<=0.:decor.titulo(g,ruta(g,d),cx,y+20.,w*(.94 if vertical else .5),16,ALMA)
 
 func dibujar(g):
  var w:float=g.hud.size.x;var h:float=g.hud.size.y
  var cx=w*.5
+ decor.empezar(g)
+ if g.state!="title" or g.menu_arcade.vista!="principal":portada=null;cielo=null
  var d=g.sim.arcade
  if d==null:return
- if g.touch:dibujar_tactil(g,d,w,h);return
+ if g.touch and g.state=="play":dibujar_tactil(g,d,w,h);return
+ if g.touch:g.pad_input.layout(g.hud.size)
  if g.state=="title":
   if g.menu_arcade.vista=="principal":dibujar_portada(g,w,h)
-  else:cerrar_portada(g);dibujar_menu_arcade(g,w,h)
+  else:dibujar_menu_arcade(g,w,h)
   return
- cerrar_portada(g)
  if g.state=="pause":dibujar_menu_arcade(g,w,h);return
- var pad=decor.altura(w,h)
- var y=h-pad
- if g.state=="play":
-  g.draw_gun(w,h,h)
-  g.screen_damage.veil(g.hud,Vector2(w,h),g.hp,g.clock)
-  g.draw_reticle()
-  # Cabecera ornamental con cifras dinámicas y la zona de juego despejada.
-  var banner=decor.superior(g,d,w,h,mostrar_fps)
-  if d.aviso>0. and not g.sim.visita_iglesia:
-   g.txt(d.anuncio,cx,banner+25.,clampi(int(w/41.),12,20),WHITE)
-  var boss=null if g.sim.visita_iglesia else d.jefe(g.sim)
-  if boss!=null:
-   var ancho=minf(w*.48,440.);var base=banner+38. if d.aviso>0. else banner+9.
-   g.bar(cx-ancho*.5-2.,base,ancho+4.,24.,Color("#21110de8"))
-   g.bar(cx-ancho*.5,base+15.,ancho,7.,Color("#492822"))
-   var demonio=ArteRomero.icono(ArteRomero.DEMONIO)
-   if demonio:g.hud.draw_texture_rect(demonio,Rect2(cx-ancho*.5-29.,base-1.,27.,27.),false)
-   g.bar(cx-ancho*.5,base+15.,ancho*clampf(float(boss.life)/float(boss.jefe_vida),0.,1.),7.,RED)
-   g.txt("%s · %d / %d"%[boss.jefe_nombre+(" · REMATA" if boss.get("jefe_stun",0.)>0. and boss.get("jefe_fase",0)==3 else (" · ATURDIDO" if boss.get("jefe_stun",0.)>0. else "")),maxi(0,ceili(boss.life)),boss.jefe_vida],cx,base+12.,clampi(int(w/83.),10,15),GOLD)
-   if boss.get("jefe_stun",0.)>0. and boss.get("jefe_fase",0)==3:
-    g.txt("ACÉRCATE Y EJECUTA · %ds"%ceili(boss.jefe_stun),cx,base+35.,clampi(int(w/83.),10,14),GOLD)
-  var ruta="SAN MIGUEL · OLEADA EN PAUSA" if g.sim.visita_iglesia else "SAN MIGUEL · "+("SUPERVIVENCIA INFINITA" if d.victoria else "ÚLTIMA MISA") if d.iglesia else barrio(g)+" · CIUDAD ABIERTA"
-  decor.texto_fino(g,ruta,cx,banner+84. if boss!=null else banner+(44. if d.aviso>0. else 16.),w*.7,clampi(int(w/68.),10,15),GOLD)
-  if g.weapon.get("impulso_aire",false):
-   g.txt("¡IMPULSO!",cx,h*.67,20,Color("#48ebff"))
-  decor.dibujar(g,d,w,h,y)
-  var p=g.weapon
-  var status=""
-  if p.get("arcade_berserk",0.)>0.:status+=" · BERSERK %ds"%ceili(p.arcade_berserk)
-  if p.get("arcade_invul",0.)>0.:status+=" · INVULNERABLE"
-  if p.get("arcade_escudo",-1)>=0:
-   status+=" · ESCUDO %d"%p.arcade_escudo_hp
-   var retenido=d.acciones.buscar_escudo(g.sim,p)
-   if retenido!=null:
-    var info=d.demonios.info_frame(retenido,g.pos,g.clock)
-    if not info.is_empty():
-     var tam:Vector2=info.tex.get_size();var alto=w*.15;var ancho=alto*tam.x/tam.y
-     g.hud.draw_texture_rect(info.tex,Rect2(w*.13,y-alto,ancho,alto),false)
-    else:
-     var region=preload("res://noche/cofradia.gd").region(retenido.k,false)
-     if retenido.k<3:g.hud.draw_texture_rect_region(preload("res://noche/romeros.png"),Rect2(w*.1,y-w*.15,w*.15,w*.15),region)
-  if not status.is_empty():g.txt(status.trim_prefix(" · "),minf(w*.33,320.),banner+25.,clampi(int(w/100.),9,13),GOLD)
-  if g.perfil_deck and g.rueda_deck and not g.rueda_deck.abierta:g.txt("RB MANTÉN · RUEDA",w*.86,banner+25.,13,GOLD)
-  if p.get("arcade_kick_fx",0.)>0. and p.get("arcade_remate_fx",0.)<=0.:g.txt("¡PATADA!",cx,h*.67,20,RED)
-  indicador_remate.dibujar(g,d,w,y)
-  if g.weapon.get("note",0.)>0. and ["MUNICIÓN","SALUD","ESCUDO:","DUAL:","CARGADOR"].any(func(pre):return str(g.weapon.get("msg","")).begins_with(pre)):
-   g.txt(g.weapon.msg,cx,h*.68,clampi(int(w/55.),12,19),GOLD)
-  if d.caos_tiempo>0.:
-   g.bar(0,h-2.,w,2.,GOLD)
-   var fuego=ArteRomero.icono(ArteRomero.FUEGO)
-   if fuego:g.hud.draw_texture_rect(fuego,Rect2(w-38.,y-36.,32.,32.),false)
-  return
- g.bar(0,0,w,h,Color("#100817ed"))
- if g.state=="dead":decor.retrato_tactil(g,Rect2(cx-42.,h*.045,84.,h*.18),0.)
- g.txt("PAUSA" if g.state=="pause" else ("¡ANDÚJAR CONQUISTADA!" if g.state=="won" else "TE HAS QUEDADO SECO"),cx,h*.29,clampi(int(w/17.),24,44),RED)
- g.txt("%07d PUNTOS"%d.puntuacion,cx,h*.42,30,GOLD)
- g.txt("OLA %d   ·   %d BAJAS   ·   RACHA %d"%[d.ronda,g.killed,d.mejor_combo],cx,h*.53,16,WHITE)
- dibujar_records(g,w,h,g.state!="pause")
- var indicacion="E / Y: INFINITO · INTRO / A: NUEVA PARTIDA" if g.state=="won" else "INTRO / A PARA "+("CONTINUAR" if g.state=="pause" else "OTRA RONDA")
- if g.perfil_deck:indicacion="Y: INFINITO · A: NUEVA PARTIDA" if g.state=="won" else "A / START PARA CONTINUAR" if g.state=="pause" else "A: OTRA RONDA"
- if g.state=="dead" and g.checkpoint_disponible():botones_checkpoint(g,w,h)
- else:g.txt(indicacion,cx,h*.78,17,WHITE)
+ if g.state!="play":dibujar_final(g,d,w,h);return
+ var y=h-decor.altura(w,h)
+ g.draw_gun(w,h,h)
+ g.screen_damage.veil(g.hud,Vector2(w,h),g.hp,g.clock)
+ g.draw_reticle()
+ var banner=decor.superior(g,d,w,h,mostrar_fps)
+ decor.dibujar(g,d,w,h,y)
+ var p=g.weapon
+ var extra=""
+ if p.get("arcade_escudo",-1)>=0:
+  extra="ESCUDO %d"%p.arcade_escudo_hp
+  var retenido=d.acciones.buscar_escudo(g.sim,p)
+  if retenido!=null:
+   var info=d.demonios.info_frame(retenido,g.pos,g.clock)
+   if not info.is_empty():
+    var tam:Vector2=info.tex.get_size();var alto=w*.15
+    g.hud.draw_texture_rect(info.tex,Rect2(w*.13,y-alto,alto*tam.x/tam.y,alto),false)
+   elif retenido.k<3:
+    g.hud.draw_texture_rect_region(preload("res://noche/romeros.png"),Rect2(w*.1,y-w*.15,w*.15,w*.15),preload("res://noche/cofradia.gd").region(retenido.k,false))
+ avisos(g,d,w,banner,extra)
+ if g.perfil_deck and g.rueda_deck and not g.rueda_deck.abierta:decor.titulo(g,"RB MANTÉN · RUEDA",w-100.,banner+20.,184.,15,ORO)
+ if p.get("impulso_aire",false):decor.titulo(g,"¡IMPULSO!",cx,h*.67,240.,24,Color("#48ebff"))
+ elif p.get("arcade_kick_fx",0.)>0. and p.get("arcade_remate_fx",0.)<=0.:decor.titulo(g,"¡PATADA!",cx,h*.67,240.,24,decor.SANGRE)
+ elif p.get("note",0.)>0. and ["MUNICIÓN","SALUD","ESCUDO:","CARGADOR"].any(func(pre):return str(p.get("msg","")).begins_with(pre)):decor.titulo(g,p.msg,cx,h*.67,w*.6,20,ORO)
+ indicador_remate.dibujar(g,d,w,y)
 
-# La vista móvil no dibuja el HUD de escritorio encima de los pulgares.
-# Marco superior e inferior compactos de la misma paleta; el centro de
-# pantalla queda libre para orientar el arma y leer a los enemigos.
-func boton(g,rect:Rect2,etiqueta:String,col:Color=GOLD,activo=false,font=16):
+func boton(g,rect:Rect2,etiqueta:String,col:Color=ALMA,activo=false,cuerpo=18):
  decor.panel(g,rect,activo)
- decor.texto_fino(g,etiqueta,rect.get_center().x,rect.get_center().y+font*.33,rect.size.x,font,col)
+ decor.rotulo(g,etiqueta,decor.hueco(rect).grow_individual(-6. if rect.size.x>120. else 2.,0.,-6. if rect.size.x>120. else 2.,0.),cuerpo,ORO if activo else col)
 
-func cerrar_portada(g):
- portada=null
- if filtro_portada_activo:
-  g.hud.texture_filter=filtro_portada_anterior
-  filtro_portada_activo=false
-
+# --- Portada, menús y final -------------------------------------------------
+func fondo(g,w:float,h:float,col:Color):g.bar(0,0,w,h,col)
 func dibujar_portada(g,w:float,h:float):
- if not filtro_portada_activo:
-  filtro_portada_anterior=g.hud.texture_filter
-  g.hud.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
-  filtro_portada_activo=true
  var cx=w*.5
- g.bar(0,0,w,h,Color("#090609"))
- if portada==null and ResourceLoader.exists(PORTADA):portada=load(PORTADA)
- if portada:
-  # Contain mantiene íntegros todos los extremos del emblema y su lema.
-  var tam=portada.get_size();var escala=minf(w*.97/tam.x,h*.50/tam.y)
-  var medida=tam*escala
-  g.hud.draw_texture_rect(portada,Rect2(Vector2(cx-medida.x*.5,h*.025+(h*.50-medida.y)*.5),medida),false)
- else:
-  g.txt("ANDOOMJAR",cx,h*.24,clampi(int(w/22.),22,40),RED)
-  g.txt("UNA ROMERÍA INFERNAL",cx,h*.32,clampi(int(w/36.),13,23),GOLD)
- var fs=clampi(int(minf(w,h)*.029),12,21)
- g.txt("AVISO IMPORTANTÍSIMO",cx,h*.54,fs,RED)
- decor.texto_fino(g,"Este juego es ficción y humor negro.",cx,h*.58,w*.94,fs,WHITE)
- decor.texto_fino(g,"Si alguien se siente ofendido, lo sentimos mucho.",cx,h*.62,w*.94,fs,WHITE)
- decor.texto_fino(g,"Bueno… que os den.",cx,h*.66,w*.94,fs,GOLD)
- if g.menu_arcade.aviso.is_empty():records_portada(g,w,h,.70)
+ fondo(g,w,h,decor.NOCHE)
+ if portada==null:portada=load(PORTADA);cielo=load(CIELO)
+ # El mismo cielo del juego, muy apagado, para que el emblema no flote en negro.
+ var tam:Vector2=cielo.get_size();var k=maxf(w/tam.x,h*.62/tam.y);var trozo=Vector2(w,h*.62)/k
+ decor.trozo(cielo,Rect2(0.,0.,w,h*.62),Rect2((tam-trozo)*Vector2(.5,.2),trozo),Color(.42,.36,.36))
+ for i in 24:decor.mancha(Rect2(0.,h*(.30+i*.0134),w,h*.0136),Color(decor.NOCHE,float(i)/23.))
+ var logo:Vector2=portada.get_size();var escala=minf(w*.97/logo.x,h*.50/logo.y)
+ var medida=logo*escala
+ decor.imagen(portada,Rect2(Vector2(cx-medida.x*.5,h*.025+(h*.50-medida.y)*.5),medida))
+ var fs=clampi(int(minf(w,h)*.034),15,22);var paso=fs*1.32;var y=h*.555
+ decor.texto_fino(g,"AVISO IMPORTANTÍSIMO",cx,y,w*.94,fs,decor.SANGRE)
+ decor.texto_fino(g,"Este juego es ficción y humor negro.",cx,y+paso,w*.94,fs,ALMA)
+ decor.texto_fino(g,"Si alguien se siente ofendido, lo sentimos mucho.",cx,y+paso*2.,w*.94,fs,ALMA)
+ decor.texto_fino(g,"Bueno… que os den.",cx,y+paso*3.,w*.94,fs,ORO)
+ if g.menu_arcade.aviso.is_empty() and (records.datos.puntos>0 or records.datos.oleada>0):
+  decor.texto_fino(g,records.resumen()+" · "+records.tiempo(records.datos.victoria_ms),cx,h*.712,w*.94,clampi(int(h*.030),13,17),decor.TENUE)
  filas_menu(g,w,h)
- g.txt("MÚSICA: DAVID KBD · CC BY 4.0",cx,h*.985,clampi(int(h*.024),10,12),Color("#a69c96"))
+ decor.texto_fino(g,"Música: David KBD · CC BY 4.0",cx,h*.985,w*.94,14,decor.APAGADO)
 
 func filas_menu(g,w:float,h:float):
  var m=g.menu_arcade
  var filas=m.opciones(g)
- var font=clampi(int(minf(w,h)*.034),12,19)
+ var final=0.
  for i in filas.size():
-  var fila=filas[i];var r=m.rectangulo(g,i)
-  var col=GOLD if fila.get("activo",true) else Color("#867e72")
-  var etiqueta=String(fila.txt)
-  if fila.get("ajuste",false):etiqueta="−   "+etiqueta+"   +"
-  boton(g,r,etiqueta,col,i==m.seleccionado and fila.get("activo",true),font)
+  var fila=filas[i];var r:Rect2=m.rectangulo(g,i)
+  final=maxf(final,r.end.y)
+  var vale:bool=fila.get("activo",true)
+  var marcado=i==m.seleccionado and vale
+  var cuerpo=clampi(int(r.size.y*.44),15,22)
+  var partes=String(fila.txt).split(" · ")
+  if m.vista!="ajustes" or partes.size()<2:
+   boton(g,r,fila.txt,ALMA if vale else decor.APAGADO,marcado,cuerpo);continue
+  # Ajustes: nombre a la izquierda y valor a la derecha. − y + quedan cada
+  # uno en la mitad de la fila que los activa.
+  decor.panel(g,r,marcado)
+  var d=decor.hueco(r).grow_individual(-8.,0.,-8.,0.)
+  if fila.get("ajuste",false):
+   decor.rotulo(g,"−",Rect2(d.position,Vector2(22.,d.size.y)),cuerpo+6,ORO)
+   decor.rotulo(g,"+",Rect2(d.end.x-22.,d.position.y,22.,d.size.y),cuerpo+6,ORO)
+  d=d.grow_individual(-32.,0.,-32.,0.)
+  decor.rotulo(g,partes[0],Rect2(d.position,Vector2(d.size.x*.74,d.size.y)),cuerpo,ORO if marcado else ALMA,-1)
+  decor.rotulo(g,partes[1],Rect2(d.position+Vector2(d.size.x*.74,0.),Vector2(d.size.x*.26,d.size.y)),cuerpo,decor.TENUE if partes[1]=="NO" else ORO,1)
  if not m.aviso.is_empty():
-  var base=h*.705 if g.state=="title" else h*.84
-  decor.texto_fino(g,m.aviso,w*.5,base,w*.94,clampi(int(h*.029),11,16),GOLD)
+  decor.texto_fino(g,m.aviso,w*.5,h*.712 if g.state=="title" else final+24.,w*.94,clampi(int(h*.032),14,18),ORO)
+
+# Losa que abraza las opciones y su cabecera, siempre dentro de la pantalla.
+func losa_menu(g,w:float,h:float,arriba:float,abajo:float,margen:float):
+ var m=g.menu_arcade
+ var caja:Rect2=m.rectangulo(g,0)
+ for i in m.opciones(g).size():caja=caja.merge(m.rectangulo(g,i))
+ var x=maxf(6.,caja.position.x-margen)
+ decor.losa(g,Rect2(x,arriba,w-2.*x,minf(h-6.,caja.end.y+abajo)-arriba),arriba>24.)
 
 func dibujar_menu_arcade(g,w:float,h:float):
  var m=g.menu_arcade;var cx=w*.5
- g.bar(0,0,w,h,Color("#100817f1"))
+ fondo(g,w,h,Color("#080605d9"))
  if m.vista=="ajustes":
-  g.txt("AJUSTES",cx,h*.115,clampi(int(h*.06),22,34),GOLD)
-  if g.touch and g.giroscopio.disponible:decor.texto_fino(g,"Giroscopio web: usa el botón superior del navegador.",cx,h*.965,w*.94,clampi(int(w/55.),11,16),WHITE)
-  elif not g.touch:decor.texto_fino(g,"Flechas / D-pad · Aceptar / A · Atrás / B",cx,h*.965,w*.94,clampi(int(h*.03),10,16),WHITE)
+  var primera:Rect2=m.rectangulo(g,0)
+  var cuerpo=clampi(int(h*.066),28,40);var y=maxf(primera.position.y-18.,cuerpo*.9)
+  losa_menu(g,w,h,maxf(4.,y-cuerpo*1.15),16.,24.)
+  decor.texto_fino(g,"AJUSTES",cx,y,w*.9,cuerpo,ORO)
+  if g.touch and g.giroscopio.disponible:decor.texto_fino(g,"Giroscopio web: usa el botón superior del navegador.",cx,h*.975,w*.94,15,decor.TENUE)
+  elif not g.touch:decor.texto_fino(g,"Flechas / D-pad · Aceptar / A · Atrás / B",cx,h*.965,w*.94,16,decor.TENUE)
  elif m.vista=="confirmar":
-  g.txt("¿SEGURO?",cx,h*.28,32,RED)
-  var mensaje="La partida nueva sustituirá el guardado." if m.confirmar=="nueva" else "La pelea actual no se guarda."
-  decor.texto_fino(g,mensaje,cx,h*.43,w*.94,clampi(int(h*.043),13,22),WHITE)
-  if m.confirmar=="salir_menu":decor.texto_fino(g,"Conservarás el último punto de control.",cx,h*.49,w*.94,clampi(int(h*.036),12,18),GOLD)
+  losa_menu(g,w,h,h*.21,34.,40.)
+  decor.texto_fino(g,"¿SEGURO?",cx,h*.335,w*.9,40,decor.SANGRE)
+  decor.filete(cx,h*.375,minf(w*.6,320.))
+  decor.texto_fino(g,"La partida nueva sustituirá el guardado." if m.confirmar=="nueva" else "La pelea actual no se guarda.",cx,h*.455,w*.84,22,ALMA)
+  if m.confirmar=="salir_menu":decor.texto_fino(g,"Conservarás el último punto de control.",cx,h*.515,w*.84,18,decor.TENUE)
  else:
-  g.txt("PAUSA",cx,h*.22,clampi(int(h*.08),26,44),GOLD)
-  decor.texto_fino(g,"OLA %d · %d PTS"%[g.sim.arcade.ronda,g.sim.arcade.puntuacion],cx,h*.31,w*.94,clampi(int(h*.045),15,24),WHITE)
-  if g.checkpoint_disponible():decor.texto_fino(g,"Punto de control · Ola %d"%g.checkpoint_siguiente(),cx,h*.365,w*.94,clampi(int(h*.033),12,20),GOLD)
+  losa_menu(g,w,h,h*.10,44.,36.)
+  decor.texto_fino(g,"PAUSA",cx,h*.225,w*.9,clampi(int(h*.092),34,52),ORO)
+  decor.filete(cx,h*.26,minf(w*.6,320.))
+  decor.texto_fino(g,"OLA %d · %s PTS"%[g.sim.arcade.ronda,decor.miles(g.sim.arcade.puntuacion)],cx,h*.325,w*.84,22,ALMA)
+  if g.checkpoint_disponible():decor.texto_fino(g,"Punto de control · Ola %d"%g.checkpoint_siguiente(),cx,h*.375,w*.84,17,decor.TENUE)
  filas_menu(g,w,h)
 
-func botones_checkpoint(g,w:float,h:float):
+func dibujar_final(g,d,w:float,h:float):
+ var cx=w*.5;var ganada:bool=g.state=="won"
+ fondo(g,w,h,Color("#080605e0"))
+ var ancho=minf(w*.94,640.)
+ # La losa termina donde acaban los botones de cada caso.
+ var guardado:bool=not ganada and g.checkpoint_disponible()
+ var teclas=Rect2(cx-ancho*.36,h*.75,ancho*.72,48.)
+ var ultimo:Rect2=g.checkpoint_rect(1) if guardado else (g.pad_input.rect_fin(1 if ganada else 2) if g.touch else teclas)
+ decor.losa(g,Rect2(cx-ancho*.5,h*.13,ancho,minf(h-6.,ultimo.end.y+28.)-h*.13),false)
+ var cara=minf(h*.20,120.)
+ decor.retrato(g,Rect2(cx-cara*.5,h*.13-cara*.5,cara,cara))
+ decor.texto_fino(g,"¡ANDÚJAR CONQUISTADA!" if ganada else "TE HAS QUEDADO SECO",cx,h*.315,ancho-24.,clampi(int(h*.082),32,48),ORO if ganada else decor.SANGRE)
+ decor.filete(cx,h*.356 if w>h else h*.342,ancho*.6)
+ decor.texto_fino(g,decor.miles(d.puntuacion)+" PUNTOS",cx,h*.432 if w>h else h*.405,ancho-24.,36,ALMA)
+ var datos=[["OLA",d.ronda],["BAJAS",g.killed],["RACHA",d.mejor_combo]]
+ var col=minf(ancho*.28,150.)
+ for i in 3:
+  var r=Rect2(cx+(float(i)-1.5)*col,h*.455,col,minf(h*.105,62.))
+  decor.rotulo(g,str(datos[i][1]),Rect2(r.position,r.size*Vector2(1.,.6)),clampi(int(r.size.y*.56),22,32),ORO)
+  decor.rotulo(g,datos[i][0],Rect2(r.position+Vector2(0.,r.size.y*.62),r.size*Vector2(1.,.38)),14,decor.TENUE)
+  if i>0:decor.linea(r.position+Vector2(0.,4.),Vector2(r.position.x,r.end.y-4.),Color("#8c6844aa"))
+ dibujar_records(g,w,h*.612,minf(h*.042,26.),true)
+ if guardado:botones_checkpoint(g,w,h);return
+ if g.touch:
+  if ganada:
+   boton(g,g.pad_input.rect_fin(0),"MODO INFINITO",ALMA,true,20)
+   boton(g,g.pad_input.rect_fin(1),"NUEVA PARTIDA",ALMA,false,20)
+  else:boton(g,g.pad_input.rect_fin(2),"OTRA RONDA",ALMA,true,22)
+  return
+ var indicacion="E / Y: INFINITO · INTRO / A: NUEVA PARTIDA" if ganada else "INTRO / A · OTRA RONDA"
+ if g.perfil_deck:indicacion="Y: INFINITO · A: NUEVA PARTIDA" if ganada else "A · OTRA RONDA"
+ boton(g,teclas,indicacion,ALMA,true,20)
+
+func botones_checkpoint(g,w:float,_h:float):
  var continuar="CONTINUAR · OLA %d"%g.checkpoint_siguiente()
  var nueva="NUEVA PARTIDA"
  if not g.touch:
   continuar+=(" · A" if g.perfil_deck or g.arcade_ultimo_mando else " · INTRO")
   nueva+=(" · Y" if g.perfil_deck or g.arcade_ultimo_mando else " · N")
- boton(g,g.checkpoint_rect(0),continuar,GOLD,true,clampi(int(w/42.),12,18))
- boton(g,g.checkpoint_rect(1),nueva,GOLD,false,clampi(int(w/42.),12,18))
+ boton(g,g.checkpoint_rect(0),continuar,ALMA,true,20)
+ boton(g,g.checkpoint_rect(1),nueva,ALMA,false,20)
 
+# --- Móvil ------------------------------------------------------------------
+# La vista móvil no dibuja el HUD de escritorio encima de los pulgares: marco
+# superior e inferior compactos y el centro de la pantalla libre.
 func cabecera_tactil(g,d,w:float)->float:
- var safe=g.pad_input.seguro
- var ancho=w-2.*safe
- var row=44.
- var segundos=int(g.sim.timer)
- var datos=["%d CR"%d.zonas.creditos,"%d BAJAS"%g.killed,"OLA %d/%d · %d"%[d.ronda,d.FINAL_OLA,d.restantes(g.sim)],"%d PTS · ×%d"%[d.puntuacion,d.combo],"%02d:%02d"%[segundos/60,segundos%60]]
- if d.victoria:datos[2]="OLA %d ∞ · %d"%[d.ronda,d.restantes(g.sim)]
+ var x=g.pad_input.seguro;var ancho=w-2.*x
+ var t=int(g.sim.timer)
+ var creditos="%d CR"%d.zonas.creditos;var bajas="%d BAJAS"%g.killed
+ var ola="OLA %d%s · %d"%[d.ronda," ∞" if d.victoria else "/%d"%d.FINAL_OLA,d.restantes(g.sim)]
+ var puntos=decor.miles(d.puntuacion)+" PTS";var combo=["×%d"%d.combo,.5,ORO if d.combo>1 else decor.TENUE]
+ var tiempo="%02d:%02d"%[t/60,t%60]
  if g.pad_input.size.y>g.pad_input.size.x:
-  row=39.
+  # La pausa ocupa el hueco derecho de la segunda fila.
+  decor.tira(g,Rect2(x,1.,ancho,38.),[[creditos,.9,ALMA],[bajas,1.,ALMA],[ola,1.4,decor.SANGRE]],18)
+  decor.tira(g,Rect2(x,40.,ancho*.715,38.),[[puntos,1.6,ALMA],combo,[tiempo,.9,ALMA]],18)
+  return 78.
+ decor.tira(g,Rect2(x,2.,ancho,42.),[[creditos,.8,ALMA],[bajas,.9,ALMA],[ola,1.2,decor.SANGRE],[puntos,1.3,ALMA],combo,[tiempo,.7,ALMA]],20)
+ return 44.
 
-  var anchos=[.26,.28,.46]
-  var a=0.
-  for i in 3:
-   var cw=ancho*anchos[i]
-   decor.marco_fino(g,safe+ancho*a,0.,cw,row)
-   decor.texto_fino(g,datos[i],safe+ancho*a+cw*.5,25.,cw,17,GOLD)
-   a+=anchos[i]
-  var limites2=[0.,.45,.72]
-  for i in 2:
-   var x=safe+ancho*limites2[i];var cw=ancho*(limites2[i+1]-limites2[i])
-   decor.marco_fino(g,x,row,cw,row)
-   decor.texto_fino(g,datos[i+3],x+cw*.5,row+25.,cw,17,GOLD)
-  return row*2.
- var limites=[0.,.20,.43,.65,.85,1.]
-
- for i in datos.size():
-  var x=safe+ancho*limites[i]
-  var cw=ancho*(limites[i+1]-limites[i])
-  decor.marco_fino(g,x,0.,cw,row)
-  decor.texto_fino(g,datos[i],x+cw*.5,25.,cw,18,WHITE if i==3 and d.combo>1 else GOLD)
- return row
-
-func pie_tactil(g,d,w:float,h:float,y:float):
+func pie_tactil(g,w:float,h:float,y:float):
  var safe=g.pad_input.seguro
  var ancho=w-2.*safe
- var p=g.weapon
- var ammo=str(Arms.loaded(p)) if Arms.firearm(g.gun) else "∞"
- if g.gun==Arms.SIDEARM:ammo+=" / ∞"
- elif g.gun==Arms.SHOTGUN:ammo+=" / %d"%maxi(0,p.ammo-p.tube)
- elif g.gun==Arms.RIFLE:ammo+=" / %d"%p.reserve
- elif g.gun>=Arms.COUNT and Arms.firearm(g.gun):ammo+=" / %d"%p.arcade_reserva[g.gun]
- var municion=ArteRomero.icono(ArteRomero.CALAVERA if g.gun==Arms.BALLESTA else (ArteRomero.CARTUCHOS if g.gun in [Arms.SHOTGUN,Arms.DOBLE] else (2 if g.gun in [Arms.PLASMA,Arms.BFG,Arms.LANZACOHETES] else ArteRomero.BALAS)))
- var arma:Texture2D=decor.icono(g,g.gun)
- var salud=RED if g.hp<30 else WHITE
- var blindaje=WHITE
- var recarga:Rect2=g.pad_input.buttons.reload
- var cambiar:Rect2=g.pad_input.buttons.weapon
-
+ var recarga:Rect2=g.pad_input.buttons.reload.grow(-1.5)
+ var cambiar:Rect2=g.pad_input.buttons.weapon.grow(-1.5)
+ decor.celda_municion(g,recarga)
+ decor.celda_arma(g,cambiar)
  if h>w:
-  # Tres secciones, retrato central a caballo entre las dos filas.
-  # A izquierda salud y munición; a derecha blindaje y arma.
-  var izq=ancho*.405;var der=safe+ancho*.595
-  var portrait=Rect2(safe+izq,y,ancho*.19,h-y)
-  var estado_h=44.
-  var salud_r=Rect2(safe,y,izq,estado_h)
-  var blindaje_r=Rect2(der,y,izq,estado_h)
-  decor.celda_tactil(g,salud_r,"VIDA",str(g.hp),salud,null,float(g.hp)/100.)
-  decor.celda_tactil(g,blindaje_r,"ARMADURA",str(g.armour),blindaje,null,float(g.armour)/100.)
-  decor.celda_tactil(g,recarga,"MUNICIÓN",ammo,WHITE,municion)
-  decor.celda_tactil(g,cambiar,"ARMA",Arms.ARCADE_NAMES[g.gun],WHITE,arma)
-  decor.retrato_tactil(g,portrait,4.)
+  # Vida y armadura encima; munición y arma, que se pulsan, debajo.
+  var izq=ancho*.405
+  decor.estado(g,Rect2(safe,y,izq,44.).grow(-1.5),true)
+  decor.estado(g,Rect2(safe+ancho*.595,y,izq,44.).grow(-1.5),false)
+  decor.retrato(g,Rect2(safe+izq,y,ancho*.19,h-y))
   return
- var portrait=Rect2(safe,y,h-y,h-y)
- var ancho_est=minf(ancho*.285,255.)
- var salud_r=Rect2(safe+(h-y)*.90,y,ancho_est,(h-y)*.50)
- var blindaje_r=Rect2(salud_r.position.x,y+(h-y)*.50,ancho_est,(h-y)*.50)
- decor.celda_tactil(g,recarga,"MUNICIÓN",ammo,WHITE,municion)
- decor.celda_tactil(g,salud_r,"VIDA",str(g.hp),salud,ArteRomero.icono(ArteRomero.BOTIQUIN),float(g.hp)/100.)
- decor.celda_tactil(g,cambiar,"ARMA",Arms.ARCADE_NAMES[g.gun],WHITE,arma)
- decor.celda_tactil(g,blindaje_r,"ARMADURA",str(g.armour),blindaje,null,float(g.armour)/100.)
- decor.retrato_tactil(g,portrait,16.)
+ var alto=h-y;var ancho_est=minf(ancho*.285,255.)
+ var x=safe+alto*.90
+ decor.estado(g,Rect2(x,y,ancho_est,alto*.5).grow(-1.),true)
+ decor.estado(g,Rect2(x,y+alto*.5,ancho_est,alto*.5).grow(-1.),false)
+ decor.retrato(g,Rect2(safe,y,alto,alto))
 
-func mandos_tactil(g,d):
+func aro(g,at:Vector2,r:float,relleno:Color,filo:Color):
+ g.hud.draw_circle(at,r,relleno)
+ g.hud.draw_arc(at,r,0.,TAU,48,filo,2.5,true)
+ g.hud.draw_arc(at,r-5.,0.,TAU,48,Color(filo,.35),1.,true)
+
+func mandos_tactil(g):
  var p=g.pad_input
- var start=p.origin if p.move_id!=-1 else p.centers.move
+ var start:Vector2=p.origin if p.move_id!=-1 else p.centers.move
  var r:float=p.radii.move
- g.hud.draw_circle(start,r,Color("#10101480"))
- g.hud.draw_arc(start,r,0.,TAU,40,GOLD if p.sprinting() else Color("#fff0cfb6"),2.)
- g.hud.draw_circle(start+p.stick*r*.70,r*.40,Color("#fff0cfa7"))
- if p.move_id<0:g.txt("MOVER",start.x,start.y+5.,15,WHITE)
- elif p.sprinting():g.txt("CORRER",start.x,start.y-r-8.,14,GOLD)
+ var corre:bool=p.move_id>=0 and p.sprinting()
+ aro(g,start,r,Color("#0e0c0a90"),ORO if corre else decor.BRONCE)
+ for i in 4:
+  var dir=Vector2.from_angle(i*TAU*.25);var lado=dir.orthogonal()
+  var punta=start+dir*(r-9.)
+  g.hud.draw_colored_polygon(PackedVector2Array([punta,punta-dir*7.+lado*6.,punta-dir*7.-lado*6.]),Color(decor.ALMA,.6))
+ var mando=start+p.stick*r*.62
+ g.hud.draw_circle(mando,r*.36,Color("#d9bd8ccc"))
+ g.hud.draw_arc(mando,r*.36,0.,TAU,40,Color("#3a2c1ecc"),2.,true)
+ if corre:decor.titulo(g,"CORRER",start.x,start.y-r-8.,120.,17,ORO)
  for k in (["fire"] if g.clasico_arcade.activo else ["fire","jump"]):
-  var at:Vector2=p.centers[k];var radius:float=p.radii[k]
-  var active=p.fire_id>=0 if k=="fire" else p.jump_id>=0
-  var c=RED if k=="fire" else GOLD
-  g.hud.draw_circle(at,radius,Color("#a43722ce") if active else (Color("#45261eaa") if k=="fire" else Color("#211b17ad")))
-  g.hud.draw_arc(at,radius,0.,TAU,36,c,2.)
-  g.txt("FUEGO" if k=="fire" else "SALTO",at.x,at.y+5.,17,WHITE)
- boton(g,p.buttons.pause,"PAUSA",GOLD,false)
+  var at:Vector2=p.centers[k];var radio:float=p.radii[k]
+  var fuego=k=="fire"
+  var activo=p.fire_id>=0 if fuego else p.jump_id>=0
+  aro(g,at,radio,Color("#a43722d8") if activo else (Color("#4a1c12b0") if fuego else Color("#14110eb0")),decor.SANGRE if fuego else decor.BRONCE)
+  decor.rotulo(g,"FUEGO" if fuego else "SALTO",Rect2(at-Vector2.ONE*radio*.86,Vector2.ONE*radio*1.72),21 if fuego else 17,ALMA)
+ boton(g,p.buttons.pause.grow(-1.),"PAUSA",ALMA,false,18)
 
 func dibujar_tactil(g,d,w:float,h:float):
  var p=g.pad_input
  p.layout(g.hud.size)
- var cx=w*.5
- if g.state=="title":
-  if g.menu_arcade.vista=="principal":dibujar_portada(g,w,h)
-  else:cerrar_portada(g);dibujar_menu_arcade(g,w,h)
-  return
- cerrar_portada(g)
- if g.state=="pause":dibujar_menu_arcade(g,w,h);return
- if g.state!="play":
-  g.bar(0,0,w,h,Color("#100817ed"))
-  if g.state=="dead":decor.retrato_tactil(g,Rect2(cx-42.,h*.045,84.,h*.18),0.)
-  g.txt("¡ANDÚJAR CONQUISTADA!" if g.state=="won" else "TE HAS QUEDADO SECO",cx,h*.27,clampi(int(w/17.),24,44),RED)
-  g.txt("%07d PUNTOS"%d.puntuacion,cx,h*.41,30,GOLD)
-  g.txt("OLA %d · %d BAJAS · RACHA %d"%[d.ronda,g.killed,d.mejor_combo],cx,h*.53,19,WHITE)
-  dibujar_records(g,w,h,true)
-  if g.state=="won":
-   boton(g,p.rect_fin(0),"MODO INFINITO",GOLD,true,18)
-   boton(g,p.rect_fin(1),"NUEVA PARTIDA",GOLD,false,18)
-  elif g.checkpoint_disponible():botones_checkpoint(g,w,h)
-  else:boton(g,p.rect_fin(2),"OTRA RONDA",GOLD,true,20)
-  return
  var y=h-p.limite_hud
  g.draw_gun(w,h,h)
  g.screen_damage.veil(g.hud,Vector2(w,h),g.hp,g.clock)
  g.draw_reticle()
- var banner=cabecera_tactil(g,d,w)
-
- var boss=null if g.sim.visita_iglesia else d.jefe(g.sim)
- if boss!=null:
-  var ancho=minf(w*(.72 if h>w else .43),380.)
-  g.bar(cx-ancho*.5,banner+5.,ancho,25.,Color("#21110de8"))
-  g.bar(cx-ancho*.5,banner+23.,ancho*clampf(float(boss.life)/float(boss.jefe_vida),0.,1.),5.,RED)
-  decor.texto_fino(g,boss.jefe_nombre+(" · REMATA" if boss.get("jefe_stun",0.)>0. and boss.get("jefe_fase",0)==3 else (" · ATURDIDO" if boss.get("jefe_stun",0.)>0. else ""))+" · "+str(maxi(0,ceili(boss.life))),cx,banner+22.,ancho,16,GOLD)
- if boss!=null and boss.get("jefe_stun",0.)>0. and boss.get("jefe_fase",0)==3:
-  decor.texto_fino(g,"ACÉRCATE Y EJECUTA · %ds"%ceili(boss.jefe_stun),cx,banner+50.,w*(.92 if h>w else .55),15,GOLD)
- elif d.aviso>0. and not g.sim.visita_iglesia:decor.texto_fino(g,d.anuncio,cx,banner+50.,w*(.9 if h>w else .51),19,WHITE)
- var ruta="SAN MIGUEL · OLEADA EN PAUSA" if g.sim.visita_iglesia else "SAN MIGUEL · "+("INFINITO" if d.victoria else "ÚLTIMA MISA") if d.iglesia else barrio(g)+" · CIUDAD ABIERTA"
- decor.texto_fino(g,ruta,cx,banner+68. if boss!=null else banner+(65. if d.aviso>0. else 17.),w*.9 if h>w else w*.45,15,GOLD)
- var estado=""
- if g.weapon.get("arcade_berserk",0.)>0.:estado="BERSERK %ds"%ceili(g.weapon.arcade_berserk)
- if g.weapon.get("arcade_invul",0.)>0.:estado+=(" · " if not estado.is_empty() else "")+"INVULNERABLE"
- if not estado.is_empty():decor.texto_fino(g,estado,cx,banner+88. if boss!=null or d.aviso>0. else banner+35.,w*.45,14,GOLD)
- if d.caos_tiempo>0.:g.bar(0,h-2.,w,2.,GOLD)
- if g.weapon.get("impulso_aire",false):g.txt("¡IMPULSO!",cx,h*.63,20,Color("#48ebff"))
- pie_tactil(g,d,w,h,y)
- mandos_tactil(g,d)
+ avisos(g,d,w,cabecera_tactil(g,d,w))
+ if g.weapon.get("impulso_aire",false):decor.titulo(g,"¡IMPULSO!",w*.5,h*.63,240.,24,Color("#48ebff"))
+ pie_tactil(g,w,h,y)
+ mandos_tactil(g)
  var objetivo=indicador_remate.objetivo_tactil(g)
  if objetivo!=null:
   var r=indicador_remate.rect_tactil(g)
-  boton(g,r,"EJECUTAR" if objetivo.get("jefe_arcade",false) else "REMATAR",GOLD,true,clampi(int(r.size.x*.10),14,20))
-
-func contar_armas(mask:int)->int:
- var n=0
- for i in Arms.ARCADE_ACTIVAS:
-  if mask&(1<<i):n+=1
- return n
+  boton(g,r,"EJECUTAR" if objetivo.get("jefe_arcade",false) else "REMATAR",ALMA,true,clampi(int(r.size.x*.11),17,22))

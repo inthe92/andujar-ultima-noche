@@ -75,10 +75,10 @@ func _initialize():
     if not (load(propios+str(frame.file)) is Texture2D):
      print("No se pudo cargar sprite propio "+alias);quit(8);return
   print("MONSTRUOS PROPIOS OK")
-  for atlas in ["objetos_romeros.png","barriles_romeros.png","NaranjoIncendio.png","pickups_armas_giro.png","retrato_comic.png","hud_referencia.png","pentagrama_spawn.png","efectos_originales.png"]:
+  for atlas in ["objetos_romeros.png","barriles_romeros.png","NaranjoIncendio.png","pickups_armas_giro.png","hud_metal/cartela.png","hud_metal/rostros.png","pentagrama_spawn.png","efectos_originales.png"]:
    if not (load(propios+atlas) is Texture2D):
     print("Falta el atlas propio "+atlas);quit(8);return
-  var dimensiones={"objetos_romeros.png":Vector2(1152,960),"barriles_romeros.png":Vector2(1536,1152),"NaranjoIncendio.png":Vector2(576,1344),"retrato_comic.png":Vector2(1600,1050),"hud_referencia.png":Vector2(2048,1152),"pentagrama_spawn.png":Vector2(1024,832),"efectos_originales.png":Vector2(1568,896)}
+  var dimensiones={"objetos_romeros.png":Vector2(1152,960),"barriles_romeros.png":Vector2(1536,1152),"NaranjoIncendio.png":Vector2(576,1344),"hud_metal/cartela.png":Vector2(823,414),"hud_metal/rostros.png":Vector2(1024,768),"pentagrama_spawn.png":Vector2(1024,832),"efectos_originales.png":Vector2(1568,896)}
   for atlas in dimensiones:
    if load(propios+atlas).get_size()!=dimensiones[atlas]:
     print("Atlas HD incorrecto: "+atlas);quit(8);return
