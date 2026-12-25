@@ -39,6 +39,7 @@ func run():
   var model=n.get_node_or_null("Modelo3D")
   comprobar(model!=null,"Falta malla "+str(n.name))
   comprobar(n.material_override is ShaderMaterial and "discard" in n.material_override.shader.code,"Anclaje 2D no invisible "+str(n.name))
+  comprobar(n.layers==0,"El anclaje invisible se envía a dibujar "+str(n.name))
   if model:
    var mesh=model.find_children("*","MeshInstance3D",true,false)
    if model is MeshInstance3D:mesh.push_front(model)

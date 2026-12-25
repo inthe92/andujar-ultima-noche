@@ -13,6 +13,9 @@ var ultima_medida:=Vector2.ZERO
 
 func _ready():
  actualizar()
+ # En partida el sprite antiguo ni siquiera se envía a dibujar: su shader solo
+ # descarta y WebGL rechaza cada llamada. Las capas no afectan a los hijos.
+ if not Engine.is_editor_hint():layers=0
  set_process(Engine.is_editor_hint())
 
 func _process(_delta):
