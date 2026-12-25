@@ -3,7 +3,7 @@ extends RefCounted
 # navegación. Emplea sólo colisiones ficticias y el pulso circular existente.
 const Suave=preload("res://noche/arcade/suavizado.gd")
 const Arms=preload("res://noche/armas.gd")
-const MAX_COHETES=4
+const MAX_COHETES=21 # siete por disparo con el abanico completo
 const PASO=22.
 const DISTANCIA=20.
 const RADIO=4.2

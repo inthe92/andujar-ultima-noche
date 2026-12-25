@@ -114,7 +114,8 @@ func actualizar(sim,p,botin,dt):
    sim.arcade.acciones.otorgar(sim.arcade,p,d.secreto,true)
    recogido=true;mensaje=sim.arcade.anuncio
   elif d.k==Arte.BOTIQUIN:
-   if p.hp<100:p.hp=mini(100,p.hp+25);recogido=true;mensaje="BOTIQUÍN +25"
+   var tope:int=p.get("arcade_vida_max",100)
+   if p.hp<tope and not p.get("arcade_sed",false):p.hp=mini(tope,p.hp+25);recogido=true;mensaje="BOTIQUÍN +25"
   elif d.k==Arte.MEDALLA:
    if p.armour<100:p.armour=mini(100,p.armour+25);recogido=true;mensaje="BLINDAJE +25"
   else:

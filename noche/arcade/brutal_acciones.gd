@@ -79,8 +79,10 @@ func patada(sim,d,p,front):
   # Las fases del jefe nunca se saltan ni se premia una baja inexistente.
   if e.life<=0.:
    remates+=1
-   p.hp=mini(100,p.hp+8);d.puntuacion+=150
-   d.anuncio="¡REMATE! +8 VIDA";d.aviso=maxf(1.4,DURACION_REMATE+.18)
+   var cura:int=d.bendiciones.cura_remate()
+   p.hp=mini(p.get("arcade_vida_max",100),p.hp+cura);d.puntuacion+=150
+   d.bendiciones.remate(p,e)
+   d.anuncio="¡REMATE! +%d VIDA"%cura;d.aviso=maxf(1.4,DURACION_REMATE+.18)
    p.arcade_remate_fx=DURACION_REMATE
    p.arcade_remate_seq=int(p.get("arcade_remate_seq",0))+1
    p.arcade_remate_evento={"seq":p.arcade_remate_seq,"id":e.id,"alias":e.get("brutal",""),"origen":p.p,"victima":e.p,"flota":e.get("brutal_flota",0.),"jefe":e.get("jefe_arcade",false),"contacto":CONTACTO_PATADA}
@@ -168,6 +170,7 @@ func actualizar(sim,d,p,dt):
   b.p=q
   if b.t<=0.:
    explotar(sim,d,p,b.p,5.,100.)
+   d.bendiciones.petardo(b.p)
    granadas.erase(b)
  for a in premios.duplicate():
   a.t-=dt
@@ -205,7 +208,7 @@ func detonar_barriles(sim,d,p,at:Vector3,radio:float):
   for b in barriles:
    if not b.vivo or b.p.distance_squared_to(foco[0])>=foco[1]*foco[1] or not sim.level.visible(foco[0]+Vector3.UP*.5,b.p+Vector3.UP*.5):continue
    b.vivo=false
-   d.resaca.pulso(sim,d,p,b.p,4.5,90.,Color("#ff6640"))
+   d.resaca.pulso(sim,d,p,b.p,4.5,90.*d.bendiciones.factor_barril(),Color("#ff6640"))
    focos.append([b.p,4.5])
 func disparar_barril(sim,d,p,eye,front:Vector3,rows:Array)->bool:
  var primero=INF
@@ -221,7 +224,7 @@ func disparar_barril(sim,d,p,eye,front:Vector3,rows:Array)->bool:
   primero=avance;best=b
  if best==null:return false
  best.vivo=false
- explotar(sim,d,p,best.p,5.,110.)
+ explotar(sim,d,p,best.p,5.,110.*d.bendiciones.factor_barril())
  d.anuncio="¡BARRIL EXPLOSIVO!";d.aviso=1.2
  return true
 func lote(parent:Node3D,mesh:Mesh,count:int,col:Color,variar=false)->MultiMeshInstance3D:

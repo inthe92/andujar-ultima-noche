@@ -368,8 +368,18 @@ func shoot(p,front,right):
 	if es_historia() and Arms.firearm(p.gun):
 		oir_disparo(p)
 		retroceso_historia=minf(.17,retroceso_historia+(.095 if p.gun==Arms.SHOTGUN else .058))
-	var rows=[]
 	var eye=p.p+UP*p.get("arcade_eye",1.48)
+	descarga(p,front,right,eye)
+	if arcade and arcade.bendiciones.activa:
+		var bajas:int=p.kills
+		for giro in arcade.bendiciones.abanico(p.gun):descarga(p,front.rotated(UP,giro),right.rotated(UP,giro),eye)
+		# La última bala del abanico no puede borrar la marca de una baja anterior.
+		if p.kills>bajas:p.arcade_confirm_kind=3
+		arcade.bendiciones.balas.disparo(arcade.bendiciones,eye,(front+UP*tan(p.dir.y)).normalized(),p.gun)
+
+# Una bala, o un cartucho entero, en una dirección. La munición ya está gastada.
+func descarga(p,front,right,eye):
+	var rows=[]
 	if arcade and p.gun==Arms.LANZACOHETES:
 		arcade.cohetes.lanzar(eye,front+UP*tan(p.dir.y))
 		return
@@ -424,12 +434,17 @@ func shoot(p,front,right):
 		# El infectado de Historia acusa el impacto completo; no absorbe
 		# arbitrariamente un cartucho de escopeta como si fuera una bala.
 		if arcade:
+			# Un rebote del blanco anterior ha podido matarlo y contarlo ya.
+			if e.life<=0:continue
 			var dano:float=h[1]*p.get("arcade_dano",1.)
 			if p.get("arcade_berserk",0.)>0. and p.gun in [Arms.BRUSH,Arms.DESBROZADORA]:dano+=h[1]*.70
 			var efecto:int=arcade.debilidades.medir(arcade.resaca,e,p.gun)
 			efectos_golpe.append(efecto)
 			arcade.debilidades.golpe(arcade.resaca,arcade.demonios,p,e,p.gun,efecto)
-			arcade.resaca.reducir_vida(e,dano*arcade.resaca.multiplicador(e,p.gun))
+			var m:float=arcade.resaca.multiplicador(e,p.gun)
+			arcade.resaca.reducir_vida(e,dano*m*arcade.bendiciones.golpe(m))
+			arcade.bendiciones.empujar(self,e,p.gun,front)
+			if arcade.bendiciones.activa:arcade.bendiciones.balas.impacto(self,arcade,p,arcade.bendiciones,e,h[1],p.gun)
 		else:e.life-=h[1] if es_historia() else (minf(h[1],e.mordisco.MAX_IMPACTO) if corredor else h[1])
 		if es_historia() and e.has("mordisco"):
 			var alto=e.mordisco.altura()
@@ -486,6 +501,7 @@ func wound(p,dmg,dir,shocked=false):
 	var soak=0 if empty_city else mini(ceili(dmg*.55),p.armour)
 	p.armour-=soak
 	p.hp=maxi(0,p.hp-dmg+soak)
+	if arcade and p.hp<=0:arcade.bendiciones.salvar(arcade,p)
 	p.hurt=.41
 	p.shocked=shocked
 	p.angle=atan2(dir.x,-dir.z)

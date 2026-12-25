@@ -1,6 +1,6 @@
 extends RefCounted
-# Combate y ondas físicas de Arcade. Sin XP, rangos, cartas ni poderes
-# automáticos: los potenciadores son objetos de la partida.
+# Combate y ondas físicas de Arcade. Las mejoras de la partida viven en
+# bendiciones.gd y balas_rotas.gd; aquí sólo se aplica su daño.
 const Arms=preload("res://noche/armas.gd")
 const MAX_FX=18
 var efectos:Array=[]
@@ -79,7 +79,9 @@ func reducir_vida(e,cantidad:float,remate=false):
 func dano(sim,d,p,e,cantidad:float,gun=-1,ejecucion=false,rival=false):
  if e.life<=0:return
  var efecto:int=0 if rival else d.debilidades.medir(self,e,gun)
- reducir_vida(e,cantidad*multiplicador(e,gun),ejecucion)
+ var m:float=multiplicador(e,gun)
+ if gun>=0 and not rival:cantidad*=float(p.get("arcade_dano",1.))*d.bendiciones.golpe(m)
+ reducir_vida(e,cantidad*m,ejecucion)
  e.flash=.15
  e.golpes=int(e.get("golpes",0))+1
  e.impacto=e.p+Vector3.UP*e.get("brutal_altura",1.75)*.6

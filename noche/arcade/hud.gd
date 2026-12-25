@@ -16,6 +16,7 @@ var records=preload("res://noche/arcade/records.gd").new()
 # El nombre de la calle se busca al avanzar medio metro, no en cada fotograma.
 var barrio_nombre:=""
 var barrio_en:=Vector3.INF
+const Roge=preload("res://noche/arcade/pantallas_roge.gd")
 var barrio_nivel=null
 func barrio(g)->String:
  var p:Vector3=g.sim.players[1].p
@@ -44,6 +45,7 @@ func ruta(g,d)->String:
 # hay nada más urgente, la calle.
 func avisos(g,d,w:float,y:float,extra:String=""):
  var cx=w*.5;var vertical=w<g.hud.size.y
+ if d.bendiciones.activa and not g.sim.visita_iglesia:y=Roge.nivel(self,g,w,y)
  var boss=null if g.sim.visita_iglesia else d.jefe(g.sim)
  if boss!=null:y=decor.jefe(g,boss,cx,y+4.,w*.86 if vertical else minf(w*.44,460.))
  if d.aviso>0. and not g.sim.visita_iglesia:
@@ -54,6 +56,11 @@ func avisos(g,d,w:float,y:float,extra:String=""):
  if d.caos_tiempo>0.:poder.append("CAOS %d s"%ceili(d.caos_tiempo))
  if not extra.is_empty():poder.append(extra)
  if not poder.is_empty():decor.titulo(g," · ".join(poder),cx,y+21.,w*(.94 if vertical else .5),18,ORO);y+=24.
+ var mira:Array=[] if g.sim.visita_iglesia else d.bendiciones.reliquias.texto(d.bendiciones)
+ if not mira.is_empty():
+  decor.titulo(g,mira[0],cx,y+27.,w*(.94 if vertical else .6),23,ORO);y+=27.
+  for linea in Roge.lineas(decor,mira[1],w*(.88 if vertical else .5),18)+mira.slice(2):decor.titulo(g,linea,cx,y+21.,w*(.94 if vertical else .6),18,ALMA);y+=21.
+  return
  var cartel:String="" if g.sim.visita_iglesia else d.pickups.cartel
  if not cartel.is_empty():
   decor.titulo(g,cartel,cx,y+21.,w*(.94 if vertical else .6),17,ORO);y+=20.
@@ -166,7 +173,8 @@ func losa_menu(g,w:float,h:float,arriba:float,abajo:float,margen:float):
 
 func dibujar_menu_arcade(g,w:float,h:float):
  var m=g.menu_arcade;var cx=w*.5
- fondo(g,w,h,Color("#080605d9"))
+ fondo(g,w,h,Color("#080605d9") if m.vista!="taberna" else Color("#0b0908f2"))
+ if m.vista=="taberna":Roge.taberna(self,g,w,h);return
  if m.vista=="ajustes":
   var primera:Rect2=m.rectangulo(g,0)
   var cuerpo=clampi(int(h*.066),28,40);var y=maxf(primera.position.y-18.,cuerpo*.9)
@@ -185,7 +193,8 @@ func dibujar_menu_arcade(g,w:float,h:float):
   decor.texto_fino(g,"PAUSA",cx,h*.225,w*.9,clampi(int(h*.092),34,52),ORO)
   decor.filete(cx,h*.26,minf(w*.6,320.))
   decor.texto_fino(g,"OLA %d · %s PTS"%[g.sim.arcade.ronda,decor.miles(g.sim.arcade.puntuacion)],cx,h*.325,w*.84,22,ALMA)
-  if g.checkpoint_disponible():decor.texto_fino(g,"Punto de control · Ola %d"%g.checkpoint_siguiente(),cx,h*.375,w*.84,17,decor.TENUE)
+  if g.checkpoint_disponible():decor.texto_fino(g,"Punto de control · Ola %d"%g.checkpoint_siguiente(),cx,h*.365,w*.84,17,decor.TENUE)
+  Roge.resumen(self,g,w,h*(.70 if h>w else .38))
  filas_menu(g,w,h)
 
 func dibujar_final(g,d,w:float,h:float):
@@ -194,8 +203,9 @@ func dibujar_final(g,d,w:float,h:float):
  var ancho=minf(w*.94,640.)
  # La losa termina donde acaban los botones de cada caso.
  var guardado:bool=not ganada and g.checkpoint_disponible()
+ var fin:bool=not ganada and not guardado
  var teclas=Rect2(cx-ancho*.36,h*.75,ancho*.72,48.)
- var ultimo:Rect2=g.checkpoint_rect(1) if guardado else (g.pad_input.rect_fin(1 if ganada else 2) if g.touch else teclas)
+ var ultimo:Rect2=g.checkpoint_rect(1) if not ganada else (g.pad_input.rect_fin(1 if ganada else 2) if g.touch else teclas)
  decor.losa(g,Rect2(cx-ancho*.5,h*.13,ancho,minf(h-6.,ultimo.end.y+28.)-h*.13),false)
  var cara=minf(h*.20,120.)
  decor.retrato(g,Rect2(cx-cara*.5,h*.13-cara*.5,cara,cara))
@@ -209,24 +219,28 @@ func dibujar_final(g,d,w:float,h:float):
   decor.rotulo(g,str(datos[i][1]),Rect2(r.position,r.size*Vector2(1.,.6)),clampi(int(r.size.y*.56),22,32),ORO)
   decor.rotulo(g,datos[i][0],Rect2(r.position+Vector2(0.,r.size.y*.62),r.size*Vector2(1.,.38)),14,decor.TENUE)
   if i>0:decor.linea(r.position+Vector2(0.,4.),Vector2(r.position.x,r.end.y-4.),Color("#8c6844aa"))
- dibujar_records(g,w,h*.612,minf(h*.042,26.),true)
- if guardado:botones_checkpoint(g,w,h);return
+ var linea=minf(h*.042,26.);var alto_records=h*.612
+ if d.bendiciones.activa:
+  decor.texto_fino(g,"+%s CR PARA LA TABERNA · TIENES %s"%[decor.miles(g.taberna.cobrado),decor.miles(g.taberna.cr)],cx,alto_records,w*.9,19,ORO)
+ if d.bendiciones.activa and not ganada:
+  decor.texto_fino(g,g.taberna.siguiente(),cx,alto_records+linea*2.1,w*.9,18,ALMA)
+  decor.texto_fino(g,records.anuncio() if not records.nuevos.is_empty() else records.resumen(),cx,alto_records+linea*1.15,w*.9,17,ORO if not records.nuevos.is_empty() else decor.TENUE)
+ else:dibujar_records(g,w,alto_records+(linea if d.bendiciones.activa else 0.),linea,true)
+ if guardado or fin:botones_checkpoint(g,w,h,guardado);return
  if g.touch:
   if ganada:
    boton(g,g.pad_input.rect_fin(0),"MODO INFINITO",ALMA,true,20)
    boton(g,g.pad_input.rect_fin(1),"NUEVA PARTIDA",ALMA,false,20)
-  else:boton(g,g.pad_input.rect_fin(2),"OTRA RONDA",ALMA,true,22)
   return
- var indicacion="E / Y: INFINITO · INTRO / A: NUEVA PARTIDA" if ganada else "INTRO / A · OTRA RONDA"
- if g.perfil_deck:indicacion="Y: INFINITO · A: NUEVA PARTIDA" if ganada else "A · OTRA RONDA"
+ var indicacion="Y: INFINITO · A: NUEVA PARTIDA" if g.perfil_deck else "E / Y: INFINITO · INTRO / A: NUEVA PARTIDA"
  boton(g,teclas,indicacion,ALMA,true,20)
 
-func botones_checkpoint(g,w:float,_h:float):
- var continuar="CONTINUAR · OLA %d"%g.checkpoint_siguiente()
- var nueva="NUEVA PARTIDA"
+func botones_checkpoint(g,_w:float,_h:float,guardado:bool):
+ var continuar="CONTINUAR · OLA %d"%g.checkpoint_siguiente() if guardado else "OTRA ROMERÍA"
+ var nueva="NUEVA PARTIDA" if guardado else "TABERNA"
  if not g.touch:
   continuar+=(" · A" if g.perfil_deck or g.arcade_ultimo_mando else " · INTRO")
-  nueva+=(" · Y" if g.perfil_deck or g.arcade_ultimo_mando else " · N")
+  nueva+=(" · Y" if g.perfil_deck or g.arcade_ultimo_mando else (" · N" if guardado else " · T"))
  boton(g,g.checkpoint_rect(0),continuar,ALMA,true,20)
  boton(g,g.checkpoint_rect(1),nueva,ALMA,false,20)
 

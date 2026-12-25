@@ -121,7 +121,7 @@ func run():
  toque(35,infinito);toque(35,infinito,false)
  check(g.state=="play" and not sim.finished,"Victoria permite modo infinito con toque")
  g.state="dead"
- var otra=pad.rect_fin(2).get_center()
+ var otra=g.checkpoint_rect(0).get_center()
  toque(36,otra);toque(36,otra,false)
  check(g.state=="play" and g.sim.arcade.zonas.final_abierto(),"Fin de partida permite volver a jugar con toque")
  # Las acciones retiradas del táctil siguen accesibles en PC y mando.

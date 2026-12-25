@@ -1,6 +1,7 @@
 extends RefCounted
 ## Un único punto de control local de Arcade entre oleadas. Nunca serializa objetos.
 const Arms=preload("res://noche/armas.gd")
+const Bendiciones=preload("res://noche/arcade/bendiciones.gd")
 const ARCHIVO="user://arcade-checkpoint.dat"
 const VERSION=1
 const FINAL=20
@@ -36,6 +37,8 @@ static func lista(v,n:int)->bool:return v is Array and v.size()<=n
 
 func valido(s)->bool:
  if not s is Dictionary or s.get("version")!=VERSION or not entero(s.get("ola"),1,FINAL-1):return false
+ # Los guardados anteriores a las cartas no traen esta clave y siguen valiendo.
+ if s.has("bendiciones") and not Bendiciones.valido(s.bendiciones):return false
  if not numero(s.get("tiempo"),0.,3600000.) or not lugar(s.get("pos")):return false
  var dir=s.get("dir")
  if not dir is Vector2 or not dir.is_finite() or absf(dir.x)>100000. or absf(dir.y)>1.2:return false
@@ -118,6 +121,7 @@ func guardar(sim)->bool:
  for k in BOTIN:botin[k]=d.botin.get(k)
  var s={"version":VERSION,"ola":d.superadas,"tiempo":sim.timer,"pos":punto_seguro(sim,p.p),"dir":Vector2(wrapf(p.dir.x,-PI,PI),p.dir.y),"jugador":jugador,"director":director,"creditos":d.zonas.creditos,
   "objetos":d.pickups.objetos.map(func(row):return {"p":row.p,"gun":row.gun,"k":row.k,"secreto":row.get("secreto",-1),"t":row.t}),"items":sim.items.duplicate(true),"barriles":d.acciones.barriles.duplicate(true),"cajas":d.botin.cajas.duplicate(true),"premios":d.acciones.premios.duplicate(true),"arboles":d.naranjos.arboles.map(func(row):return {"p":row.p,"estado":row.estado,"t":row.t}),"acciones":acciones,"botin":botin}
+ if d.bendiciones.activa:s.bendiciones=d.bendiciones.guardar()
  if not valido(s):return false
  datos=s;persistido=false
  var temporal=ruta+".tmp"
@@ -180,6 +184,7 @@ func restaurar(sim)->bool:
  p.arcade_caos=float(datos.director.caos_tiempo)>0.
  for k in datos.director:d.set(k,datos.director[k])
  d.zonas.creditos=datos.creditos
+ d.bendiciones.restaurar(d,p,datos.get("bendiciones",{}))
  d.demonios.dar_por_vistas(datos.ola)
  d.ronda=datos.ola;d.superadas=datos.ola;d.jefe_derrotado=true;d.pendientes=0;d.pausa=1.2
  d.anuncio="PUNTO DE CONTROL · OLEADA %d"%siguiente();d.aviso=2.7

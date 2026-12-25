@@ -74,7 +74,7 @@ func baja(p,e,invita=false)->String:
  var arma:int=e.get("arcade_baja_arma",-1)
  # Motosierra: recompensa corta distancia con curación física, no vida gratis.
  # No acumular en el suelo más de lo que hace falta.
- if arma==Arms.BRUSH and p.hp<=78 and cajas.size()<MAX_CAJAS:
+ if arma==Arms.BRUSH and p.hp<=78 and not p.get("arcade_sed",false) and cajas.size()<MAX_CAJAS:
   var vida_pendiente=0
   for c in cajas:
    if c.k==Arte.BOTIQUIN:vida_pendiente+=int(c.get("amount",0))
@@ -175,8 +175,9 @@ func render():
 
 func recoger(p,c)->bool:
  if c.k==Arte.BOTIQUIN:
-  if p.hp>=100:return false
-  p.hp=mini(100,p.hp+int(c.get("amount",12)));return true
+  var tope:int=p.get("arcade_vida_max",100)
+  if p.hp>=tope or p.get("arcade_sed",false):return false
+  p.hp=mini(tope,p.hp+int(c.get("amount",12)));return true
  if not c.has("gun"):return reponer(p,c.k)
  var gun:int=c.gun;var amount:int=c.amount
  if not p.owned&(1<<gun):return false

@@ -69,6 +69,7 @@ var diagnostico_arcade_tiempo=0.
 var diagnostico_arcade_web
 var clasico_arcade
 var checkpoint_arcade
+var taberna=preload("res://noche/arcade/taberna.gd").new() # en memoria mientras no se indique archivo
 var menu_arcade=preload("res://noche/arcade/menu_principal.gd").new()
 var iglesia_arcade
 var visita_arcade_retorno={}
@@ -100,6 +101,7 @@ func _ready():
 		# Las ejecuciones automáticas de QA no escriben ni leen partidas reales.
 		if not Array(opts).any(func(arg):return arg in ["--solo","--bot","--review","--net-test"]) and "--script" not in OS.get_cmdline_args():
 			checkpoint_arcade=preload("res://noche/arcade/checkpoint.gd").new()
+			taberna=taberna.get_script().new(taberna.ARCHIVO)
 		clasico_arcade=preload("res://noche/arcade/clasico.gd").new(not Array(opts).any(func(arg):return arg in ["--solo","--bot","--review","--net-test"]))
 		pad_input.clasico=clasico_arcade.activo
 		clasico_arcade.cambiado.connect(_aplicar_clasico)
@@ -345,6 +347,7 @@ func prepare():
 			sim.arcade.resaca.montar(city)
 			sim.arcade.pentagramas.montar(city)
 			sim.arcade.cohetes.montar(city)
+			sim.arcade.bendiciones.balas.montar(city);sim.arcade.bendiciones.reliquias.montar(city)
 			sim.arcade.botin.montar(city)
 			sim.arcade.pickups.montar(city)
 			sim.arcade.demonios.montar(city)
@@ -468,8 +471,8 @@ func checkpoint_siguiente()->int:
 
 # Misma elección explícita para teclado, ratón, mando y pantalla táctil.
 func iniciar_arcade(continuar:bool):
-	if not arcade_mode or state not in ["title","dead"]:return
-	if state=="dead":prepare()
+	if not arcade_mode or state not in ["title","dead","won"]:return
+	if state in ["dead","won"]:prepare()
 	var recuperado=false
 	if continuar and checkpoint_disponible():
 		recuperado=checkpoint_arcade.restaurar(sim)
@@ -479,7 +482,10 @@ func iniciar_arcade(continuar:bool):
 			menu_arcade.aviso="MAPA INCOMPATIBLE · GUARDADO CONSERVADO"
 			hud.queue_redraw()
 			return
-	elif checkpoint_arcade:checkpoint_arcade.borrar()
+	else:
+		if checkpoint_arcade:checkpoint_arcade.borrar()
+		taberna.nueva_partida()
+		sim.arcade.bendiciones.empezar(sim.arcade,sim.players[1],taberna.niveles)
 	if recuperado:
 		var p=sim.players[1]
 		facing=p.dir.x;yaw=p.dir.x;pitch=p.dir.y
@@ -498,6 +504,10 @@ func checkpoint_rect(index:int)->Rect2:
 	var ancho=minf(w*.43,340.) if w>=h else w*.76
 	if w>=h:return Rect2(w*.5-ancho-7. if index==0 else w*.5+7.,h*.73,ancho,alto)
 	return Rect2((w-ancho)*.5,h*.71+float(index)*(alto+8.),ancho,alto)
+
+func abrir_taberna():
+	if state!="title":volver_menu_arcade()
+	menu_arcade.abrir_taberna();hud.queue_redraw()
 
 func volver_menu_arcade():
 	# Conservar el último checkpoint; no convertir la pelea en guardado.
@@ -785,7 +795,7 @@ func entrar_iglesia_arcade()->bool:
 	d.resaca.efectos.clear()
 	d.resaca.graficos.limpiar()
 	d.pentagramas.limpiar()
-	d.cohetes.limpiar()
+	d.cohetes.limpiar();d.bendiciones.balas.limpiar();d.bendiciones.reliquias.limpiar();d.bendiciones.cola.clear()
 	d.demonios.montar(city)
 	d.naranjos.desmontar()
 	for offset in [Vector3(-8,0,9),Vector3(8,0,-9),Vector3(8,0,9),Vector3(-8,0,-9)]:
@@ -866,7 +876,7 @@ func entrada_tactil_arcade(event)->bool:
 		return true
 	if state=="won":
 		if pad_input.rect_fin(0).has_point(event.position):sim.finished=false;clear_input();begin()
-		elif pad_input.rect_fin(1).has_point(event.position):prepare();begin()
+		elif pad_input.rect_fin(1).has_point(event.position):iniciar_arcade(false)
 		return true
 	if state in ["title","pause"]:
 		menu_arcade.puntero(self,event.position);return true
@@ -874,7 +884,8 @@ func entrada_tactil_arcade(event)->bool:
 		if checkpoint_disponible():
 			if checkpoint_rect(0).has_point(event.position):iniciar_arcade(true)
 			elif checkpoint_rect(1).has_point(event.position):iniciar_arcade(false)
-		elif pad_input.rect_fin(2).has_point(event.position):iniciar_arcade(false)
+		elif checkpoint_rect(0).has_point(event.position):iniciar_arcade(false)
+		elif checkpoint_rect(1).has_point(event.position):abrir_taberna()
 		return true
 	if state!="play":return true
 	if arcade_hud and arcade_hud.indicador_remate.objetivo_tactil(self)!=null and arcade_hud.indicador_remate.rect_tactil(self).has_point(event.position):
@@ -925,7 +936,15 @@ func _input(event):
 		var seguir=(event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_E) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_Y)
 		var repetir=(event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ENTER) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_A)
 		if seguir:sim.finished=false;begin()
-		elif repetir:prepare();begin()
+		elif repetir:iniciar_arcade(false)
+		return
+	if arcade_mode and state=="dead" and not checkpoint_disponible() and not automatic and not screenshots:
+		var otra=(event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER,KEY_SPACE,KEY_R]) or (event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_A,JOY_BUTTON_START])
+		var barra=(event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_T) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_Y)
+		if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+			otra=checkpoint_rect(0).has_point(event.position);barra=checkpoint_rect(1).has_point(event.position)
+		if otra:iniciar_arcade(false)
+		elif barra:abrir_taberna()
 		return
 	if arcade_mode and state in ["title","dead"] and checkpoint_disponible() and not automatic and not screenshots:
 		if event is InputEventKey and event.pressed and not event.echo:
@@ -1135,12 +1154,17 @@ func _physics_process(dt):
 			if id!=1 and sim.tick-inputs[id].tick>14:inputs.erase(id)
 		if arcade_mode:
 			pos_previa=pos;alto_previo=weapon.get("arcade_eye",1.48)+rise
-			for lista in [sim.enemies,sim.bolts,sim.arcade.cohetes.bolas,sim.arcade.acciones.granadas]:Suave.recordar(lista)
+			for lista in [sim.enemies,sim.bolts,sim.arcade.cohetes.bolas,sim.arcade.acciones.granadas,sim.arcade.bendiciones.balas.animas]:Suave.recordar(lista)
 		var checkpoint_antes:int=sim.arcade.superadas if arcade_mode else 0
 		sim.step(inputs,dt)
 		if arcade_mode:
 			if checkpoint_arcade and sim.arcade.superadas>checkpoint_antes and checkpoint_arcade.guardar(sim):
 				sim.arcade.anuncio+=" · GUARDADO" if checkpoint_arcade.persistido else " · PUNTO EN MEMORIA"
+			# Una reliquia cogida entre oleadas entra en el punto de control.
+			if sim.arcade.bendiciones.cambio:
+				sim.arcade.bendiciones.cambio=false
+				if checkpoint_arcade:checkpoint_arcade.guardar(sim)
+			if sim.arcade.superadas>checkpoint_antes and sim.arcade.bendiciones.activa:taberna.cobrar(sim.arcade.zonas.creditos)
 			actualizar_puerta_arcade()
 		if portada and not previewing():portada.archivo.registrar(sim)
 		for entry in inputs.values():entry.reload=false
@@ -1321,10 +1345,15 @@ func reflect():
 	if state=="play":
 		if hp<=0 and not net:
 			if arcade_mode and arcade_hud and not sim.finished:arcade_hud.guardar(sim.arcade.puntuacion,sim.arcade.ronda,sim.arcade.mejor_combo)
+			if arcade_mode and sim.arcade.bendiciones.activa:
+				taberna.cobrar(sim.arcade.zonas.creditos)
+				# Morir acaba la partida. Las empezadas antes de las cartas conservan su punto.
+				if checkpoint_arcade and not sim.arcade.bendiciones.antigua:checkpoint_arcade.borrar()
 			stop("dead")
 		if sim.finished:
 			if arcade_mode and checkpoint_arcade and sim.arcade.victoria:checkpoint_arcade.borrar()
 			if arcade_mode and arcade_hud:arcade_hud.guardar(sim.arcade.puntuacion,sim.arcade.ronda,sim.arcade.mejor_combo,maxi(1,roundi(sim.timer*1000.)) if sim.arcade.victoria and sim.arcade.superadas>=sim.arcade.FINAL_OLA else 0)
+			if arcade_mode and sim.arcade.bendiciones.activa:taberna.cobrar(sim.arcade.zonas.creditos)
 			ending_at=clock
 			stop("won")
 
@@ -1454,6 +1483,7 @@ func _process(dt):
 		sim.arcade.resaca.render(sim.players[1])
 		sim.arcade.pentagramas.render()
 		sim.arcade.cohetes.render()
+		sim.arcade.bendiciones.balas.render();sim.arcade.bendiciones.reliquias.render(sim.arcade.bendiciones)
 		sim.arcade.botin.render()
 		sim.arcade.pickups.render()
 		if sim.arcade.acciones.raiz:sim.arcade.acciones.render(sim.players[1])

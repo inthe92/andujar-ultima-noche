@@ -27,6 +27,8 @@ func reiniciar(g):
  vista="principal";confirmar="";aviso="";stick_menu=Vector2.ZERO
  seleccionado=1 if g.state=="title" and g.checkpoint_disponible() else 0
 
+func abrir_taberna():vista="taberna";seleccionado=0;aviso=""
+
 func guardar_prefs(g):
  if not persistir:return
  var cfg=ConfigFile.new()
@@ -46,6 +48,10 @@ func aplicar_volumen(g):
  g.muted=false;AudioServer.set_bus_mute(0,false)
 
 func opciones(g)->Array:
+ if vista=="taberna":
+  var filas=g.taberna.ARTICULOS.map(func(a):return {"id":"articulo","txt":a.nombre})
+  filas.append({"id":"devolver","txt":"DEVOLVER TODO","activo":g.taberna.gastado()>0});filas.append({"id":"volver","txt":"VOLVER"})
+  return filas
  if vista=="confirmar":return [{"id":"si","txt":"CONFIRMAR"},{"id":"no","txt":"CANCELAR"}]
  if vista=="ajustes":
   var a=[{"id":"vol","txt":"VOLUMEN · %d%%"%(volumen*10),"ajuste":true},
@@ -56,12 +62,18 @@ func opciones(g)->Array:
   if g.perfil_deck and g.deck:a.append({"id":"gyro","txt":"GIROSCOPIO · "+("SÍ" if g.deck.gyro_activo else "NO")})
   if "clasico_arcade" in g and g.clasico_arcade:a.append({"id":"clasico","txt":"MODO CLÁSICO DOOM · "+("SÍ" if g.clasico_arcade.activo else "NO")})
   a.append({"id":"volver","txt":"VOLVER"});return a
- if g.state=="title":return [{"id":"nueva","txt":"NUEVA PARTIDA"},{"id":"continuar_guardado","txt":"CONTINUAR · OLA %d"%g.checkpoint_siguiente() if g.checkpoint_disponible() else "CONTINUAR · SIN GUARDADO","activo":g.checkpoint_disponible()},{"id":"ajustes","txt":"AJUSTES"},{"id":"salir","txt":"SALIR"}]
+ if g.state=="title":return [{"id":"nueva","txt":"NUEVA PARTIDA"},{"id":"continuar_guardado","txt":"CONTINUAR · OLA %d"%g.checkpoint_siguiente() if g.checkpoint_disponible() else "CONTINUAR · SIN GUARDADO","activo":g.checkpoint_disponible()},{"id":"taberna","txt":"TABERNA · %s CR"%preload("res://noche/arcade/hud_metal.gd").miles(g.taberna.cr)},{"id":"ajustes","txt":"AJUSTES"},{"id":"salir","txt":"SALIR"}]
  return [{"id":"continuar","txt":"CONTINUAR"},{"id":"guardar","txt":"GUARDAR"},{"id":"ajustes","txt":"AJUSTES"},{"id":"salir_menu","txt":"SALIR AL MENÚ"}]
 
 func rectangulo(g,i:int)->Rect2:
  var w:float=g.hud.size.x;var h:float=g.hud.size.y
  var cant=opciones(g).size()
+ if vista=="taberna":
+  var cols=2 if h>w else 3;var n=cant-2;var filas_=ceili(float(n)/cols)
+  var arriba=h*(.115 if h>w else .165);var abajo=h*(.86 if h>w else .80)
+  var ancho=(w*(.96 if h>w else .94)-8.*(cols-1))/cols;var alto=minf((abajo-arriba)/filas_-7.,96.)
+  if i<n:return Rect2(w*.5-(ancho*cols+8.*(cols-1))*.5+(i%cols)*(ancho+8.),arriba+floori(float(i)/cols)*(alto+7.),ancho,alto)
+  var boton=minf(w*.44,300.);return Rect2(w*.5-boton-5. if i==n else w*.5+5.,h*(.925 if h>w else .885),boton,clampf(h*.08,40.,54.))
  if vista=="ajustes":
   var ancho=minf(w*.91,570.)
   var hueco=minf(8.,h*.014)
@@ -77,8 +89,12 @@ func rectangulo(g,i:int)->Rect2:
  if w>=h:
   var ancho=minf(w*.44,340.);var alto=minf(clampf(h*.09,34.,56.),(h*.22-7.)*.5)
   var inicio=h*.735 if g.state=="title" else h*.45
+  if g.state=="title" and i>=2:
+   # Segunda fila del título: taberna, ajustes y salir.
+   var tercio=(ancho*2.+12.-16.)/3.
+   return Rect2(w*.5-ancho-6.+(i-2)*(tercio+8.),inicio+alto+7.,tercio,alto)
   return Rect2(w*.5-ancho-6. if i%2==0 else w*.5+6.,inicio+floori(float(i)/2.)*(alto+7.),ancho,alto)
- var ancho=minf(w*.82,380.);var alto=minf(clampf(h*.055,32.,59.),(h*.235-18.)*.25) if g.state=="title" else clampf(h*.075,46.,64.)
+ var ancho=minf(w*.82,380.);var alto=minf(clampf(h*.055,32.,59.),(h*.245-24.)*.2) if g.state=="title" else clampf(h*.075,46.,64.)
  var inicio=h*.72 if g.state=="title" else h*.38
  return Rect2((w-ancho)*.5,inicio+i*(alto+6.),ancho,alto)
 
@@ -88,6 +104,17 @@ func mover(g,delta:int):
   seleccionado=posmod(seleccionado+delta,filas.size())
   if filas[seleccionado].get("activo",true):break
  aviso=""
+
+# Arriba y abajo según cómo esté colocada cada pantalla.
+func vertical(g,dir:int):
+ var ancho:bool=g.hud.size.x>=g.hud.size.y;var n=opciones(g).size()
+ if vista=="taberna":
+  var cols=3 if ancho else 2;var destino=seleccionado+dir*cols
+  if seleccionado>=n-2:destino=n-2-cols if dir<0 else 0
+  elif destino>=n-2:destino=n-1
+  elif destino<0:destino=n-1
+  seleccionado=destino;aviso="";return
+ mover(g,dir*(2 if vista=="principal" and ancho else 1))
 
 func retroceder(g):
  if vista!="principal":reiniciar(g)
@@ -100,7 +127,7 @@ func activar(g,i:int,direccion:int=0):
  var filas=opciones(g)
  if i<0 or i>=filas.size():return
  var fila=filas[i];seleccionado=i
- if not fila.get("activo",true):aviso="No hay punto de control todavía.";return
+ if not fila.get("activo",true):aviso="No hay punto de control todavía." if vista=="principal" else "No has comprado nada todavía.";return
  var id:String=fila.id
  var paso=1 if direccion>=0 else -1
  match id:
@@ -111,6 +138,13 @@ func activar(g,i:int,direccion:int=0):
   "invert":g.pad_input.invert=not g.pad_input.invert;guardar_prefs(g)
   "assist":g.pad_input.ayuda_apuntado=not g.pad_input.ayuda_apuntado;guardar_prefs(g)
   "gyro":g.deck.gyro_activo=not g.deck.gyro_activo;guardar_prefs(g)
+  "taberna":abrir_taberna()
+  "articulo":
+   var a:Dictionary=g.taberna.ARTICULOS[i]
+   if g.taberna.completo(a.id):aviso="%s ya está al máximo."%a.nombre
+   elif g.taberna.comprar(a.id):aviso="¡Comprado! %s, nivel %d."%[a.nombre,g.taberna.nivel(a.id)]
+   else:aviso="Te faltan %d CR."%(g.taberna.precio(a.id)-g.taberna.cr)
+  "devolver":g.taberna.devolver();aviso="Todo devuelto. Tienes %d CR."%g.taberna.cr
   "clasico":g.clasico_arcade.cambiar()
   "ajustes":vista="ajustes";seleccionado=0;aviso=""
   "volver","no":reiniciar(g)
@@ -137,6 +171,8 @@ func puntero(g,p:Vector2):
  for i in filas.size():
   var r=rectangulo(g,i)
   if r.has_point(p):
+   # En la taberna el primer toque enseña qué hace; el segundo compra.
+   if vista=="taberna" and filas[i].id=="articulo" and i!=seleccionado:seleccionado=i;aviso="";return
    var direccion=-1 if filas[i].get("ajuste",false) and p.x<r.get_center().x else 1
    activar(g,i,direccion);return
 
@@ -145,8 +181,8 @@ func entrada(g,e):
  if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:puntero(g,e.position)
  if e is InputEventKey and e.pressed and not e.echo:
   match e.keycode:
-   KEY_UP: mover(g,-2 if vista=="principal" and g.hud.size.x>=g.hud.size.y else -1)
-   KEY_DOWN: mover(g,2 if vista=="principal" and g.hud.size.x>=g.hud.size.y else 1)
+   KEY_UP:vertical(g,-1)
+   KEY_DOWN:vertical(g,1)
    KEY_LEFT,KEY_RIGHT:
     if vista=="ajustes" and opciones(g)[seleccionado].get("ajuste",false):activar(g,seleccionado,-1 if e.keycode==KEY_LEFT else 1)
     else:mover(g,-1 if e.keycode==KEY_LEFT else 1)
@@ -154,8 +190,8 @@ func entrada(g,e):
    KEY_ESCAPE,KEY_P:retroceder(g)
  if e is InputEventJoypadButton and e.pressed:
   match e.button_index:
-   JOY_BUTTON_DPAD_UP:mover(g,-2 if vista=="principal" and g.hud.size.x>=g.hud.size.y else -1)
-   JOY_BUTTON_DPAD_DOWN:mover(g,2 if vista=="principal" and g.hud.size.x>=g.hud.size.y else 1)
+   JOY_BUTTON_DPAD_UP:vertical(g,-1)
+   JOY_BUTTON_DPAD_DOWN:vertical(g,1)
    JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT:
     if vista=="ajustes" and opciones(g)[seleccionado].get("ajuste",false):activar(g,seleccionado,-1 if e.button_index==JOY_BUTTON_DPAD_LEFT else 1)
     else:mover(g,-1 if e.button_index==JOY_BUTTON_DPAD_LEFT else 1)
@@ -167,4 +203,5 @@ func entrada(g,e):
   if absf(anterior)<.62 and absf(e.axis_value)>=.62:
    var delta=1 if e.axis_value>0. else -1
    if eje==0 and vista=="ajustes" and opciones(g)[seleccionado].get("ajuste",false):activar(g,seleccionado,delta)
-   else:mover(g,delta*2 if eje==1 and vista=="principal" and g.hud.size.x>=g.hud.size.y else delta)
+   elif eje==1:vertical(g,delta)
+   else:mover(g,delta)

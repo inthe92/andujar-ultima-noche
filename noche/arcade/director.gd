@@ -57,6 +57,7 @@ var botin=preload("res://noche/arcade/botin_municion.gd").new()
 var cohetes=preload("res://noche/arcade/cohetes.gd").new()
 var resaca=preload("res://noche/arcade/resaca.gd").new()
 var debilidades=preload("res://noche/arcade/debilidades.gd").new()
+var bendiciones=preload("res://noche/arcade/bendiciones.gd").new()
 var zonas=preload("res://noche/arcade/zonas.gd").new()
 var naranjos=preload("res://noche/arcade/naranjos.gd").new()
 var natal:Vector3
@@ -132,7 +133,9 @@ func jefe(sim):
 func empezar(p):
  ronda+=1
  botin.ronda=ronda
+ bendiciones.empieza_ola(p)
  pendientes=mini(12+5*ronda+(8 if ronda%5==0 else 0),90)
+ pendientes=bendiciones.horda(pendientes)
  lote=mini(6,1+int(ronda/3))
  # Pulsos de oleada: grupos cortos, separados por treguas variables, pero
  # la ventana de aparecimiento conserva 53 s para no inflar la duración.
@@ -287,6 +290,7 @@ func sacar_jefe(sim,p)->bool:
  # Más resistencia que un enemigo corriente incluso ante armas avanzadas.
  var vida=550+mini(82*(ronda-1),2500)
  if elite_pendiente:vida=roundi(vida*1.35)
+ vida=bendiciones.vida_jefe(vida)
  demonios.configurar(e,alias,ronda)
  e.brutal_altura=maxf(e.brutal_altura,altura)
  e.brutal_radio=maxf(e.brutal_radio,.80)
@@ -380,6 +384,7 @@ func actualizar(sim,dt):
  pickups.actualizar(sim,p,botin,dt)
  resaca.actualizar(sim,self,p,dt)
  cohetes.actualizar(sim,self,p,dt)
+ bendiciones.actualizar(sim,self,p,dt)
  combo_tiempo=maxf(0.,combo_tiempo-dt)
  if combo_tiempo<=0.:combo=0
  vigilar_rezagados(sim,p,dt)
@@ -404,6 +409,8 @@ func actualizar(sim,dt):
 
   return
  siguiente-=dt
+ # Con las armas rotas la calle se vacía antes: no se espera al siguiente grupo.
+ if bendiciones.activa and siguiente>.5 and vivos(sim)<=2:siguiente=.5
  # La última plaza de cada oleada siempre pertenece al jefe; no aparece
  # hasta que hayan caído todos los demás. Un escudo retenido tampoco
  # puede impedir que se alcance este cierre.
@@ -463,10 +470,11 @@ func baja(p,e):
  demonios.registrar_muerte(e)
  var final_jefe:bool=e.get("jefe_arcade",false)
  var premio=500 if e.get("elite_arcade",false) else (250 if final_jefe else 0)
- zonas.creditos+=resaca.credito()+premio
+ zonas.creditos+=roundi((resaca.credito()+premio)*bendiciones.factor_credito())
+ bendiciones.baja(self,p,e)
  # Sin tope: el Caos salta cada ocho bajas y con un máximo dejaba de llegar.
  combo+=1
- combo_tiempo=3.7
+ combo_tiempo=bendiciones.tiempo_racha()
  mejor_combo=maxi(mejor_combo,combo)
  puntuacion+=(100*mini(6,1+int(combo/4))+(50 if e.k in [2,3,4,5,9,10,11] else 0))*(2 if caos_tiempo>0. else 1)
  # Munición física: ni las bajas ni las oleadas reponen cargadores.
@@ -491,7 +499,8 @@ func baja(p,e):
 # Si no te hace falta munición, la ronda se paga de otra forma.
 func convidar(p)->String:
  if int(p.get("arcade_granadas",0))<botin.MAX_PETARDOS:p.arcade_granadas=int(p.get("arcade_granadas",0))+1;return "PETARDO +1"
- if p.hp<100:p.hp=mini(100,p.hp+10);return "+10 VIDA"
+ var tope:int=p.get("arcade_vida_max",100)
+ if p.hp<tope:p.hp=mini(tope,p.hp+10);return "+10 VIDA"
  puntuacion+=300
  return "+300 PTS"
 func tras_tick(sim):
@@ -500,6 +509,7 @@ func tras_tick(sim):
   puntuacion+=ronda*250
   zonas.creditos+=250
   superadas=maxi(superadas,ronda)
+  if sim.players.has(1):bendiciones.superada(self,sim.players[1])
   anuncio="¡JEFE ABATIDO · OLEADA LIMPIA!  +%d PTS"% (ronda*250)
   aviso=3.2
   for d in pickups.liberadas(superadas):anuncio="¡SELLO ROTO!  %s EN %s"%[Arms.ARCADE_NAMES[d.gun],str(sim.level.district(d.p)).to_upper()]

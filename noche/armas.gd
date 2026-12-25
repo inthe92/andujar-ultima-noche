@@ -255,7 +255,7 @@ static func semiautomatica(gun:int)->bool:
 static func cadencia(p,gun):
 	if p.get("arcade",false):
 		var ciclo=ARCADE_CAD[gun]*(.72 if p.get("arcade_caos",false) else 1.)
-		return maxf(ARCADE_CAD[gun],ciclo) if semiautomatica(gun) else ciclo
+		return (maxf(ARCADE_CAD[gun],ciclo) if semiautomatica(gun) else ciclo)*p.get("arcade_cadencia",1.)
 	return RATE_PISTOLA_HISTORIA if gun==SIDEARM and p.has("balas") else RATE[gun]
 
 static func consume(p):
@@ -268,6 +268,7 @@ static func consume(p):
 	p.shots+=1
 	if p.get("arcade",false) and p.gun==DESBROZADORA:return true
 	if p.get("arcade_caos",false) and firearm(p.gun) and not semiautomatica(p.gun):return true
+	if p.get("arcade_ahorro",0.)>0. and firearm(p.gun) and randf()<p.arcade_ahorro:return true
 	if p.get("arcade",false) and p.gun>=COUNT:
 		p.arcade_cargas[p.gun]-=1
 	elif p.gun==SHOTGUN:
