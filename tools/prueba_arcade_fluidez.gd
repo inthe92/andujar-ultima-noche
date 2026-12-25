@@ -58,6 +58,8 @@ func run():
  await process_frame;g.begin();Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
  check(Engine.physics_jitter_fix==0.,"El motor no corrige por su cuenta lo ya interpolado")
  var sim=g.sim;var p=sim.players[1];var ciegos=0;var mal=0
+ # La plaza de salida es abierta y todos te ven: aquí hacen falta esquinas.
+ p.p=sim.level.nodes.get_point_position(sim.level.nodes.get_closest_point(Vector3(8,0,-72)))
  for i in 900:
   p.hp=100
   sim.step({1:{"axes":Vector2.ZERO,"dir":Vector2.ZERO,"fire":false,"jump":false,"fast":false,"gun":0,"reload":false,"tick":sim.tick}},1./60.)

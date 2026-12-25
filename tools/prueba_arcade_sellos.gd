@@ -30,7 +30,8 @@ func run():
  var fusil=k.objetos.filter(func(q):return q.gun==Arms.RIFLE)[0]
  check(d.anuncio.begins_with("¡SELLO ROTO!  FUSIL EN ") and str(sim.level.district(fusil.p)).to_upper() in d.anuncio,d.anuncio)
  k.actualizar(sim,p,d.botin,.2);k.render()
- check(k.senales.multimesh.visible_instance_count==2 and k.armas.multimesh.visible_instance_count==6,"Dos señales encendidas y las selladas a la vista, apagadas")
+ check(k.encendidas==2 and k.senales.multimesh.visible_instance_count==7 and k.armas.multimesh.visible_instance_count==6,"Dos señales encendidas y las selladas a la vista, apagadas")
+ var guia=k.proxima(p);check(not guia.is_empty() and not k.sellada(guia.gun,k.superadas),"La guía lleva a un arma que ya se puede coger")
  d.ronda=4;d.superadas=3;d.pausa=0.;d.tras_tick(sim)
  check("OLEADA LIMPIA" in d.anuncio,"Sin arma nueva, el aviso de siempre: "+d.anuncio)
  # Un guardado anterior con un arma que hoy estaría sellada la conserva.

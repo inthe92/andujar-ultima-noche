@@ -32,7 +32,7 @@ func run():
   var obj=pick.objetos.filter(func(q):return q.gun==gun)[0]
   check(is_equal_approx(pick.ancla_arma(obj.p,gun).y-pick.tam_arma(gun)*(240.-128.)/256.,obj.p.y+.025),"Base del sprite próxima al suelo: "+Arms.ARCADE_NAMES[gun])
  pick.render()
- check(pick.senales.multimesh.visible_instance_count==0,"Selladas: ninguna señal al empezar")
+ check(pick.senales.multimesh.visible_instance_count==7 and pick.encendidas==0 and pick.proxima(p).is_empty(),"Selladas: las siete con señal apagada, y sin guía")
  d.superadas=9;pick.superadas=9;pick.render()
  check(pick.armas!=null and pick.armas.multimesh.visible_instance_count==6 and is_instance_valid(pick.ballesta) and pick.ballesta.visible,"Las seis armas giratorias comparten lote, ballesta con sprite original")
  check(is_instance_valid(pick.senales) and pick.senales.multimesh.instance_count==7 and pick.senales.multimesh.visible_instance_count==7,"Siete armas con señal; no marca suministros ni secretos")
@@ -42,9 +42,10 @@ func run():
  check(malla.surface_get_material(0).no_depth_test==false and malla.surface_get_material(1).no_depth_test==false and pick.senales.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"Señales ocultas tras muros; sin luces ni sombras adicionales")
  if DisplayServer.get_name()!="headless":
   for i in 7:
-   check(pick.senales.multimesh.get_instance_transform(i).origin.is_equal_approx(pick.objetos[i].p+Vector3.UP*.035),"Señal centrada en recogida")
+   check(pick.senales.multimesh.get_instance_transform(i).origin.is_equal_approx(pick.objetos[i].p+Vector3.UP*.035) and pick.encendidas==7,"Señal encendida y centrada en recogida")
+  var en_lote=pick.objetos.filter(func(q):return q.gun>=0 and q.gun!=Arms.BALLESTA)
   for i in 6:
-   var obj=pick.objetos[i]
+   var obj=en_lote[i]
    var cell=roundi(pick.armas.multimesh.get_instance_custom_data(i).r*255.)
    check(cell==pick.celda_arma(obj.gun,pick.tiempo) and pick.armas.multimesh.get_instance_transform(i).origin.is_equal_approx(pick.ancla_arma(obj.p,obj.gun)),"Instancia real del atlas y ancla correcta")
  var inicial=p.p
@@ -54,8 +55,8 @@ func run():
   print("PICKUP ", q.gun," ",q.k," ",q.p)
  check(validos,"Todos los objetos sobre puntos navegables y no bloqueados")
  check(pick.objetos.all(func(q):return (q.gun in Arms.ARCADE_ACTIVAS if q.gun>=0 else (q.k in [0,1,2,3,4,7] or q.has("secreto")))),"Sólo armas propias y munición compatible en la ciudad")
- var a=pick.objetos[0]
- check(a.p.distance_to(inicial)>3. and a.p.distance_to(inicial)<24.,"Escopeta accesible cerca del inicio")
+ var a=pick.objetos.filter(func(q):return q.gun==Arms.SHOTGUN)[0]
+ check(a.p.distance_to(inicial)>3. and a.p.distance_to(inicial)<32.,"Escopeta accesible cerca del inicio")
  if DisplayServer.get_name()!="headless":
   var candidatos=d.puntos.filter(func(q):return q.distance_to(a.p)>3. and q.distance_to(a.p)<6. and sim.level.visible(q+Vector3.UP*1.48,a.p+Vector3.UP*.45))
   if not candidatos.is_empty():
@@ -81,7 +82,7 @@ func run():
  pick.actualizar(sim,p,d.botin,100.)
  check(p.collect==recogidas and a.t<0.,"Armas únicas, nunca se regeneran")
  for q in pick.objetos:
-  if q.gun<2:continue
+  if q.gun<0 or q==a:continue
   p.p=q.p;pick.actualizar(sim,p,d.botin,.2)
  check(p.owned==Arms.ARCADE_MASCARA,"Encuentra las siete armas pasando físicamente por cada sitio")
  var caja=pick.objetos.filter(func(q):return q.k==0)[0]
@@ -142,5 +143,5 @@ func run():
  pick.render();check(pick.senales.multimesh.visible_instance_count==0,"No deja marcadores de armas al entrar en la iglesia")
  g.prepare();sim=g.sim;d=sim.arcade;p=sim.players[1]
  check(p.owned==1 and d.pickups.objetos.size()==38 and d.pickups.objetos.all(func(q):return q.t==0.),"Nueva partida restaura todos los pickups y pistola inicial")
- d.pickups.render();check(d.pickups.senales.multimesh.visible_instance_count==0,"Nueva partida vuelve a sellar las siete armas")
+ d.pickups.render();check(d.pickups.senales.multimesh.visible_instance_count==7 and d.pickups.encendidas==0,"Nueva partida vuelve a sellar las siete armas")
  print("ARCADE PICKUPS · ",errores," fallos");g.queue_free();await process_frame;quit(errores)

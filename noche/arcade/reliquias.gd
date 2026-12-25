@@ -91,7 +91,7 @@ func texto(b)->Array:
  if mirada.id==OTRAS:
   var cuesta:int=b.precio_otras()
   return ["CAMBIAR LAS TRES","Gratis" if cuesta==0 else "Cuesta %d CR"%cuesta]
- var filas=[b.carta(mirada.id).nombre,b.texto(mirada.id)]
+ var filas=[b.nombre(mirada.id),b.texto(mirada.id)]
  var pista:String=b.pista(mirada.id)
  if not pista.is_empty():filas.append(pista)
  return filas
@@ -125,4 +125,4 @@ func render(b):
   n.icono.texture=Arte.icono(ICONO_OTRAS if r.id==OTRAS else b.carta(r.id).icono)
   n.icono.pixel_size=(1.5 if elegida else 1.25)/maxf(1.,n.icono.texture.get_height())
   n.icono.position.y=.98+.09*sin(reloj*3.+i)
-  n.nombre.text="CAMBIAR" if r.id==OTRAS else b.carta(r.id).nombre;n.nombre.modulate=col
+  n.nombre.text="CAMBIAR" if r.id==OTRAS else b.nombre(r.id);n.nombre.modulate=col

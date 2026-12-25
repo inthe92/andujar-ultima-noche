@@ -66,6 +66,7 @@ var en_aire:=false
 var extra:=0 # manos ganadas que aún no han salido
 var bajas:=0
 var ganadas:=0 # niveles subidos en esta oleada, se pagan al caer el jefe
+var empuje:=0 # niveles ya pagados: la próxima reliquia vale por uno más cada uno
 var nivel_jugador:=1
 var disparos:=0
 var cambio:=false
@@ -77,10 +78,14 @@ func nivel(id:String)->int:return int(niveles.get(id,0))
 func meta(id:String)->int:return int(compras.get(id,0))
 func texto(id:String)->String:
  var filas:Array=carta(id).texto
- return filas[mini(nivel(id),filas.size()-1)]
+ return filas[mini(nivel(id)+saltos(id)-1,filas.size()-1)]
+# Cuántos niveles sube de golpe si la coges ahora.
+func saltos(id:String)->int:
+ return clampi(CARTAS[id].texto.size()-nivel(id),1,1+empuje) if CARTAS.has(id) else 1
+func nombre(id:String)->String:return carta(id).nombre+(" ×%d"%saltos(id) if saltos(id)>1 else "")
 
 func empezar(d,p,compradas:Dictionary):
- activa=true;antigua=false;extra=0;bajas=0;ganadas=0;nivel_jugador=1;disparos=0;cambio=false;balas.limpiar();reliquias.limpiar();niveles={};oferta=[];tiradas=0;cuenta=0;cola=[];en_aire=false
+ activa=true;antigua=false;extra=0;bajas=0;ganadas=0;empuje=0;nivel_jugador=1;disparos=0;cambio=false;balas.limpiar();reliquias.limpiar();niveles={};oferta=[];tiradas=0;cuenta=0;cola=[];en_aire=false
  compras=compradas.duplicate()
  angel=meta("angel")>0
  p.armour=mini(100,p.armour+15*meta("chaleco"))
@@ -163,21 +168,40 @@ func otras(d,p)->bool:
 func elegir(d,p,i:int)->String:
  if i<0 or i>=oferta.size():return ""
  var id:String=oferta[i];oferta=[]
+ var titulo=nombre(id);var sobra=empuje;empuje=0
  match id:
   "r_vida":p.hp=mini(p.arcade_vida_max,p.hp+50);p.armour=mini(100,p.armour+50)
   "r_traca":p.arcade_granadas+=3
   "r_balas":municion(p,1.)
   _:
-   niveles[id]=nivel(id)+1
-   if id=="traca":p.arcade_granadas+=2
+   var n=clampi(CARTAS[id].texto.size()-nivel(id),1,1+sobra);sobra-=n-1
+   niveles[id]=nivel(id)+n
+   if id=="traca":p.arcade_granadas+=2*n
    elif id=="barril":barriles(d)
+ var regalo=repartir(d,p,sobra)
  aplicar(d,p);p.hp=mini(p.hp,p.arcade_vida_max)
  cambio=true
- d.anuncio=carta(id).nombre;d.aviso=1.8
+ d.anuncio=titulo+(" · Y "+regalo if not regalo.is_empty() else "");d.aviso=1.8 if regalo.is_empty() else 2.8
  # Cogerla revienta el sitio: abre hueco si te habían rodeado.
  cola.append({"p":p.p,"t":.01,"r":4.,"d":45.})
  if extra>0:extra-=1;ofrecer(d,p)
  return id
+# Lo que no cabe en la elegida sube otra que ya lleves; si no queda, una de arma.
+# Nunca regala un pacto. Devuelve los nombres para el aviso.
+func repartir(d,p,n:int)->String:
+ var dadas=PackedStringArray()
+ for i in n:
+  var libres=disponibles(p).filter(func(id):return not CARTAS[id].get("pacto",false))
+  var mias=libres.filter(func(id):return nivel(id)>0)
+  if mias.is_empty():mias=libres.filter(func(id):return CARTAS[id].get("arma",false))
+  if mias.is_empty():mias=libres
+  if mias.is_empty():break
+  var id:String=mias[d.rng.randi_range(0,mias.size()-1)]
+  niveles[id]=nivel(id)+1
+  if id=="traca":p.arcade_granadas+=2
+  elif id=="barril":barriles(d)
+  if not dadas.has(CARTAS[id].nombre):dadas.append(CARTAS[id].nombre)
+ return " Y ".join(dadas) if dadas.size()<3 else "%d MÁS"%dadas.size()
 
 # --- Efectos ----------------------------------------------------------------
 func municion(p,parte:float):
@@ -216,7 +240,7 @@ func baja(d,p,e):
  bajas+=1
  if bajas>=bajas_nivel(nivel_jugador):
   bajas-=bajas_nivel(nivel_jugador);nivel_jugador+=1;ganadas+=1
-  if d.aviso<=0.:d.anuncio="¡NIVEL %d!  MEJORA EXTRA AL CAER EL JEFE"%nivel_jugador;d.aviso=1.8
+  if d.aviso<=0.:d.anuncio="¡NIVEL %d!  LA PRÓXIMA RELIQUIA VALE POR %d"%[nivel_jugador,1+ganadas+empuje];d.aviso=1.8
  if nivel("infierno")>0 and float(e.get("brasa",0.))>0.:balas.estalla_ardiendo(self,e)
  if nivel("vino")>0 and int(e.get("arcade_baja_arma",-1)) in [Arms.BRUSH,Arms.DESBROZADORA]:p.hp=mini(p.arcade_vida_max,p.hp+2*nivel("vino"))
  if nivel("racimo")>0:balas.racimo(self,e.get("p",p.p))
@@ -230,8 +254,10 @@ func superada(d,p):
  if not activa:return
  if nivel("despensa")>0:municion(p,.5)
  if nivel("barril")>0:barriles(d)
- for i in 1+ganadas+int(d.superadas%JEFE_GRANDE==0):mano(d,p)
- ganadas=0
+ # Una mano por jefe y dos en los grandes. Los niveles no sueltan más manos:
+ # hacen más fuerte la siguiente reliquia, y así no hay que elegir cuatro veces.
+ empuje=mini(9,empuje+ganadas);ganadas=0
+ for i in 1+int(d.superadas%JEFE_GRANDE==0):mano(d,p)
 # Una vez por partida, si se ha comprado en la taberna.
 func salvar(d,p)->bool:
  if not angel:return false
@@ -260,7 +286,7 @@ func actualizar(sim,d,p,dt:float):
 
 # --- Guardado ---------------------------------------------------------------
 func guardar()->Dictionary:
- return {"niveles":niveles.duplicate(),"oferta":oferta.duplicate(),"compras":compras.duplicate(),"tiradas":tiradas,"angel":angel,"cuenta":cuenta,"extra":extra,"bajas":bajas,"nivel":nivel_jugador,"antigua":antigua}
+ return {"niveles":niveles.duplicate(),"oferta":oferta.duplicate(),"compras":compras.duplicate(),"tiradas":tiradas,"angel":angel,"cuenta":cuenta,"extra":extra,"empuje":empuje,"bajas":bajas,"nivel":nivel_jugador,"antigua":antigua}
 static func valido(s)->bool:
  if not s is Dictionary or not s.get("niveles") is Dictionary or not s.get("oferta") is Array or not s.get("compras") is Dictionary:return false
  for id in s.niveles:
@@ -268,10 +294,10 @@ static func valido(s)->bool:
  if s.oferta.size()>4 or not s.oferta.all(func(id):return id is String and not carta(id).is_empty()):return false
  for id in s.compras:
   if not id is String or not s.compras[id] is int or s.compras[id]<0 or s.compras[id]>9:return false
- return s.get("tiradas") is int and s.tiradas>=0 and s.tiradas<10000 and s.get("angel") is bool and s.get("cuenta") is int and s.cuenta>=0 and s.get("extra") is int and s.extra>=0 and s.extra<=9 and s.get("bajas") is int and s.bajas>=0 and s.bajas<10000 and s.get("nivel") is int and s.nivel>=1 and s.nivel<1000 and s.get("antigua") is bool
+ return s.get("tiradas") is int and s.tiradas>=0 and s.tiradas<10000 and s.get("angel") is bool and s.get("cuenta") is int and s.cuenta>=0 and s.get("extra") is int and s.extra>=0 and s.extra<=9 and s.get("empuje",0) is int and s.get("empuje",0)>=0 and s.get("empuje",0)<=9 and s.get("bajas") is int and s.bajas>=0 and s.bajas<10000 and s.get("nivel") is int and s.nivel>=1 and s.nivel<1000 and s.get("antigua") is bool
 func restaurar(d,p,s:Dictionary):
  activa=true;cola=[];en_aire=false
  antigua=s.is_empty() or s.antigua
  niveles=s.get("niveles",{}).duplicate();oferta=s.get("oferta",[]).duplicate();compras=s.get("compras",{}).duplicate()
- tiradas=s.get("tiradas",0);angel=s.get("angel",false);cuenta=s.get("cuenta",0);extra=s.get("extra",0);bajas=s.get("bajas",0);ganadas=0;nivel_jugador=s.get("nivel",1);disparos=0;cambio=false;balas.limpiar();reliquias.limpiar()
+ tiradas=s.get("tiradas",0);angel=s.get("angel",false);cuenta=s.get("cuenta",0);extra=s.get("extra",0);empuje=s.get("empuje",0);bajas=s.get("bajas",0);ganadas=0;nivel_jugador=s.get("nivel",1);disparos=0;cambio=false;balas.limpiar();reliquias.limpiar()
  aplicar(d,p)

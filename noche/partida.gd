@@ -422,6 +422,7 @@ func descarga(p,front,right,eye):
 		var limit=40.
 		for row in rows:limit=minf(limit,row[0])
 		if cristal.call(eye,front+UP*tan(p.dir.y),limit):return
+	if arcade:arcade.cofres.disparar(self,arcade,p,eye,front,rows)
 	if arcade and arcade.acciones.disparar_barril(self,arcade,p,eye,front,rows):return
 	var impactos=Arms.trace(rows,p)
 	var prev_kills:int=p.kills

@@ -59,6 +59,23 @@ func run():
  check(p.arcade_escudo<0 and e.life<=0 and p.hp<100,"Escudo se rompe y termina la retención")
  sim.enemies.clear()
  check(a.barriles.size()>=4 and a.barriles.size()<=a.MAX_BARRILES,"Barriles colocados en la ciudad navegable")
+ var Acc=a.get_script()
+ var limpios=func():return a.barriles.all(func(b):return d.pickups.objetos.all(func(o):return o.p.distance_to(b.p)>=Acc.HUECO_BARRIL) and sim.impulsos.pads.all(func(o):return o.p.distance_to(b.p)>=2.))
+ check(a.barriles.size()==8 and limpios.call(),"Ningún barril pisa un arma, un objeto ni una plataforma")
+ check(a.barriles.filter(func(b):return b.p.distance_to(d.natal)<22.).size()>=5,"Cinco barriles rodean la salida")
+ var juntos=true;var cuantos=99;var a_la_vista=false;var sitio_previo=p.p
+ for destino in [Vector3(8,0,-72),Vector3(36,0,-30),Vector3(0,0,16),Vector3(26,0,70)]:
+  p.p=sim.level.nodes.get_point_position(sim.level.nodes.get_closest_point(destino));p.dir=Vector2.ZERO
+  var antes=a.barriles.map(func(b):return b.p)
+  a.acercar_barriles(sim,d,p);juntos=juntos and limpios.call()
+  cuantos=mini(cuantos,a.barriles.filter(func(b):return b.p.distance_to(p.p)<34.).size())
+  for i in 8:
+   var v:Vector3=a.barriles[i].p-p.p
+   if a.barriles[i].p!=antes[i] and v.z<0. and sim.level.visible(p.p+Vector3.UP*1.4,a.barriles[i].p+Vector3.UP*.7):a_la_vista=true
+ check(juntos and not a_la_vista and cuantos>=4,"Los enteros te siguen por la ciudad, sin aparecer a la vista (%d cerca)"%cuantos)
+ a.barriles[2].vivo=false;var gastado=a.barriles[2].p;p.p=d.natal;a.acercar_barriles(sim,d,p)
+ check(not a.barriles[2].vivo and a.barriles[2].p==gastado,"El que explotó no vuelve")
+ a.barriles[2].vivo=true;p.p=sitio_previo
  var barril=a.barriles[0]
  var al=barril.p+Vector3.UP*.55
  var origen=al-Vector3.BACK*2.

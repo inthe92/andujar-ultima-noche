@@ -10,8 +10,8 @@ func run():
  root.add_child(g);g.set_process(false);g.set_physics_process(false);g.muted=true
  await process_frame;g.begin()
  var sim=g.sim;var d=sim.arcade;var l=sim.level;var p=sim.players[1]
- check(p.p.is_equal_approx(d.natal) and p.gun==Arms.SIDEARM and l.district(p.p)=="OLLERÍAS","Inicio en zona abierta, con pistola")
- check(not l.blocked(p.p,3.8),"Espacio libre alrededor del inicio")
+ check(p.p.is_equal_approx(d.natal) and p.gun==Arms.SIDEARM and l.district(p.p)=="PLAZA DE ESPAÑA","Inicio en la Plaza de España, con pistola")
+ check(not l.blocked(p.p,8.),"Espacio libre alrededor del inicio")
  var salidas=0
  for i in 12:
   var dir=Vector3.RIGHT.rotated(Vector3.UP,TAU*float(i)/12.)
@@ -27,7 +27,7 @@ func run():
  var ruta=l.nodes.get_point_path(l.nodes.get_closest_point(p.p),l.nodes.get_closest_point(shotgun))
  var dist=0.
  for i in range(1,ruta.size()):dist+=ruta[i].distance_to(ruta[i-1])
- check(ruta.size()>1 and dist>=6. and dist<18.,"Primera recogida alcanzable a "+str(snappedf(dist,.1))+" m de recorrido")
+ check(ruta.size()>1 and dist>=6. and dist<35.,"Primera recogida alcanzable a "+str(snappedf(dist,.1))+" m de recorrido")
  var frente=Vector3(sin(g.yaw),0,-cos(g.yaw))
  check(frente.dot((shotgun-p.p).normalized())>.98,"La cámara empieza mirando hacia la primera recogida")
  var meta=g.get_meta("arcade_vehiculos_reordenados")

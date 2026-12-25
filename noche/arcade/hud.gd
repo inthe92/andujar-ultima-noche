@@ -54,6 +54,8 @@ func avisos(g,d,w:float,y:float,extra:String=""):
  if boss!=null:y=decor.jefe(g,boss,cx,y+4.,w*.86 if vertical else minf(w*.44,460.))
  if d.aviso>0. and not g.sim.visita_iglesia:
   decor.titulo(g,d.anuncio,cx,y+27.,w*(.94 if vertical else .52),24,ALMA);y+=30.
+ var cuenta:int=0 if g.sim.visita_iglesia else d.cuenta_atras(g.sim)
+ if cuenta>0:decor.titulo(g,"OLEADA %d EN %d"%[d.ronda+1,cuenta],cx,y+33.,w*(.94 if vertical else .5),30,ORO if cuenta>3 else decor.SANGRE);y+=36.
  var poder:PackedStringArray=[]
  if g.weapon.get("arcade_berserk",0.)>0.:poder.append("BERSERK %d s"%ceili(g.weapon.arcade_berserk))
  if g.weapon.get("arcade_invul",0.)>0.:poder.append("INVULNERABLE")
@@ -72,7 +74,7 @@ func avisos(g,d,w:float,y:float,extra:String=""):
   # En vertical no cabe en una línea sin encogerse demasiado.
   for linea in (d.debilidades.consejo.split(" · ") if vertical else [d.debilidades.consejo]):
    decor.titulo(g,linea,cx,y+21.,w*(.94 if vertical else .6),17,ORO);y+=20.
- elif cartel.is_empty() and poder.is_empty() and boss==null and d.aviso<=0.:decor.titulo(g,ruta(g,d),cx,y+20.,w*(.94 if vertical else .5),16,ALMA)
+ elif cartel.is_empty() and poder.is_empty() and boss==null and d.aviso<=0. and cuenta==0:decor.titulo(g,ruta(g,d),cx,y+20.,w*(.94 if vertical else .5),16,ALMA)
 
 func dibujar(g):
  var w:float=g.hud.size.x;var h:float=g.hud.size.y
@@ -109,12 +111,40 @@ func dibujar(g):
     g.hud.draw_texture_rect(info.tex,Rect2(w*.13,y-alto,alto*tam.x/tam.y,alto),false)
    elif retenido.k<3:
     g.hud.draw_texture_rect_region(preload("res://noche/romeros.png"),Rect2(w*.1,y-w*.15,w*.15,w*.15),preload("res://noche/cofradia.gd").region(retenido.k,false))
+ guia_arma(g,d,w,h)
  avisos(g,d,w,banner,extra)
  if g.perfil_deck and g.rueda_deck and not g.rueda_deck.abierta:decor.titulo(g,"RB MANTÉN · RUEDA",w-100.,banner+20.,184.,15,ORO)
  if p.get("impulso_aire",false):decor.titulo(g,"¡IMPULSO!",cx,h*.67,240.,24,Color("#48ebff"))
  elif p.get("arcade_kick_fx",0.)>0. and p.get("arcade_remate_fx",0.)<=0.:decor.titulo(g,"¡PATADA!",cx,h*.67,240.,24,decor.SANGRE)
  elif p.get("note",0.)>0. and ["MUNICIÓN","SALUD","ESCUDO:","CARGADOR"].any(func(pre):return str(p.get("msg","")).begins_with(pre)):decor.titulo(g,p.msg,cx,h*.67,w*.6,20,ORO)
  indicador_remate.dibujar(g,d,w,y)
+
+# Hacia el arma más cercana que ya puedes coger: un rombo encima si la tienes
+# delante, y pegado al borde con una flecha si te queda de lado o a la espalda.
+# Con la vida en las últimas, lleva a lo más cercano que cure.
+func guia_arma(g,d,w:float,h:float):
+ if g.map or g.sim.visita_iglesia:return
+ var jugador=g.sim.players[1];var apuro:bool=jugador.hp<=d.cofres.APURO
+ var o:Dictionary=d.cofres.cura_cerca(d,jugador) if apuro else {}
+ apuro=not o.is_empty()
+ if not apuro and not d.iglesia and d.jefe(g.sim)==null:o=d.pickups.proxima(jugador)
+ if o.is_empty():return
+ var tinte:Color=decor.SANGRE if apuro else ORO
+ var delta:Vector3=o.p-g.sim.players[1].p
+ var giro=wrapf(atan2(delta.x,-delta.z)-g.yaw,-PI,PI)
+ var rotulo="%s · %d m"%["VIDA" if apuro else Arms.ARCADE_NAMES[o.gun],roundi(o.dist)]
+ var ancho=minf(w*.42,190.);var margen=ancho*.5+12.;var y=h*.36
+ var en=Vector2.ZERO;var delante=absf(giro)<PI*.45
+ if delante:
+  en=g.camera.unproject_position(o.p+Vector3.UP*2.1)*Vector2(w,h)/Vector2(g.camera.get_viewport().get_visible_rect().size)
+  delante=en.x>margen and en.x<w-margen
+ if delante:
+  y=clampf(en.y,h*.24,h*.52)
+  decor.rombo(Vector2(en.x,y),8.,decor.NOCHE);decor.rombo(Vector2(en.x,y),5.5,tinte)
+  decor.titulo(g,rotulo,en.x,y-12.,ancho,15,tinte)
+ else:
+  var lado=signf(giro) if giro!=0. else 1.
+  decor.titulo(g,rotulo+"  ▶" if lado>0. else "◀  "+rotulo,w-margen if lado>0. else margen,y,ancho,15,tinte)
 
 func boton(g,rect:Rect2,etiqueta:String,col:Color=ALMA,activo=false,cuerpo=18):
  decor.panel(g,rect,activo)
@@ -334,6 +364,7 @@ func dibujar_tactil(g,d,w:float,h:float):
  if h>w:decor.mancha(Rect2(0.,apoyo,w,h-apoyo),decor.NOCHE)
  g.screen_damage.veil(g.hud,Vector2(w,h),g.hp,g.clock)
  g.draw_reticle()
+ guia_arma(g,d,w,h)
  avisos(g,d,w,cabecera_tactil(g,d,w))
  if g.weapon.get("impulso_aire",false):decor.titulo(g,"¡IMPULSO!",w*.5,h*.63,240.,24,Color("#48ebff"))
  pie_tactil(g,w,h,y)

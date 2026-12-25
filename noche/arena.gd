@@ -351,7 +351,7 @@ func prepare():
 			sim.arcade.bendiciones.balas.montar(city);sim.arcade.bendiciones.reliquias.montar(city)
 			sim.arcade.leyendas.montar(city)
 			sim.arcade.botin.montar(city)
-			sim.arcade.pickups.montar(city)
+			sim.arcade.pickups.montar(city);sim.arcade.cofres.montar(city)
 			sim.arcade.demonios.montar(city)
 			sim.arcade.demonios.precargar_inicial()
 			sim.arcade.acciones.montar(city,city.cam)
@@ -809,6 +809,7 @@ func entrar_iglesia_arcade()->bool:
 	# Sustituir objetos exteriores por suministros de la iglesia sin
 	# alterar las reservas ni el arsenal de la partida previa.
 	d.pickups.interior(nivel,d.puntos,p.p)
+	d.cofres.preparar(nivel,d.puntos,d.pickups.objetos,d.acciones.barriles,[nivel.ORIGEN+Vector3(-10,0,2),nivel.ORIGEN+Vector3(10,0,-3)])
 	carnage.reset()
 	clear_input()
 	enemy_sounds.clear()
@@ -1502,7 +1503,7 @@ func _process(dt):
 		sim.arcade.cohetes.render()
 		sim.arcade.bendiciones.balas.render();sim.arcade.bendiciones.reliquias.render(sim.arcade.bendiciones);sim.arcade.leyendas.render(self,dt)
 		sim.arcade.botin.render()
-		sim.arcade.pickups.render()
+		sim.arcade.pickups.render();sim.arcade.cofres.render()
 		if sim.arcade.acciones.raiz:sim.arcade.acciones.render(sim.players[1])
 	if musica_arcade:musica_arcade.avanzar(self,dt)
 	else:update_music(dt,fiesta,story_view and sim.rescue.reading)

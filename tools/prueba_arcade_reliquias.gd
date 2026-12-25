@@ -20,7 +20,9 @@ func run():
  for i in 8:b.baja(d,p,{"p":p.p,"k":0})
  check(b.nivel_jugador==2 and b.oferta.is_empty(),"Ocho bajas: nivel 2, y en plena oleada no sale nada")
  d.superadas=1;b.superada(d,p)
- check(b.extra==1 and b.oferta.size()==3 and b.oferta.any(func(id):return b.carta(id).get("arma",false)),"Al caer el jefe, tres reliquias con al menos una de arma, y otra mano por el nivel")
+ check(b.extra==0 and b.empuje==1 and b.oferta.size()==3 and b.oferta.any(func(id):return b.carta(id).get("arma",false)),"Al caer el jefe, tres reliquias con al menos una de arma, en una sola tanda")
+ var arma:String=b.oferta.filter(func(id):return b.carta(id).get("arma",false))[0]
+ check(b.saltos(arma)==2 and b.nombre(arma).ends_with("×2"),"El nivel subido hace que valga por dos, y se dice")
  tick(sim,d,p,30)
  var r=b.reliquias.puestas
  check(g.state=="play" and r.size()==3,"Salen al suelo sin pausar la partida")
@@ -34,7 +36,16 @@ func run():
  check(b.reliquias.puestas.size()>0 and b.reliquias.puestas.all(func(q):return q.p.distance_to(p.p)<16.),"Si te alejas, te siguen")
  tick(sim,d,p,40)
  var q=b.reliquias.puestas[1];p.p=q.p;tick(sim,d,p,2)
- check(b.niveles=={q.id:1} and b.oferta.is_empty() and b.reliquias.puestas.is_empty() and b.cambio,"Pisar una la da y retira las otras")
+ check(b.niveles.get(q.id,0)>=1 and b.niveles.values().reduce(func(x,y):return x+y,0)==2 and b.empuje==0 and b.oferta.is_empty() and b.reliquias.puestas.is_empty() and b.cambio,"Pisar una la da y retira las otras")
+ # Niveles que no caben: van a otra que ya lleves, y nunca regalan un pacto.
+ b.niveles={"explosivas":1};b.empuje=9;b.oferta=["animas","ojo","r_vida"];b.elegir(d,p,0)
+ check(b.niveles.animas==3 and b.niveles.explosivas==3 and b.niveles.values().reduce(func(x,y):return x+y,0)==11,"No se pierde ningún nivel")
+ check(b.niveles.keys().all(func(id):return not b.carta(id).get("pacto",false) and b.niveles[id]<=b.carta(id).texto.size()),"Sin pactos de regalo ni niveles imposibles")
+ # Manos por oleada: una, y dos en los jefes grandes.
+ for ola in [1,2,4,5,10]:
+  b.oferta=[];b.extra=0;b.empuje=0;b.ganadas=3;d.superadas=ola;b.superada(d,p)
+  check(b.extra==int(ola%5==0) and b.empuje==3,"Oleada %d: %d tandas"%[ola,1+b.extra])
+ b.oferta=[];b.extra=0;b.empuje=0;b.niveles={}
  # Dos manos seguidas no se pisan.
  b.mano(d,p);b.mano(d,p);check(b.extra==1,"La segunda mano espera")
  b.elegir(d,p,0);check(b.extra==0 and b.oferta.size()==3,"Y sale al coger la primera")
@@ -82,9 +93,14 @@ func run():
  b.niveles={};b.oferta=[];b.extra=0;b.ganadas=0;b.aplicar(d,p);sim.enemies.clear();b.reliquias.limpiar()
  d.ronda=3;d.superadas=2;d.pendientes=0;d.jefe_derrotado=true;d.pausa=0.;p.p=d.natal;p.hp=100;p.armour=100;p.safe=99.
  var siempre=true;var vistas=0
- for i in 330:
-  g._physics_process(1./60.);siempre=siempre and g.state=="play";vistas=maxi(vistas,b.reliquias.puestas.size())
+ var cuentas={}
+ d.combo=5;d.combo_tiempo=3.
+ for i in 700:
+  g._physics_process(1./60.);cuentas[d.cuenta_atras(sim)]=true
+  if i==500:check(d.combo==5,"La racha espera durante el contador")
+  siempre=siempre and g.state=="play";vistas=maxi(vistas,b.reliquias.puestas.size())
  check(d.superadas==3 and vistas>=3 and siempre,"El jefe suelta las reliquias y la partida no se para ni un paso")
+ check(range(11).all(func(n):return cuentas.has(n)) and cuentas.size()==11,"El contador baja de 10 a 0")
  check(d.ronda==4 and d.vivos(sim)+d.pendientes>0 and b.reliquias.puestas.size()>=3,"La oleada siguiente empieza con las reliquias aún en el suelo")
  var Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd");var nuevos=[]
  for id in Ben.CARTAS:
@@ -93,13 +109,14 @@ func run():
   if c.get("arma",false) or c.get("evolucion",false):nuevos.append(c.icono)
  check(nuevos.size()==12 and nuevos.all(func(n):return nuevos.count(n)==1 and n>=Arte.RELIQUIA),"Doce iconos propios, sin repetir")
  # Guardado con mejoras, y guardado antiguo sin ellas.
- b.niveles={"animas":2,"sangre":1};b.oferta=["rebote","ojo","r_vida"];b.nivel_jugador=7;b.bajas=5;b.extra=2;b.angel=true
+ b.niveles={"animas":2,"sangre":1};b.oferta=["rebote","ojo","r_vida"];b.nivel_jugador=7;b.bajas=5;b.extra=2;b.empuje=3;b.angel=true
  var s=b.guardar()
  check(Ben.valido(s),"Estado de mejoras válido")
  var roto=s.duplicate(true);roto.niveles={"animas":9};var raro=s.duplicate(true);raro.oferta=["nada"]
  check(not Ben.valido(roto) and not Ben.valido(raro),"Nivel imposible o reliquia inventada se rechazan")
  var otra=Ben.new();otra.restaurar(d,p,s)
- check(otra.niveles==b.niveles and otra.oferta==b.oferta and otra.nivel_jugador==7 and otra.extra==2 and otra.angel and not otra.antigua and p.arcade_vida_max==60,"Continuar devuelve mejoras, nivel y manos pendientes")
+ check(otra.niveles==b.niveles and otra.oferta==b.oferta and otra.nivel_jugador==7 and otra.extra==2 and otra.empuje==3 and otra.angel and not otra.antigua and p.arcade_vida_max==60,"Continuar devuelve mejoras, nivel y manos pendientes")
+ var previo=s.duplicate(true);previo.erase("empuje");check(Ben.valido(previo),"Los guardados de antes siguen valiendo")
  otra.restaurar(d,p,{});check(otra.activa and otra.antigua and otra.niveles.is_empty() and p.arcade_vida_max==100,"Un guardado antiguo sigue y no se borra al morir")
  # Ángel: una sola vez.
  b.niveles={};b.angel=true;b.aplicar(d,p);p.hp=1;p.armour=0;p.arcade_invul=0.;p.safe=0.;sim.wound(p,50,Vector3.FORWARD)

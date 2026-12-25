@@ -25,7 +25,7 @@ func run():
  check(d.ronda==1 and d.restantes(sim)==17 and d.vivos(sim)>=1 and d.vivos(sim)<=3,"Primera oleada de 17, aparición gradual")
  check(sim.enemies.all(func(e):return not sim.level.blocked(e.p,.12)), "Enemigos en espacio navegable")
  # La primera oleada se gana con la pistola; después se recoge la escopeta.
- var escopeta=d.pickups.objetos[0]
+ var escopeta=d.pickups.objetos.filter(func(q):return q.gun==preload("res://noche/armas.gd").SHOTGUN)[0]
  var regreso=p.p
  p.p=escopeta.p;d.pickups.actualizar(sim,p,d.botin,.2);p.p=regreso
  check(p.owned==1,"Escopeta sellada en la primera oleada")

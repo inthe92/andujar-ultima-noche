@@ -5,7 +5,7 @@
 El Arcade pasa a ser una partida que se rompe a tu favor y que da motivos para volver.
 
 - **Al caer el jefe salen reliquias en el suelo.** Pisas una y las otras desaparecen. No hay menú ni pausa, y la oleada siguiente no espera. Si te alejas, te siguen.
-- Se elige una por jefe, otra por cada nivel subido con las bajas de la oleada y otra más cada cinco oleadas. Durante la oleada no sale ninguna.
+- Se elige una por jefe, otra por cada nivel (regla sustituida: ver `2026-12-25-arcade-una-reliquia-por-jefe.md`) subido con las bajas de la oleada y otra más cada cinco oleadas. Durante la oleada no sale ninguna.
 - **Armas rotas, que se acumulan:** balas perseguidoras, explosivas, que rebotan, en abanico, de brasa, dedo suelto, muerte en racimo y cargador sin fin.
 - **Cuatro evoluciones** (Santa Compaña, Tormenta de Campanas, Tracatrá e Infierno Andante). Salen seguro al tener una mejora al máximo y su pareja. El cartel avisa de lo que encaja.
 - Quince bendiciones y tres pactos, muy fuertes y con castigo.

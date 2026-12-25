@@ -54,7 +54,7 @@ func run():
   if sim.finished:
    fin=sim.timer;duraciones.append(fin-comienzo);break
  print("Duraciones ideales de las olas: ",duraciones," · total ",fin)
- check(fin>=1100. and fin<=1250. and d.victoria and d.superadas==20,"Final ideal aproximadamente veinte minutos")
+ check(fin>=1100. and fin<=1340. and d.victoria and d.superadas==20,"Final ideal de veinte a veintidós minutos, con contador entre oleadas")
  check(jefes.size()==20 and transicion==20 and normales_vivos==total-20 and p.kills==total+companeros,"Un cierre jefe por ola; iglesia en 20; sin perder apariciones")
  check(cap<=d.MAX_VIVOS and respira>0,"Cap intacto y aviso de respiro visible")
  sim.finished=false

@@ -17,7 +17,12 @@ const VIDA_REMATE=28.
 const MAX_GRANADAS=4
 const MAX_BARRILES=8
 const MAX_PREMIOS=8
-const ANCLAS=[Vector3(-3,0,-77),Vector3(14,0,-57),Vector3(43,0,-37),Vector3(55,0,-12),Vector3(10,0,20),Vector3(37,0,45),Vector3(-31,0,69),Vector3(-43,0,102)]
+const Impulsos=preload("res://noche/arcade/impulsos.gd")
+# Cinco alrededor de la plaza donde empieza la partida y tres en las bocas hacia
+# el resto de la ciudad. Luego siguen al jugador: ver acercar_barriles.
+const ANCLAS=[Vector3(-26,0,67),Vector3(-49,0,66),Vector3(-48,0,80),Vector3(-34,0,87),Vector3(-37,0,59),Vector3(-19,0,46),Vector3(8,0,26),Vector3(12,0,76)]
+const HUECO_BARRIL=2.6 # con armas, objetos y plataformas
+const BARRIL_LEJOS=34.
 const PREMIOS=["BERSERK","MEGASALUD","INVULNERABILIDAD","CAOS"]
 const COLORES=[Color("#fa5343"),Color("#7bdd7e"),Color("#f9d56e"),Color("#ec82fc")]
 var granadas:Array=[]
@@ -42,10 +47,32 @@ func equipar(p):
  p.arcade_eye=1.48;p.arcade_marcha=1.;p.arcade_ads=false
  p.arcade_linterna=false;p.arcade_escudo=-1;p.arcade_escudo_hp=0
  p.arcade_berserk=0.;p.arcade_arma_preberserk=-1;p.arcade_invul=0.;p.arcade_burla_cd=0.;p.arcade_grenade_fx=0.;p.arcade_taunt_fx=0.
-func preparar(level,puntos:Array):
+# Un barril no pisa nunca un arma, un objeto ni una plataforma de salto.
+static func sitio_barril(level,q:Vector3,objetos:Array)->bool:
+ return not level.blocked(q,.82) and not objetos.any(func(o):return o.p.distance_squared_to(q)<HUECO_BARRIL*HUECO_BARRIL) and not Impulsos.ANCLAS.any(func(a):return a.distance_squared_to(q)<HUECO_BARRIL*HUECO_BARRIL)
+# Al acabar la oleada, los que siguen enteros pero lejos pasan a tu zona, uno por
+# lado y sin que los veas aparecer. Los que ya explotaron no vuelven.
+func acercar_barriles(sim,d,p):
+ var lejos=barriles.filter(func(b):return b.vivo and b.p.distance_to(p.p)>BARRIL_LEJOS)
+ if lejos.is_empty():return
+ var frente=Vector3(sin(p.dir.x),0,-cos(p.dir.x));var lados={}
+ for b in barriles:
+  if b.vivo and not b in lejos:lados[d.sector_aparicion(b.p,p.p)]=lados.get(d.sector_aparicion(b.p,p.p),0)+1
+ var sitios=[]
+ for q in d.puntos:
+  var dist:float=q.distance_to(p.p)
+  if dist>8. and dist<22. and absf(q.y-p.p.y)<1.5 and sitio_barril(sim.level,q,d.pickups.objetos):sitios.append({"p":q,"lado":d.sector_aparicion(q,p.p),"nota":absf(dist-13.)+d.rng.randf()*3.})
+ for b in lejos:
+  sitios=sitios.filter(func(s):return not barriles.any(func(o):return o.vivo and o.p.distance_squared_to(s.p)<25.))
+  if sitios.is_empty():return
+  sitios.sort_custom(func(x,y):return x.nota+6.*lados.get(x.lado,0)<y.nota+6.*lados.get(y.lado,0))
+  for s in sitios.slice(0,24):
+   if frente.dot((s.p-p.p).normalized())>0. and sim.level.visible(p.p+Vector3.UP*1.4,s.p+Vector3.UP*.7):continue
+   b.p=s.p;lados[s.lado]=lados.get(s.lado,0)+1;break
+func preparar(level,puntos:Array,objetos:Array=[]):
  barriles.clear();barril_desde.clear()
  for anchor in ANCLAS:
-  var opciones=puntos.filter(func(q):return q.distance_to(anchor)<12. and not level.blocked(q,.82) and not barriles.any(func(b):return b.p.distance_squared_to(q)<16.))
+  var opciones=puntos.filter(func(q):return q.distance_to(anchor)<12. and sitio_barril(level,q,objetos) and not barriles.any(func(b):return b.p.distance_squared_to(q)<16.))
   if opciones.is_empty():continue
   opciones.sort_custom(func(a,b):return a.distance_squared_to(anchor)<b.distance_squared_to(anchor))
   barriles.append({"p":opciones[0],"vivo":true})
@@ -73,7 +100,8 @@ func patada(sim,d,p,front):
  var e=objetivo_remate(sim,p,front)
  p.arcade_kick=.55;p.arcade_kick_fx=.3;patadas+=1
  if e==null:e=objetivo(sim,p,front,DISTANCIA_REMATE)
- if e==null:return
+ # Sin nadie delante, la patada abre cofres.
+ if e==null:d.cofres.patada(sim,d,p,front);return
  if es_rematable(e):
   d.resaca.dano(sim,d,p,e,e.life+1.,-1,e.get("jefe_arcade",false))
   # Las fases del jefe nunca se saltan ni se premia una baja inexistente.
@@ -205,6 +233,7 @@ func detonar_barriles(sim,d,p,at:Vector3,radio:float):
  var focos=[[at,radio]]
  while not focos.is_empty():
   var foco=focos.pop_front()
+  d.cofres.explosion(sim,d,p,foco[0],foco[1])
   for b in barriles:
    if not b.vivo or b.p.distance_squared_to(foco[0])>=foco[1]*foco[1] or not sim.level.visible(foco[0]+Vector3.UP*.5,b.p+Vector3.UP*.5):continue
    b.vivo=false

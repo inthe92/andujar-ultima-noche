@@ -9,7 +9,7 @@ func run():
  root.add_child(g);g.set_process(false);g.set_physics_process(false);g.muted=true
  await process_frame;g.begin()
  var sim=g.sim;var d=sim.arcade;var z=d.zonas;var p=sim.players[1]
- check(z.final_abierto() and z.creditos==0 and p.p.z<-58. and not g.city.has_node("AccesosArcade"),"Ollerías inicial, mapa abierto y sin objeto de barreras")
+ check(z.final_abierto() and z.creditos==0 and sim.level.district(p.p)=="PLAZA DE ESPAÑA" and not g.city.has_node("AccesosArcade"),"Plaza de España inicial, mapa abierto y sin objeto de barreras")
  check(sim.level.arcade_limite_perfil.is_empty() and is_inf(sim.level.arcade_limite_z),"Sin fronteras físicas ni perfil de bloqueo")
  check(d.puntos.size()>1850 and d.puntos.all(func(q):return not sim.level.arcade_bloqueado(q,.64)),"Toda la red navegable desde la primera ola")
  check(g.district.alcorques_urbanos.get("alcorques",0)>=30,"Se conserva el atrezzo de toda la ciudad")

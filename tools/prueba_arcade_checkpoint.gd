@@ -70,7 +70,7 @@ func run():
  tap(g.checkpoint_rect(0).get_center())
  sim=g.sim;d=sim.arcade;p=sim.players[1]
  check(g.state=="play" and d.ronda==19 and d.superadas==19 and p.hp==55,"Título continúa desde la 19")
- d.actualizar(sim,1.3)
+ d.pausa=1.2;d.actualizar(sim,1.3)
  check(d.iglesia and d.ronda==20 and d.pendientes>0 and p.hp==55,"San Miguel y oleada 20 conservan vida")
  d.superadas=20;d.victoria=true;sim.finished=true;g.reflect()
  check(g.state=="won" and not FileAccess.file_exists(ruta) and not g.checkpoint_disponible(),"Victoria elimina el checkpoint finito")

@@ -14,6 +14,12 @@ const MAX_ARMAS=6
 const MAX_SENALES=7
 const RADIO_SENAL=.82
 const ALTURA_SENAL=2.65
+# Señal de cada arma. Lista para coger: círculo encendido y columna de casi ocho
+# metros, que asoma por encima de naranjos y coches. Sellada: baja y apagada.
+const SENAL_LISTA=Color(1.35,1.15,1.,2.6)
+const SENAL_SELLADA=Color(.78,.66,.95,.85)
+const ALTO_LISTA=3.
+const LEJOS_MARCA=5.
 const TEX_SELLO="res://noche/arcade/recursos_propios/pentagrama_spawn.png"
 const MAX_SUMINISTROS=31
 const SECRETOS=[Vector3(-19,0,-58),Vector3(53,0,-35),Vector3(-24,0,20),Vector3(55,0,67),Vector3(-45,0,86)]
@@ -24,7 +30,8 @@ const RADIO=1.35
 const REQUISITO={Arms.SHOTGUN:1,Arms.RIFLE:2,Arms.BRUSH:3,Arms.DOBLE:5,Arms.DESBROZADORA:6,Arms.BALLESTA:8,Arms.LANZACOHETES:9}
 const RADIO_CARTEL=4.5
 const TINTE_SELLO=Color(.58,.52,.66)
-# Recorrido aproximado desde Ollerías hasta Plaza de España y ramales.
+# Recorrido aproximado desde Ollerías hasta Plaza de España, donde empieza la
+# partida. Los sitios no cambian: los guardados los reconocen por su posición.
 # Cada ancla se ajusta al nodo alcanzable libre más cercano.
 const ANCLAS=[Vector3(-3,0,-77),Vector3(10,0,-58),Vector3(29,0,-37),Vector3(33,0,-9),Vector3(3,0,12),Vector3(50,0,22),Vector3(-12,0,43),Vector3(26,0,67),Vector3(-32,0,100)]
 var objetos:Array=[]
@@ -37,6 +44,7 @@ var armas:MultiMeshInstance3D
 var suministros:MultiMeshInstance3D
 var ballesta:Sprite3D
 var senales:MultiMeshInstance3D
+var encendidas:=0 # señales de armas que ya se pueden coger
 func libre(l,puntos:Array,at:Vector3,min_dist:float)->Vector3:
  var mejor=Vector3.INF;var score=INF
  for q in puntos:
@@ -50,8 +58,9 @@ func agregar(l,puntos,at,gun:int,k:int,espera:float,min_dist:float):
  objetos.append({"p":q,"gun":gun,"k":k,"espera":espera,"t":0.})
 func preparar(l,puntos:Array,natal:Vector3):
  objetos.clear();tiempo=0.;acumulado=0.;superadas=0;cartel=""
- # Seis armas propias en calles separadas, pistola inicial.
- var ids=[Arms.SHOTGUN,Arms.BRUSH,Arms.RIFLE,Arms.DOBLE,Arms.DESBROZADORA,Arms.LANZACOHETES,Arms.BALLESTA]
+ # Siete armas en calles separadas. Cuanto antes se rompe su sello, más cerca
+ # de la plaza: la escopeta al lado y el lanzacohetes al fondo de Ollerías.
+ var ids=[Arms.LANZACOHETES,Arms.BALLESTA,Arms.DOBLE,Arms.SHOTGUN,Arms.RIFLE,Arms.BRUSH,Arms.DESBROZADORA]
  var sitios=[0,2,4,8,6,7,5]
  for i in ids.size():
   agregar(l,puntos,ANCLAS[sitios[i]],ids[i],-1,0.,6.)
@@ -186,7 +195,9 @@ static func malla_senal()->ArrayMesh:
  var mesh=st.commit()
  # Indicador vertical de baja opacidad: brillante en la base, invisible
  # arriba. No oculta el sprite ni aumenta el coste al número de enemigos.
- st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES);st.set_material(material_senal(false))
+ # Sólo se dibuja la pared del fondo: el arma queda siempre por delante.
+ var fondo=material_senal(false);fondo.cull_mode=BaseMaterial3D.CULL_FRONT
+ st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES);st.set_material(fondo)
  var bandas=[Vector2(.025,.25),Vector2(.35,.15),Vector2(1.65,.075),Vector2(ALTURA_SENAL,0.)]
  for i in 16:
   var a=TAU*float(i)/16.;var b=TAU*float(i+1)/16.
@@ -196,7 +207,7 @@ static func malla_senal()->ArrayMesh:
  st.commit(mesh)
  return mesh
 func montar_senales():
- var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=malla_senal()
+ var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=malla_senal()
  mm.instance_count=MAX_SENALES;mm.visible_instance_count=0
  senales=MultiMeshInstance3D.new();senales.name="SenalesArmas";senales.multimesh=mm
  senales.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -212,17 +223,29 @@ func montar(parent:Node3D):
  ballesta.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y;ballesta.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
  ballesta.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;vista.add_child(ballesta);ballesta.hide()
  montar_senales()
+# El arma más cercana que ya se puede coger y aún no llevas, para el indicador.
+func proxima(p)->Dictionary:
+ var mejor={};var dist=INF
+ for d in objetos:
+  if d.gun<0 or d.t!=0. or sellada(d.gun,superadas) or p.owned&(1<<d.gun):continue
+  var q:float=d.p.distance_to(p.p)
+  if q<dist:dist=q;mejor=d
+ return {"p":mejor.p,"gun":mejor.gun,"dist":dist} if not mejor.is_empty() and dist>LEJOS_MARCA else {}
 func render():
  if not is_instance_valid(vista):return
  var cam=vista.get_viewport().get_camera_3d()
- var ai=0;var si=0;var mi=0
+ var ai=0;var si=0;var mi=0;encendidas=0
  if is_instance_valid(ballesta):ballesta.hide()
  for d in objetos:
   if d.t!=0.:continue
-  # Sellada: se ve apagada y sin círculo ni columna.
+  # Sellada: se ve apagada, con el círculo y la columna tenues.
   var sello:bool=d.gun>=0 and sellada(d.gun,superadas)
-  if d.gun>=0 and not sello and is_instance_valid(senales) and mi<MAX_SENALES:
-   senales.multimesh.set_instance_transform(mi,Transform3D(Basis.IDENTITY,d.p+Vector3.UP*.035));mi+=1
+  if d.gun>=0 and is_instance_valid(senales) and mi<MAX_SENALES:
+   var pulso=1.+.10*sin(tiempo*3.)
+   var base=Basis.from_scale(Vector3(1.,1.,1.) if sello else Vector3(1.25*pulso,ALTO_LISTA,1.25*pulso))
+   senales.multimesh.set_instance_transform(mi,Transform3D(base,d.p+Vector3.UP*.035))
+   senales.multimesh.set_instance_color(mi,SENAL_SELLADA if sello else SENAL_LISTA);mi+=1
+   if not sello:encendidas+=1
   var at:Vector3=d.p+Vector3.UP*(.40+.085*sin(tiempo*2.+d.p.x))
   if d.gun==Arms.BALLESTA and is_instance_valid(ballesta):
    ballesta.position=d.p+Vector3.UP*(.60+.08*sin(tiempo*2.));ballesta.modulate=TINTE_SELLO if sello else Color.WHITE;ballesta.show()

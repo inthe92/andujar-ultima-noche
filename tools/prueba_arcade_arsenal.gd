@@ -78,7 +78,7 @@ func run():
   sim.enemies.clear();d.tras_tick(sim)
   if sim.finished:break
  print("RITMO IDEAL: ",sim.timer," s / ",d.superadas," olas / ",p.kills ," bajas")
- check(sim.finished and d.superadas>=20 and d.victoria and sim.timer>=1100. and sim.timer<=1250.,"Final cerca de 20 minutos con ejecución ideal")
+ check(sim.finished and d.superadas>=20 and d.victoria and sim.timer>=1100. and sim.timer<=1340.,"Final entre 20 y 22 minutos con ejecución ideal")
  check(d.zonas.final_abierto() and p.owned==Arms.ARCADE_MASCARA,"Ciudad abierta y arsenal desbloqueado")
  check(jefes.size()==20 and orden_jefes and jefes_rango,"Un jefe gigante, de ataque propio y al final de las veinte olas")
  check(jefes.get(5,"")=="NAZARENO DEL FUEGO" and jefes.get(10,"")=="PORTADOR DEL TRONO","Dos primeros grandes finales diferenciados")

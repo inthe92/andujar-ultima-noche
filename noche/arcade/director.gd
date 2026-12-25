@@ -8,7 +8,7 @@ const FINAL_OLA=20
 # Bajas seguidas, sin perder la racha, para cada ronda invitada.
 const RONDA_CADA=7
 const VENTANA_GRUPOS=53.
-const REPOSO_OLA=3.2
+const REPOSO_OLA=10. # contador a la vista, para coger reliquias y munición
 const VIGILAR_CADA=.65
 const LEJOS=27.
 const LEJOS_SEGUNDOS=2.5
@@ -58,6 +58,7 @@ var cohetes=preload("res://noche/arcade/cohetes.gd").new()
 var resaca=preload("res://noche/arcade/resaca.gd").new()
 var debilidades=preload("res://noche/arcade/debilidades.gd").new()
 var bendiciones=preload("res://noche/arcade/bendiciones.gd").new()
+var cofres=preload("res://noche/arcade/cofres.gd").new()
 var leyendas=preload("res://noche/arcade/leyendas.gd").new()
 var zonas=preload("res://noche/arcade/zonas.gd").new()
 var naranjos=preload("res://noche/arcade/naranjos.gd").new()
@@ -79,13 +80,14 @@ func preparar(sim):
  # Elegir solo puntos navegables de la componente donde comienza la partida.
  var l=sim.level
  zonas.preparar(l)
- natal=Vector3(8,0,-72) # tramo abierto, dentro del sector inicial
+ natal=Vector3(-38,0,72) # Plaza de España: 14 m libres alrededor
  var origin=l.nodes.get_closest_point(natal)
  if origin<0:return
  natal=l.nodes.get_point_position(origin)
  refrescar_puntos(l)
- acciones.preparar(l,puntos)
  pickups.preparar(l,puntos,natal)
+ acciones.preparar(l,puntos,pickups.objetos)
+ cofres.preparar(l,puntos,pickups.objetos,acciones.barriles)
 func mirada_inicial()->float:
  for obj in pickups.objetos:
   if obj.gun==Arms.SHOTGUN:
@@ -127,6 +129,9 @@ func vivos(sim)->int:
  for e in sim.enemies:
   if e.life>0:n+=1
  return n
+# Segundos hasta la siguiente oleada, o cero si no toca contar.
+func cuenta_atras(sim)->int:
+ return ceili(pausa) if ronda>0 and pausa>0. and superadas>=ronda and restantes(sim)==0 and not sim.finished else 0
 func restantes(sim)->int:return pendientes+vivos(sim)
 func jefe(sim):
  for e in sim.enemies:
@@ -420,11 +425,13 @@ func actualizar(sim,dt):
  acciones.actualizar(sim,self,p,dt)
  botin.actualizar(sim,p,dt)
  pickups.actualizar(sim,p,botin,dt)
+ cofres.actualizar(sim,p,dt)
  resaca.actualizar(sim,self,p,dt)
  leyendas.actualizar(sim,self,p,dt)
  cohetes.actualizar(sim,self,p,dt)
  bendiciones.actualizar(sim,self,p,dt)
- combo_tiempo=maxf(0.,combo_tiempo-dt)
+ # La racha espera durante el contador: no hay a quién disparar.
+ if cuenta_atras(sim)<=0:combo_tiempo=maxf(0.,combo_tiempo-dt)
  if combo_tiempo<=0.:combo=0
  vigilar_rezagados(sim,p,dt)
  if restantes(sim)==0:
@@ -541,7 +548,9 @@ func tras_tick(sim):
   puntuacion+=ronda*250
   zonas.creditos+=250
   superadas=maxi(superadas,ronda)
-  if sim.players.has(1):bendiciones.superada(self,sim.players[1])
+  if sim.players.has(1):
+   bendiciones.superada(self,sim.players[1])
+   if not iglesia:acciones.acercar_barriles(sim,self,sim.players[1])
   anuncio="¡JEFE ABATIDO · OLEADA LIMPIA!  +%d PTS"% (ronda*250)
   aviso=3.2
   if not leyendas.huellas.is_empty():anuncio="LOS NIÑOS CALLAN · SIGUE LAS HUELLAS";aviso=4.

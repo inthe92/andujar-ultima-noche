@@ -165,6 +165,13 @@ func correspondencias(actual:Array,salvado:Array,claves:Array)->Array:
  for i in actual.size():
   if mapa[i]>=0:continue
   var candidatos=[]
+  # Sólo hay una de cada arma: si ha cambiado de calle, sigue siendo la misma.
+  if int(actual[i].get("gun",-1))>=0:
+   for j in salvado.size():
+    if not usados.has(j) and salvado[j].get("gun",-1)==actual[i].gun:candidatos.append(j)
+   if candidatos.size()!=1:return []
+   mapa[i]=candidatos[0];usados[candidatos[0]]=true
+   continue
   for j in salvado.size():
    if usados.has(j):continue
    if claves.any(func(k):return actual[i].get(k,-1)!=salvado[j].get(k,-1)):continue
@@ -180,8 +187,7 @@ func restaurar(sim)->bool:
  # inequívocamente las recogidas, el menú conserva el guardado original.
  var objetos=correspondencias(d.pickups.objetos,datos.objetos,["k","gun","secreto"])
  var items=correspondencias(sim.items,datos.items,["kind"])
- var barriles=correspondencias(d.acciones.barriles,datos.barriles,[])
- if objetos.size()!=d.pickups.objetos.size() or objetos.size()!=datos.objetos.size() or items.size()!=sim.items.size() or items.size()!=datos.items.size() or barriles.size()!=d.acciones.barriles.size() or barriles.size()!=datos.barriles.size():return false
+ if objetos.size()!=d.pickups.objetos.size() or objetos.size()!=datos.objetos.size() or items.size()!=sim.items.size() or items.size()!=datos.items.size():return false
  for k in datos.jugador:p[k]=datos.jugador[k].duplicate() if datos.jugador[k] is Array else datos.jugador[k]
  p.p=punto_seguro(sim,datos.pos);p.dir=datos.dir;p.v=Vector3.ZERO;p.vy=0.;p.safe=2.
  p.arcade_caos=float(datos.director.caos_tiempo)>0.
@@ -191,12 +197,20 @@ func restaurar(sim)->bool:
  d.demonios.dar_por_vistas(datos.ola)
  d.leyendas.limpiar()
  if datos.has("leyendas"):d.leyendas.orden=datos.leyendas.duplicate()
- d.ronda=datos.ola;d.superadas=datos.ola;d.jefe_derrotado=true;d.pendientes=0;d.pausa=1.2
+ d.ronda=datos.ola;d.superadas=datos.ola;d.jefe_derrotado=true;d.pendientes=0;d.pausa=1.2 if d.bendiciones.oferta.is_empty() else d.REPOSO_OLA
  d.anuncio="PUNTO DE CONTROL · OLEADA %d"%siguiente();d.aviso=2.7
  sim.timer=datos.tiempo;sim.enemies.clear();sim.bolts.clear();sim.drops.clear()
  for i in d.pickups.objetos.size():d.pickups.objetos[i].t=datos.objetos[objetos[i]].t
  for i in sim.items.size():sim.items[i].wait=datos.items[items[i]].wait
- for i in d.acciones.barriles.size():d.acciones.barriles[i].vivo=datos.barriles[barriles[i]].vivo
+ # Los barriles se mueven con la partida: vuelven donde estaban, salvo que ese
+ # sitio lo ocupe ahora un arma o un objeto.
+ var nuevos:Array=d.acciones.barriles;d.acciones.barriles=[]
+ for i in datos.barriles.size():
+  var b=datos.barriles[i].duplicate()
+  if not d.acciones.sitio_barril(sim.level,b.p,d.pickups.objetos):
+   if i>=nuevos.size():continue
+   b.p=nuevos[i].p
+  d.acciones.barriles.append(b)
  d.botin.cajas=datos.cajas.duplicate(true);d.acciones.premios=datos.premios.duplicate(true)
  for k in ACCIONES:d.acciones.set(k,datos.acciones[k])
  for k in BOTIN:d.botin.set(k,datos.botin[k])
