@@ -118,6 +118,7 @@ def pruebas():
                              ("arcade_supervivencia", "ARCADE SUPERVIVENCIA · 0 fallos"),
                              ("arcade_atascos", "ARCADE ATASCOS · 0 fallos"),
                              ("arcade_hordas_cercanas", "ARCADE HORDAS CERCANAS · 0 fallos"),
+                             ("arcade_seleccion_rapida", "ARCADE SELECCION RAPIDA · 0 fallos"),
                              ("arcade_feedback", "ARCADE FEEDBACK · 0 fallos"),
                              ("arcade_haptica", "ARCADE HAPTICA · 0 fallos"),
                              ("arcade_deck", "ARCADE STEAM DECK · 0 fallos"),

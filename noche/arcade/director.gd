@@ -217,7 +217,7 @@ func seleccionar_cercano(sim,p,radio:float,jefe=false,reubicar=false,excluir=-1)
  if puntos.is_empty():return Vector3.INF
  preparar_vecindad(sim,p)
  var sectores=[0,0,0,0,0,0,0,0]
- var ocupados:Array=[]
+ var ocupados:Array[Vector3]=[]
  for e in sim.enemies:
   if e.life>0 and e.id!=excluir:
    sectores[sector_aparicion(e.p,p.p)]+=1;ocupados.append(e.p)
@@ -234,8 +234,13 @@ func seleccionar_cercano(sim,p,radio:float,jefe=false,reubicar=false,excluir=-1)
    var delta=q-p.p;delta.y=0.
    var dist=delta.length()
    if dist<rango.x or dist>rango.y or item.ruta>rango.z:continue
-   if sim.level.blocked(q,radio):continue
-   if ocupados.any(func(at):return Vector3(at).distance_squared_to(q)<2.25):continue
+   # Calles y coches no cambian: cada nodo se comprueba una vez por radio.
+   if not item.has(radio):item[radio]=not sim.level.blocked(q,radio)
+   if not item[radio]:continue
+   var ocupado=false
+   for at in ocupados:
+    if at.distance_squared_to(q)<2.25:ocupado=true;break
+   if ocupado:continue
    var detras=frente.dot(delta.normalized())<-.25
    var score=35.-absf(dist-ideal)*1.6-maxf(0.,float(item.ruta)-dist)*.45
    score-=1.4*sectores[sector_aparicion(q,p.p)]
@@ -246,7 +251,10 @@ func seleccionar_cercano(sim,p,radio:float,jefe=false,reubicar=false,excluir=-1)
   var reserva=Vector3.INF;var mejor=-INF
   # Rayos acotados, sin recorrer edificios y toda la ciudad cada aparición.
   for i in mini(32,candidatos.size()):
-   var c=candidatos[i];var visible=sim.level.visible(p.p+Vector3.UP*1.35,c.p+Vector3.UP*.9)
+   var c=candidatos[i]
+   # Van de mayor a menor y ocultarse suma 5 como mucho: ya no hay mejor.
+   if float(c.score)+5.<=mejor:break
+   var visible=sim.level.visible(p.p+Vector3.UP*1.35,c.p+Vector3.UP*.9)
    if reubicar and visible and not c.detras:continue
    var s=float(c.score)+(5. if not visible else 0.)
    if s>mejor:mejor=s;reserva=c.p
