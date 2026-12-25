@@ -34,9 +34,9 @@ func run():
  p.arcade_roll=0.;p.arcade_roll_cd=0.
  p.gun=0;p.mag=4;p.cool=0.;p.stage_r=0
  a.entrada(sim,d,p,{"dual":true},.05,true,front,right)
- check(not p.arcade_dual and g.vista_brutal.alias_para(p,0)=="pistola","Sin variantes duales con arte ajeno")
+ check(g.vista_brutal.alias_para(p,0)=="pistola","Sin variantes duales con arte ajeno")
  check(Arms.consume(p) and p.mag==3,"Pistola consume una unidad del cargador")
- p.arcade_dual=false;p.cool=0.;p.mag=0;p.stage_r=0
+ p.cool=0.;p.mag=0;p.stage_r=0
  a.entrada(sim,d,p,{"light":true},.05,true,front,right);a.render(p)
  check(a.linterna.visible and not a.linterna.shadow_enabled,"Linterna sin sombras, conmutación real")
  a.entrada(sim,d,p,{"light":true},.05,true,front,right);a.render(p)

@@ -18,7 +18,7 @@ func run():
  var v=Vista.new()
  check(v.disponible(gun),"Animaciones propias de la escopeta doble disponibles")
  d.pickups.ganar_arma(p,gun);p.gun=gun;p.cool=0.;p.stage_r=0;p.swap_time=0.;p.was_down=false
- p.arcade_cargas[gun]=2;p.arcade_reserva[gun]=4;p.arcade_caos=true;p.arcade_ritmo=2.
+ p.arcade_cargas[gun]=2;p.arcade_reserva[gun]=4;p.arcade_caos=true
  var inicial=p.shots
  tick(sim,p,true)
  check(p.shots==inicial+1 and p.arcade_cargas[gun]==1 and v.fotograma(p,gun,0.)=="destello","Primer toque dispara un cartucho incluso en Caos")

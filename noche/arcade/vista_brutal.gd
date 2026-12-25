@@ -84,11 +84,8 @@ func disparo_propio(lista:Array,tiempo:float,duracion:float)->String:
  return str(lista[n+clampi(int(fase*(lista.size()-n)),0,lista.size()-n-1)])
 
 ## Estado visual reproducible a partir de los datos ya existentes del arma.
-func alias_para(p:Dictionary,kind:int)->String:
- var base=ALIAS[kind]
- var dual=base+"_dual"
- if p.get("arcade_dual",false) and manifest.get("sets",{}).has(dual) and not manifest.sets[dual].states.get("idle",[]).is_empty():return dual
- return base
+func alias_para(_p:Dictionary,kind:int)->String:
+ return ALIAS[kind]
 func fotograma(p:Dictionary,kind:int,reloj:float)->String:
  if not disponible(kind):return ""
  var s:Dictionary=manifest.sets[alias_para(p,kind)].states

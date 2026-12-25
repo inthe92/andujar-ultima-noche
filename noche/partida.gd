@@ -337,9 +337,8 @@ func step(inputs,dt):
 				if p.hp==100:continue
 				p.hp=mini(100,p.hp+35)
 			if item.kind==1:
-				if p.ammo>=(120 if arcade else 48) and (not arcade or p.reserve>=360):continue
-				p.ammo=mini(120 if arcade else 48,p.ammo+(22 if arcade else 9))
-				if arcade:p.reserve=mini(360,p.reserve+45)
+				if p.ammo>=48:continue
+				p.ammo=mini(48,p.ammo+9)
 			if item.kind==2:
 				if empty_city or p.armour==100:continue
 				p.armour=mini(100,p.armour+40)
@@ -424,7 +423,7 @@ func shoot(p,front,right):
 		# El infectado de Historia acusa el impacto completo; no absorbe
 		# arbitrariamente un cartucho de escopeta como si fuera una bala.
 		if arcade:
-			var dano:float=h[1]*p.get("arcade_dano",1.)*(1.7 if p.get("arcade_doble_disparo",false) else 1.)
+			var dano:float=h[1]*p.get("arcade_dano",1.)
 			if p.get("arcade_berserk",0.)>0. and p.gun in [Arms.BRUSH,Arms.DESBROZADORA]:dano+=h[1]*.70
 			arcade.resaca.reducir_vida(e,dano*arcade.resaca.multiplicador(e,p.gun))
 		else:e.life-=h[1] if es_historia() else (minf(h[1],e.mordisco.MAX_IMPACTO) if corredor else h[1])

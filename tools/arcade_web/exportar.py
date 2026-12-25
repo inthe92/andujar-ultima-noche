@@ -54,8 +54,8 @@ def copy_project(dst):
   if n!=1:raise SystemExit('Revisar ajuste de atmósfera de web: '+key)
  atmosfera.write_text(a)
  # Las fuentes importadas muestran algunos glifos de flechas como cuadrados
- # en Chromium. Sustituimos sólo esos caracteres en las dos pantallas arcade.
- for rel in ('noche/arcade/hud.gd','noche/arcade/hud_romero.gd'):
+ # en Chromium. Sustituimos sólo esos caracteres en el HUD arcade.
+ for rel in ('noche/arcade/hud.gd',):
   hud=dst/rel;hud.write_text(hud.read_text().replace('→','>').replace('←','<').replace('↑','ARRIBA'))
  shutil.copyfile(SELF/'web.cfg',dst/'export_presets.cfg')
  # La web solo ejecuta Arcade: fuera lo que únicamente carga Historia.

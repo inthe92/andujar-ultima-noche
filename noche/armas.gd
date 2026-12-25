@@ -26,6 +26,9 @@ const ARCADE_NAMES=["PISTOLA","ESCOPETA","MOTOSIERRA","PUÑOS BERSERK","FUSIL","
 const ARCADE_CARGA=[0,0,0,0,0,1,2,40,25,3,0,1]
 const ARCADE_RES_MAX=[0,0,0,0,0,8,28,150,90,9,0,3]
 const ARCADE_RES_INI=[0,0,0,0,0,3,8,50,24,3,0,1]
+# Reservas máximas en Arcade. Botín, recogidas y guardado usan éstas.
+const ARCADE_MAX_CARTUCHOS=96
+const ARCADE_MAX_BALAS=210
 const ARCADE_CAD=[.24,.44,.12,.42,.105,.92,.83,.075,.16,1.35,.32,1.10]
 const ARCADE_DANO_PISTOLA=12.
 const ARCADE_DANO_ESCOPETA_PERDIGON=10.
@@ -136,7 +139,6 @@ static func change(p,desired):
 	if desired==p.gun or (not temporal and not available(desired,p.ammo,p.get("arcade",false))):return
 	p.swap_from=p.gun
 	p.gun=desired
-	if desired not in [SIDEARM,RIFLE,PLASMA]:p.arcade_dual=false
 	p.stage_r=IDLE
 	p.progress=0.
 	p.queued=false
@@ -247,15 +249,12 @@ static func step(p,dt,want,down,request):
 	if semi:return pressed and loaded(p)>0
 	return (down or p.buffer>0.) and loaded(p)>0
 
-static func dual_activo(p)->bool:
-	return p.get("arcade",false) and p.get("arcade_dual",false) and p.gun in [SIDEARM,RIFLE,PLASMA] and loaded(p)>=2
-
 static func semiautomatica(gun:int)->bool:
 	return gun in [SIDEARM,SHOTGUN,DOBLE,LANZACOHETES,BALLESTA]
 
 static func cadencia(p,gun):
 	if p.get("arcade",false):
-		var ciclo=ARCADE_CAD[gun]*(.72 if p.get("arcade_caos",false) else 1.)/p.get("arcade_ritmo",1.)*(.82 if dual_activo(p) else 1.)
+		var ciclo=ARCADE_CAD[gun]*(.72 if p.get("arcade_caos",false) else 1.)
 		return maxf(ARCADE_CAD[gun],ciclo) if semiautomatica(gun) else ciclo
 	return RATE_PISTOLA_HISTORIA if gun==SIDEARM and p.has("balas") else RATE[gun]
 
@@ -267,17 +266,15 @@ static func consume(p):
 	p.shot=.115 if firearm(p.gun) else cadencia(p,p.gun)+.025
 	p.buffer=0.
 	p.shots+=1
-	p.arcade_doble_disparo=dual_activo(p)
-	var gasto=2 if p.arcade_doble_disparo else 1
 	if p.get("arcade",false) and p.gun==DESBROZADORA:return true
 	if p.get("arcade_caos",false) and firearm(p.gun) and not semiautomatica(p.gun):return true
 	if p.get("arcade",false) and p.gun>=COUNT:
-		p.arcade_cargas[p.gun]-=gasto
+		p.arcade_cargas[p.gun]-=1
 	elif p.gun==SHOTGUN:
 		p.ammo-=1
 		p.tube-=1
-	elif p.gun==RIFLE:p.rifle-=gasto
-	elif p.gun==SIDEARM:p.mag-=gasto
+	elif p.gun==RIFLE:p.rifle-=1
+	elif p.gun==SIDEARM:p.mag-=1
 	elif p.gun==SHAKER and not p.get("arcade",false):
 		p.shaker_battery=maxf(0.,p.shaker_battery-SHAKER_COST)
 		p.shaker_recover=SHAKER_REST

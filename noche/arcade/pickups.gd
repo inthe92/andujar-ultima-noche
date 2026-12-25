@@ -76,8 +76,8 @@ func ganar_arma(p,gun:int)->bool:
  if gun==Arms.SIDEARM or not gun in Arms.ARCADE_ACTIVAS or p.owned&(1<<gun):return false
  p.owned|=1<<gun
  match gun:
-  Arms.SHOTGUN:p.tube=Arms.TUBE;p.ammo=mini(96,p.ammo+16)
-  Arms.RIFLE:p.rifle=30;p.reserve=mini(210,p.reserve+35)
+  Arms.SHOTGUN:p.tube=Arms.TUBE;p.ammo=mini(Arms.ARCADE_MAX_CARTUCHOS,p.ammo+16)
+  Arms.RIFLE:p.rifle=30;p.reserve=mini(Arms.ARCADE_MAX_BALAS,p.reserve+35)
   _:
    if gun>=Arms.COUNT and Arms.firearm(gun):
     p.arcade_cargas[gun]=Arms.ARCADE_CARGA[gun]

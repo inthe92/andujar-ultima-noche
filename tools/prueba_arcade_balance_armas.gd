@@ -6,7 +6,7 @@ func check(ok:bool,desc:String):
  print("OK " if ok else "FALLO ",desc)
  if not ok:errores+=1
 func arma(gun:int,arcade=true)->Dictionary:
- return {"gun":gun,"arcade":arcade,"shots":1,"mag":15,"arcade_dual":false}
+ return {"gun":gun,"arcade":arcade,"shots":1,"mag":15}
 func golpe(gun:int,dist:float=2.,arcade=true,cabeza=false)->float:
  var e={"id":1,"life":200.}
  var h=Arms.trace([[dist,0.,1.05,.42,2.,e,cabeza]],arma(gun,arcade))

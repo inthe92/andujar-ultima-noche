@@ -35,7 +35,7 @@ func run():
      if at.y<bottom+1.:oculta=false
    check(oculta,"Sin borde del antebrazo visible "+str(orientacion)+" "+n)
  var poses={}
- var p={"arcade":true,"gun":10,"arcade_ritmo":1.,"arcade_dual":false}
+ var p={"arcade":true,"gun":10}
  var total=.32+.025
  for i in 6:
   p.shot=total*(1.-(i+.5)/6.)

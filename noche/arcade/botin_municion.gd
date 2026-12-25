@@ -105,12 +105,12 @@ func reponer(p,k:int)->bool:
  match k:
   0:
    var previo:int=p.ammo
-   if p.owned&(1<<Arms.SHOTGUN):p.ammo=mini(96,p.ammo+8)
+   if p.owned&(1<<Arms.SHOTGUN):p.ammo=mini(Arms.ARCADE_MAX_CARTUCHOS,p.ammo+8)
    cambio=p.ammo>previo
    cambio=extra(p,Arms.DOBLE,4) or cambio
   1:
    var previo:int=p.reserve
-   if p.owned&(1<<Arms.RIFLE):p.reserve=mini(210,p.reserve+22)
+   if p.owned&(1<<Arms.RIFLE):p.reserve=mini(Arms.ARCADE_MAX_BALAS,p.reserve+22)
    cambio=p.reserve>previo
   2:
    cambio=extra(p,Arms.LANZACOHETES,1)
@@ -177,11 +177,11 @@ func recoger(p,c)->bool:
  if not p.owned&(1<<gun):return false
  match gun:
   Arms.SHOTGUN:
-   var take=mini(amount,96-p.ammo)
+   var take=mini(amount,Arms.ARCADE_MAX_CARTUCHOS-p.ammo)
    if take<=0:return false
    p.ammo+=take
   Arms.RIFLE:
-   var take=mini(amount,210-p.reserve)
+   var take=mini(amount,Arms.ARCADE_MAX_BALAS-p.reserve)
    if take<=0:return false
    p.reserve+=take
   _:

@@ -5,6 +5,8 @@ const ARCHIVO="user://arcade-checkpoint.dat"
 const VERSION=1
 const FINAL=20
 const LIMITE=128*1024
+# Los topes de lectura son más altos que los de juego (96 y 210) para no
+# rechazar un guardado antiguo.
 # Sólo estado de juego durable; no IDs de enemigos ni animaciones o proyectiles.
 const ENTEROS={"hp":100,"armour":100,"owned":Arms.ARCADE_MASCARA,"gun":Arms.ARCADE_COUNT-1,"ammo":120,"tube":Arms.TUBE,"mag":Arms.PISTOL,"rifle":30,"reserve":360,"brush_left":Arms.BRUSH_LIFE,"brush_spares":Arms.MAX_HEADS,"brush_blood":4,"shaker_blood":4,"kills":10000000,"collect":10000000,"shots":10000000,"leaps":10000000,"arcade_granadas":5,"arcade_arma_preberserk":Arms.ARCADE_COUNT-1}
 const NUMEROS={"shaker_battery":100.,"shaker_recover":20.,"arcade_berserk":15.,"arcade_invul":15.}

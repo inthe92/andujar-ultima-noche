@@ -38,7 +38,7 @@ func equipar(p):
  p.arcade_granadas=3
  p.arcade_kick=0.;p.arcade_kick_fx=0.;p.arcade_remate_fx=0.;p.arcade_remate_evento={};p.arcade_remate_seq=0;p.arcade_roll=0.;p.arcade_roll_cd=0.
  p.arcade_roll_dir=Vector3.ZERO;p.arcade_roll_sign=0.
- p.arcade_eye=1.48;p.arcade_marcha=1.;p.arcade_ads=false;p.arcade_dual=false
+ p.arcade_eye=1.48;p.arcade_marcha=1.;p.arcade_ads=false
  p.arcade_linterna=false;p.arcade_escudo=-1;p.arcade_escudo_hp=0
  p.arcade_berserk=0.;p.arcade_arma_preberserk=-1;p.arcade_invul=0.;p.arcade_burla_cd=0.;p.arcade_grenade_fx=0.;p.arcade_taunt_fx=0.
 func preparar(level,puntos:Array):
@@ -139,7 +139,6 @@ func entrada(sim,d,p,input,dt,landed,front,right):
  if input.get("light",false):p.arcade_linterna=not p.arcade_linterna
  if input.get("unload",false):descargar(p)
  if input.get("dropammo",false):d.botin.soltar(p,front,sim.level)
- p.arcade_dual=false
  if input.get("taunt",false) and p.arcade_burla_cd<=0.:
   p.arcade_burla_cd=5.;p.arcade_taunt_fx=.56
   d.anuncio=["¡VENGA, QUE CIERRA EL BAR!","¡A RECOGER, ROMEROS!","¡OTRA RONDITA!"][p.kills%3];d.aviso=1.6
