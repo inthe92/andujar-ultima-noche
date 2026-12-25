@@ -133,6 +133,8 @@ func fotograma(p:Dictionary,kind:int,reloj:float)->String:
    var visual_ciclo=float(Arms.ARCADE_CAD[kind]) if kind<Arms.ARCADE_CAD.size() else .32
    if kind<Arms.ARCADE_CAD.size():visual_ciclo=Arms.cadencia(p,kind)
    fase=1.-clampf(shot/(visual_ciclo+.025),0.,1.)
+  # Motor al ralentí: alterna sus dos poses de reposo.
+  else:fase=fposmod(reloj*8.,1.)
  elif kind==Arms.SHAKER and p.get("arcade",false) and shot>0.:
   estado="fire_alt" if int(p.get("shots",0))%2==0 and s.has("fire_alt") else "fire"
   fase=1.-clampf(shot/(maxf(.1,float(p.get("arcade_ciclo",Arms.ARCADE_CAD[kind])))+.025),0.,1.)
@@ -333,6 +335,24 @@ func accion_visual(p:Dictionary)->Dictionary:
   if _textura(accion[0],pose):return {"grupo":accion[0],"nombre":pose}
  return {}
 
+# Cada hoja tiene entre seis y dieciocho poses, sin dibujos intermedios. Al
+# cambiar de pose el arma entra baja y sube hasta su sitio en una décima, con
+# más golpe en el disparo: el salto se lee como peso y no como un corte.
+# Sólo desplaza el dibujo; ni la mira ni la cadencia lo ven.
+const ASIENTO=.11
+const GOLPE={"pistola":.020,"fusil":.013,"escopeta":.040,"doble":.050,"ballesta":.032,"lanzacohetes":.046}
+var pose_vista:=""
+var pose_desde:=-1.
+var pose_fuerza:=0.
+func asiento(grupo:String,nombre:String,disparo:bool,reloj:float)->float:
+ var pose=grupo+"/"+nombre
+ if pose!=pose_vista:
+  pose_vista=pose;pose_desde=reloj
+  # Las máquinas y los golpes ya son un bucle rápido: no se les suma nada.
+  pose_fuerza=0. if grupo in ["sierra","desbrozadora","punos_berserk"] or grupo.begins_with("accion_") else (float(GOLPE.get(grupo,.02)) if disparo and nombre.begins_with("destello") else .012)
+ var t=clampf((reloj-pose_desde)/ASIENTO,0.,1.)
+ return pose_fuerza*(1.-t)*(1.-t)
+
 func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float,reloj:float,pasos:float,velocidad:float,tactil:bool=false)->bool:
  if p.is_empty():return false
  var kind:int=Arms.displayed(p,gun)
@@ -366,6 +386,7 @@ func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float
  if not accion_propia and cambio>0.:y+=sin(PI*clampf(cambio/.21,0.,1.))*minf(w,h)*.18
  if grupo=="accion_patada" and not accion_propia:y-=sin(PI*p.arcade_kick_fx/.3)*minf(w,h)*.125
  if not accion_propia and p.get("arcade_ads",false):y-=minf(w,h)*.015
+ if p.get("arcade",false):y+=minf(w,h)*asiento(grupo,nombre,int(p.get("stage_r",0))==0,reloj)
  if grupo in ["sierra","desbrozadora","lanzacohetes"] and grupos_propios.has(grupo):
   dibujar_sierra(canvas,tex,frame,Vector2(x,y),escala,Rect2(0,0,w,minf(h,bottom+1.)),grupo)
   return true
