@@ -21,7 +21,7 @@ La web arranca siempre en Arcade, pero descargaba y mantenía en memoria recurso
 
 1. Ejecuta `python3 tools/arcade_web/exportar.py --godot RUTA`. Debe terminar con `Pages listo` y mostrar `Copia web aligerada`.
 2. En Linux, 68 de las 69 suites Arcade pasan sobre la copia aligerada, sin recursos ausentes. La otra, `arcade_rendimiento`, exige los 2,5 millones de triángulos de la farola original y solo tiene sentido con el proyecto completo, donde pasa.
-3. Con las imágenes vacías pintadas de magenta se capturaron menú, ajustes, oleadas 1, 5, 10 y 16, ocho armas, muertes, pausa, derrota y victoria. Ningún píxel magenta. La exportación arranca en Chromium.
+3. Con las imágenes vacías pintadas de magenta se capturaron menú, ajustes, oleadas 1, 5, 10 y 16, ocho armas, muertes, la iglesia de la oleada 20, pausa, derrota y victoria. Ningún píxel magenta. La exportación arranca en Chromium. Sobre ella pasan las 19 pruebas de `prueba_carga.mjs` y `prueba_gyro.mjs`.
 4. Pendiente: iPhone y Android reales. La memoria de GPU se midió contando las subidas de texturas en Chromium.
 
 ## Al integrar
