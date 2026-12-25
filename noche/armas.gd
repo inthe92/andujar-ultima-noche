@@ -27,8 +27,12 @@ const ARCADE_CARGA=[0,0,0,0,0,1,2,40,25,3,0,1]
 const ARCADE_RES_MAX=[0,0,0,0,0,8,28,150,90,9,0,3]
 const ARCADE_RES_INI=[0,0,0,0,0,3,8,50,24,3,0,1]
 const ARCADE_CAD=[.24,.44,.12,.42,.105,.92,.83,.075,.16,1.35,.32,1.10]
-const ARCADE_DANO_PISTOLA=8.
+const ARCADE_DANO_PISTOLA=12.
 const ARCADE_DANO_ESCOPETA_PERDIGON=10.
+# De cerca, todo su daño; más allá cede el sitio al fusil y la ballesta.
+const ESCOPETA_PLENO=7.
+const ESCOPETA_LEJOS=20.
+const ESCOPETA_RESTO=.45
 const ARCADE_DANO_FUSIL=27.
 const ARCADE_DANO_EXTRA=[0,0,0,0,0,145,190,23,52,180,48,115]
 const ARCADE_ALCANCE=[30.,22.,2.2,3.35,45.,36.,24.,35.,38.,48.,3.2,20.]
@@ -145,13 +149,16 @@ static func change(p,desired):
 	p.cool=.21
 
 static func iniciar_berserk(p):
-	if p.get("arcade_arma_preberserk",-1)<0:p.arcade_arma_preberserk=p.gun
+	if p.get("arcade_arma_preberserk",-1)<0:
+		p.arcade_arma_preberserk=p.gun
+		p.arcade_berserk_pedida=-1
 	change(p,SHAKER)
 
 static func terminar_berserk(p):
 	var anterior:int=p.get("arcade_arma_preberserk",-1)
 	if anterior<0:return
 	p.arcade_arma_preberserk=-1
+	p.arcade_berserk_pedida=-1
 	change(p,anterior if available(anterior,p.ammo,true) and p.owned&(1<<anterior) else SIDEARM)
 
 static func step(p,dt,want,down,request):
@@ -164,7 +171,17 @@ static func step(p,dt,want,down,request):
 	p.shaker_recover=maxf(0.,p.shaker_recover-dt)
 	var pressed=down and not p.was_down
 	p.was_down=down
-	if berserk_activo(p):want=SHAKER;request=false
+	if berserk_activo(p):
+		# Pedir otra arma suelta los puños. Se compara con la que ya estaba
+		# pedida al empezar, porque los controles repiten la orden cada tic.
+		if p.get("arcade_berserk_pedida",-1)<0:p.arcade_berserk_pedida=want
+		if want!=p.arcade_berserk_pedida and want!=SHAKER and available(want,p.ammo,true) and p.owned&(1<<want):
+			p.arcade_berserk=0.
+			p.arcade_arma_preberserk=want
+			terminar_berserk(p)
+		else:
+			want=SHAKER
+			request=false
 	var semi=p.get("arcade",false) and semiautomatica(p.gun)
 	if p.ammo<=0 and p.gun==SHOTGUN and want==SHOTGUN and p.cool<=.0001:want=SIDEARM
 	change(p,want)
@@ -330,6 +347,9 @@ static func target_in_range(gun,d,x,aim,radius,height):
 		return Vector2(d,x).length()<=SHAKER_REACH and d>0.04 and absf(x)<=radius+.60 and aim>=-.25 and aim<=height+.35
 	return absf(x)<=radius+.1*d and aim>=-.05*d and aim<=height+.05*d
 
+static func dano_perdigon(d:float)->float:
+	return ARCADE_DANO_ESCOPETA_PERDIGON*lerpf(1.,ESCOPETA_RESTO,clampf((d-ESCOPETA_PLENO)/(ESCOPETA_LEJOS-ESCOPETA_PLENO),0.,1.))
+
 # Four inner and ten outer rays. A pellet stops at the closest visible body.
 const PATTERN=[Vector2(0,0),Vector2(.014,.012),Vector2(-.017,.006),Vector2(.008,-.015),
 	Vector2(-.035,-.021),Vector2(.043,.027),Vector2(-.056,.016),Vector2(.069,-.033),Vector2(-.083,-.008),
@@ -394,7 +414,7 @@ static func trace(rows,p):
 			var hit=result[e.id]
 			var base_dano=25.
 			if p.get("arcade",false):
-				base_dano=ARCADE_DANO_ESCOPETA_PERDIGON if p.gun==SHOTGUN else (ARCADE_DANO_FUSIL if p.gun==RIFLE else ARCADE_DANO_PISTOLA)
+				base_dano=dano_perdigon(d) if p.gun==SHOTGUN else (ARCADE_DANO_FUSIL if p.gun==RIFLE else ARCADE_DANO_PISTOLA)
 			else:base_dano=10. if p.gun==SHOTGUN else (105. if p.gun==RIFLE else 25.)
 			hit[1]+=base_dano*(1.85 if head else 1.)
 			hit[2]+=int(head)

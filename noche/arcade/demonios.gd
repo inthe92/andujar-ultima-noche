@@ -6,6 +6,7 @@ extends RefCounted
 const ROOT_PROPIO="res://noche/arcade/recursos_propios/"
 const Bordes=preload("res://noche/arcade/bordes.gd")
 const Clan=preload("res://noche/cofradia.gd")
+const Behavior=preload("res://noche/conducta.gd")
 const ESPECIES={
  "romero":{"nombre":"ROMERO INFERNAL","ola":1,"k":0,"hp":64,"alto":2.14,"radio":.42,"vel":2.80,"lanz":true,"alcance":15.,"hold":7.5,"cd":2.55,"bolt":4,"dmg":11},
  "romera":{"nombre":"ROMERA INFERNAL","ola":2,"k":1,"hp":76,"alto":2.02,"radio":.40,"vel":3.25,"lanz":true,"alcance":16.,"hold":8.,"cd":2.48,"bolt":5,"dmg":13},
@@ -80,6 +81,9 @@ func hoja_direccional(raw)->bool:
 func nombre(alias:String)->String:
  return ESPECIES.get(alias,{}).get("nombre",alias)
 
+# Desde la ola 15 el número de enemigos ya no crece: lo que cambia es la mezcla.
+static func frecuencia_especial(ronda:int)->float:return .28+.03*clampi(ronda-14,0,6)
+
 # Al continuar una partida, las especies de oleadas superadas ya se
 # presentaron: la siguiente vuelve a la mezcla normal y sólo estrena las suyas.
 func dar_por_vistas(ola:int):
@@ -111,7 +115,7 @@ func elegir(ronda:int,pendientes:int,rng:RandomNumberGenerator,elite:bool,pesado
    vistos[alias]=true;return alias
   if ESPECIES[alias].get("especial",false):especiales.append(alias)
   else:opciones.append(alias)
- if not especiales.is_empty() and rng.randf()<.28:return especiales[rng.randi_range(0,especiales.size()-1)]
+ if not especiales.is_empty() and rng.randf()<frecuencia_especial(ronda):return especiales[rng.randi_range(0,especiales.size()-1)]
  # Todos los actores normales usan la misma dirección artística.
  if opciones.is_empty():return ""
  return opciones[rng.randi_range(0,opciones.size()-1)]
@@ -150,7 +154,7 @@ func preparar_maza(e,target:Dictionary,dt:float)->int:
   e.delay=e.brutal_cd;e.release=MAZA_RELEASE
   return 2
  if e.release>0.:return 1
- if target.is_empty() or e.delay>0. or (e.flash>0. and not e.get("jefe_arcade",false)) or e.p.distance_to(target.p)>e.brutal_alcance:return 0
+ if target.is_empty() or e.delay>0. or (e.flash>0. and not Behavior.firme(e)) or e.p.distance_to(target.p)>e.brutal_alcance:return 0
  var rumbo:Vector3=target.p-e.p;rumbo.y=0.
  if rumbo.length_squared()<.001:return 0
  e.maza_rumbo=rumbo.normalized();e.brutal_rumbo=e.maza_rumbo
@@ -265,7 +269,7 @@ func ficha(e,cam:Vector3,reloj:float,final=false)->Dictionary:
   # Sólo se usan los primeros fotogramas de caída; jamás los de ceniza.
   var ultimo:int=mini(int(data.states.death.size())-1,2 if alias in ["nazareno_fuego","tamborilero_animas"] else (1 if alias in ["virgen_noche","portador_trono","mayordomo_caos"] else maxi(1,int(data.states.death.size())-4)))
   fase=(float(roundi(tramo*ultimo))+.25)/float(data.states.death.size())
- elif e.release>0. or (e.charge>0. and (e.flash<=0. or e.get("jefe_arcade",false))):
+ elif e.release>0. or (e.charge>0. and (e.flash<=0. or Behavior.firme(e))):
   estado="attack"
   # Cinco poses dibujadas: preparar, apuntar, fogonazo, retroceso, recuperar.
   # El fogonazo coincide con el release real de la simulación y no la carga.

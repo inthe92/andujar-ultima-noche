@@ -18,13 +18,13 @@ func run():
  var front=Vector3(sin(p.dir.x),0,-cos(p.dir.x));var right=Vector3(cos(p.dir.x),0,sin(p.dir.x))
  p.cool=0.;p.stage_r=0
  sim.shoot(p,front,right)
- check(is_equal_approx(e.life,92.),"Pistola base: 8 puntos de daño de torso")
+ check(is_equal_approx(e.life,88.),"Pistola base: 12 puntos de daño de torso")
  p.cool=0.;p.mag=0
  for i in 120:Arms.step(p,1./60.,0,false,true)
  check(p.mag==Arms.PISTOL,"Pistola se recarga sin reserva")
  p.arcade_dano=2.5;p.cool=0.;p.stage_r=0
  sim.shoot(p,front,right)
- check(is_equal_approx(e.life,72.),"Mejora de daño de pistola aplicable")
+ check(is_equal_approx(e.life,58.),"Mejora de daño de pistola aplicable")
  var cart=p.ammo;var bal=p.reserve
  var premio={"k":0,"p":cerca[0],"municion_arcade":true}
  d.baja(p,premio)

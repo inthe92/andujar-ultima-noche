@@ -128,6 +128,7 @@ func jefe(sim):
  return null
 func empezar(p):
  ronda+=1
+ botin.ronda=ronda
  pendientes=mini(12+5*ronda+(8 if ronda%5==0 else 0),90)
  lote=mini(6,1+int(ronda/3))
  # Pulsos de oleada: grupos cortos, separados por treguas variables, pero

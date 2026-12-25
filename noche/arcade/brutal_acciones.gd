@@ -187,7 +187,7 @@ func otorgar(d,p,k:int,secreto=false):
   ARMADURA_SECRETA:p.armour=100
   _:return
  var nombre:String=PREMIOS[k] if k<PREMIOS.size() else "ARMADURA PESADA"
- d.anuncio=("¡SECRETO · %s!" if secreto else "¡%s!")%nombre;d.aviso=2.8 if secreto else 2.
+ d.anuncio=("¡SECRETO · %s!" if secreto else "¡%s!")%nombre+(" · CAMBIA DE ARMA PARA SALIR" if k==0 else "");d.aviso=2.8 if secreto else 2.
 func baja(p,e):
  bajas+=1
  if bajas%36!=0 and not e.get("elite_arcade",false):return

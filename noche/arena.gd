@@ -627,7 +627,6 @@ func swap(direction=1):
 			select_weapon(choice);return
 
 func request_weapon(desired):
-	if arcade_mode and Arms.berserk_activo(weapon):return
 	if arcade_mode and not desired in Arms.ARCADE_ACTIVAS:return
 	if not arsenal&(1<<desired):
 		say("BUSCA EL ARMA EN LA CIUDAD")

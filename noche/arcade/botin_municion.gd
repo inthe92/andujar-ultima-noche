@@ -9,9 +9,14 @@ const ARMAS_BOTIN=[Arms.SHOTGUN,Arms.RIFLE,Arms.DOBLE,Arms.LANZACOHETES,Arms.BAL
 const OBJETIVOS={Arms.SHOTGUN:48,Arms.RIFLE:100,Arms.DOBLE:12,Arms.LANZACOHETES:2,Arms.BALLESTA:4}
 const FRECUENCIAS={Arms.SHOTGUN:.32,Arms.RIFLE:.22,Arms.DOBLE:.12,Arms.LANZACOHETES:.055,Arms.BALLESTA:.085}
 const LOTES={Arms.SHOTGUN:8,Arms.RIFLE:22,Arms.DOBLE:4,Arms.LANZACOHETES:1,Arms.BALLESTA:1}
+const ABUNDANCIA_OLA=.12
 const NOMBRES=["CARTUCHOS","BALAS","COHETES","BOTIQUÍN","CRÁNEOS"]
 const COLORES=[Color("#b43d29"),Color("#e2b950"),Color("#eb683d"),Color("#eaf1dd"),Color("#e5c4a0")]
 var cajas:Array=[]
+# La horda se queda en 90 enemigos desde la ola 15, pero con más vida: el
+# suministro acompaña para no acabar la partida a golpe de pistola.
+var ronda:=1
+func abundancia()->float:return 1.+ABUNDANCIA_OLA*clampi(ronda-12,0,8)
 var bajas:=0
 var normales:=0
 var desbrozadas:=0
@@ -86,7 +91,7 @@ func baja(p,e):
  var especial=corte_premio or e.get("municion_arcade",false) or e.get("elite_arcade",false) or e.get("jefe_arcade",false)
  # Incluso un enemigo corriente puede dar suministro, con mayor probabilidad
  # cuanto más escasa sea la munición. No se premia una reserva ya cubierta.
- if not especial and rng.randf()>lerpf(float(FRECUENCIAS[gun])*.15,float(FRECUENCIAS[gun]),float(falta)/float(OBJETIVOS[gun])):return
+ if not especial and rng.randf()>abundancia()*lerpf(float(FRECUENCIAS[gun])*.15,float(FRECUENCIAS[gun]),float(falta)/float(OBJETIVOS[gun])):return
  var at:Vector3=e.get("p",p.p)
  caja(at,tipo(gun))
  cajas.back().gun=gun;cajas.back().amount=mini(LOTES[gun],falta)
