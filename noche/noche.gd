@@ -1,5 +1,6 @@
 extends Node
 @export var sin_npc := true
+const Suave=preload("res://noche/arcade/suavizado.gd")
 const Walk=preload("res://noche/marcha.gd")
 const Clan=preload("res://noche/cofradia.gd")
 const Behavior=preload("res://noche/conducta.gd")
@@ -856,7 +857,7 @@ func update_view():
 	for e in foes:
 		if e.get("arcade_held",false):continue
 		if (not e.has("p") and abs(e.s-s)>54) or (e.life<=0 and e.dead<=0):continue
-		var p=e.p if e.has("p") else at(e.s,e.x)
+		var p=(Suave.punto(e) if arcade_mode else e.p) if e.has("p") else at(e.s,e.x)
 		if arcade_mode and e.life<=0:get("sim").arcade.demonios.registrar_muerte(e)
 		if not automatic and (e.life<=0 or pos.distance_squared_to(p)<45*45):carnage.impact(self,e,p)
 		if arcade_mode and e.life<=0 and e.get("arcade_muerte_registrada",false):continue

@@ -1,6 +1,7 @@
 extends RefCounted
 # Acciones ficticias inspiradas por los controles del mod, integradas en
 # la simulación arcade. Piscinas fijas: no se crean nodos por cada disparo.
+const Suave=preload("res://noche/arcade/suavizado.gd")
 const Arms=preload("res://noche/armas.gd")
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const PREMIOS_ARTE=[Arte.CRUZ,Arte.BAUL,Arte.ESCUDO,Arte.COMBUSTIBLE]
@@ -257,8 +258,8 @@ func render(p):
   if lanzadas.multimesh.use_custom_data:
    # b.t es tiempo de simulación: cuando el remate congela el mundo,
    # también se conserva la pose del proyectil. El centro es b.p exacto.
-   Arte.poner(lanzadas,i,fase_granada(float(granada.t)),granada.p,Vector2(.42,.42),cam_granadas)
-  else:lanzadas.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,granada.p))
+   Arte.poner(lanzadas,i,fase_granada(float(granada.t)),Suave.punto(granada),Vector2(.42,.42),cam_granadas)
+  else:lanzadas.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,Suave.punto(granada)))
  if bidones.multimesh.use_custom_data:
   # Mantener una plaza visual por barril (8), hasta después de su detonación.
   # El daño ya fue instantáneo: estas fases no intervienen en la simulación.

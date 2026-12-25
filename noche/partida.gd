@@ -603,6 +603,10 @@ func monsters(dt):
 			elif e.p.distance_to(e.home)>.65:
 				walk=seek(e,e.home,dt)*.45
 		move_enemy(e,walk,dt)
+		# Sin nadie a la vista mira hacia donde anda, no hacia donde te vio.
+		if arcade and target==null and e.has("brutal") and e.stride>.001 and walk.length_squared()>.01:
+			var hacia=Vector3(walk.x,0.,walk.z)
+			if hacia.length_squared()>.01:e.brutal_rumbo=e.brutal_rumbo.rotated(UP,clampf(e.brutal_rumbo.signed_angle_to(hacia,UP),-7.*dt,7.*dt))
 	step_bolts(dt)
 
 func enemy_attack(e,target,distance):

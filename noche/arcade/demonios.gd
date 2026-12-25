@@ -4,6 +4,7 @@ extends RefCounted
 # Únicamente los diseños propios de Andújar. Los sprites externos anteriores
 # quedan fuera del elenco activo, también si se instaló un PK3 privado.
 const ROOT_PROPIO="res://noche/arcade/recursos_propios/"
+const Suave=preload("res://noche/arcade/suavizado.gd")
 const Bordes=preload("res://noche/arcade/bordes.gd")
 const Clan=preload("res://noche/cofradia.gd")
 const Behavior=preload("res://noche/conducta.gd")
@@ -28,6 +29,21 @@ const ESPECIES={
 const ELITES={5:"nazareno_fuego",10:"portador_trono",15:"mayordomo_caos",20:"virgen_noche"}
 # Metros por ciclo completo de marcha en quienes tienen cuatro poses. Con los
 # 0,64 m comunes, el corcel pasaba 28 poses por segundo y parecía temblar.
+# Cómo anda cada demonio con un único dibujo de marcha: tipo, cadera, recorrido
+# y anchura. Los tipos están explicados en marcha.gdshaderinc.
+const PIERNAS=1
+const PERFIL=2
+const TUNICA=3
+const PATAS=4
+const ALAS=5
+const PORTE={
+ "borracha_infernal":[PIERNAS,.62,.15,.24],"cofrade_maza":[PIERNAS,.60,.13,.24],
+ "tamborilero_animas":[PIERNAS,.66,.14,.20],"puntero_cruz":[PIERNAS,.68,.15,.16],
+ "herrero_yunque":[PIERNAS,.62,.12,.24],"portador_trono":[PIERNAS,.58,.13,.60],
+ "nazareno_fuego":[TUNICA,.56,.055,.11],"mayordomo_caos":[TUNICA,.62,.05,.20],
+ "virgen_noche":[PATAS,.80,.22,.60],"cantora_saetas":[ALAS,.60,.13,.45]}
+# Cuánto se junta la zancada vista de perfil.
+const CIERRE=.75
 const ZANCADA={"romero":1.15,"romera":1.25,"cofrade":1.1,"caballo":2.0}
 # Láminas dibujadas a otra escala que la de marcha: el Mayordomo encogía un
 # cuarto cada vez que atacaba o recibía un golpe.
@@ -252,9 +268,16 @@ func resolver_ficha(alias:String,data:Dictionary,frame:String,ang:int)->Dictiona
  var ajuste=1.
  for prefijo in ESCALA_POSE.get(alias,{}):
   if frame.begins_with(prefijo):ajuste=ESCALA_POSE[alias][prefijo]
- return {"tex":tex,"item":item,"flip":elegido.flip,"ref":float(data.ref)/ajuste,"zancada":float(ZANCADA.get(alias,1.2)),"frame":frame,"angulo":ang,
+ return {"tex":tex,"item":item,"flip":elegido.flip,"ref":float(data.ref)/ajuste,"zancada":float(ZANCADA.get(alias,.68*float(ESPECIES[alias].alto) if ESPECIES.has(alias) else 1.2)),"porte":porte(alias,ang) if data.states.walk.size()==1 and frame in data.states.walk else Vector4.ZERO,"eje":clampf(item.ox/item.w,0.,1.),"frame":frame,"angulo":ang,
   "region":Rect2(0,0,item.w,item.h),"offset":Vector2((item.w*.5-item.ox)*(-1. if elegido.flip else 1.),0.),
   "pie":item.oy-item.h*.5,"una_marcha":data.states.walk.size()==1}
+
+# De perfil las piernas se cruzan; cuadrúpedos, túnicas, patas y alas no.
+func porte(alias:String,ang:int)->Vector4:
+ var row:Array=PORTE.get(alias,[])
+ if row.is_empty():return Vector4.ZERO
+ if row[0]==PIERNAS and ang in [3,7] and alias!="portador_trono":return Vector4(PERFIL,CIERRE,.085 if alias=="puntero_cruz" else .5,row[1])
+ return Vector4(row[0],row[2],row[3],row[1])
 
 func info_frame(e,cam:Vector3,reloj:float,final=false)->Dictionary:
  var f=ficha(e,cam,reloj,final)
@@ -310,7 +333,11 @@ func ficha(e,cam:Vector3,reloj:float,final=false)->Dictionary:
   var rumbo:Vector3=e.get("brutal_rumbo",Vector3.BACK)
   var hacia=cam-e.p
   var a=Vector2(rumbo.x,rumbo.z);var b=Vector2(hacia.x,hacia.z)
-  if a.length_squared()>.001 and b.length_squared()>.001:ang=1+posmod(roundi(a.angle_to(b)/(TAU/8.)),8)
+  if a.length_squared()>.001 and b.length_squared()>.001:
+   # En la frontera entre dos vistas se queda la que ya se veía.
+   var giro:float=a.angle_to(b)/(TAU/8.);var vista:float=e.get("vista",INF)
+   if vista==INF or absf(wrapf(giro-vista,-4.,4.))>.62:vista=roundi(giro);e.vista=vista
+   ang=1+posmod(int(vista),8)
  var poses=fichas.get(alias)
  if poses==null:poses={};fichas[alias]=poses
  var angulos=poses.get(frame)
@@ -347,7 +374,7 @@ func gesto(e,info:Dictionary,cam:Vector3,reloj:float)->Vector3:
   if vuela:fuera.y+=sin(reloj*2.4+float(e.id))*.03*alto
   else:
    # Un ciclo son dos pisadas: el cuerpo baja en cada una y carga a su lado.
-   var fase:float=TAU*e.phase/(FASE_POR_METRO*info.zancada)
+   var fase:float=TAU*(e.phase-(1.-Suave.tramo)*e.stride*FASE_POR_METRO)/(FASE_POR_METRO*info.zancada)
    var hacia:Vector3=e.p-cam;hacia.y=0.
    fuera.y+=absf(sin(fase))*PASO_ALTO*alto
    if hacia.length_squared()>.01:fuera+=hacia.normalized().cross(Vector3.UP)*cos(fase)*PASO_LADO*alto
@@ -367,9 +394,18 @@ func dibujar(sp:Sprite3D,e,cam:Vector3,reloj:float,final=false):
   sp.offset=info.offset
   sp.set_meta(&"ficha",info)
  sp.pixel_size=escala
- var lugar:Vector3=e.p+Vector3.UP*info.pie*escala
- if e.life>0:lugar+=gesto(e,info,cam,reloj)
+ var lugar:Vector3=Suave.punto(e)+Vector3.UP*info.pie*escala
+ var paso=Vector4.ZERO
+ if e.life>0:
+  lugar+=gesto(e,info,cam,reloj)
+  if info.porte.x>0. and e.gesto_paso>0.:
+   var fase:float=reloj*6.+float(e.id) if info.porte.x==ALAS else TAU*(e.phase-(1.-Suave.tramo)*e.stride*FASE_POR_METRO)/(FASE_POR_METRO*info.zancada)
+   paso=Vector4(fposmod(fase,TAU),e.gesto_paso,info.eje,info.porte.w)
+ # Un sprite que se reutiliza no hereda el paso del anterior.
+ if paso!=sp.get_meta(&"paso",Vector4.ZERO):
+  sp.set_meta(&"paso",paso);sp.set_instance_shader_parameter(&"marcha",paso)
  sp.position=lugar
+ if not misma:sp.set_instance_shader_parameter(&"porte",info.porte)
  if not misma or sp.get_meta(&"borde_visto",-1.)!=Bordes.intensidad:
   Bordes.sprite(sp,e.get("brutal","")=="virgen_noche")
   sp.set_meta(&"borde_visto",Bordes.intensidad)

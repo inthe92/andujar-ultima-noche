@@ -12,7 +12,8 @@ const RuedaDeck=preload("res://noche/arcade/rueda_deck.gd")
 var deck
 var rueda_deck
 var qa_local
-var deck_pos_previa:=Vector3.INF
+var pos_previa:=Vector3.INF
+var alto_previo:=0.
 
 @export var encuentros_aislados=true
 var portada
@@ -93,6 +94,8 @@ func draw_arena(town):
 func _ready():
 	var opts=OS.get_cmdline_user_args()
 	arcade_mode=has_node("Centro") and (opts.is_empty() or "--arcade" in opts or (opts.size()==1 and "--tactil" in opts))
+	# Con posiciones interpoladas, el ajuste automático del motor sólo estorba.
+	if arcade_mode:Engine.physics_jitter_fix=0.
 	if arcade_mode:
 		# Las ejecuciones automáticas de QA no escriben ni leen partidas reales.
 		if not Array(opts).any(func(arg):return arg in ["--solo","--bot","--review","--net-test"]) and "--script" not in OS.get_cmdline_args():
@@ -530,7 +533,7 @@ func stop(mode):
 
 func begin():
 	if qa_local:qa_local.olvidar_pausa()
-	deck_pos_previa=pos
+	pos_previa=Vector3.INF
 	if state=="title":yaw=PI if beacon and sim.rescue.chapter else facing
 	super.begin()
 	if arcade_mode:
@@ -1130,7 +1133,9 @@ func _physics_process(dt):
 		inputs[1]=control
 		for id in inputs.keys():
 			if id!=1 and sim.tick-inputs[id].tick>14:inputs.erase(id)
-		if perfil_deck:deck_pos_previa=pos
+		if arcade_mode:
+			pos_previa=pos;alto_previo=weapon.get("arcade_eye",1.48)+rise
+			for lista in [sim.enemies,sim.bolts,sim.arcade.cohetes.bolas,sim.arcade.acciones.granadas]:Suave.recordar(lista)
 		var checkpoint_antes:int=sim.arcade.superadas if arcade_mode else 0
 		sim.step(inputs,dt)
 		if arcade_mode:
@@ -1401,6 +1406,7 @@ func _process(dt):
 	if inventory:inventory.sync()
 	if screenshots:return
 	clock+=dt
+	medir_tramo()
 	if beacon:beacon.local_id=me
 	if beacon:beacon.update(sim,clock,state=="play" and not map,minf(dt,.1))
 	if siege and not story_view and not iglesia_arcade:siege.advance(minf(dt,.1),camera.global_position,yaw,pos.y>=0. and state=="play" and not map)
@@ -1416,7 +1422,9 @@ func _process(dt):
 		for root in crystals:
 			root.get_child(3).position.y=1.34+.1*sin(clock*3)
 			root.get_child(3).rotation.z=sin(clock*2)*.14
-	for j in mini(orbs.size(),sim.bolts.size()):Clan.animate(orbs[j],sim.bolts[j],camera,clock)
+	for j in mini(orbs.size(),sim.bolts.size()):
+		Clan.animate(orbs[j],sim.bolts[j],camera,clock)
+		if arcade_mode:orbs[j].position+=Suave.punto(sim.bolts[j])-sim.bolts[j].p
 	if state=="play":
 		if district and not tour and not sin_npc:crowd.advance(sim,camera,minf(dt,.075))
 		time_since_cry+=dt
@@ -1499,6 +1507,10 @@ func objective():
 func sobre_suelo_calle()->bool:
 	return pos.y>(district.aceras.altura(pos) if district else 0.)+.1
 
+# Cuánto ha avanzado la pantalla desde el último paso de la simulación.
+func medir_tramo():
+	Suave.tramo=clampf(Engine.get_physics_interpolation_fraction(),0.,1.) if arcade_mode and state=="play" and not map and pos_previa.is_finite() and not remate_congelado() else 1.
+
 func update_view():
 	if in_reveal and sim.rescue.entrance<=0.:
 		var aim=Mission.Pose.look_from(sim.rescue,pos+Vector3.UP*1.48)
@@ -1506,10 +1518,12 @@ func update_view():
 		pitch=aim.y
 		in_reveal=false
 	if arcade_mode and clasico_arcade.activo and state=="play":pitch=0.
+	medir_tramo()
 	super.update_view()
 	if arcade_mode and clasico_arcade.activo and state=="play":camera.rotation.x=0.
-	if perfil_deck and state=="play" and deck_pos_previa.is_finite() and deck_pos_previa.distance_to(pos)<2.5:
-		camera.position+=deck_pos_previa.lerp(pos,Engine.get_physics_interpolation_fraction())-pos
+	if Suave.tramo<1.:
+		camera.position+=Suave.entre(pos_previa,pos)-pos
+		camera.position.y+=(alto_previo-weapon.get("arcade_eye",1.48)-rise)*(1.-Suave.tramo)
 	if arcade_mode:remate_tercera.actualizar(self)
 	if not (beacon or story_view) or not sim.rescue or state!="play" or sim.rescue.entrance<=0.:return
 	in_reveal=true

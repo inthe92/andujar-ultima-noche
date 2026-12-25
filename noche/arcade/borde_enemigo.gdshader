@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled,depth_draw_opaque;
 #include "res://noche/arcade/borde_sprite.gdshaderinc"
+#include "res://noche/arcade/marcha.gdshaderinc"
 uniform sampler2D skin:source_color,filter_nearest,repeat_disable;
 uniform float cutoff=.4;
 uniform bool billboard=true;
@@ -14,8 +15,10 @@ void vertex(){
 }
 void fragment(){
  vec2 px=1./vec2(textureSize(skin,0));
- vec4 c=texture(skin,UV);
- c=borde_sprite(skin,UV,c,region.xy+px*.5,region.xy+region.zw-px*.5,suavizado_borde);
+ vec2 uv=articular(UV,region,vec2(textureSize(skin,0)));
+ if(fuera_recorte(uv,region))discard;
+ vec4 c=texture(skin,uv);
+ c=borde_sprite(skin,uv,c,region.xy+px*.5,region.xy+region.zw-px*.5,suavizado_borde);
  if(c.a<cutoff)discard;
  ALBEDO=c.rgb*COLOR.rgb;
 }

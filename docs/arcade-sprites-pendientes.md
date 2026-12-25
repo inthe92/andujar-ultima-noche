@@ -1,10 +1,10 @@
 # Sprites que faltan para animar con fluidez
 
-Revisión del 25-12-2026 de los 16 demonios, las 9 armas propias y las acciones en primera persona. **No falta ningún archivo**: todo lo que el juego pide existe. Lo que falta son poses intermedias, que hay que dibujar; el código ya compensa parte con movimiento (`arcade-gestos`, `arcade-interfaz`).
+Revisión del 25-12-2026 de los 16 demonios, las 9 armas propias y las acciones en primera persona. **No falta ningún archivo**: todo lo que el juego pide existe. Lo que falta son poses intermedias, que hay que dibujar; el código ya compensa parte con movimiento (`arcade-gestos`, `arcade-armas-fluidas`, `arcade-fluidez`).
 
-## 1. Marcha: diez demonios con un solo dibujo — lo que más se nota
+## 1. Marcha: diez demonios con un solo dibujo 
 
-Hoy se desplazan con balanceo, sin mover las piernas. Faltan **3 poses nuevas en 8 vistas** (paso izquierdo, cruce, paso derecho) para igualar el ciclo de cuatro de Romera y Cofrade: 24 dibujos por demonio.
+El juego articula ahora ese único dibujo (`docs/cambios/2026-12-25-arcade-fluidez.md`), así que ya no patinan. El ciclo dibujado seguirá siendo mejor. Faltan **3 poses nuevas en 8 vistas** (paso izquierdo, cruce, paso derecho) para igualar el ciclo de cuatro de Romera y Cofrade: 24 dibujos por demonio.
 
 | Prioridad | Demonio | Faltan |
 | --- | --- | --- |

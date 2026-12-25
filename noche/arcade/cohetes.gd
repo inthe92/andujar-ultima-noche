@@ -1,6 +1,7 @@
 extends RefCounted
 # Proyectil visual de arcade: esfera luminosa de juego sin balística ni
 # navegación. Emplea sólo colisiones ficticias y el pulso circular existente.
+const Suave=preload("res://noche/arcade/suavizado.gd")
 const Arms=preload("res://noche/armas.gd")
 const MAX_COHETES=4
 const PASO=22.
@@ -49,4 +50,4 @@ func montar(parent:Node3D):
 func render():
  if not is_instance_valid(lote):return
  lote.multimesh.visible_instance_count=bolas.size()
- for i in bolas.size():lote.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,bolas[i].p))
+ for i in bolas.size():lote.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,Suave.punto(bolas[i])))
