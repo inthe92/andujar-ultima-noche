@@ -68,6 +68,9 @@ func run():
  check(pose.call().begins_with("reposo"),"Y vuelve al reposo")
  var todas=vb.manifest.sets.lanzallamas.frames.keys()
  check(todas.size()==8 and todas.all(func(n):return vb._textura("lanzallamas",n)!=null and vb._textura("lanzallamas",n).get_size()==Vector2(300,338)),"Ocho poses del mismo tamaño")
+ # El soplido suena de verdad: sin silenciar, un fotograma con chorro lo dispara.
+ sim.enemies.clear();g.reflect();g.muted=false;g.automatic=false;ll.chorro=true;g.soplido_llamas=0.;var canal:int=g.channel;g._process(.016)
+ check(g.voices.get("siseo")!=null and range(g.fx.size()).any(func(i):return g.fx[i].stream==g.voices.siseo) and g.channel!=canal,"El chorro suena");g.muted=true
  # Fin: arma anterior intacta.
  sim.enemies.clear();p.arcade_llamas=.05;paso.call(true,8)
  check(p.arcade_llamas==0. and not ll.chorro and p.gun==Arms.SIDEARM,"Al acabarse sigues con tu arma")

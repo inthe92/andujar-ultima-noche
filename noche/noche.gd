@@ -201,6 +201,7 @@ func _ready():
 	for key in ["pistola","bomba","herida","recoge","grito","paso","salto","impacto","cerrojo","cartucho","cargador","laton","descarga","cabezal_roto"]:
 		voices[key]=load("res://noche/"+key+".wav")
 	if arcade_mode:
+		voices.siseo=load("res://noche/siseo.wav") # soplido del lanzallamas
 		for kind in [1,2,3]:voices["confirmacion_"+str(kind)]=feedback_arcade.sonido(kind)
 	if arcade_mode and vista_brutal:
 		for pair in [["pistola","pistola"],["bomba","escopeta"],["fusil_arcade","fusil"],["cerrojo","cerrojo"],["cartucho","cartucho"],["cargador","cargador"],["hacha_arcade","hacha"]]:
