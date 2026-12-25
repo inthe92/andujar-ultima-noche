@@ -19,10 +19,10 @@ LISTA = [f"andujar/atlas/{n}.png" for n in """adoquin asfalto baldosa granito ma
     capilla casas centro correos palacio san_miguel fleming tiendas ventana_iglesia hitos parque
     arboles arbolado_centro coches objetos_centro publico""".split()]
 LISTA += [f"andujar/materiales/{n}.png" for n in
-          "caliza ladrillo_viejo sillar soportal_caliza soportal_estuco tablones tejas".split()]
+          "caliza ladrillo_viejo sillar soportal_estuco tablones tejas".split()]
 LISTA += [f"noche/atrezzo/atlas/{n}.png" for n in "calle frentes siniestro verbena".split()]
 REPITE = {"adoquin", "asfalto", "baldosa", "granito", "marmol", "cesped", "caliza", "ladrillo_viejo",
-          "sillar", "soportal_caliza", "soportal_estuco", "tablones", "tejas"}
+          "sillar", "soportal_estuco", "tablones", "tejas"}
 
 
 def rellenar(im):

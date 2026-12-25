@@ -14,7 +14,7 @@ func preparar(ciudad,level):
   mat.shader=preload("res://noche/soportales.gdshader")
   mat.set_shader_parameter("grano",preload("res://andujar/materiales/superficies.png"))
   mat.set_shader_parameter("estuco",preload("res://andujar/materiales/soportal_estuco.png"))
-  mat.set_shader_parameter("caliza",preload("res://andujar/materiales/soportal_caliza.png"))
+  mat.set_shader_parameter("caliza",preload("res://andujar/materiales/caliza.png"))
   mat.set_shader_parameter("heat",c.heat)
   mat.set_shader_parameter("noche_cine",1.)
   mat.set_shader_parameter("tipo",i)
@@ -142,7 +142,7 @@ func construir(s,h):
  for p in s.pilares:
   box(p,u,n,.77,.77,.11,zocalo,"soportal_piedra")
   box(p+UP*.11,u,n,.69,.69,.15,moldura,"soportal_piedra")
-  box(p+UP*.26,u,n,.56,.56,H-.58,crema)
+  box(p+UP*.26,u,n,.56,.56,H-.58,Color("d9c7a4"),"soportal_piedra")
   box(p+UP*(H-.32),u,n,.65,.65,.16,moldura,"soportal_piedra")
   box(p+UP*(H-.16),u,n,.77,.77,.16,moldura,"soportal_piedra")
  # Los dos accesos del bar están juntos en el vano izquierdo, sin
@@ -207,6 +207,15 @@ func construir(s,h):
   material.set_shader_parameter("direccion_misa",direccion)
   material.set_shader_parameter("intensidad_misa",1.)
  # Cabezas recortadas físicamente del modelo de farola; suspendidas del techo.
+ # Las linternas del techo abren charcos de luz cálida en pared, pilares y yeso.
+ if not c.has_meta("faroles_soportal"):c.set_meta("faroles_soportal",PackedVector3Array())
+ var faroles:PackedVector3Array=c.get_meta("faroles_soportal")
+ for l in s.lamparas:
+  if faroles.size()<12:faroles.append(l-UP*.55)
+ c.set_meta("faroles_soportal",faroles)
+ var lista:=faroles.duplicate();lista.resize(12)
+ for key in ["soportal","soportal_piedra","soportal_persiana","soportal_reja","soportal_puerta","soportal_zocalo"]:
+  if c.material.has(key):c.material[key].set_shader_parameter("faroles",lista);c.material[key].set_shader_parameter("cuantos_faroles",faroles.size())
  for i in s.lamparas.size():
   var lamp=preload("res://noche/objetos/ollerias/FarolTecho.tscn").instantiate()
   lamp.name="FarolSoportal"+str(i)
