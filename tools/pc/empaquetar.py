@@ -38,13 +38,15 @@ def meter_hd(etapa, hd):
     for f in sorted(hd.rglob("*.png")):
         rel = f.relative_to(hd)
         original = etapa / rel
-        medidas[str(rel)] = tamano_png(original)
-        shutil.copyfile(f, original)
         ajuste = original.with_suffix(".png.import")
         t = ajuste.read_text()
+        simple = 'importer="texture"' in t
+        if simple:  # Las de capas no se recortan por píxeles: no hace falta apuntar nada.
+            medidas[str(rel)] = tamano_png(original)
+        shutil.copyfile(f, original)
         for k, v in (("compress/mode", "2"), ("compress/high_quality", "true"), ("mipmaps/generate", "true"), ("detect_3d/compress_to", "0")):
             t, n = re.subn(rf"^{re.escape(k)}=.*$", f"{k}={v}", t, flags=re.M)
-            assert n == 1, (rel, k)
+            assert n == 1 or not simple and k.startswith("detect"), (rel, k)
         ajuste.write_text(t)
     for n in CIUDAD:
         r = etapa / (n + ".gdshader")
