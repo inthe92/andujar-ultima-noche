@@ -104,6 +104,9 @@ var nodes=AStar3D.new()
 # Solo Arcade: límite de acceso de la partida, a cualquier altura.
 var arcade_limite_z=INF
 var arcade_limite_perfil:=PackedVector2Array()
+# Solo Arcade: cubiertas pisables. Nulo en la Historia y en línea.
+var tejados=null
+var arcade_isla=false
 
 func arcade_limite_en(x:float)->float:
  if arcade_limite_perfil.is_empty():return arcade_limite_z
@@ -165,6 +168,7 @@ static func local_point(item):
  return item.get_parent().transform*item.position
 
 func _init(layout,playing=true,arcade_vehiculos=false):
+ arcade_isla=arcade_vehiculos
  Roof=layout.get_node("Ayuntamiento/Cubierta")
  Roof.refresh()
  has_roof=not playing
@@ -356,7 +360,11 @@ func inside(p):
  return true
 
 func surface(x,z,y):
- if y>=Roof.HEIGHT and Roof.on_deck(Vector3(x,y,z)):return Roof.HEIGHT
+ if tejados!=null:
+  if y>7.:
+   var alto:float=tejados.altura(Vector3(x,y,z))
+   if alto>-INF:return alto
+ elif y>=Roof.HEIGHT and Roof.on_deck(Vector3(x,y,z)):return Roof.HEIGHT
  var height=aceras.altura(Vector3(x,0,z))
  if has_props and y>0.:
   var p=Vector3(x,y,z)
@@ -375,9 +383,10 @@ func blocked(p:Vector3,r:float=.34)->bool:
  if arcade_limite_perfil.is_empty():
   if p.z+r>arcade_limite_z:return true
  elif arcade_bloqueado(p,r):return true
- if p.y>=Roof.HEIGHT and Roof.on_deck(p):return false
+ var arriba:bool=tejados!=null and p.y>7.
+ if not arriba and p.y>=Roof.HEIGHT and Roof.on_deck(p):return false
  var q=Vector2(p.x,p.z)
- if not BOUNDS.has_point(q):return true
+ if not arriba and not BOUNDS.has_point(q):return true
  for line:Array in cells.get(Vector2i((q/8.).floor()),[]):
   if p.y>line[3] or p.y<line[5]:continue
   var ancho:float=line[2]
@@ -386,12 +395,14 @@ func blocked(p:Vector3,r:float=.34)->bool:
   elif ancho>0.:nearest=line[0]
   else:nearest=Geometry2D.get_closest_point_to_segment(q,line[0],line[1])
   if nearest.distance_squared_to(q)<(r+ancho)**2:return true
+ if arriba and tejados.sobre(p):return false
  return not inside(q)
 
 func visible(a:Vector3,b:Vector3,exclude=null)->bool:
  if arcade_limite_perfil.is_empty():
   if not maxf(a.z,b.z)<=arcade_limite_z:return false
  elif not arcade_camino_abierto(a,b):return false
+ if tejados!=null and tejados.tapa(a,b):return false
  var start=Vector2(a.x,a.z)
  var end=Vector2(b.x,b.z)
  if start.is_equal_approx(end):return true

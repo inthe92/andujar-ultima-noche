@@ -16,6 +16,8 @@ const ARTICULOS=[
  {"id":"salida","nombre":"BENDICIÓN DE SALIDA","icono":15,"texto":"Eliges una reliquia nada más empezar","precios":[25000]},
  {"id":"cuarta","nombre":"CUARTA RELIQUIA","icono":16,"texto":"Eliges entre cuatro, no tres","precios":[35000]},
  {"id":"angel","nombre":"ÁNGEL DE LA GUARDA","icono":29,"texto":"Una vez por partida, te levanta al morir","precios":[45000]},
+ # La más cara. Sin comprarla sale una sola por noche, en los tejados.
+ {"id":"bomba","nombre":"BOMBA INFERNAL","icono":200,"textos":["Sale en los tejados cada 6 oleadas y arrasa toda la calle","Dos hongos: arrasa 3 oleadas enteras, con sus jefes","El fin del mundo: ocho hongos y 10 oleadas enteras"],"precios":[60000,90000,140000]},
 ]
 var ruta:=""
 var cr:=0
@@ -42,6 +44,10 @@ static func articulo(id:String)->Dictionary:
   if a.id==id:return a
  return {}
 func nivel(id:String)->int:return int(niveles.get(id,0))
+# Lo que da el siguiente nivel, o el último si ya está completo.
+func texto(id:String)->String:
+ var a=articulo(id)
+ return a.textos[mini(nivel(id),a.textos.size()-1)] if a.has("textos") else a.texto
 func completo(id:String)->bool:return nivel(id)>=articulo(id).precios.size()
 func precio(id:String)->int:return 0 if completo(id) else int(articulo(id).precios[nivel(id)])
 func comprar(id:String)->bool:

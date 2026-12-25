@@ -6,7 +6,8 @@ const Arms=preload("res://noche/armas.gd")
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const Acciones=preload("res://noche/arcade/brutal_acciones.gd")
 const UP=Vector3.UP
-const MAX=14
+const MAX_TEJADO=7
+const MAX=14+MAX_TEJADO # los de la calle y los de los tejados
 const ESPERA=55. # segundos hasta volver, y sólo si no estás mirando
 const VIDA=30
 const APURO=35 # con esta vida, la guía de pantalla lleva a lo más cercano que cura
@@ -84,6 +85,7 @@ func cura_cerca(d,p)->Dictionary:
    if grupo==d.pickups.objetos and (c.k!=Arte.BOTIQUIN or c.has("secreto") or c.t!=0.):continue
    if grupo==d.botin.cajas and c.k!=Arte.BOTIQUIN:continue
    if grupo==lista and c.t>0.:continue
+   if absf(c.p.y-p.p.y)>5.:continue # en otro piso no es lo más cercano
    var q:float=c.p.distance_to(p.p)
    if q<dist:dist=q;mejor=c.p
  return {"p":mejor,"dist":dist} if mejor!=Vector3.INF else {}

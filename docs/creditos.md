@@ -89,6 +89,9 @@ Doce iconos de mejoras, la bala perseguidora y el fondo de La Taberna, generados
 ### Jefes de leyenda y archivo
 Nodriza, Serpiente, Atlantes, Decapitado, Egilona, Comediante, Bruja, Bandolero del Olivo, Santa Compaña, Ánima, sus proyectiles y el fondo del archivo, generados por Sebastián con Gemini para Andoomjar y recortados con `tools/preparar_leyendas.py`. Las láminas completas permanecen locales. La nana de caja de música es una síntesis propia, sin grabaciones de terceros. Las historias y sus fuentes están en [leyendas.md](leyendas.md).
 
+### Bomba Infernal y propulsores
+La bomba «Recuerdo de Andújar», su icono y las placas naranja y azul de los propulsores proceden de láminas suministradas por Sebastián, preparadas con `tools/importar_bomba_atomica.py` y `tools/importar_plataformas.py`. Las láminas completas permanecen locales. El hongo, el fuego y el mar de lava son shaders propios.
+
 ### Arsenal visual propio
 Ilustraciones de primera persona suministradas por Sebastián para pistola, escopeta, motosierra, fusil, escopeta doble, desbrozadora infernal y lanzacohetes de arcade; recortes y animaciones de presentación del videojuego. Las ocho perspectivas de las seis armas recogibles proceden también de la hoja de sprites suministrada por Sebastián. Los originales completos permanecen locales. Los demás sprites del arsenal publicado y los sonidos libres mantienen su atribución BSD Freedoom.
 

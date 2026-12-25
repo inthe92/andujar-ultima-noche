@@ -51,6 +51,9 @@ func valido(s)->bool:
   if not entero(p.get(k),-1 if k=="arcade_arma_preberserk" else (1 if k=="hp" else 0),int(ENTEROS[k])):return false
  for k in NUMEROS:
   if not numero(p.get(k),0.,float(NUMEROS[k])):return false
+ # La bomba llegó después: los guardados que no la nombran siguen valiendo.
+ if p.has("arcade_bomba") and not entero(p.arcade_bomba,0,1):return false
+ if d.has("bomba_proxima") and not entero(d.bomba_proxima,0,1000):return false
  if not p.get("arcade_linterna") is bool or p.owned&~Arms.ARCADE_MASCARA or not p.owned&1 or p.tube>p.ammo:return false
  if p.gun==Arms.SHAKER:
   if p.arcade_berserk<=0. or p.arcade_arma_preberserk not in Arms.ARCADE_ACTIVAS or not p.owned&(1<<p.arcade_arma_preberserk):return false
@@ -115,10 +118,12 @@ func guardar(sim)->bool:
  for k in ENTEROS:jugador[k]=int(p.get(k,-1 if k=="arcade_arma_preberserk" else 0))
  for k in NUMEROS:jugador[k]=float(p.get(k,0.))
  jugador.arcade_linterna=bool(p.arcade_linterna)
+ jugador.arcade_bomba=int(p.get("arcade_bomba",0))
  jugador.arcade_cargas=p.arcade_cargas.duplicate();jugador.arcade_reserva=p.arcade_reserva.duplicate()
  var director={}
  for k in DIR_ENTEROS:director[k]=d.get(k)
  for k in ["combo_tiempo","caos_tiempo"]:director[k]=d.get(k)
+ director.bomba_proxima=d.bomba.proxima
  var acciones={};var botin={}
  for k in ACCIONES:acciones[k]=d.acciones.get(k)
  for k in BOTIN:botin[k]=d.botin.get(k)
@@ -192,7 +197,9 @@ func restaurar(sim)->bool:
  for k in datos.jugador:p[k]=datos.jugador[k].duplicate() if datos.jugador[k] is Array else datos.jugador[k]
  p.p=punto_seguro(sim,datos.pos);p.dir=datos.dir;p.v=Vector3.ZERO;p.vy=0.;p.safe=2.
  p.arcade_caos=float(datos.director.caos_tiempo)>0.
- for k in datos.director:d.set(k,datos.director[k])
+ for k in datos.director:
+  if k!="bomba_proxima":d.set(k,datos.director[k])
+ d.bomba.limpiar();d.bomba.proxima=int(datos.director.get("bomba_proxima",d.bomba.PRIMERA))
  d.zonas.creditos=datos.creditos
  d.bendiciones.restaurar(d,p,datos.get("bendiciones",{}))
  d.demonios.dar_por_vistas(datos.ola)

@@ -45,7 +45,7 @@ static func taberna(hud,g,w:float,h:float):
  var i:int=m.seleccionado
  if not m.aviso.is_empty():pie=m.aviso
  elif i<t.ARTICULOS.size():
-  pie=t.ARTICULOS[i].texto
+  pie=t.texto(t.ARTICULOS[i].id)
   if t.completo(t.ARTICULOS[i].id):pie+=" · completo"
   elif t.cr<t.precio(t.ARTICULOS[i].id):pie+=" · te faltan "+Hud.miles(t.precio(t.ARTICULOS[i].id)-t.cr)
   else:pie+=" · pulsa otra vez para comprar"

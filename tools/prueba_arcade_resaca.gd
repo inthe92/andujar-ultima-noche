@@ -41,6 +41,7 @@ func run():
  p.arcade_escudo=rehen.id;p.arcade_escudo_hp=38
  d.actualizar(sim,.1)
  check(p.arcade_escudo<0 and rehen.life<=0,"Último rehén resuelto")
+ d.presentacion.limpiar() # aquí se prueba el combate, no su entrada
  var boss=d.jefe(sim)
  check(boss!=null and boss.get("elite_arcade",false) and d.pendientes==0 and d.vivos(sim)==1,"Quinta ola reserva al Nazareno del Fuego al final")
  if boss!=null:

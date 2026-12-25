@@ -105,7 +105,15 @@ func ground():
  # Distinct pavement fields on the axis of each square.
  for x in range(-64,105,24):
   for z in range(-104,121,24):
-   paving("adoquin",Vector3(x+12,0,z+12),Vector3.RIGHT,24,24,-.02,"c6b8ad",4.)
+   if not l.arcade_isla:
+    paving("adoquin",Vector3(x+12,0,z+12),Vector3.RIGHT,24,24,-.02,"c6b8ad",4.)
+    continue
+   # En Arcade la ciudad es una isla: el enlosado no asoma más allá de las casas.
+   l.pavimentos.append([Vector3(x+12,0,z+12),Vector3.RIGHT,12.,12.,-.02])
+   for i in 9:
+    var losa=Vector3(x+4+8*(i%3),-.02,z+4+8*(i/3))
+    var pie=PackedVector2Array([l.xy(losa)+Vector2(-4,-4),l.xy(losa)+Vector2(4,-4),l.xy(losa)+Vector2(4,4),l.xy(losa)+Vector2(-4,4)])
+    if not Geometry2D.intersect_polygons(pie,l.rings[0]).is_empty():c.horizontal("adoquin",losa,8,8,0.,Rect2(0,0,2,2),Color("c6b8ad"))
  var u=Vector3(1,0,.165).normalized()
  var n=u.cross(UP)
  var plaza=point(479,463)

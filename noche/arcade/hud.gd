@@ -95,6 +95,7 @@ func dibujar(g):
   return
  if g.state=="pause":dibujar_menu_arcade(g,w,h);return
  if g.state!="play":dibujar_final(g,d,w,h);return
+ if d.toma():(d.bomba if d.bomba.manda() else d.presentacion).dibujar(g,w,h);return
  var y=h-decor.altura(w,h)
  g.draw_gun(w,h,h)
  g.screen_damage.veil(g.hud,Vector2(w,h),g.hp,g.clock,1. if g.screen_damage.electric else .3)
@@ -122,6 +123,8 @@ func dibujar(g):
  elif p.get("arcade_kick_fx",0.)>0. and p.get("arcade_remate_fx",0.)<=0.:decor.titulo(g,"¡PATADA!",cx,h*.67,240.,24,decor.SANGRE)
  elif p.get("note",0.)>0. and ["MUNICIÓN","SALUD","ESCUDO:","CARGADOR"].any(func(pre):return str(p.get("msg","")).begins_with(pre)):decor.titulo(g,p.msg,cx,h*.67,w*.6,20,ORO)
  indicador_remate.dibujar(g,d,w,y)
+ if d.bomba.lleva(p):aviso_bomba(g,Rect2(w-94.,y-86.,78.,78.),"B" if Input.get_connected_joypads().is_empty() else "R3")
+ d.bomba.destello(g,w,h)
 
 # Hacia el arma más cercana que ya puedes coger: un rombo encima si la tienes
 # delante, y pegado al borde con una flecha si te queda de lado o a la espalda.
@@ -132,11 +135,14 @@ func guia_arma(g,d,w:float,h:float):
  var o:Dictionary=d.cofres.cura_cerca(d,jugador) if apuro else {}
  apuro=not o.is_empty()
  if not apuro and not d.iglesia and d.jefe(g.sim)==null:o=d.pickups.proxima(jugador)
+ # La bomba manda sobre las armas: es rara y está arriba.
+ var arriba:bool=not apuro and not d.bomba.objeto.is_empty() and not d.iglesia
+ if arriba:o={"p":d.bomba.objeto.p,"dist":d.bomba.objeto.p.distance_to(jugador.p)}
  if o.is_empty():return
- var tinte:Color=decor.SANGRE if apuro else ORO
+ var tinte:Color=decor.SANGRE if apuro or arriba else ORO
  var delta:Vector3=o.p-g.sim.players[1].p
  var giro=wrapf(atan2(delta.x,-delta.z)-g.yaw,-PI,PI)
- var rotulo="%s · %d m"%["VIDA" if apuro else Arms.ARCADE_NAMES[o.gun],roundi(o.dist)]
+ var rotulo="%s · %d m"%["VIDA" if apuro else "BOMBA" if arriba else Arms.ARCADE_NAMES[o.gun],roundi(o.dist)]
  var ancho=minf(w*.42,190.);var margen=ancho*.5+12.;var y=h*.36
  var en=Vector2.ZERO;var delante=absf(giro)<PI*.45
  if delante:
@@ -357,9 +363,20 @@ func mandos_tactil(g):
   decor.rotulo(g,"FUEGO" if fuego else "SALTO",Rect2(at-Vector2.ONE*radio*.86,Vector2.ONE*radio*1.72),21 if fuego else 17,ALMA)
  boton(g,p.buttons.pause.grow(-1.),"PAUSA",ALMA,false,18)
 
+func aviso_bomba(g,r:Rect2,tecla:String):
+ var late=.5+.5*sin(g.clock*5.)
+ g.hud.draw_circle(r.get_center(),r.size.x*.50,Color(.45,.04,.02,.35+.30*late))
+ preload("res://noche/arcade/bomba_infernal.gd").icono(g.hud,r,g.clock)
+ if not tecla.is_empty():decor.titulo(g,tecla,r.end.x-8.,r.end.y-2.,40.,19,ORO)
+func rect_bomba(g)->Rect2:
+ var p=g.pad_input;var r:float=maxf(58.,p.radii.jump*1.7)
+ var at:Vector2=p.centers.jump+Vector2(0.,-p.radii.jump-r*.72)
+ return Rect2(at-Vector2.ONE*r*.5,Vector2.ONE*r)
+
 func dibujar_tactil(g,d,w:float,h:float):
  var p=g.pad_input
  p.layout(g.hud.size)
+ if d.toma():(d.bomba if d.bomba.manda() else d.presentacion).dibujar(g,w,h);return
  var y=h-p.limite_hud
  # En vertical el pie ocupa todo el ancho y tapaba las manos al recargar: el
  # arma se apoya a media altura del pie, con fondo para que no asome el corte.
@@ -376,6 +393,8 @@ func dibujar_tactil(g,d,w:float,h:float):
  if g.weapon.get("impulso_aire",false):decor.titulo(g,"¡IMPULSO!",w*.5,h*.63,240.,24,Color("#48ebff"))
  pie_tactil(g,w,h,y)
  mandos_tactil(g)
+ if d.bomba.lleva(g.weapon):aviso_bomba(g,rect_bomba(g),"")
+ d.bomba.destello(g,w,h)
  var objetivo=indicador_remate.objetivo_tactil(g)
  if objetivo!=null:
   var r=indicador_remate.rect_tactil(g)

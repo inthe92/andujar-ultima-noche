@@ -5,6 +5,7 @@ const VELOCIDAD=8.5
 const VERTICAL=12.8
 const GRAVEDAD=21.5
 const RADIO=1.02
+const TEXTURA="res://noche/arcade/recursos_propios/propulsores.png"
 # Cinco tramos distintos del circuito arcade: inicio, zona central, dos
 # conexiones y plaza. Los últimos son alternativas si falta un sitio seguro.
 const ANCLAS=[Vector3(8,0,-78),Vector3(48,0,-30),Vector3(8,0,10),Vector3(-20,0,34),Vector3(-32,0,78),Vector3(48,0,39),Vector3(10,0,-55),Vector3(-33,0,105)]
@@ -106,7 +107,7 @@ func direccion(p,axes:Vector2,yaw:float)->Vector3:
 func activar(p,landed:bool,dt:float,axes:Vector2,yaw:float)->bool:
  p.impulso_cool=maxf(0.,p.get("impulso_cool",0.)-dt)
  if landed:
-  p.impulso_aire=false
+  p.impulso_aire=false;p.impulso_fijo=false
   if p.impulso_cool<=0.:
    for row in pads:
     var dist=Vector2(p.p.x-row.p.x,p.p.z-row.p.z).length()
@@ -119,19 +120,37 @@ func activar(p,landed:bool,dt:float,axes:Vector2,yaw:float)->bool:
      p.msg="¡IMPULSO!"
      p.note=1.
      return true
+   # Los de tejado llevan rumbo propio: siempre caen dentro de la cubierta.
+   if nivel.tejados!=null:
+    for row in nivel.tejados.subidas:
+     if Vector2(p.p.x-row.p.x,p.p.z-row.p.z).length()>=RADIO*.95 or absf(p.p.y-row.p.y)>=.22:continue
+     p.v=row.v;p.vy=row.vy;p.impulso_aire=true;p.impulso_fijo=true;p.impulso_cool=.8
+     p.leaps+=1;p.msg="¡A LOS TEJADOS!";p.note=1.2
+     return true
  return false
 func control(p,axes:Vector2,yaw:float,dt:float):
+ if p.get("impulso_fijo",false):return
  if axes.length_squared()>.01:
   var deseo=Vector3(axes.x,0,axes.y).rotated(UP,-yaw).limit_length(1.)
   p.v=(p.v+deseo*3.1*dt).limit_length(10.)
 func montar(parent:Node3D):
  if parent.has_node("ImpulsosArcade"):parent.get_node("ImpulsosArcade").free()
  var root=Node3D.new();root.name="ImpulsosArcade";parent.add_child(root)
- var metal=StandardMaterial3D.new();metal.albedo_color=Color("22252d");metal.metallic=.7;metal.roughness=.68
- var luz=ShaderMaterial.new();luz.shader=preload("res://noche/arcade/impulso.gdshader")
- for row in pads:
-  var node=Node3D.new();root.add_child(node);node.position=row.p
-  var disco=CylinderMesh.new();disco.top_radius=1.09;disco.bottom_radius=1.17;disco.height=.09;disco.radial_segments=12
-  var base=MeshInstance3D.new();base.mesh=disco;base.material_override=metal;node.add_child(base);base.position.y=.045
-  var cuadrado=PlaneMesh.new();cuadrado.size=Vector2(2.12,2.12)
-  var aro=MeshInstance3D.new();aro.mesh=cuadrado;aro.material_override=luz;node.add_child(aro);aro.position.y=.096
+ for row in pads:plataforma(root,row.p,false)
+# Naranja, impulso de calle; azul, la que más salta: sube a los tejados.
+# Láminas de Seba. El brillo va en el canal alfa.
+static func plataforma(root:Node3D,at:Vector3,sube:bool,giro:float=0.):
+ var node=Node3D.new();root.add_child(node);node.position=at;node.rotation.y=giro
+ var disco=CylinderMesh.new();disco.top_radius=1.09;disco.bottom_radius=1.17;disco.height=.12;disco.radial_segments=16;disco.rings=1;disco.cap_top=false
+ var canto=ShaderMaterial.new();canto.shader=preload("res://noche/arcade/impulso.gdshader");canto.set_shader_parameter("canto",true)
+ var luz=ShaderMaterial.new();luz.shader=canto.shader
+ for m in [canto,luz]:m.set_shader_parameter("hoja",load(TEXTURA));m.set_shader_parameter("sube",sube)
+ var base=MeshInstance3D.new();base.mesh=disco;base.material_override=canto;node.add_child(base);base.position.y=.06
+ var cuadrado=PlaneMesh.new();cuadrado.size=Vector2(2.18,2.18)
+ var aro=MeshInstance3D.new();aro.mesh=cuadrado;aro.material_override=luz;node.add_child(aro);aro.position.y=.125
+ if not sube:return
+ # Chorro vertical: se reconoce de lejos cuál te sube.
+ var haz=CylinderMesh.new();haz.top_radius=.55;haz.bottom_radius=.95;haz.height=6.;haz.radial_segments=14;haz.rings=1;haz.cap_top=false;haz.cap_bottom=false
+ var aire=ShaderMaterial.new();aire.shader=preload("res://noche/arcade/chorro_subida.gdshader")
+ var columna=MeshInstance3D.new();columna.mesh=haz;columna.material_override=aire;node.add_child(columna);columna.position.y=3.1
+ columna.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

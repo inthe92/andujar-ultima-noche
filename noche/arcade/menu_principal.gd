@@ -79,6 +79,8 @@ func rectangulo(g,i:int)->Rect2:
   var cols=2 if h>w else 3;var n=cant-2;var filas_=ceili(float(n)/cols)
   var arriba=h*(.115 if h>w else .165);var abajo=h*(.86 if h>w else .80)
   var ancho=(w*(.96 if h>w else .94)-8.*(cols-1))/cols;var alto=minf((abajo-arriba)/filas_-7.,96.)
+  # La que queda suelta en la última fila la ocupa entera: es la más cara.
+  if i==n-1 and n%cols==1:return Rect2(w*.5-(ancho*cols+8.*(cols-1))*.5,arriba+(filas_-1)*(alto+7.),ancho*cols+8.*(cols-1),alto)
   if i<n:return Rect2(w*.5-(ancho*cols+8.*(cols-1))*.5+(i%cols)*(ancho+8.),arriba+floori(float(i)/cols)*(alto+7.),ancho,alto)
   var boton=minf(w*.44,300.);return Rect2(w*.5-boton-5. if i==n else w*.5+5.,h*(.925 if h>w else .885),boton,clampf(h*.08,40.,54.))
  if vista=="leyendas":

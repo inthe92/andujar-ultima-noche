@@ -856,6 +856,8 @@ func update_view():
 		n+=1
 	for j in range(n,burn.size()):burn[j].visible=false
 	n=0
+	# En las tomas de cámara los demonios se dibujan para ella, no para ti.
+	var desde:Vector3=camera.global_position if arcade_mode and get("sim") and get("sim").arcade and get("sim").arcade.toma() else pos
 	for e in foes:
 		if e.get("arcade_held",false):continue
 		if (not e.has("p") and abs(e.s-s)>54) or (e.life<=0 and e.dead<=0):continue
@@ -877,7 +879,7 @@ func update_view():
 		sp.visible=true
 		if brutal:
 			var demonios=get("sim").arcade.demonios
-			if demonios.dibujar(sp,e,pos,clock):
+			if demonios.dibujar(sp,e,desde,clock):
 				if e.flash>0. and e.life>0:
 					var retro_visual=clampf(e.flash/.12,0.,1.)
 					sp.position+=(p-pos).normalized()*.075*retro_visual

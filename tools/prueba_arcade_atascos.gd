@@ -63,6 +63,7 @@ func run():
  for i in 80:sim.monsters(1./60.)
  d.actualizar(sim,.8)
  check(d.jefe(sim)!=null and d.pendientes==0 and d.vivos(sim)==1,"Tras último rezagado aparece jefe real")
+ d.presentacion.limpiar() # aquí se prueba el combate, no su entrada
  var jefe=d.jefe(sim)
  d.resaca.dano(sim,d,p,jefe,jefe.life+1.);d.tras_tick(sim)
  check(d.superadas<8 and jefe.life>0,"El jefe resistente no concede la oleada al primer golpe")

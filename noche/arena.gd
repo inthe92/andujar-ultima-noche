@@ -344,7 +344,7 @@ func prepare():
 		puerta_arcade.show()
 		if sim.impulsos and city.is_inside_tree():sim.impulsos.montar(city)
 		if city.is_inside_tree():
-			sim.arcade.zonas.montar(city)
+			sim.arcade.zonas.montar(city);sim.arcade.tejados.montar(city,city.heat);preload("res://noche/arcade/mar_lava.gd").montar(city,district)
 			sim.arcade.naranjos.montar(city,$Centro,district)
 			sim.arcade.resaca.montar(city)
 			sim.arcade.pentagramas.montar(city)
@@ -352,7 +352,7 @@ func prepare():
 			sim.arcade.bendiciones.balas.montar(city);sim.arcade.bendiciones.reliquias.montar(city)
 			sim.arcade.leyendas.montar(city)
 			sim.arcade.botin.montar(city)
-			sim.arcade.pickups.montar(city);sim.arcade.cofres.montar(city);sim.arcade.lanzallamas.montar(city)
+			sim.arcade.pickups.montar(city);sim.arcade.cofres.montar(city);sim.arcade.lanzallamas.montar(city);sim.arcade.bomba.montar(city)
 			sim.arcade.demonios.montar(city);ejecucion.montar(city)
 			sim.arcade.demonios.precargar_inicial()
 			sim.arcade.acciones.montar(city,city.cam)
@@ -801,7 +801,7 @@ func entrar_iglesia_arcade()->bool:
 	d.resaca.efectos.clear()
 	d.resaca.graficos.limpiar()
 	d.pentagramas.limpiar()
-	d.cohetes.limpiar();d.lanzallamas.limpiar();d.bendiciones.balas.limpiar();d.bendiciones.reliquias.limpiar();d.bendiciones.cola.clear();d.leyendas.limpiar()
+	d.cohetes.limpiar();d.lanzallamas.limpiar();d.bomba.limpiar();d.presentacion.limpiar();d.bendiciones.balas.limpiar();d.bendiciones.reliquias.limpiar();d.bendiciones.cola.clear();d.leyendas.limpiar()
 	d.demonios.montar(city)
 	d.naranjos.desmontar()
 	for offset in [Vector3(-8,0,9),Vector3(8,0,-9),Vector3(8,0,9),Vector3(-8,0,-9)]:
@@ -899,6 +899,8 @@ func entrada_tactil_arcade(event)->bool:
 	if state!="play":return true
 	if arcade_hud and arcade_hud.indicador_remate.objetivo_tactil(self)!=null and arcade_hud.indicador_remate.rect_tactil(self).has_point(event.position):
 		acciones_pulsadas.kick=true;return true
+	if arcade_hud and sim.arcade.bomba.lleva(weapon) and arcade_hud.rect_bomba(self).has_point(event.position):
+		acciones_pulsadas.bomba=true;return true
 	var accion=pad_input.press(event.index,event.position,false)
 	match accion:
 		"pause":stop("pause")
@@ -993,6 +995,7 @@ func _input(event):
 				JOY_BUTTON_DPAD_DOWN:acciones_pulsadas.light=true
 				JOY_BUTTON_DPAD_LEFT:acciones_pulsadas.roll=-1
 				JOY_BUTTON_DPAD_RIGHT:acciones_pulsadas.roll=1
+				JOY_BUTTON_RIGHT_STICK:acciones_pulsadas.bomba=true
 				JOY_BUTTON_BACK:agachado_mando=not agachado_mando
 				JOY_BUTTON_LEFT_SHOULDER:swap(-1)
 				JOY_BUTTON_RIGHT_SHOULDER:swap(1)
@@ -1007,6 +1010,7 @@ func _input(event):
 			match event.keycode:
 				KEY_Q:acciones_pulsadas.kick=true;return
 				KEY_G:acciones_pulsadas.grenade=true;return
+				KEY_B:acciones_pulsadas.bomba=true;return
 				KEY_F:acciones_pulsadas.light=true;return
 				KEY_Z:acciones_pulsadas.roll=-1;return
 				KEY_C:acciones_pulsadas.roll=1;return
@@ -1154,7 +1158,7 @@ func _physics_process(dt):
 		control.fire=control.fire and fuego_habilitado
 		if bloqueado_deck:
 			control.axes=Vector2.ZERO;control.jump=false;control.reload=false;control.ads=false;control.fast=false;control.sprint=false
-			for accion in ["kick","grenade","light","roll","shield","taunt","unload","dropammo"]:control.erase(accion)
+			for accion in ["kick","grenade","light","roll","shield","taunt","unload","dropammo","bomba"]:control.erase(accion)
 	if arcade_mode and clasico_arcade.activo:
 		# Sólo las acciones de locomoción avanzadas quedan desactivadas.
 		# Armas/recarga/remates y plataformas automáticas conservan sus reglas.
@@ -1509,11 +1513,15 @@ func _process(dt):
 		sim.arcade.cohetes.render()
 		sim.arcade.bendiciones.balas.render();sim.arcade.bendiciones.reliquias.render(sim.arcade.bendiciones);sim.arcade.leyendas.render(self,dt)
 		sim.arcade.botin.render()
-		sim.arcade.pickups.render();sim.arcade.cofres.render();sim.arcade.lanzallamas.render()
+		sim.arcade.pickups.render();sim.arcade.cofres.render();sim.arcade.lanzallamas.render();sim.arcade.bomba.render(sim.arcade)
 		if sim.arcade.acciones.raiz:sim.arcade.acciones.render(sim.players[1])
 	if musica_arcade:musica_arcade.avanzar(self,dt)
 	else:update_music(dt,fiesta,story_view and sim.rescue.reading)
 	update_tool_motors(dt)
+	if arcade_mode:
+		for de in [sim.arcade.bomba,sim.arcade.presentacion]:
+			for s in de.sonidos:audio(s[0],s[1],s[2])
+			de.sonidos.clear()
 	if arcade_mode and sim.arcade.lanzallamas.chorro:
 		soplido_llamas-=dt
 		if soplido_llamas<=0.:soplido_llamas=.24;audio("siseo",-7.,.55)
@@ -1581,7 +1589,7 @@ func update_view():
 	if Suave.tramo<1.:
 		camera.position+=Suave.entre(pos_previa,pos)-pos
 		camera.position.y+=(alto_previo-weapon.get("arcade_eye",1.48)-rise)*(1.-Suave.tramo)
-	if arcade_mode:remate_tercera.actualizar(self);ejecucion.camara(self)
+	if arcade_mode:remate_tercera.actualizar(self);ejecucion.camara(self);sim.arcade.bomba.camara(self);sim.arcade.presentacion.camara(self)
 	if not (beacon or story_view) or not sim.rescue or state!="play" or sim.rescue.entrance<=0.:return
 	in_reveal=true
 	for pair in sprites:
@@ -1661,7 +1669,7 @@ func paint():
 	if arcade_mode and arcade_hud:
 		if vista_suave:
 			vista_suave_medidas=Vector3.ZERO
-			if state!="play":vista_suave.hide()
+			if state!="play" or (arcade_mode and sim.arcade.toma()):vista_suave.hide()
 		arcade_hud.dibujar(self)
 		if qa_local:qa_local.dibujar(self)
 		return

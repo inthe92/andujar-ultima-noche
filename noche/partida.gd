@@ -30,6 +30,7 @@ func activar_arcade(restringir=true):
 	arcade.preparar(self)
 	impulsos=preload("res://noche/arcade/impulsos.gd").new()
 	impulsos.preparar(level,arcade.puntos,arcade.natal,arcade.pickups.objetos)
+	arcade.preparar_subidas(self)
 	if restringir:arcade.zonas.aplicar(arcade)
 	empty_city=false
 var online=false
@@ -232,6 +233,7 @@ func step(inputs,dt):
 		var input=inputs.get(id,{})
 		for name_ in ["hurt","hit","safe","note"]:p[name_]=maxf(0,p[name_]-dt)
 		if input.is_empty():continue
+		if arcade:input=arcade.presentacion.entrada(p,arcade.bomba.entrada(self,arcade,p,input,dt),dt)
 		var dir_previa:Vector2=p.dir
 		p.dir=input.dir
 		var right=Vector3(cos(p.dir.x),0,sin(p.dir.x))
@@ -285,6 +287,8 @@ func step(inputs,dt):
 		if p.elevated:
 			y=floor_y
 			p.vy=0.
+		# Bajar una rampa es andar, no ir dando saltitos.
+		if arcade and landed and p.vy<=0. and y>7. and y-floor_y<.3:y=floor_y
 		if level.BRIDGE.has_point(Vector2(p.p.x,p.p.z)) and p.p.y<2.6 and y>1.55:
 			y=1.55
 			p.vy=0
@@ -538,6 +542,7 @@ func monsters(dt):
 	preparar_vecinos(dt)
 	for e in enemies.duplicate():
 		if e.get("arcade_held",false) and e.life>0 and not e.get("enterrado",false):continue
+		if e.get("presenta",false) and e.life>0:continue
 		Behavior.tick(e,dt)
 		if e.life<=0:
 			if arcade and e.get("brutal_flota",0.)>0.:

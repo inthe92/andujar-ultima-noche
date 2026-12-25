@@ -12,8 +12,8 @@ func run():
  await process_frame;g.begin()
  var sim=g.sim;var d=sim.arcade;var p=sim.players[1];var k=d.cofres;var l=sim.level;var b=d.botin
  sim.enemies.clear();d.pausa=500.;p.safe=999.
- check(k.lista.size()==k.MAX,"Catorce cofres por la ciudad")
- check(k.lista.all(func(c):return d.puntos.has(c.p) and l.blocked(c.p,2.1) and not l.blocked(c.p,.6)),"Arrimados a una pared y siempre accesibles")
+ check(k.lista.size()==k.MAX,"Catorce cofres por la calle y siete en los tejados")
+ check(k.lista.all(func(c):return (d.puntos.has(c.p) or d.tejados.arriba.has(c.p)) and l.blocked(c.p,2.1) and not l.blocked(c.p,.6)),"Arrimados a una pared y siempre accesibles")
  check(k.lista.all(func(c):return d.pickups.objetos.all(func(o):return o.p.distance_to(c.p)>=2.5) and d.acciones.barriles.all(func(o):return o.p.distance_to(c.p)>=3.9)),"No pisan armas, objetos ni barriles")
  check(k.lista.filter(func(c):return c.p.distance_to(d.natal)<30.).size()>=4,"Cuatro alrededor de la plaza de salida")
  # Tiro: camino real del disparo.

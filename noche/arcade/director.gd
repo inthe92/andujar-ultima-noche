@@ -13,6 +13,7 @@ const VIGILAR_CADA=.65
 const LEJOS=27.
 const LEJOS_SEGUNDOS=2.5
 const ATASCO_SEGUNDOS=4.5
+const PISO_SEGUNDOS=2.6
 const REUBICAR_CADA=.8
 const MAX_REUBICACIONES=3
 const DIST_MIN=6.5
@@ -60,8 +61,11 @@ var debilidades=preload("res://noche/arcade/debilidades.gd").new()
 var bendiciones=preload("res://noche/arcade/bendiciones.gd").new()
 var cofres=preload("res://noche/arcade/cofres.gd").new()
 var lanzallamas=preload("res://noche/arcade/lanzallamas.gd").new()
+var bomba=preload("res://noche/arcade/bomba_infernal.gd").new()
+var presentacion=preload("res://noche/arcade/presentacion.gd").new()
 var leyendas=preload("res://noche/arcade/leyendas.gd").new()
 var zonas=preload("res://noche/arcade/zonas.gd").new()
+var tejados=preload("res://noche/arcade/tejados.gd").new()
 var naranjos=preload("res://noche/arcade/naranjos.gd").new()
 var natal:Vector3
 var puntos:Array[Vector3]=[]
@@ -81,6 +85,8 @@ func preparar(sim):
  # Elegir solo puntos navegables de la componente donde comienza la partida.
  var l=sim.level
  zonas.preparar(l)
+ if l.tejados==null:tejados.preparar(l)
+ else:tejados=l.tejados
  natal=Vector3(-38,0,72) # Plaza de España: 14 m libres alrededor
  var origin=l.nodes.get_closest_point(natal)
  if origin<0:return
@@ -89,6 +95,13 @@ func preparar(sim):
  pickups.preparar(l,puntos,natal)
  acciones.preparar(l,puntos,pickups.objetos)
  cofres.preparar(l,puntos,pickups.objetos,acciones.barriles)
+# Al final, cuando ya se sabe dónde hay armas, barriles, cofres e impulsos.
+func preparar_subidas(sim):
+ var ocupado:Array=[]
+ for fila in [pickups.objetos,acciones.barriles,cofres.lista,sim.impulsos.pads,sim.items]:
+  for o in fila:ocupado.append(o.p)
+ tejados.colocar_subidas(natal,puntos,ocupado)
+ for q in tejados.rincones(cofres.MAX_TEJADO):cofres.lista.append({"p":q,"t":0.})
 func mirada_inicial()->float:
  for obj in pickups.objetos:
   if obj.gun==Arms.SHOTGUN:
@@ -134,16 +147,34 @@ func vivos(sim)->int:
 func cuenta_atras(sim)->int:
  return ceili(pausa) if ronda>0 and pausa>0. and superadas>=ronda and restantes(sim)==0 and not sim.finished else 0
 func restantes(sim)->int:return pendientes+vivos(sim)
+# La cámara no es la del jugador: ni arma, ni HUD de combate, ni mandos.
+func toma()->bool:return bomba.manda() or presentacion.activa()
 func jefe(sim):
  for e in sim.enemies:
   if e.get("jefe_arcade",false) and e.life>0:return e
  return null
+func tamano(n:int)->int:return bendiciones.horda(mini(12+5*n+(8 if n%5==0 else 0),90))
+# Da por limpias las oleadas hasta la indicada, con sus jefes, y paga lo mismo que
+# matándolos sin racha. Una sola mano al final: cada oleada saltada sube la reliquia.
+func arrasar(sim,p,hasta:int)->int:
+ if hasta<=superadas:return 0
+ var total=pendientes
+ for n in range(ronda+1,hasta+1):total+=tamano(n)
+ var premio=0
+ for n in range(superadas+1,hasta+1):
+  if n>ronda or not jefe_derrotado:premio+=500 if n%5==0 else 250
+  if n<hasta:puntuacion+=n*250;zonas.creditos+=250
+ zonas.creditos+=roundi((total*resaca.credito()+premio)*bendiciones.factor_credito())
+ puntuacion+=total*100;p.kills+=total
+ bendiciones.empuje=mini(9,bendiciones.empuje+hasta-superadas-1)
+ pendientes=0;grupos.clear();separaciones.clear();grupo_restante=0;elite_pendiente=false;jefe_derrotado=true
+ ronda=hasta;botin.ronda=hasta;pausa=0.;tras_tick(sim)
+ return total
 func empezar(p):
  ronda+=1
  botin.ronda=ronda
  bendiciones.empieza_ola(p)
- pendientes=mini(12+5*ronda+(8 if ronda%5==0 else 0),90)
- pendientes=bendiciones.horda(pendientes)
+ pendientes=tamano(ronda)
  lote=bendiciones.grupo(1+int(ronda/3))
  # Pulsos de oleada: grupos cortos, separados por treguas variables, pero
  # la ventana de aparecimiento conserva 53 s para no inflar la duración.
@@ -196,6 +227,11 @@ func sector_aparicion(q:Vector3,p:Vector3)->int:
 func preparar_vecindad(sim,p):
  var grafo=sim.level.nodes
  if nodos_aparicion.is_empty():return
+ if en_tejado(sim,p):
+  # Arriba la horda sale por los tejados; se rehace cada par de metros.
+  var cuadro=-2-posmod(floori(p.p.x/2.)*4099+floori(p.p.z/2.),1<<30)
+  if cuadro!=ancla_aparicion:ancla_aparicion=cuadro;vecinos_aparicion=tejados.vecinos_de(p.p)
+  return
  var suelo=Vector3(p.p.x,sim.level.surface(p.p.x,p.p.z,0.),p.p.z)
  var origen=grafo.get_closest_point(suelo)
  if not nodos_aparicion.has(origen):
@@ -229,6 +265,7 @@ func preparar_vecindad(sim,p):
    distancias_aparicion[j]=nueva
    if j not in frontera:frontera.append(j)
 
+func en_tejado(sim,p)->bool:return not iglesia and sim.level==tejados.nivel and p.p.y>7. and tejados.sobre(p.p)
 func seleccionar_cercano(sim,p,radio:float,jefe=false,reubicar=false,excluir=-1)->Vector3:
  if puntos.is_empty():return Vector3.INF
  preparar_vecindad(sim,p)
@@ -364,7 +401,7 @@ func vigilar_rezagados(sim,p,dt):
  var sospechosos=[]
  for e in sim.enemies:
   if e.life<=0:continue
-  if e.get("enterrado",false):continue
+  if e.get("enterrado",false) or e.get("presenta",false):continue
   if e.get("arcade_held",false):
    if e.id==p.get("arcade_escudo",-1):continue
    e.arcade_held=false;e.delay=maxf(e.delay,.7)
@@ -377,16 +414,19 @@ func vigilar_rezagados(sim,p,dt):
   var avance=not invalido and previa.is_finite() and (at.distance_squared_to(previa)>.18*.18 or distancia<previo-.2)
   e.watch_pos=at;e.watch_dist=distancia
   e.watch_lejos=float(e.get("watch_lejos",0.))+paso if distancia>LEJOS else 0.
+  # Uno en la calle y otro en los tejados: tras unos segundos, te sigue.
+  var piso:bool=not invalido and not iglesia and absf(at.y-float(e.get("brutal_flota",0.))-p.p.y)>5.
+  e.watch_piso=float(e.get("watch_piso",0.))+paso if piso else 0.
   e.watch_atasco=float(e.get("watch_atasco",0.))+paso if distancia>(12. if iglesia else DIST_MAX) and not avance else 0.
   if espera_reubicar>0.:continue
-  if not (invalido or e.watch_lejos>=LEJOS_SEGUNDOS or e.watch_atasco>=ATASCO_SEGUNDOS):continue
+  if not (invalido or e.watch_lejos>=LEJOS_SEGUNDOS or e.watch_atasco>=ATASCO_SEGUNDOS or e.watch_piso>=PISO_SEGUNDOS):continue
   # No desaparecer en pantalla. Incluso si el jugador sólo gira la
   # cámara, esperar hasta perder línea de visión o quedar a su espalda.
-  if not invalido and sim.level.visible(p.p+Vector3.UP*1.35,at+Vector3.UP*.9):
+  if not invalido and e.watch_piso<PISO_SEGUNDOS*2.5 and sim.level.visible(p.p+Vector3.UP*1.35,at+Vector3.UP*.9):
    var delta=at-p.p;delta.y=0.
    var frente=Vector3(sin(p.dir.x),0,-cos(p.dir.x))
    if distancia<LEJOS or frente.dot(delta.normalized())>-.35:continue
-  var s=(1000. if invalido else minf(distancia,150.))+float(e.watch_atasco)*2.+(12. if e.get("jefe_arcade",false) else 0.)
+  var s=(1000. if invalido else minf(distancia,150.))+float(e.watch_atasco)*2.+float(e.watch_piso)*3.+(12. if e.get("jefe_arcade",false) else 0.)
   sospechosos.append({"e":e,"s":s})
  if sospechosos.is_empty():return
  sospechosos.sort_custom(func(a,b):return a.s>b.s)
@@ -401,7 +441,7 @@ func vigilar_rezagados(sim,p,dt):
   elegido.charge=0.;elegido.release=0.;elegido.delay=maxf(elegido.delay,.85)
   elegido.last_seen=p.p;elegido.memory=60.;elegido.awake=true
   elegido.watch_pos=elegido.p;elegido.watch_dist=Vector2(at.x-p.p.x,at.z-p.p.z).length()
-  elegido.watch_lejos=0.;elegido.watch_atasco=0.
+  elegido.watch_lejos=0.;elegido.watch_atasco=0.;elegido.watch_piso=0.
   pentagramas.aparecer(Vector3(at.x,sim.level.surface(at.x,at.z,at.y),at.z),elegido.get("brutal_radio",.54))
   recuperados+=1
  espera_reubicar=REUBICAR_CADA
@@ -426,6 +466,7 @@ func actualizar(sim,dt):
  debilidades.superadas=superadas
  debilidades.actualizar(dt)
  pentagramas.actualizar(dt)
+ if not iglesia and sim.level==tejados.nivel:tejados.desatascar(p)
  acciones.actualizar(sim,self,p,dt)
  botin.actualizar(sim,p,dt)
  pickups.actualizar(sim,p,botin,dt)
@@ -434,6 +475,8 @@ func actualizar(sim,dt):
  leyendas.actualizar(sim,self,p,dt)
  cohetes.actualizar(sim,self,p,dt)
  lanzallamas.actualizar(sim,self,p,dt)
+ bomba.actualizar(sim,self,p,dt)
+ presentacion.actualizar(sim,self,p,dt)
  bendiciones.actualizar(sim,self,p,dt)
  # La racha espera durante el contador: no hay a quién disparar.
  if cuenta_atras(sim)<=0:combo_tiempo=maxf(0.,combo_tiempo-dt)
@@ -455,6 +498,7 @@ func actualizar(sim,dt):
      anuncio="PREPARANDO SAN MIGUEL";aviso=1.5;return
     iglesia=true
    empezar(p)
+   bomba.empieza_ola(sim,self,p)
    if iglesia and ronda==FINAL_OLA:
     anuncio="OLEADA 20 · LA ÚLTIMA MISA";aviso=4.
 
@@ -469,7 +513,9 @@ func actualizar(sim,dt):
   if vivos(sim)==1 and p.arcade_escudo>=0:acciones.soltar(sim,self,p,true)
   if vivos(sim)==0 and siguiente<=0.:
    if not sacar_jefe(sim,p):fallos_spawn+=1;siguiente=.9
-   else:fallos_spawn=0
+   else:
+    fallos_spawn=0
+    if not bomba.manda():presentacion.empezar(sim,self,p)
   return
  if pendientes<=0:return
  if siguiente>0.:

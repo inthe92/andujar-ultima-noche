@@ -1,19 +1,25 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled;
+// Lámina de dos discos: izquierda (naranja), impulso libre; derecha (azul), subida al tejado.
+// Alfa 0 recorta, .5 es chapa y 1 es hueco encendido.
+uniform sampler2D hoja : source_color,filter_nearest_mipmap;
+uniform bool sube=false;
+uniform bool canto=false;
 void fragment(){
- vec2 p=UV*2.-1.;
- float r=length(p);
- if(r>1.) discard;
- float a=atan(p.y,p.x);
- float pulse=.60+.40*sin(TIME*4.5);
- float arc=step(.16,fract(a*1.91+TIME*.3));
- float rings=(1.-smoothstep(.030,.055,abs(r-.83)))*arc;
- float inner=(1.-smoothstep(.023,.045,abs(r-.68)))*(.6+.4*sin(TIME*6.-r*14.));
- float wave=1.-smoothstep(.025,.055,abs(r-fract(TIME*.55)*.66));
- // Cuatro marcas simétricas: la plataforma no impone un rumbo.
- float spokes=1.-smoothstep(.06,.17,abs(sin(a*2.)));
- float arrows=spokes*smoothstep(.22,.30,r)*(1.-smoothstep(.48,.60,r));
- vec3 c=vec3(.025,.036,.048)+vec3(.08,.72,1.0)*(inner*.90+wave*.3);
- c+=vec3(1.,.28,.045)*(rings*(.85+.9*pulse)+arrows*1.55);
- ALBEDO=c;
+ float lado=sube?.5:0.;
+ float pulso=.62+.38*sin(TIME*(sube?7.:4.5));
+ if(canto){
+  // El borde repite la corona de la chapa, no un gris liso.
+  float a=UV.x*6.28318*1.;
+  vec2 q=vec2(cos(a),sin(a))*(.44+.045*UV.y)+.5;
+  vec4 t=texture(hoja,vec2(q.x*.5+lado,q.y));
+  float ranura=step(.18,fract(UV.x*16.));
+  ALBEDO=t.rgb*mix(.30,.62,ranura)*(1.-UV.y*.8);
+ }else{
+  vec4 t=texture(hoja,vec2(UV.x*.5+lado,UV.y));
+  if(t.a<.25)discard;
+  float r=length(UV*2.-1.);
+  float onda=1.-smoothstep(.0,.22,abs(r-fract(TIME*(sube?1.1:.55))));
+  ALBEDO=t.a>.75?t.rgb*(.75+.75*pulso+onda*.9):t.rgb;
+ }
 }

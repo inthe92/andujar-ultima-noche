@@ -5,6 +5,7 @@ const OBJETOS="res://noche/arcade/recursos_propios/objetos_romeros.png"
 const BARRILES="res://noche/arcade/recursos_propios/barriles_romeros.png"
 const RELIQUIAS="res://noche/arcade/recursos_propios/reliquias.png"
 # Los iconos a partir de éste salen del atlas de reliquias, cuatro por fila.
+const BOMBA=200
 const RELIQUIA=100
 const C_RELIQUIA=144
 const C=192
@@ -46,6 +47,8 @@ static func region(celda:int)->Rect2:
  return Rect2((celda%COLS)*C,floori(float(celda)/COLS)*C,C,C)
 static func icono(celda:int)->Texture2D:
  if iconos.has(celda):return iconos[celda]
+ if celda==BOMBA:
+  var b=AtlasTexture.new();b.atlas=preload("res://noche/arcade/recursos_propios/bomba_infernal.png");b.region=Rect2(0,0,96,96);iconos[celda]=b;return b
  var reliquia:bool=celda>=RELIQUIA
  var t=textura(RELIQUIAS if reliquia else OBJETOS)
  if not t:return null

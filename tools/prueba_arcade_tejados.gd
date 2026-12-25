@@ -1,0 +1,85 @@
+extends SceneTree
+# Segundo piso del Arcade: se sube, se cruza, se baja y la horda acompaña.
+var errores=0
+func _initialize():run.call_deferred()
+func check(ok:bool,desc:String):
+ print("OK " if ok else "FALLO ",desc)
+ if not ok:errores+=1
+const DT=1./60.
+var sim;var p;var t
+func orden(axes=Vector2.ZERO,yaw=0.,salto=false)->Dictionary:
+ return {1:{"axes":axes,"dir":Vector2(yaw,0),"fire":false,"jump":salto,"fast":false,"gun":p.gun,"reload":false}}
+func colocar(at:Vector3):
+ p.p=at;p.v=Vector3.ZERO;p.vy=0.;p.hp=100;p.impulso_cool=0.;p.impulso_aire=false;p.impulso_fijo=false
+func hacia(a:Vector3,b:Vector3)->float:return atan2(b.x-a.x,-(b.z-a.z))
+# Anda por una serie de puntos como lo haría una persona: apuntando y adelante.
+func andar(puntos:Array)->bool:
+ for q in puntos:
+  var tope=0
+  while Vector2(p.p.x-q.x,p.p.z-q.z).length()>.45:
+   sim.step(orden(Vector2(0,-1),hacia(p.p,q)),DT);p.safe=9.;tope+=1
+   if tope>420 or p.p.y<7.:return false
+ return true
+func run():
+ var g=load("res://noche/centro.tscn").instantiate();root.add_child(g)
+ g.set_process(false);g.set_physics_process(false);g.muted=true;g.menu_arcade.persistir=false
+ g.begin();await process_frame
+ sim=g.sim;p=sim.players[1];t=sim.arcade.tejados;var d=sim.arcade;d.pausa=9999.;var l=sim.level
+ var t0=Time.get_ticks_usec();var copia=preload("res://noche/arcade/tejados.gd").new()
+ var nuevo=load("res://noche/centro.gd").new(g.get_node("Centro"),true,true);var t1=Time.get_ticks_usec()
+ copia.preparar(nuevo);var t2=Time.get_ticks_usec();copia.colocar_subidas(d.natal,d.puntos,[]);var t3=Time.get_ticks_usec()
+ print("MEDIDA mapa %d ms · tejados %d ms · subidas %d ms"%[(t1-t0)/1000,(t2-t1)/1000,(t3-t2)/1000])
+ check(l.tejados==t and t.lista.size()>=40,"Cada edificio tiene cubierta: %d"%t.lista.size())
+ check(t.lista.all(func(q):return Geometry2D.intersect_polygons(q.pol,l.rings[0]).all(func(r):return absf(area(r))<.5 or t.lista.find(q)<3)),"Ningún tejado invade la calle")
+ check(t.subidas.size()>=6 and t.tablas.filter(func(q):return q.p.size()>3).size()>=6,"%d propulsores y %d tablas"%[t.subidas.size(),t.tablas.size()])
+ check(t.subidas[0].p.distance_to(d.natal)<30.,"El primer propulsor queda a la vista del inicio")
+ check(t.subidas.all(func(q):return sim.impulsos.pads.all(func(o):return o.p.distance_to(q.p)>2.5) and d.acciones.barriles.all(func(o):return o.p.distance_to(q.p)>2.5) and d.pickups.objetos.all(func(o):return o.p.distance_to(q.p)>2.5)),"No pisan armas, barriles ni otros propulsores")
+ for fila in t.subidas:
+  colocar(fila.p);sim.step(orden(Vector2(1,0),2.),DT);var volando:bool=p.vy>10.;var n=0
+  while n<240 and (p.vy!=0. or n<5):sim.step(orden(Vector2(.7,-.7),1.),DT);p.safe=9.;n+=1
+  check(volando and t.sobre(p.p) and p.p.y>7. and Vector2(p.p.x-fila.meta.x,p.p.z-fila.meta.z).length()<1.2 and not l.blocked(p.p,.3),"Sube a %.1f m en %d tics, aunque se empuje el mando"%[p.p.y,n])
+ for q in t.tablas:
+  var ida:Array=q.p;var vuelta:Array=ida.duplicate();vuelta.reverse();var calle:bool=ida.size()>3
+  colocar(ida[0]);var a=andar(ida);colocar(vuelta[0]);var b=andar(vuelta)
+  check(a and b,"%s de %.1f a %.1f m, ida y vuelta"%["Tabla" if calle else "Rampa",ida[0].y,ida[-1].y])
+ # El pretil frena andando y se salta para bajar.
+ var fila=t.subidas[0];var fuera:Vector3=((fila.p-fila.meta)*Vector3(1,0,1)).normalized()
+ colocar(fila.meta)
+ for i in 90:sim.step(orden(Vector2(0,-1),hacia(Vector3.ZERO,fuera)),DT);p.safe=9.
+ check(p.p.y>7.,"Andando no te caes por el pretil")
+ for i in 260:
+  sim.step(orden(Vector2(0,-1),hacia(Vector3.ZERO,fuera),i==1 or i==60),DT);p.safe=9.
+  if p.p.y<.3 and i>20:break
+ check(p.p.y<2. and l.inside(Vector2(p.p.x,p.p.z)),"Saltando el pretil se baja a la calle")
+ for i in 30:sim.step(orden(),DT)
+ check(not l.blocked(p.p,.3) and p.hp==100,"Se cae de pie, sin daño y sin quedar atascado")
+ # Vista: el forjado tapa y desde el borde se ve la calle.
+ var m:Vector3=fila.meta
+ check(not l.visible(m+Vector3.UP*1.5,fila.p+Vector3.UP*.9) and l.visible(m+Vector3.UP*4.,fila.p+fuera*12.+Vector3.UP*1.),"El pretil cubre; por encima se ve la calle")
+ check(not l.visible(m+Vector3.UP,Vector3(m.x+.4,1.,m.z)),"No se dispara a través del tejado")
+ # La horda sube contigo y baja contigo.
+ colocar(m);d.ronda=6
+ for i in 5:
+  var at:Vector3=d.seleccionar_cercano(sim,p,.54)
+  check(at!=Vector3.INF and at.y>7. and t.sobre(at+Vector3.UP*.05),"Aparición %d en los tejados"%i)
+  if at!=Vector3.INF:d.nacer(sim,p,at,"romero")
+ # De contacto, como los que fija el director para la primera línea.
+ for e in sim.enemies:e.life=99999.;e.brutal_bolt=-1;e.brutal_hold=1.35;e.brutal_alcance=2.1
+ var abajo=d.nacer(sim,p,l.nodes.get_point_position(l.nodes.get_closest_point(Vector3(m.x,0,m.z)+fuera*14.)*1),"romero");abajo.life=99999.
+ for i in 60*11:sim.step(orden(),DT);p.safe=9.;p.hp=100;p.p.x=m.x;p.p.z=m.z
+ check(sim.enemies.all(func(e):return e.p.y>7. or e.life<=0),"El que estaba en la calle ha subido: "+str(sim.enemies.map(func(e):return snappedf(e.p.y,.1))))
+ var cerca=sim.enemies.filter(func(e):return e.p.distance_to(p.p)<3.).size()
+ check(cerca>=2,"Y llegan hasta ti andando por arriba: %d"%cerca)
+ colocar(fila.p+fuera*5.)
+ for i in 60*12:sim.step(orden(),DT);p.safe=9.;p.hp=100
+ check(sim.enemies.filter(func(e):return e.p.y<7.).size()>=5,"Al bajar tú, bajan ellos: "+str(sim.enemies.map(func(e):return snappedf(e.p.y,.1))))
+ check(d.cofres.lista.filter(func(c):return c.p.y>7.).size()==d.cofres.MAX_TEJADO,"Cofres que sólo se alcanzan subiendo")
+ # La Historia y el modo en línea no llevan nada de esto.
+ var historia=load("res://noche/centro.gd").new(g.get_node("Centro"),true)
+ check(historia.tejados==null and not historia.arcade_isla and historia.blocked(Vector3(m.x,m.y,m.z)),"La Historia conserva sus muros")
+ g.free();await process_frame
+ print("ARCADE TEJADOS · %d fallos"%errores);quit(errores)
+func area(r)->float:
+ var s=0.
+ for i in r.size():s+=r[i].cross(r[(i+1)%r.size()])*.5
+ return s

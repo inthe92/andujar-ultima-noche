@@ -7,8 +7,23 @@ func _initialize():run.call_deferred()
 func check(ok:bool,desc:String):
  print("OK " if ok else "FALLO ",desc)
  if not ok:errores+=1
+# Tejados sin índice: todos los polígonos y todas las tablas, uno por uno.
+func en_cubierta(l,p:Vector3)->bool:
+ for t in l.tejados.lista:
+  if Geometry2D.is_point_in_polygon(l.xy(p),t.pol) and t.caja.has_point(l.xy(p)):return p.y>=t.h-.03 or l.tejados.tabla_en(p)>-INF
+ return l.tejados.tabla_en(p)>-INF
+func forjado(l,a:Vector3,b:Vector3)->bool:
+ for t in l.tejados.lista:
+  if is_equal_approx(a.y,b.y) or (a.y<t.h)==(b.y<t.h) or maxf(a.y,b.y)<8.:continue
+  if Geometry2D.is_point_in_polygon(l.xy(a.lerp(b,(t.h-a.y)/(b.y-a.y))),t.pol):return true
+ return false
 func bloqueado(l,p:Vector3,r:float)->bool:
  if l.arcade_bloqueado(p,r):return true
+ if p.y>7.:
+  for line in l.cells.get(Vector2i((l.xy(p)/8.).floor()),[]):
+   if p.y>line[3] or p.y<line[5]:continue
+   if l.closest(p,line).distance_squared_to(l.xy(p))<(r+line[2])**2:return true
+  return not en_cubierta(l,p) and not l.inside(l.xy(p))
  if p.y>=l.Roof.HEIGHT and l.Roof.on_deck(p):return false
  var q=l.xy(p)
  if not l.BOUNDS.has_point(q):return true
@@ -17,7 +32,7 @@ func bloqueado(l,p:Vector3,r:float)->bool:
   if l.closest(p,line).distance_squared_to(q)<(r+line[2])**2:return true
  return not l.inside(q)
 func visible(l,a:Vector3,b:Vector3)->bool:
- if not l.arcade_camino_abierto(a,b):return false
+ if not l.arcade_camino_abierto(a,b) or forjado(l,a,b):return false
  var start=l.xy(a);var end=l.xy(b)
  if start.is_equal_approx(end):return true
  var steps=maxi(1,ceili(start.distance_to(end)/3.));var prev=start

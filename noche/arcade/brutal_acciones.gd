@@ -49,7 +49,7 @@ func equipar(p):
  p.arcade_roll_dir=Vector3.ZERO;p.arcade_roll_sign=0.
  p.arcade_eye=1.48;p.arcade_marcha=1.;p.arcade_ads=false
  p.arcade_linterna=false;p.arcade_escudo=-1;p.arcade_escudo_hp=0
- p.arcade_llamas=0.;p.arcade_berserk=0.;p.arcade_arma_preberserk=-1;p.arcade_invul=0.;p.arcade_burla_cd=0.;p.arcade_grenade_fx=0.;p.arcade_taunt_fx=0.
+ p.arcade_llamas=0.;p.arcade_bomba=0;p.arcade_berserk=0.;p.arcade_arma_preberserk=-1;p.arcade_invul=0.;p.arcade_burla_cd=0.;p.arcade_grenade_fx=0.;p.arcade_taunt_fx=0.
 # Un barril no pisa nunca un arma, un objeto ni una plataforma de salto.
 static func sitio_barril(level,q:Vector3,objetos:Array)->bool:
  return not level.blocked(q,.82) and not objetos.any(func(o):return o.p.distance_squared_to(q)<HUECO_BARRIL*HUECO_BARRIL) and not Impulsos.ANCLAS.any(func(a):return a.distance_squared_to(q)<HUECO_BARRIL*HUECO_BARRIL)
