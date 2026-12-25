@@ -46,3 +46,12 @@ Las opciones de lanzamiento --sin-gyro y --sin-vibracion los desactivan.
 
 Tus partidas se guardan en ~/.local/share/Godot/app_userdata/Andujar Arcade
 Música: David KBD, CC BY 4.0. Créditos y licencias, en la carpeta.
+
+La Deck empieza con los efectos en ALTOS y FSR 1, que es lo más fluido.
+Puedes probar TODOS y FSR 2 en Ajustes.
+
+COOPERATIVO (de dos a cuatro)
+Portada > COOPERATIVO > CREAR PARTIDA. Los demás, en la misma wifi y con
+esta misma versión, la ven en esa pantalla y entran. Si no aparece, UNIRSE
+POR DIRECCIÓN con la que sale en la pausa de quien la creó (para el teclado,
+botón Steam + X). Vale también con un PC o un Mac.
