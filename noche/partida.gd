@@ -294,7 +294,9 @@ func step(inputs,dt):
 		var want=int(input.gun)
 		if want<0 or want>=(Arms.ARCADE_COUNT if arcade else Arms.COUNT) or not p.owned&(1<<want) or (arcade and not want in Arms.ARCADE_ACTIVAS):want=p.gun
 		if es_historia():retroceso_historia=move_toward(retroceso_historia,0.,dt*.38)
-		var preparado=p.owned!=0 and Arms.step(p,dt,want,input.fire and p.p.y>=0.,input.get("reload",false)) and p.p.y>=0.
+		var llamas:bool=arcade!=null and float(p.get("arcade_llamas",0.))>0.
+		if llamas:arcade.lanzallamas.disparar(self,arcade,p,dt,input.fire and p.p.y>=0.)
+		var preparado=p.owned!=0 and Arms.step(p,dt,want,input.fire and p.p.y>=0. and not llamas,input.get("reload",false)) and p.p.y>=0.
 		if es_historia():
 			var giro=Vector2(angle_difference(dir_previa.x,p.dir.x),p.dir.y-dir_previa.y).length()/maxf(dt,.001)
 			actualizar_apuntado_historia(p,dt,landed,giro)

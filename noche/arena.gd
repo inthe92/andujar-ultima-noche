@@ -351,7 +351,7 @@ func prepare():
 			sim.arcade.bendiciones.balas.montar(city);sim.arcade.bendiciones.reliquias.montar(city)
 			sim.arcade.leyendas.montar(city)
 			sim.arcade.botin.montar(city)
-			sim.arcade.pickups.montar(city);sim.arcade.cofres.montar(city)
+			sim.arcade.pickups.montar(city);sim.arcade.cofres.montar(city);sim.arcade.lanzallamas.montar(city)
 			sim.arcade.demonios.montar(city)
 			sim.arcade.demonios.precargar_inicial()
 			sim.arcade.acciones.montar(city,city.cam)
@@ -800,7 +800,7 @@ func entrar_iglesia_arcade()->bool:
 	d.resaca.efectos.clear()
 	d.resaca.graficos.limpiar()
 	d.pentagramas.limpiar()
-	d.cohetes.limpiar();d.bendiciones.balas.limpiar();d.bendiciones.reliquias.limpiar();d.bendiciones.cola.clear();d.leyendas.limpiar()
+	d.cohetes.limpiar();d.lanzallamas.limpiar();d.bendiciones.balas.limpiar();d.bendiciones.reliquias.limpiar();d.bendiciones.cola.clear();d.leyendas.limpiar()
 	d.demonios.montar(city)
 	d.naranjos.desmontar()
 	for offset in [Vector3(-8,0,9),Vector3(8,0,-9),Vector3(8,0,9),Vector3(-8,0,-9)]:
@@ -837,6 +837,7 @@ func clear_input():
 # otro dedo suelta un botón o llega una cancelación del navegador.
 var giroscopio=preload("res://noche/arcade/giroscopio.gd").new()
 var ultimo_toque_arcade:=-10000
+var soplido_llamas:=0.
 func aplicar_giroscopio(giro:Vector2):
 	if not arcade_mode or not touch or state!="play" or automatic or screenshots or map:return
 	if giro!=Vector2.ZERO:
@@ -1503,11 +1504,14 @@ func _process(dt):
 		sim.arcade.cohetes.render()
 		sim.arcade.bendiciones.balas.render();sim.arcade.bendiciones.reliquias.render(sim.arcade.bendiciones);sim.arcade.leyendas.render(self,dt)
 		sim.arcade.botin.render()
-		sim.arcade.pickups.render();sim.arcade.cofres.render()
+		sim.arcade.pickups.render();sim.arcade.cofres.render();sim.arcade.lanzallamas.render()
 		if sim.arcade.acciones.raiz:sim.arcade.acciones.render(sim.players[1])
 	if musica_arcade:musica_arcade.avanzar(self,dt)
 	else:update_music(dt,fiesta,story_view and sim.rescue.reading)
 	update_tool_motors(dt)
+	if arcade_mode and sim.arcade.lanzallamas.chorro:
+		soplido_llamas-=dt
+		if soplido_llamas<=0.:soplido_llamas=.24;audio("siseo",-7.,.55)
 	update_view()
 	if story_view:
 		story_view.advance(self,minf(dt,.08))

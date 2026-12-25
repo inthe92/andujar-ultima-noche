@@ -81,7 +81,7 @@ func run():
  var origen=al-Vector3.BACK*2.
  p.dir=Vector2(PI,0.)
  check(a.disparar_barril(sim,d,p,origen,Vector3.BACK,[]) and not barril.vivo,"Disparo destruye barril y activa explosión")
- a.premios.clear();a.baja(p,{"elite_arcade":true,"p":p.p});a.premios[0].k=2
+ a.premios.clear();a.baja(d,p,{"elite_arcade":true,"p":p.p});a.premios[0].k=2
  a.actualizar(sim,d,p,.11)
  check(p.arcade_invul>0. and a.premios.is_empty(),"Potenciador real, invulnerabilidad temporal")
  p.arcade_invul=0.

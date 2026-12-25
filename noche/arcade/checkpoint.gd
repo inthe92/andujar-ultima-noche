@@ -80,7 +80,7 @@ func valido(s)->bool:
   if row.has("botin_adaptativo") and (not row.botin_adaptativo is bool or not row.has("gun")):return false
   if row.has("amount") and not entero(row.amount,1,120):return false
  for row in s.premios:
-  if not row is Dictionary or not lugar(row.get("p")) or not entero(row.get("k"),0,3) or not numero(row.get("t"),0.,45.):return false
+  if not row is Dictionary or not lugar(row.get("p")) or not entero(row.get("k"),0,5) or row.k==4 or not numero(row.get("t"),0.,45.):return false
  for row in s.arboles:
   if not row is Dictionary or not lugar(row.get("p")) or not entero(row.get("estado"),0,5) or not numero(row.get("t"),0.,20.):return false
  return true

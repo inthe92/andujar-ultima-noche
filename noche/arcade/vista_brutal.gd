@@ -167,6 +167,8 @@ func fotograma(p:Dictionary,kind:int,reloj:float)->String:
  if not disponible(kind):return ""
  var s:Dictionary=manifest.sets[alias_para(p,kind)].states
  var reposo:Array=s.get("idle",[])
+ # El tubo no retrocede ni recarga mientras echa fuego.
+ if p.get("arcade_llamas",0.)>0. and not reposo.is_empty():return str(reposo[0])
  var estado="idle"
  var fase=0.
  var cambio=float(p.get("swap_time",0.))

@@ -59,6 +59,7 @@ var resaca=preload("res://noche/arcade/resaca.gd").new()
 var debilidades=preload("res://noche/arcade/debilidades.gd").new()
 var bendiciones=preload("res://noche/arcade/bendiciones.gd").new()
 var cofres=preload("res://noche/arcade/cofres.gd").new()
+var lanzallamas=preload("res://noche/arcade/lanzallamas.gd").new()
 var leyendas=preload("res://noche/arcade/leyendas.gd").new()
 var zonas=preload("res://noche/arcade/zonas.gd").new()
 var naranjos=preload("res://noche/arcade/naranjos.gd").new()
@@ -429,6 +430,7 @@ func actualizar(sim,dt):
  resaca.actualizar(sim,self,p,dt)
  leyendas.actualizar(sim,self,p,dt)
  cohetes.actualizar(sim,self,p,dt)
+ lanzallamas.actualizar(sim,self,p,dt)
  bendiciones.actualizar(sim,self,p,dt)
  # La racha espera durante el contador: no hay a quién disparar.
  if cuenta_atras(sim)<=0:combo_tiempo=maxf(0.,combo_tiempo-dt)
@@ -516,7 +518,7 @@ func baja(p,e):
  # Munición física: ni las bajas ni las oleadas reponen cargadores.
  var invita=combo%RONDA_CADA==0
  var soltado:String=botin.baja(p,e,invita)
- acciones.baja(p,e)
+ acciones.baja(self,p,e)
  if combo%8==0 and caos_tiempo<=0.:
   caos_activaciones+=1
   caos_tiempo=4.

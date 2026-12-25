@@ -194,8 +194,10 @@ func icono_en(g,arma:int,r:Rect2):
  imagen(tex,Rect2(r.get_center()-tam*.5,tam))
 func altura(w:float,h:float)->float:
  return clampf(minf(w,h)*.148,64.,102.)
+func nombre_arma(g)->String:return "LANZALLAMAS" if g.weapon.get("arcade_llamas",0.)>0. else Arms.ARCADE_NAMES[g.gun]
 func ammo_text(g)->String:
  var p=g.weapon
+ if p.get("arcade_llamas",0.)>0.:return "%d s"%ceili(p.arcade_llamas)
  if not Arms.firearm(g.gun):return "∞"
  if g.gun==Arms.SIDEARM:return "%d / ∞"%Arms.loaded(p)
  if g.gun==Arms.SHOTGUN:return "%d / %d"%[p.tube,maxi(0,p.ammo-p.tube)]
@@ -222,7 +224,7 @@ func celda_arma(g,r:Rect2):
  panel(g,r)
  var d=hueco(r);var parte=d.size.x*.44
  icono_en(g,g.gun,Rect2(d.position+Vector2(2.,d.size.y*.10),Vector2(parte-4.,d.size.y*.80)))
- rotulo(g,Arms.ARCADE_NAMES[g.gun],Rect2(d.position+Vector2(parte+2.,0.),Vector2(d.size.x-parte-4.,d.size.y)),clampi(int(d.size.y*.40),13,20),ALMA)
+ rotulo(g,nombre_arma(g),Rect2(d.position+Vector2(parte+2.,0.),Vector2(d.size.x-parte-4.,d.size.y)),clampi(int(d.size.y*.40),13,20),ALMA)
 # Varias cifras en un mismo marco, separadas por un filo de bronce.
 func tira(g,r:Rect2,partes:Array,f:int):
  panel(g,r)
@@ -291,5 +293,5 @@ func dibujar(g,_d,w:float,h:float,_y:float):
  rotulo(g,"%d PETARDOS"%g.weapon.get("arcade_granadas",0),Rect2(d.position.x,d.end.y-pie,parte,pie),clampi(int(a*.17),13,17),TENUE)
  linea(Vector2(d.position.x+parte,d.position.y+5.),Vector2(d.position.x+parte,d.end.y-5.),Color("#8c6844aa"))
  var der=Rect2(d.position.x+parte+6.,d.position.y,d.size.x-parte-8.,d.size.y)
- rotulo(g,Arms.ARCADE_NAMES[g.gun],Rect2(der.position,Vector2(der.size.x,der.size.y*.36)),clampi(int(a*.21),14,21),ALMA)
+ rotulo(g,nombre_arma(g),Rect2(der.position,Vector2(der.size.x,der.size.y*.36)),clampi(int(a*.21),14,21),ALMA)
  rotulo(g,ammo_text(g),Rect2(der.position+Vector2(0.,der.size.y*.36),der.size*Vector2(1.,.62)),clampi(int(a*.44),26,46),ORO)

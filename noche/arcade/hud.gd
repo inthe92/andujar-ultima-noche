@@ -57,6 +57,7 @@ func avisos(g,d,w:float,y:float,extra:String=""):
  var cuenta:int=0 if g.sim.visita_iglesia else d.cuenta_atras(g.sim)
  if cuenta>0:decor.titulo(g,"OLEADA %d EN %d"%[d.ronda+1,cuenta],cx,y+33.,w*(.94 if vertical else .5),30,ORO if cuenta>3 else decor.SANGRE);y+=36.
  var poder:PackedStringArray=[]
+ if g.weapon.get("arcade_llamas",0.)>0.:poder.append("LANZALLAMAS %d s"%ceili(g.weapon.arcade_llamas))
  if g.weapon.get("arcade_berserk",0.)>0.:poder.append("BERSERK %d s"%ceili(g.weapon.arcade_berserk))
  if g.weapon.get("arcade_invul",0.)>0.:poder.append("INVULNERABLE")
  if d.caos_tiempo>0.:poder.append("CAOS %d s"%ceili(d.caos_tiempo))

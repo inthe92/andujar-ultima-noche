@@ -6,6 +6,8 @@ const Arms=preload("res://noche/armas.gd")
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const PREMIOS_ARTE=[Arte.CRUZ,Arte.BAUL,Arte.ESCUDO,Arte.COMBUSTIBLE]
 const ARMADURA_SECRETA=4
+const Llamas=preload("res://noche/arcade/lanzallamas.gd")
+const ANTORCHA=12
 const DURACION_REMATE=1.28
 # Segundo de la toma en que el golpe llega a la víctima. Lo comparten la caída,
 # la sangre y el sonido. El puño toca al empezar su tercer dibujo; la patada en
@@ -46,7 +48,7 @@ func equipar(p):
  p.arcade_roll_dir=Vector3.ZERO;p.arcade_roll_sign=0.
  p.arcade_eye=1.48;p.arcade_marcha=1.;p.arcade_ads=false
  p.arcade_linterna=false;p.arcade_escudo=-1;p.arcade_escudo_hp=0
- p.arcade_berserk=0.;p.arcade_arma_preberserk=-1;p.arcade_invul=0.;p.arcade_burla_cd=0.;p.arcade_grenade_fx=0.;p.arcade_taunt_fx=0.
+ p.arcade_llamas=0.;p.arcade_berserk=0.;p.arcade_arma_preberserk=-1;p.arcade_invul=0.;p.arcade_burla_cd=0.;p.arcade_grenade_fx=0.;p.arcade_taunt_fx=0.
 # Un barril no pisa nunca un arma, un objeto ni una plataforma de salto.
 static func sitio_barril(level,q:Vector3,objetos:Array)->bool:
  return not level.blocked(q,.82) and not objetos.any(func(o):return o.p.distance_squared_to(q)<HUECO_BARRIL*HUECO_BARRIL) and not Impulsos.ANCLAS.any(func(a):return a.distance_squared_to(q)<HUECO_BARRIL*HUECO_BARRIL)
@@ -216,14 +218,21 @@ func otorgar(d,p,k:int,secreto=false):
   2:p.arcade_invul=maxf(p.arcade_invul,10.)
   3:d.caos_tiempo=maxf(d.caos_tiempo,15.)
   ARMADURA_SECRETA:p.armour=100
+  Llamas.PREMIO:
+   d.lanzallamas.dar(p);d.anuncio="¡LANZALLAMAS!  MANTÉN FUEGO";d.aviso=2.;return
   _:return
  var nombre:String=PREMIOS[k] if k<PREMIOS.size() else "ARMADURA PESADA"
  d.anuncio=("¡SECRETO · %s!" if secreto else "¡%s!")%nombre+(" · CAMBIA DE ARMA PARA SALIR" if k==0 else "");d.aviso=2.8 if secreto else 2.
-func baja(p,e):
+func baja(d,p,e):
  bajas+=1
+ if d.lanzallamas.toca(bajas):
+  soltar_premio(e.get("p",p.p),Llamas.PREMIO)
+  d.anuncio="¡UNA ANTORCHA!  ES UN LANZALLAMAS";d.aviso=2.;return
  if bajas%36!=0 and not e.get("elite_arcade",false):return
+ soltar_premio(e.get("p",p.p),int(bajas/36)%4)
+func soltar_premio(at:Vector3,k:int):
  if premios.size()>=MAX_PREMIOS:premios.pop_front()
- premios.append({"p":e.get("p",p.p),"k":int(bajas/36)%4,"t":45.})
+ premios.append({"p":at,"k":k,"t":45.})
 func explotar(sim,d,p,at:Vector3,radio:float,dmg:float):
  d.resaca.pulso(sim,d,p,at,radio,dmg,Color("#ff9d38"))
  detonar_barriles(sim,d,p,at,radio)
@@ -313,10 +322,10 @@ func render(p):
  for i in premios.size():
   var a=premios[i]
   var at:Vector3=a.p+Vector3.UP*(.40+.10*sin(reloj*3.))
-  if bonus.multimesh.use_custom_data:Arte.poner(bonus,i,PREMIOS_ARTE[a.k],at,Vector2(.86,.86),raiz.get_viewport().get_camera_3d())
+  if bonus.multimesh.use_custom_data:Arte.poner(bonus,i,ANTORCHA if a.k==Llamas.PREMIO else PREMIOS_ARTE[a.k],at+(Vector3.UP*.25 if a.k==Llamas.PREMIO else Vector3.ZERO),Vector2.ONE*(1.45 if a.k==Llamas.PREMIO else .86),raiz.get_viewport().get_camera_3d())
   else:
    bonus.multimesh.set_instance_transform(i,Transform3D(Basis(Vector3.UP,reloj*2.),at))
-   bonus.multimesh.set_instance_color(i,COLORES[a.k])
+   bonus.multimesh.set_instance_color(i,COLORES[a.k%COLORES.size()])
 
 # Ocho poses rotatorias originales; 16 poses/s por la edad simulada.
 static func fase_granada(restante:float)->int:
