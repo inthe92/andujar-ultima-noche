@@ -226,6 +226,9 @@ func vivas(g,cam:Camera3D,p,vivo:bool):
  for b in d.cohetes.bolas:
   if n<6:poner_luz(Suave.punto(b),7.,FUEGO,2.1,.16)
  balas(d.infierno,ojo)
+ for c in d.grietas.lista:
+  var at:Vector3=c.pts[c.pts.size()/2]
+  if n<CAP-9 and at.distance_squared_to(ojo)<900.:poner_luz(at+Vector3.UP*.35,6.,FUEGO,1.7*d.grietas.boca(c,d.grietas.reloj)*(.88+.12*sin(reloj*7.+c.id)),.08)
  var tiros_=g.sim.bolts
  if tiros_.size()>3:
   tiros_=tiros_.duplicate();tiros_.sort_custom(func(a,b):return a.p.distance_squared_to(ojo)<b.p.distance_squared_to(ojo))

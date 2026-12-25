@@ -184,6 +184,7 @@ def pruebas():
                              ("arcade_tejados", "ARCADE TEJADOS · 0 fallos"),
                              ("arcade_decorado", "ARCADE DECORADO · 0 fallos"),
                              ("arcade_infierno", "ARCADE INFIERNO · 0 fallos"),
+                             ("arcade_grietas", "ARCADE GRIETAS · 0 fallos"),
                              ("paredes_solidas", "· 0 fallos"),
                              ("arcade_bomba", "ARCADE BOMBA · 0 fallos"),
                              ("arcade_bomba_niveles", "ARCADE BOMBA NIVELES · 0 fallos"),

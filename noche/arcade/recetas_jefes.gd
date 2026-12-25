@@ -62,4 +62,24 @@ static func de(alias:String,fase:int,ronda:int)->Array:
  if libro.is_empty():escribir()
  var fases:Array=libro.get(alias,libro.romero)
  # Las dos primeras olas sólo enseñan la figura fácil.
- return fases[0] if ronda<=2 else fases[clampi(fase,0,2)]
+ if ronda<=2:return fases[0]
+ var f:int=clampi(fase,0,2);var clave="%s %d"%[alias if libro.has(alias) else "romero",f]
+ if ronda<PUNTERIA_DESDE and f==0:return fases[f]
+ if not apretadas.has(clave):apretadas[clave]=fases[f].map(func(x):return x+[punteria(x,f)])
+ return apretadas[clave]
+# Sobre la figura, tiros rectos a donde estás: quedarse en un hueco deja de valer.
+const PUNTERIA_DESDE=5
+static var apretadas:Dictionary={}
+static func punteria(capas:Array,fase:int)->Dictionary:
+ var dura=0.
+ for c in capas:dura=maxf(dura,float(c.get("tras",0.))+c.veces*c.cada)
+ var cada:float=[.95,.80,.65][fase]
+ return {"forma":"abanico","n":[1,2,3][fase],"abre":.20,"vel":7.4,"veces":maxi(2,int(maxf(1.6,dura)/cada)),"cada":cada,"tras":.35,"fijo":true}
+# Lo que canta un demonio corriente: una idea corta, que va a más.
+static func tropa(i:int,ronda:int)->Array:
+ var mas:int=int(ronda/6)
+ match i%4:
+  0:return [{"forma":"abanico","n":3+mas,"abre":.24,"vel":5.4,"veces":1+mini(2,mas),"cada":.55}]
+  1:return [{"forma":"anillo","n":10+2*mas,"vel":4.6,"veces":1+mini(1,mas),"cada":.7}]
+  2:return [{"forma":"chorro","vel":6.6,"veces":8+3*mas,"cada":.10,"vaiven":.45,"ritmo":3.4}]
+ return [{"forma":"abanico","n":1+mini(2,mas),"abre":.5,"vel":4.4,"veces":2,"cada":.7,"tipo":MORADA}]

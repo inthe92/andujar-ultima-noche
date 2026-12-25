@@ -102,7 +102,7 @@ func reducir_vida(e,cantidad:float,remate=false):
  e.life-=golpe
  if fase<3 and e.life<=total*umbrales[fase]:
   e.life=total*umbrales[fase];e.jefe_fase=fase+1
-  e.jefe_stun_total=8.0 if e.jefe_fase==3 else 2.6
+  e.jefe_stun_total=8.0 if e.jefe_fase==3 else 2.0
   e.jefe_stun=e.jefe_stun_total;e.charge=0.;e.release=0.;e.stride=0.
   e.delay=0.8
 func reponer_aguante(sim,dt:float):

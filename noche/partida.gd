@@ -488,7 +488,8 @@ func descarga(p,front,right,eye):
 				if h[2]>0:arcade.puntuacion+=100;arcade.anuncio="¡CRÍTICO! +100";arcade.aviso=1.1
 			if rescue:
 				rescue.kills+=1
-				if not empty_city and e.has("k"):drop_loot(e)
+				# En Arcade no se dibujan: curarse sale de lo que se ve.
+				if not empty_city and not arcade and e.has("k"):drop_loot(e)
 			Arms.mark_kill(p)
 	if arcade and not impactos.is_empty():
 		preload("res://noche/arcade/feedback.gd").registrar(p,3 if p.kills>prev_kills else (2 if critico else 1),impactos.size(),arcade.debilidades.resumir(efectos_golpe))

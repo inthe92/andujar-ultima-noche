@@ -213,7 +213,7 @@ func adelantar(g,c:Dictionary,dt:float):
  for b in d.cohetes.bolas:b.p+=b.dir*d.cohetes.PASO*dt
  for f in d.pentagramas.activos+d.resaca.graficos.activos:f.t+=dt
  var f=d.infierno
- f.reloj+=dt
+ f.reloj+=dt;d.grietas.reloj+=dt
  for i in f.n:
   f.previa[i]=f.pos[i]
   if f.espera[i]>0.:f.espera[i]-=dt

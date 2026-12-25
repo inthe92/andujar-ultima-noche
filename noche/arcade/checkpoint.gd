@@ -203,7 +203,7 @@ func restaurar(sim)->bool:
  d.zonas.creditos=datos.creditos
  d.bendiciones.restaurar(d,p,datos.get("bendiciones",{}))
  d.demonios.dar_por_vistas(datos.ola)
- d.leyendas.limpiar();d.infierno.limpiar()
+ d.leyendas.limpiar();d.infierno.limpiar();d.grietas.limpiar()
  if datos.has("leyendas"):d.leyendas.orden=datos.leyendas.duplicate()
  d.ronda=datos.ola;d.superadas=datos.ola;d.jefe_derrotado=true;d.pendientes=0;d.pausa=1.2 if d.bendiciones.oferta.is_empty() else d.REPOSO_OLA
  d.anuncio="PUNTO DE CONTROL · OLEADA %d"%siguiente();d.aviso=2.7

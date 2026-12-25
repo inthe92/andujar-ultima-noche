@@ -181,7 +181,7 @@ func dibujar_portada(g,w:float,h:float):
  if g.menu_arcade.aviso.is_empty() and (records.datos.puntos>0 or records.datos.oleada>0):
   decor.texto_fino(g,records.resumen()+" · "+records.tiempo(records.datos.victoria_ms),cx,h*.712,w*.94,clampi(int(h*.030),13,17),decor.TENUE)
  filas_menu(g,w,h)
- decor.texto_fino(g,(g.actualizador.carga.nombre()+" · " if g.actualizador else "")+"Música: David KBD · CC BY 4.0",cx,h*.985,w*.94,14,decor.APAGADO)
+ decor.texto_fino(g,(g.actualizador.carga.nombre()+" · " if g.actualizador else "")+"Música: David KBD · CC BY 4.0 · Himno: funkphenom663",cx,h*.985,w*.94,14,decor.APAGADO)
 
 func filas_menu(g,w:float,h:float):
  var m=g.menu_arcade

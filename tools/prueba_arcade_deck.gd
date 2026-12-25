@@ -189,7 +189,7 @@ func run():
  vibracion(g)
  ajustes(g)
  check(g.voces_arcade.fuentes.size()==7 and g.voces_arcade.fuentes.all(func(v):return v.panning_strength==1.),"Voces direccionales estéreo con siete emisores")
- check(g.musica_arcade.canciones.size()==3 and g.musica_arcade.canciones.all(func(v):return v is AudioStreamOggVorbis),"Tres pistas OGG originales de Arcade")
+ check(g.musica_arcade.canciones.size()==4 and g.musica_arcade.canciones.all(func(v):return v is AudioStreamOggVorbis),"Tres pistas OGG de Arcade y el himno")
  check(Haptica.perfil(Haptica.DISPARO,Arms.DOBLE)!=Haptica.perfil(Haptica.DISPARO,Arms.SIDEARM) and Haptica.perfil(Haptica.SELECTOR,Arms.SIDEARM).z<.03,"Respuesta háptica diferenciada y selector discreto")
  # Verificar geometría del selector y restauración en el cierre de escena.
  evento(g,JOY_BUTTON_RIGHT_SHOULDER,true);rueda.actualizar(rueda.inicio+300,Vector2.UP)

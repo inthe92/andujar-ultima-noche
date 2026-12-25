@@ -2,7 +2,8 @@ extends Node
 # Música gratuita para jugar; nada de cinemática ni piano de Historia.
 const PATH="res://noche/arcade/musica/"
 const VOLUMEN=-4.5
-const ORDEN=[2,3,1]
+const HIMNO=4 # el de la romería, en metal: grandes jefes e iglesia
+const ORDEN=[2,3,1,HIMNO]
 const COMIENZOS={2:3.2,3:9.0,1:11.0}
 var canciones:Array[AudioStream]=[]
 var indice_por_tema:Dictionary={}
@@ -29,7 +30,7 @@ func preparar():
   lim.release=.12
   AudioServer.add_bus_effect(0,lim)
  for i in ORDEN:
-  var ruta=PATH+"metal_%02d.ogg"%i
+  var ruta=PATH+("himno.ogg" if i==HIMNO else "metal_%02d.ogg"%i)
   var s:AudioStream
   if ResourceLoader.exists(ruta):s=load(ruta)
   elif FileAccess.file_exists(ruta):s=AudioStreamOggVorbis.load_from_file(ProjectSettings.globalize_path(ruta))
@@ -64,7 +65,10 @@ func cambiar(i:int):
 func tema_para(ronda:int,iglesia:bool)->int:
  # Sólo las pistas ya disponibles en el juego. No se concatenan ni se
  # generan temas: se mantiene una pista por fase y se cruza al cambiar.
- var tema=1 if iglesia or ronda>=20 else (3 if ronda>0 and ronda%5==0 else 2)
+ var tema=2
+ if iglesia or ronda>0 and ronda%5==0:tema=HIMNO
+ elif ronda>=20:tema=1
+ elif int(ronda/5)%2==1:tema=3
  return int(indice_por_tema.get(tema,0))
 func avanzar(g,dt:float):
  if canciones.is_empty():return

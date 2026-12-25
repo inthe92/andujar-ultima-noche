@@ -2,7 +2,7 @@ ANDOOMJAR · UNA ROMERÍA INFERNAL
 Edición macOS (Apple Silicon e Intel) · beta
 
 ABRIR
-Descomprime Andoomjar.zip y arrastra Andoomjar a Aplicaciones.
+Descomprime el ZIP y arrastra Andoomjar a Aplicaciones.
 La aplicación no está firmada con cuenta de Apple. La primera vez macOS la
 bloquea: Ajustes del Sistema > Privacidad y seguridad > "Abrir igualmente".
 Si pregunta por la red local, acéptalo para jugar en cooperativo.

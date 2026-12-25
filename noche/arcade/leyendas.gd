@@ -65,7 +65,7 @@ const ATAQUES={
   "chispas":{"prep":.75,"dura":.45,"poses":["ACCION1","ACCION2"],"de":3.4,"a":18.,"tipo":"abanico","n":3,"abre":.16,"arte":0,"clase":4,"vel":10.},
   "peste":{"prep":.65,"dura":.80,"poses":["ACCION3","ACCION5"],"de":2.5,"a":18.,"tipo":"peste","arte":PESTE,"clase":6,"vel":7.,"cada":5.}}
 }
-const RESPIRO=1.15 # entre un ataque y otro
+const RESPIRO=.80 # entre un ataque y otro
 const FASE_RAPIDA=2
 const CURA=.10
 const TOPES=[1.,.70,.35,.10] # la cura no deshace un derribo ya ganado

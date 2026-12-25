@@ -16,13 +16,13 @@ jobs:
   publicar:
     if: github.ref == 'refs/heads/arcade/ultima-resaca' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publicar arcade]'))
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
 
-      - name: Instalar Godot 4.7.2 y la plantilla web sin hilos
+      - name: Instalar Godot 4.7.2 y las plantillas
         working-directory: ${{ runner.temp }}
         run: |
           set -euo pipefail
@@ -36,12 +36,26 @@ jobs:
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
           templates="$HOME/.local/share/godot/export_templates/4.7.2.stable"
           mkdir -p "$templates"
-          unzip -jq plantillas.zip templates/web_nothreads_release.zip -d "$templates"
+          unzip -jq plantillas.zip templates/web_nothreads_release.zip templates/windows_release_x86_64.exe templates/linux_release.x86_64 templates/macos.zip -d "$templates"
 
       - name: Exportar y comprobar los archivos
         run: |
           godot --version
           python3 tools/arcade_web/exportar.py
+
+      # Las texturas grandes no caben en la rama del juego: van en la suya, fijada por commit.
+      - name: Montar las versiones de Windows, Linux y Mac
+        env:
+          TEXTURAS_HD: bdbae030c32fe0ba27a3174139340ad0f7a00b5d
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/hd"
+          git fetch --no-tags --depth 1 https://github.com/${{ github.repository }} "$TEXTURAS_HD"
+          git archive "$TEXTURAS_HD" | tar -x -C "$RUNNER_TEMP/hd"
+          python3 tools/pc/empaquetar.py --godot "$(command -v godot)" --etapa "$RUNNER_TEMP/pc/etapa" --salida "$RUNNER_TEMP/pc/salida" --hd "$RUNNER_TEMP/hd" --sin-zip
+          timeout 90 "$RUNNER_TEMP/pc/salida/Andoomjar-Linux/Andoomjar.x86_64" --headless --quit-after 300 > "$RUNNER_TEMP/arranque.log" 2>&1
+          if grep -E "SCRIPT ERROR|Parse Error|Failed loading resource" "$RUNNER_TEMP/arranque.log"; then exit 1; fi
+          python3 tools/arcade_web/descargas.py "$RUNNER_TEMP/pc/salida" sitio/dist/descargas
 
       - name: Comprobar la configuración de Pages
         id: config

@@ -25,20 +25,21 @@
  cine.onclose=()=>{pelicula.pause();if(!quieto&&!ahorro)$('fondo').play().catch(()=>{})}
  pelicula.onended=()=>cine.close()
 
- // Descargas: se enseñan las que haya de verdad en la última publicación de GitHub.
- // Si no contesta, la página se queda como está.
- fetch('https://api.github.com/repos/inthe92/andujar-ultima-noche/releases?per_page=5',{headers:{Accept:'application/vnd.github+json'}}).then(r=>r.ok?r.json():[]).then(lista=>{
-  const ultima=lista.find(p=>!p.prerelease&&!p.draft)
-  if(!ultima||!$('descargas'))return
+ // Descargas: las de ordenador salen de esta misma web; Steam Deck y Android, de la
+ // última publicación de GitHub si las hay. Lo que no exista no se enseña.
+ const leer=(u,o)=>fetch(u,o).then(r=>r.ok?r.json():null).catch(()=>null)
+ Promise.all([leer('descargas/indice.json',{cache:'no-store'}),leer('https://api.github.com/repos/inthe92/andujar-ultima-noche/releases?per_page=5',{headers:{Accept:'application/vnd.github+json'}})]).then(([web,lista])=>{
+  if(!$('descargas'))return
+  const ultima=Array.isArray(lista)?lista.find(p=>!p.prerelease&&!p.draft):null
   let hay=0
   for(const a of document.querySelectorAll('[data-archivo]')){
-   const f=ultima.assets.find(x=>x.name===a.dataset.archivo&&x.browser_download_url.startsWith('https://github.com/inthe92/andujar-ultima-noche/releases/'))
-   if(!f){a.closest('li').remove();continue}
-   hay++;a.href=f.browser_download_url;a.nextElementSibling.textContent+=', '+Math.round(f.size/1e6)+' MB'
-   if(f.name.endsWith('.apk'))$('descargar-android').remove()
+   const n=a.dataset.archivo,w=web?.archivos?.[n],f=ultima?.assets.find(x=>x.name===n&&x.browser_download_url.startsWith('https://github.com/inthe92/andujar-ultima-noche/releases/'))
+   if(!w&&!f){a.closest('li').remove();continue}
+   hay++;a.href=w?'descargas/'+n:f.browser_download_url;a.nextElementSibling.textContent+=', '+Math.round((w?w.bytes:f.size)/1e6)+' MB'
+   if(n.endsWith('.apk'))$('descargar-android').remove()
   }
   if(hay){$('descargas').hidden=false;$('ir-descargas').hidden=false}
- }).catch(()=>{})
+ })
 
  // Textos del archivo del juego (noche/arcade/archivo_leyendas.gd).
  const JEFES=[

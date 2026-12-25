@@ -72,6 +72,7 @@ var bomba=preload("res://noche/arcade/bomba_infernal.gd").new()
 var presentacion=preload("res://noche/arcade/presentacion.gd").new()
 var leyendas=preload("res://noche/arcade/leyendas.gd").new()
 var infierno=preload("res://noche/arcade/infierno_balas.gd").new()
+var grietas=preload("res://noche/arcade/grietas.gd").new()
 var zonas=preload("res://noche/arcade/zonas.gd").new()
 var tejados=preload("res://noche/arcade/tejados.gd").new()
 var naranjos=preload("res://noche/arcade/naranjos.gd").new()
@@ -85,7 +86,7 @@ func preparar(sim):
  if semilla==0:rng.randomize()
  else:rng.seed=semilla
  demonios.cargar()
- leyendas.limpiar();leyendas.barajar(rng);infierno.limpiar()
+ leyendas.limpiar();leyendas.barajar(rng);infierno.limpiar();grietas.limpiar()
  sim.enemies.clear()
  sim.bolts.clear()
  sim.drops.clear()
@@ -192,7 +193,7 @@ func empezar(p):
  pausa=0.
  elite_pendiente=ronda%5==0
  jefe_derrotado=false
- leyendas.jefes.clear();leyendas.siervos=0;leyendas.precargar(demonios,ronda);infierno.limpiar()
+ leyendas.jefes.clear();leyendas.siervos=0;leyendas.precargar(demonios,ronda);infierno.limpiar();grietas.empieza_ola(self)
  if ronda>1:
   # Sin curación ni blindaje automáticos al iniciar una oleada.
   p.brush_spares=mini(2,p.brush_spares+1)
@@ -366,7 +367,7 @@ func coronar(sim,p,at:Vector3,alias:String,parte:=1.):
  e.arcade=true;e.jefe_arcade=true;e.elite_arcade=elite_pendiente
  var altura=3.35+minf(.45,float(ronda-1)*.025)
  # Más resistencia que un enemigo corriente incluso ante armas avanzadas.
- var vida=550+mini(82*(ronda-1),2500)
+ var vida=700+mini(115*(ronda-1),3600)
  if elite_pendiente:vida=roundi(vida*1.35)
  vida=roundi(bendiciones.vida_jefe(vida)*parte*aguante_jefe)
  demonios.configurar(e,alias,ronda)
@@ -490,6 +491,7 @@ func actualizar(sim,dt):
  bomba.actualizar(sim,self,p if bomba.fase!="" or bomba.objeto.is_empty() else Coop.cerca(sim,bomba.objeto.p,p),dt)
  presentacion.actualizar(sim,self,p,dt)
  infierno.actualizar(sim,self,p,dt)
+ grietas.actualizar(sim,self,p,dt)
  bendiciones.actualizar(sim,self,p,dt)
  if Coop.varios(sim):Coop.demas(sim,self,p,dt)
  # La racha espera durante el contador: no hay a quién disparar.

@@ -4,12 +4,12 @@ extends RefCounted
 # canal es fiable y ordenado, así que nunca hace falta pedir nada de nuevo.
 # Los demonios, jugadores y proyectiles que otro módulo tenga apuntados viajan
 # como referencia: al llegar vuelven a ser el mismo objeto, no una copia.
-const MODULOS=["pentagramas","acciones","pickups","botin","cohetes","resaca","debilidades","bendiciones","cofres","lanzallamas","bomba","presentacion","leyendas","infierno","zonas"]
+const MODULOS=["pentagramas","acciones","pickups","botin","cohetes","resaca","debilidades","bendiciones","cofres","lanzallamas","bomba","presentacion","leyendas","infierno","grietas","zonas"]
 const HIJOS=["resaca.graficos","resaca.area","resaca.proyectiles","bendiciones.mejora","bendiciones.balas"]
 # Mapas fijos, cachés y lo que cada pantalla decide por su cuenta.
 const FUERA={
  "":["puntos","nodos_aparicion","vecinos_aparicion","distancias_aparicion","ancla_aparicion","grupos","separaciones","natal","iglesia"],
- "bomba":["vetados","suelto","apretado","lejos","girar","previo","hongos_","escolta","sonidos"],"infierno":["previa","tactil","sonidos"],"presentacion":["sonidos","suelto","apretado"],
+ "bomba":["vetados","suelto","apretado","lejos","girar","previo","hongos_","escolta","sonidos"],"infierno":["previa","tactil","sonidos"],"presentacion":["sonidos","suelto","apretado"],"grietas":["sonidos","quema","mallas","espera"],
  "resaca":["rings"],"lanzallamas":["boca","enemigos"],"pickups":["encendidas"],
  "bendiciones.mejora":["abierta","tanda","tandas"],"leyendas":["sprites","puas","apagado","brillo_base","ambiente_base"]}
 const LOCAL=["previa","red","visto","watch_pos","watch_dist","watch_lejos","watch_atasco","watch_piso","path","way","goal","home"]

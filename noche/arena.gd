@@ -365,7 +365,7 @@ func prepare():
 			sim.arcade.pentagramas.montar(city)
 			sim.arcade.cohetes.montar(city)
 			sim.arcade.bendiciones.balas.montar(city)
-			sim.arcade.leyendas.montar(city);sim.arcade.infierno.montar(city)
+			sim.arcade.leyendas.montar(city);sim.arcade.infierno.montar(city);sim.arcade.grietas.montar(city)
 			sim.arcade.botin.montar(city)
 			sim.arcade.pickups.montar(city);sim.arcade.cofres.montar(city);sim.arcade.lanzallamas.montar(city);sim.arcade.bomba.montar(city)
 			sim.arcade.demonios.montar(city);ejecucion.montar(city)
@@ -899,7 +899,7 @@ func entrar_iglesia_arcade()->bool:
 	d.resaca.efectos.clear()
 	d.resaca.graficos.limpiar()
 	d.pentagramas.limpiar()
-	d.cohetes.limpiar();d.lanzallamas.limpiar();d.bomba.limpiar();d.presentacion.limpiar();d.bendiciones.balas.limpiar();d.bendiciones.mejora.limpiar();d.bendiciones.cola.clear();d.leyendas.limpiar();d.infierno.limpiar()
+	d.cohetes.limpiar();d.lanzallamas.limpiar();d.bomba.limpiar();d.presentacion.limpiar();d.bendiciones.balas.limpiar();d.bendiciones.mejora.limpiar();d.bendiciones.cola.clear();d.leyendas.limpiar();d.infierno.limpiar();d.grietas.limpiar()
 	d.demonios.montar(city)
 	d.naranjos.desmontar()
 	for offset in [Vector3(-8,0,9),Vector3(8,0,-9),Vector3(8,0,9),Vector3(-8,0,-9)]:
@@ -1711,7 +1711,7 @@ func _process(dt):
 		sim.arcade.resaca.render(sim.players[1])
 		sim.arcade.pentagramas.render()
 		sim.arcade.cohetes.render()
-		sim.arcade.bendiciones.balas.render();sim.arcade.leyendas.render(self,dt);sim.arcade.infierno.render()
+		sim.arcade.bendiciones.balas.render();sim.arcade.leyendas.render(self,dt);sim.arcade.infierno.render();sim.arcade.grietas.render()
 		sim.arcade.botin.render()
 		sim.arcade.pickups.render();sim.arcade.cofres.render();sim.arcade.lanzallamas.render();sim.arcade.bomba.render(sim.arcade)
 		if sim.arcade.acciones.raiz:sim.arcade.acciones.render(sim.players[1])
@@ -1719,7 +1719,7 @@ func _process(dt):
 	else:update_music(dt,fiesta,story_view and sim.rescue.reading)
 	update_tool_motors(dt)
 	if arcade_mode:
-		for de in [sim.arcade.bomba,sim.arcade.presentacion,sim.arcade.infierno]:
+		for de in [sim.arcade.bomba,sim.arcade.presentacion,sim.arcade.infierno,sim.arcade.grietas]:
 			for s in de.sonidos:audio(s[0],s[1],s[2])
 			if net and not client:coop.oidos.append_array(de.sonidos)
 			de.sonidos.clear()

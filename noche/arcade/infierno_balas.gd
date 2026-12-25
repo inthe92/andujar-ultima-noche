@@ -2,10 +2,11 @@ extends RefCounted
 # Lluvias de balas de los jefes: lentas, brillantes y con hueco. Cada color pide
 # una cosa y ninguna sale sin aviso. Van aparte de sim.bolts, que conserva su tope.
 const Arms=preload("res://noche/armas.gd")
+const Clan=preload("res://noche/cofradia.gd")
 const Suave=preload("res://noche/arcade/suavizado.gd")
 const Recetas=preload("res://noche/arcade/recetas_jefes.gd")
 const UP=Vector3.UP
-const MAX=200
+const MAX=260
 const NARANJA=0 # se esquiva
 const MORADA=1 # te sigue un momento
 const AZUL=2 # se rompe a tiros
@@ -18,11 +19,14 @@ const RADIO=.27 # de la bala
 const CUERPO=.17 # algo menos que el cuerpo: los roces no hieren
 const ROCE=.95
 const VIDA=5.
-const AVISO=.85
-const DESCANSO=[3.,2.4,1.9]
-const PRIMERA=1.7
+const AVISO=.75
+const DESCANSO=[2.,1.4,.9]
+const PRIMERA=1.3
+const DESQUITE=.45 # lo que tarda en contestar cuando se levanta
+const TROPA_DESDE=3 # oleada desde la que cantan también los demonios corrientes
+const TROPA=[5.,2.4] # segundos entre uno y otro, al principio y en la 20
 const REPASO=6 # cada cuántos pasos mira cada bala si topa con una pared
-const GIRO=1.15 # radianes por segundo que corrige una morada
+const GIRO=1.35 # radianes por segundo que corrige una morada
 const PERSIGUE=1.5
 const ROCES_CAJA=10
 const ATLAS="res://noche/arcade/recursos_propios/balas_jefes.png"
@@ -47,6 +51,8 @@ var rozada:=PackedByteArray()
 var pasos:=0
 # Quién canta ahora: {"e","capas","t","fase","hueco"}; uno cada vez.
 var turno:Dictionary={}
+var de_jefe:=false
+var tumbado:=false
 var pausa:=PRIMERA
 var cuenta:Dictionary={}
 var ultimo:=-1
@@ -61,7 +67,7 @@ func _init():
  pos.resize(MAX);previa.resize(MAX);vel.resize(MAX);resta.resize(MAX);edad.resize(MAX);espera.resize(MAX)
  curva.resize(MAX);suelo.resize(MAX);dano.resize(MAX);tipo.resize(MAX);rozada.resize(MAX)
 func limpiar():
- callar();n=0;chispas.clear();cuenta.clear();ultimo=-1;pausa=PRIMERA;racha=0;racha_t=0.;sonidos.clear()
+ callar();n=0;chispas.clear();cuenta.clear();ultimo=-1;pausa=PRIMERA;de_jefe=false;tumbado=false;racha=0;racha_t=0.;sonidos.clear()
  if is_instance_valid(lote):lote.multimesh.visible_instance_count=0
 func callar():
  if not turno.is_empty():
@@ -79,8 +85,9 @@ func puede(sim,e,p)->bool:
  elif e.charge>0. or e.release>0.:return false
  return sim.level.visible(e.p+UP*1.4,p.p+UP*1.08)
 func empezar(sim,d,e,p,capas:Array):
- var plantado:bool=int(e.jefe_fase)<2
- turno={"e":e,"t":0.,"ronda":d.ronda,"dano":clampi(roundi(e.brutal_dmg*.45),5,11),"capas":[],"plantado":plantado,"fin":0.}
+ var jefe:bool=e.get("jefe_arcade",false);var plantado:bool=int(e.get("jefe_fase",0))<2
+ if jefe:de_jefe=true
+ turno={"e":e,"t":0.,"ronda":d.ronda,"dano":clampi(roundi(e.brutal_dmg*.60),8,16) if jefe else clampi(roundi(e.brutal_dmg*.35),4,8),"capas":[],"plantado":plantado,"fin":0.}
  for c in capas:
   var x:Dictionary=c.duplicate();x.hechas=0;x.sig=AVISO+float(c.get("tras",0.));x.ang=d.rng.randf()*TAU;x.lado=1. if d.rng.randf()<.5 else -1.
   turno.capas.append(x)
@@ -104,7 +111,7 @@ func conducir(sim,d,p,dt:float):
  if not turno.is_empty():
   var e=turno.e
   if e.life<=0. or e.get("jefe_stun",0.)>0. or e.get("enterrado",false) or p.hp<=0 or not sim.enemies.any(func(o):return is_same(o,e)):
-   callar();pausa=1.4;return
+   callar();pausa=maxf(pausa,1.4 if e.get("jefe_arcade",false) else .8);return
   turno.t+=dt
   if turno.plantado:
    var v:Vector3=p.p-e.p;v.y=0.
@@ -118,14 +125,15 @@ func conducir(sim,d,p,dt:float):
     soltar(sim,d,e,p,c);c.hechas+=1;c.sig+=c.cada
   if not vivo:
    if turno.plantado:e.delay=maxf(e.delay,.35)
-   var f=mini(2,int(e.jefe_fase))
-   pausa=DESCANSO[f]*lerpf(1.2,.85,clampf(d.ronda/20.,0.,1.))*(.7 if e.get("enfurecido",false) else 1.)
+   var dura:float=clampf(d.ronda/20.,0.,1.)
+   if e.get("jefe_arcade",false):pausa=DESCANSO[mini(2,int(e.jefe_fase))]*lerpf(1.15,.75,dura)*(.7 if e.get("enfurecido",false) else 1.)
+   else:pausa=lerpf(TROPA[0],TROPA[1],dura)*d.rng.randf_range(.8,1.25)
    callar()
   return
  pausa=maxf(0.,pausa-dt)
  if pausa>0. or p.hp<=0:return
  var jefes=sim.enemies.filter(func(o):return o.get("jefe_arcade",false) and o.life>0.)
- if jefes.is_empty():return
+ if jefes.is_empty():tropa(sim,d,p);return
  # Si son dos, cantan por turnos.
  if jefes.size()>1 and jefes[0].id==ultimo:jefes.reverse()
  for e in jefes:
@@ -135,9 +143,24 @@ func conducir(sim,d,p,dt:float):
   var i:int=cuenta.get(e.id,0);cuenta[e.id]=i+1;ultimo=e.id
   empezar(sim,d,e,p,lista[i%lista.size()]);return
  pausa=.15
+# Mientras no hay jefe, un tirador que te tenga a la vista suelta una figura corta.
+# Uno cada vez: el hueco entre dos siempre existe.
+func tropa(sim,d,p):
+ pausa=.4
+ if d.ronda<TROPA_DESDE:return
+ var quien=null;var nota=INF
+ for e in sim.enemies:
+  if e.life<=0. or not e.get("lanzador_arcade",false) or e.has("mordisco") or e.has("ley") or e.k==Clan.BIRD or e.id==ultimo:continue
+  var lejos:float=e.p.distance_to(p.p)
+  if lejos<5. or lejos>19. or lejos>=nota or not puede(sim,e,p):continue
+  nota=lejos;quien=e
+ if quien==null:return
+ ultimo=quien.id
+ var i:int=cuenta.get("tropa",0);cuenta["tropa"]=i+1
+ empezar(sim,d,quien,p,Recetas.tropa(i,d.ronda))
 
 # --- Las figuras --------------------------------------------------------------
-func ritmo(d)->float:return lerpf(.90,1.28,clampf(d.ronda/20.,0.,1.))
+func ritmo(d)->float:return lerpf(1.02,1.42,clampf(d.ronda/20.,0.,1.))
 func soltar(sim,d,e,p,c:Dictionary):
  var k:int=c.get("tipo",NARANJA)
  var h:float=BAJO if k==ROJA else ALTO
@@ -164,7 +187,7 @@ func soltar(sim,d,e,p,c:Dictionary):
     bala(sim,at,Vector3(cos(b),sube,sin(b)),v,k,sale,c.get("curva",0.)*c.lado)
   "abanico":
    # Pares e impares alternan: quedarse quieto sólo salva de la mitad.
-   var m:int=c.n-(c.hechas%2)
+   var m:int=c.n if c.get("fijo",false) or c.n<2 else c.n-(c.hechas%2)
    for i in m:bala(sim,at,(frente+UP*sube).rotated(UP,(i-(m-1)*.5)*c.abre),v,k,sale)
   "chorro":
    var a:float=sin(c.hechas*c.cada*c.ritmo)*c.vaiven*c.lado
@@ -212,7 +235,13 @@ func actualizar(sim,d,p,dt:float):
   return
  if d.presentacion.activa():pausa=maxf(pausa,PRIMERA);return
  # Al caer un jefe o tambalearse, sus balas se vuelven puntos.
- if n>0 and not sim.enemies.any(func(e):return e.get("jefe_arcade",false) and e.life>0. and e.get("jefe_stun",0.)<=0.):deshacer(d)
+ var vivos=sim.enemies.filter(func(e):return e.get("jefe_arcade",false) and e.life>0.)
+ var en_pie:bool=vivos.any(func(e):return e.get("jefe_stun",0.)<=0.)
+ if de_jefe and not en_pie:
+  if n>0:deshacer(d)
+  de_jefe=false;tumbado=not vivos.is_empty()
+ # Al levantarse contesta enseguida.
+ elif tumbado and en_pie:tumbado=false;pausa=minf(pausa,DESQUITE)
  conducir(sim,d,p,dt)
  pasos+=1
  if float(p.get("arcade_chorro",0.))>0.:romper(d,p,p.p+UP*p.get("arcade_eye",1.48),Vector3(sin(p.dir.x),0.,-cos(p.dir.x)),6.5,.9,INF,sim)

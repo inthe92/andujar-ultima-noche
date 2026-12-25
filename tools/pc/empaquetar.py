@@ -119,6 +119,7 @@ def main():
     p.add_argument("--cache", type=Path)
     p.add_argument("--solo-preparar", action="store_true")
     p.add_argument("--solo-exportar", action="store_true")
+    p.add_argument("--sin-zip", action="store_true")
     p.add_argument("plataformas", nargs="*", default=list(PRESETS))
     a = p.parse_args()
     etapa = a.etapa.resolve()
@@ -146,6 +147,8 @@ def main():
         if not (destino / archivo).exists():
             sys.exit(f"{q}: la exportación ha fallado\n" + t[-1500:])
         acompanar(destino, q)
+        if a.sin_zip:
+            continue
         comprimir(destino, a.salida / f"{nombre}.zip")
         print(q, round((a.salida / f"{nombre}.zip").stat().st_size / 1e6), "MB", flush=True)
 

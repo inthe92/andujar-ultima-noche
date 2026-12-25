@@ -8,6 +8,7 @@ class Juego:
  var net=false
 class Prueba extends Actualizador:
  static func plataforma()->String:return "pc"
+const TROZO=4*1024*1024
 var fallos=0
 var servidor:=TCPServer.new()
 var datos:PackedByteArray
@@ -24,10 +25,10 @@ func atender():
   if s.get_status()!=StreamPeerTCP.STATUS_CONNECTED:clientes.erase(c);continue
   if s.get_available_bytes()>0:c[1]+=s.get_utf8_string(s.get_available_bytes())
   if not c[1].contains("\r\n\r\n"):continue
-  var r:=RegEx.create_from_string("(?i)range: bytes=(\\d+)-(\\d+)").search(c[1]);c[1]="";pedidos+=1
+  var r:=RegEx.create_from_string("GET /juego-(\\d)\\.bin ").search(c[1]);c[1]="";pedidos+=1
   if r==null or pedidos==cortar:s.put_data("HTTP/1.1 503 No\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_utf8_buffer());s.disconnect_from_host();clientes.erase(c);continue
-  var a:=int(r.get_string(1));var b:=int(r.get_string(2))
-  s.put_data(("HTTP/1.1 206 Parcial\r\nContent-Length: %d\r\nConnection: close\r\n\r\n"%(b-a+1)).to_utf8_buffer());s.put_data(datos.slice(a,b+1))
+  var a:=int(r.get_string(1))*TROZO;var b:=mini(a+TROZO,datos.size())-1
+  s.put_data(("HTTP/1.1 200 Bien\r\nContent-Length: %d\r\nConnection: close\r\n\r\n"%(b-a+1)).to_utf8_buffer());s.put_data(datos.slice(a,b+1))
 func esperar(u,estado:int,s:=15.)->bool:
  var hasta=Time.get_ticks_msec()+s*1000.
  while Time.get_ticks_msec()<hasta and u.estado!=estado:
@@ -50,9 +51,9 @@ func prueba():
  var u=Prueba.new();root.add_child(u);u.preparar(g,c);u.sitio="http://127.0.0.1:%d/"%puerto;u.modo=1
  var web:String=u.sitio
  var ficha=func(cambios:={})->Dictionary:
-  var p={"url":web+"download/x/pc.pck","bytes":float(datos.size()),"sha256":suma}.merged(cambios.get("paquete",{}),true)
+  var p={"trozos":[["juego-0.bin",float(TROZO)],["juego-1.bin",float(TROZO)],["juego-2.bin",float(datos.size()-2*TROZO)]],"bytes":float(datos.size()),"sha256":suma}.merged(cambios.get("paquete",{}),true)
   return {"numero":999.,"nombre":"Beta 999","motor":Carga.motor(),"paquetes":{"pc":p}}.merged(cambios.get("raiz",{}),true)
- for malo in [null,[],{},ficha.call({"raiz":{"numero":float(c.base)}}),ficha.call({"raiz":{"paquetes":{}}}),ficha.call({"raiz":{"paquetes":3.}}),ficha.call({"paquete":{"url":"https://otro.sitio/pc.pck"}}),ficha.call({"paquete":{"sha256":"abc"}}),ficha.call({"paquete":{"bytes":-4.}})]:
+ for malo in [null,[],{},ficha.call({"raiz":{"numero":float(c.base)}}),ficha.call({"raiz":{"paquetes":{}}}),ficha.call({"raiz":{"paquetes":3.}}),ficha.call({"paquete":{"trozos":[["https://otro.sitio/pc.pck",float(datos.size())]]}}),ficha.call({"paquete":{"trozos":[["../juego.bin",float(datos.size())]]}}),ficha.call({"paquete":{"trozos":[["juego-0.bin",7.]]}}),ficha.call({"paquete":{"trozos":"juego"}}),ficha.call({"paquete":{"sha256":"abc"}}),ficha.call({"paquete":{"bytes":-4.}})]:
   if u.aceptar(malo) or u.estado!=Actualizador.NADA:comprobar(false,"rechaza "+str(malo).left(90))
  comprobar(u.estado==Actualizador.NADA,"rechaza fichas viejas, rotas o de otro sitio")
  comprobar(u.aceptar(ficha.call({"raiz":{"motor":"9.9.9"}})) and u.estado==Actualizador.PAGINA,"si cambia el motor manda a la página")
@@ -62,11 +63,11 @@ func prueba():
  for i in 20:atender();await process_frame
  comprobar(pedidos==0 and u.estado==Actualizador.BAJANDO,"en combate no baja nada")
  g.state="title"
- while u.bajado<Actualizador.TROZO:atender();await process_frame
+ while u.bajado<TROZO:atender();await process_frame
  # Se cierra a medias y otro arranque sigue por donde iba.
  u.free();await process_frame
  u=Prueba.new();root.add_child(u);u.preparar(g,c);u.sitio=web;u.modo=0
- u.aceptar(ficha.call());comprobar(u.estado==Actualizador.BAJANDO and u.bajado==Actualizador.TROZO,"sigue por donde se cortó")
+ u.aceptar(ficha.call());comprobar(u.estado==Actualizador.BAJANDO and u.bajado==TROZO,"sigue por donde se cortó")
  comprobar(await esperar(u,Actualizador.LISTA),"termina aunque el servidor falle una vez")
  comprobar(FileAccess.get_sha256(dir+"999.pck")==suma and int(c.leer().numero)==999,"el archivo es exacto y queda apuntado")
  comprobar(u.texto().contains("REINICIAR"),"ofrece reiniciar")
