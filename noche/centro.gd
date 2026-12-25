@@ -370,38 +370,53 @@ func closest(p,line):
  if line[2]>0:return line[0]
  return Geometry2D.get_closest_point_to_segment(xy(p),line[0],line[1])
 
-func blocked(p,r=.34):
- if arcade_bloqueado(p,r):return true
+func blocked(p:Vector3,r:float=.34)->bool:
+ # Sin límite de zona basta una comparación: es la consulta más frecuente.
+ if arcade_limite_perfil.is_empty():
+  if p.z+r>arcade_limite_z:return true
+ elif arcade_bloqueado(p,r):return true
  if p.y>=Roof.HEIGHT and Roof.on_deck(p):return false
- var q=xy(p)
+ var q=Vector2(p.x,p.z)
  if not BOUNDS.has_point(q):return true
- for line in cells.get(Vector2i((q/8.).floor()),[]):
+ for line:Array in cells.get(Vector2i((q/8.).floor()),[]):
   if p.y>line[3] or p.y<line[5]:continue
-  var nearest=closest(p,line)
-  if nearest.distance_squared_to(q)<(r+line[2])**2:return true
+  var ancho:float=line[2]
+  var nearest:Vector2
+  if line[4]!=null:nearest=line[4].nearest(p)
+  elif ancho>0.:nearest=line[0]
+  else:nearest=Geometry2D.get_closest_point_to_segment(q,line[0],line[1])
+  if nearest.distance_squared_to(q)<(r+ancho)**2:return true
  return not inside(q)
 
-func visible(a,b,exclude=null):
- if not arcade_camino_abierto(a,b):return false
- var start=xy(a)
- var end=xy(b)
+func visible(a:Vector3,b:Vector3,exclude=null)->bool:
+ if arcade_limite_perfil.is_empty():
+  if not maxf(a.z,b.z)<=arcade_limite_z:return false
+ elif not arcade_camino_abierto(a,b):return false
+ var start=Vector2(a.x,a.z)
+ var end=Vector2(b.x,b.z)
  if start.is_equal_approx(end):return true
  # Traverse short sections to bound the number of segments tested per ray.
- var steps=maxi(1,ceili(start.distance_to(end)/3.))
- var prev=start
+ var largo:float=start.distance_to(end)
+ var steps:int=maxi(1,ceili(largo/3.))
+ var prev:Vector2=start
+ var vistas_low=Vector2i.ZERO
+ var vistas_high=Vector2i(-1,-1)
  for i in range(1,steps+1):
-  var next=start.lerp(end,float(i)/steps)
+  var next:Vector2=start.lerp(end,float(i)/steps)
   var low=Vector2i((prev.min(next)/8.).floor())
   var high=Vector2i((prev.max(next)/8.).floor())
   for ix in range(low.x,high.x+1):
    for iz in range(low.y,high.y+1):
-    for line in cells.get(Vector2i(ix,iz),[]):
+    # Las cajas se prueban con el rayo entero: una vez por celda basta.
+    var repetida:bool=ix>=vistas_low.x and ix<=vistas_high.x and iz>=vistas_low.y and iz<=vistas_high.y
+    for line:Array in cells.get(Vector2i(ix,iz),[]):
      if line[4]!=null:
-      if line[4].source!=exclude and line[4].hit(a,b):return false
+      if not repetida and line[4].source!=exclude and line[4].hit(a,b):return false
      elif line[2]>0:
-      var near=Geometry2D.get_closest_point_to_segment(line[0],prev,next)
-      var y=lerpf(a.y,b.y,start.distance_to(near)/start.distance_to(end))
-      if near.distance_squared_to(line[0])<line[2]*line[2] and y<line[3] and y>=line[5]:return false
+      var near:Vector2=Geometry2D.get_closest_point_to_segment(line[0],prev,next)
+      if near.distance_squared_to(line[0])>=line[2]*line[2]:continue
+      var y=lerpf(a.y,b.y,start.distance_to(near)/largo)
+      if y<line[3] and y>=line[5]:return false
      else:
       var crossing=Geometry2D.segment_intersects_segment(prev,next,line[0],line[1])
       if crossing==null:continue
@@ -409,8 +424,9 @@ func visible(a,b,exclude=null):
       if has_roof and height==Roof.RAIL_TOP:
        var x=(Roof.FRAME.inverse()*v(crossing)).x
        if x>Roof.LEFT and x<Roof.LADDER:height=Roof.HEIGHT
-      var y=lerpf(a.y,b.y,start.distance_to(crossing)/start.distance_to(end))
+      var y=lerpf(a.y,b.y,start.distance_to(crossing)/largo)
       if y<height and y>=line[5]:return false
+  vistas_low=low;vistas_high=high
   prev=next
  return true
 

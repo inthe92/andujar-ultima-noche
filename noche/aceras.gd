@@ -13,6 +13,8 @@ var carriles:Array=[]
 var cruces:Array=[]
 var triangulos:Array=[]
 var celdas={}
+# Calzadas que tocan cada celda de 4 m. Se llena al consultar alturas.
+var carriles_celda={}
 var caras:Array=[]
 var tramos:Array=[]
 var estadisticas={"calles":0,"tramos":0,"rampas":0,"triangulos":0,"caras_bordillo":0}
@@ -31,13 +33,22 @@ func allana(t:Dictionary,x:float,y:float)->float:
  var h=CALZADA+(ACERA-CALZADA)*perfil*final
  # Talud exterior corto: continuidad con el adoquinado y las plazas.
  return lerpf(h,0.,clampf((lado-3.72)/(FIN-3.72),0.,1.))
+func calzadas_en(celda:Vector2i)->Array:
+ var lista:Array=[]
+ var zona=Rect2(Vector2(celda)*4.,Vector2(4.,4.)).grow(.01)
+ for poligono in carriles:
+  var caja=Rect2(poligono[0],Vector2.ZERO)
+  for q in poligono:caja=caja.expand(q)
+  if caja.grow(.01).intersects(zona,true):lista.append(poligono)
+ carriles_celda[celda]=lista
+ return lista
 func en_carril(p:Vector2,excepto:int=-1)->bool:
  for i in carriles.size():
   if i==excepto:continue
   if Geometry2D.is_point_in_polygon(p,carriles[i]):return true
  return false
 func preparar(l):
- carriles.clear();cruces.clear();triangulos.clear();celdas.clear();caras.clear();tramos.clear()
+ carriles.clear();carriles_celda.clear();cruces.clear();triangulos.clear();celdas.clear();caras.clear();tramos.clear()
  for line in l.road:
   if line[0] not in ASFALTO:continue
   var a:Vector2=line[1];var b:Vector2=line[2]
@@ -46,6 +57,7 @@ func preparar(l):
   var t={"nombre":line[0],"a":a,"u":u,"n":n,"d":a.distance_to(b),"cruce":-1.}
   tramos.append(t)
   carriles.append(rect(t,-.35,t.d+.35,-R,R))
+ carriles_celda.clear()
  for i in tramos.size():
   var t=tramos[i]
   if cruces.any(func(row):return row.nombre==t.nombre):continue
@@ -132,9 +144,13 @@ func registrar(ps:PackedVector3Array,tex:String,t:Dictionary):
    celdas[key].append(idx)
 func altura(p:Vector3)->float:
  var q=xy(p)
- if en_carril(q):return CALZADA
+ var celda=Vector2i((q/4.).floor())
+ var calzadas=carriles_celda.get(celda)
+ if calzadas==null:calzadas=calzadas_en(celda)
+ for poligono in calzadas:
+  if Geometry2D.is_point_in_polygon(q,poligono):return CALZADA
  var h=0.
- for idx in celdas.get(Vector2i((q/4.).floor()),[]):
+ for idx in celdas.get(celda,[]):
   var ps:PackedVector3Array=triangulos[idx].p
   var a=xy(ps[0]);var b=xy(ps[1]);var c=xy(ps[2])
   var ab=b-a;var ac=c-a;var q0=q-a

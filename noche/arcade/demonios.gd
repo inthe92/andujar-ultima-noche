@@ -48,7 +48,7 @@ var muertes:Array=[]
 var orden_muerte:=0
 var raiz:Node3D
 func cargar():
- manifest.clear();vistos.clear();maza_ola=-1;maza_apariciones=0
+ manifest.clear();fichas.clear();vistos.clear();maza_ola=-1;maza_apariciones=0
  for alias in ESPECIES:
   var path=ROOT_PROPIO+alias+".json"
   if not FileAccess.file_exists(path):continue
@@ -215,7 +215,26 @@ func precargar():
  for alias in manifest:
   for frame in manifest[alias].files:textura(alias,frame)
  siguiente_precarga=cola_precarga.size()
+# Cada pose y ángulo se resuelve una sola vez: textura, recorte y anclaje no
+# cambian durante la partida. Se comparten; quien las lea no debe editarlas.
+const VISTAS=["0","1","2","3","4","5","6","7","8"]
+var fichas:Dictionary={}
+func resolver_ficha(alias:String,data:Dictionary,frame:String,ang:int)->Dictionary:
+ var opciones:Dictionary=data.frames[frame]
+ var elegido=opciones.get("0",opciones.get(VISTAS[ang],opciones.get("1",opciones.values()[0])))
+ var item:Dictionary=data.files[elegido.name]
+ var tex=textura(alias,elegido.name)
+ if tex==null:return {}
+ return {"tex":tex,"item":item,"flip":elegido.flip,"ref":float(data.ref),"frame":frame,"angulo":ang,
+  "region":Rect2(0,0,item.w,item.h),"offset":Vector2((item.w*.5-item.ox)*(-1. if elegido.flip else 1.),0.),
+  "pie":item.oy-item.h*.5,"una_marcha":data.states.walk.size()==1}
+
 func info_frame(e,cam:Vector3,reloj:float,final=false)->Dictionary:
+ var f=ficha(e,cam,reloj,final)
+ if f.is_empty():return {}
+ return {"tex":f.tex,"item":f.item,"flip":f.flip,"escala":float(e.brutal_altura)/f.ref,"frame":f.frame,"angulo":f.angulo}
+
+func ficha(e,cam:Vector3,reloj:float,final=false)->Dictionary:
  var alias:String=e.get("brutal","")
  if not manifest.has(alias):return {}
  var data:Dictionary=manifest[alias]
@@ -264,29 +283,42 @@ func info_frame(e,cam:Vector3,reloj:float,final=false)->Dictionary:
   var hacia=cam-e.p
   var a=Vector2(rumbo.x,rumbo.z);var b=Vector2(hacia.x,hacia.z)
   if a.length_squared()>.001 and b.length_squared()>.001:ang=1+posmod(roundi(a.angle_to(b)/(TAU/8.)),8)
- var opciones:Dictionary=data.frames[frame]
- var elegido=opciones.get("0",opciones.get(str(ang),opciones.get("1",opciones.values()[0])))
- var item:Dictionary=data.files[elegido.name]
- var tex=textura(alias,elegido.name)
- if tex==null:return {}
- return {"tex":tex,"item":item,"flip":elegido.flip,"escala":float(e.brutal_altura)/float(data.ref),"frame":frame,"angulo":ang}
+ var poses=fichas.get(alias)
+ if poses==null:poses={};fichas[alias]=poses
+ var angulos=poses.get(frame)
+ if angulos==null:
+  angulos=[];angulos.resize(VISTAS.size());poses[frame]=angulos
+ var f=angulos[ang]
+ if f==null:
+  f=resolver_ficha(alias,data,frame,ang)
+  # Una textura ausente se vuelve a intentar, como antes.
+  if not f.is_empty():angulos[ang]=f
+ return f
+
 func dibujar(sp:Sprite3D,e,cam:Vector3,reloj:float,final=false):
- var info=info_frame(e,cam,reloj,final)
+ var info=ficha(e,cam,reloj,final)
  if info.is_empty():return false
- var data:Dictionary=info.item
- sp.texture=info.tex
- sp.region_enabled=true;sp.region_rect=Rect2(0,0,data.w,data.h)
- sp.pixel_size=info.escala;sp.flip_h=info.flip
- sp.alpha_scissor_threshold=.4
- sp.offset=Vector2((data.w*.5-data.ox)*(-1. if info.flip else 1.),0.)
- sp.position=e.p+Vector3.UP*(data.oy-data.h*.5)*info.escala
+ var escala:float=float(e.brutal_altura)/info.ref
+ # El sprite sólo se rehace al cambiar de pose; moverse no exige repetirlo.
+ var misma:bool=is_same(sp.get_meta(&"ficha",false),info) and sp.texture==info.tex
+ if not misma:
+  sp.texture=info.tex
+  sp.region_enabled=true;sp.region_rect=info.region
+  sp.flip_h=info.flip
+  sp.alpha_scissor_threshold=.4
+  sp.offset=info.offset
+  sp.set_meta(&"ficha",info)
+ sp.pixel_size=escala
+ var lugar:Vector3=e.p+Vector3.UP*info.pie*escala
  # Si sólo existe una vista de marcha, un balanceo minúsculo ligado a
  # metros recorridos evita la rigidez total, sin deformar la silueta ni
  # fingir que hay fotogramas de piernas. No se aplica en vuelo ni ataque.
- var alias:String=e.get("brutal","")
- if manifest[alias].states.walk.size()==1 and e.life>0 and e.get("jefe_stun",0.)<=0. and e.get("brutal_flota",0.)<=.1 and e.flash<=0. and e.charge<=0. and e.release<=0. and e.stride>.001:
-  sp.position.y+=absf(sin(e.phase*.6))*minf(.035,float(e.brutal_altura)*.014)
- Bordes.sprite(sp,e.get("brutal","")=="virgen_noche")
+ if info.una_marcha and e.life>0 and e.get("jefe_stun",0.)<=0. and e.get("brutal_flota",0.)<=.1 and e.flash<=0. and e.charge<=0. and e.release<=0. and e.stride>.001:
+  lugar.y+=absf(sin(e.phase*.6))*minf(.035,float(e.brutal_altura)*.014)
+ sp.position=lugar
+ if not misma or sp.get_meta(&"borde_visto",-1.)!=Bordes.intensidad:
+  Bordes.sprite(sp,e.get("brutal","")=="virgen_noche")
+  sp.set_meta(&"borde_visto",Bordes.intensidad)
  sp.visible=true
  return true
 func montar(parent:Node3D):

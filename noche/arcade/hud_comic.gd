@@ -119,10 +119,22 @@ func digital(g,s:String,cx:float,base:float,ancho:float,alto:float,col:Color=DIS
   elif ch!=" ":
    texto_fino(g,ch,dx+w*.5,base,w+4.,maxi(9,int(h)),col)
 func texto_fino(g,s:String,x:float,y:float,w:float,f:int,col:Color=PAPER):
+ var medida=encajar(s,w,f)
+ g.hud.draw_string(font,Vector2(roundf(x-medida.y*.5),roundf(y)),s,HORIZONTAL_ALIGNMENT_LEFT,-1,int(medida.x),col)
+# Los rótulos se repiten casi todos entre fotogramas: medir una vez cada uno.
+# Las cifras cambian sin fin, así que la memoria se vacía al llenarse.
+const MAX_MEDIDAS=256
+var medidas:Dictionary={}
+func encajar(s:String,w:float,f:int)->Vector2:
+ var clave=[s,w,f]
+ var medida=medidas.get(clave)
+ if medida!=null:return medida
  var sz=f
  while sz>8 and font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x>w-8.:sz-=1
- var sw=font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x
- g.hud.draw_string(font,Vector2(roundf(x-sw*.5),roundf(y)),s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz,col)
+ medida=Vector2(sz,font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x)
+ if medidas.size()>=MAX_MEDIDAS:medidas.clear()
+ medidas[clave]=medida
+ return medida
 func marco_fino(g,x:float,y:float,w:float,h:float):
  panel(g,Rect2(x+1.,y+1.,w-2.,h-2.))
 func medidor(g,x:float,y:float,w:float,h:float,f:float,col:Color):

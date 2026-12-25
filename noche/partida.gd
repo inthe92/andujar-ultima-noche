@@ -489,8 +489,31 @@ func wound(p,dmg,dir,shocked=false):
 
 # Idle enemies follow short local routes. Once alerted, they seek a firing
 # position in sight of a player, or investigate the last visible position.
+# Parejas que pueden llegar a rozarse en este tic. La separación comprueba
+# después la distancia real: el margen cubre de sobra lo que avanza un cuerpo.
+var vecinos:Dictionary={}
+var vecinos_ultimo=null
+func preparar_vecinos(dt:float):
+	var radio=(3.+12.*dt)*(3.+12.*dt)
+	vecinos.clear()
+	var n=enemies.size()
+	vecinos_ultimo=enemies.back() if n>0 else null
+	var lugares=PackedVector3Array()
+	lugares.resize(n)
+	var listas:Array[Array]=[]
+	for i in n:
+		lugares[i]=enemies[i].p
+		listas.append([])
+		vecinos[enemies[i].id]=listas[i]
+	for i in n:
+		var aqui:Vector3=lugares[i]
+		for j in range(i+1,n):
+			if aqui.distance_squared_to(lugares[j])<radio:
+				listas[i].append(enemies[j]);listas[j].append(enemies[i])
+
 func monsters(dt):
 	if es_historia():parasitos.tick(self,dt)
+	preparar_vecinos(dt)
 	for e in enemies.duplicate():
 		if e.get("arcade_held",false) and e.life>0:continue
 		Behavior.tick(e,dt)
@@ -704,9 +727,13 @@ func seek(e,goal,dt):
 func move_enemy(e,direction,dt,speed=0.):
 	if direction.length_squared()>.002:
 		if not (es_historia() and trafico_infectados.valido(e)):
-			for other in enemies:
-				if other.id!=e.id and other.life>0 and e.p.distance_squared_to(other.p)<.71:
-					var away=e.p-other.p
+			# Primero la distancia: descarta casi todas las parejas de la horda.
+			var aqui:Vector3=e.p
+			var cerca:Array=enemies
+			if vecinos.has(e.id) and not enemies.is_empty() and is_same(enemies.back(),vecinos_ultimo):cerca=vecinos[e.id]
+			for other:Dictionary in cerca:
+				if aqui.distance_squared_to(other.p)<.71 and other.id!=e.id and other.life>0:
+					var away=aqui-other.p
 					away.y=0.
 					direction+=away.normalized()*.52
 		var before=e.p
@@ -743,9 +770,12 @@ func step_bolts(dt):
 			var otro=null
 			for foe in enemies:
 				if foe.life<=0 or foe.id==b.owner or foe.get("arcade_held",false) or foe.get("brutal","")==b.familia:continue
+				# Ni el tramo entero del proyectil llega hasta su cuerpo.
+				var alcance:float=foe.get("brutal_radio",SIZE[foe.k])+.17
+				if Vector2(foe.p.x-b.p.x,foe.p.z-b.p.z).length()>alcance+b.p.distance_to(q)+.01:continue
 				var centro:Vector3=foe.p+UP*foe.get("brutal_altura",HEIGHT[foe.k])*.52
 				var contact=Geometry3D.get_closest_point_to_segment(centro,b.p,q)
-				if centro.distance_to(contact)>foe.get("brutal_radio",SIZE[foe.k])+.17 or not level.visible(b.p,contact):continue
+				if centro.distance_to(contact)>alcance or not level.visible(b.p,contact):continue
 				if b.p.distance_squared_to(contact)<hit_distance:otro=foe;hit_distance=b.p.distance_squared_to(contact);impacto_en=contact
 			if otro!=null:
 				otro.arcade_rival=b.owner
