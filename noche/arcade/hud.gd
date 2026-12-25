@@ -19,6 +19,8 @@ var records=preload("res://noche/arcade/records.gd").new()
 var barrio_nombre:=""
 var barrio_en:=Vector3.INF
 const Roge=preload("res://noche/arcade/pantallas_roge.gd")
+const Archivo=preload("res://noche/arcade/archivo_leyendas.gd")
+var archivo=Archivo.new()
 var barrio_nivel=null
 func barrio(g)->String:
  var p:Vector3=g.sim.players[1].p
@@ -78,6 +80,7 @@ func dibujar(g):
  decor.empezar(g)
  if g.state!="title" or g.menu_arcade.vista!="principal":portada=null;cielo=null
  if g.menu_arcade.vista!="taberna" or g.state!="title":taberna=null
+ if g.state!="title":archivo.soltar()
  var d=g.sim.arcade
  if d==null:return
  if g.touch and g.state=="play":dibujar_tactil(g,d,w,h);return
@@ -129,7 +132,9 @@ func dibujar_portada(g,w:float,h:float):
  for i in 24:decor.mancha(Rect2(0.,h*(.30+i*.0134),w,h*.0136),Color(decor.NOCHE,float(i)/23.))
  var logo:Vector2=portada.get_size();var escala=minf(w*.97/logo.x,h*.50/logo.y)
  var medida=logo*escala
- decor.imagen(portada,Rect2(Vector2(cx-medida.x*.5,h*.025+(h*.50-medida.y)*.5),medida))
+ var marca=Rect2(Vector2(cx-medida.x*.5,h*.025+(h*.50-medida.y)*.5),medida)
+ decor.imagen(portada,marca)
+ g.menu_arcade.cuadro=Archivo.hueco_portada(w,h,marca);archivo.portada(g,decor,g.menu_arcade.cuadro)
  var fs=clampi(int(minf(w,h)*.034),15,22);var paso=fs*1.32;var y=h*.555
  decor.texto_fino(g,"AVISO IMPORTANTÍSIMO",cx,y,w*.94,fs,decor.SANGRE)
  decor.texto_fino(g,"Este juego es ficción y humor negro.",cx,y+paso,w*.94,fs,ALMA)
@@ -176,6 +181,7 @@ func losa_menu(g,w:float,h:float,arriba:float,abajo:float,margen:float):
 
 func dibujar_menu_arcade(g,w:float,h:float):
  var m=g.menu_arcade;var cx=w*.5
+ if m.vista=="leyendas":archivo.pagina(self,g,w,h);return
  fondo(g,w,h,Color("#080605d9") if m.vista!="taberna" else Color("#0b0908f2"))
  if m.vista=="taberna":
   if taberna==null:taberna=load(TABERNA)

@@ -65,7 +65,7 @@ func _initialize():
   var propios="res://noche/arcade/recursos_propios/"
   if DirAccess.dir_exists_absolute(propios+"fuentes"):
    print("Hojas originales privadas en PCK");quit(8);return
-  for alias in ["romero","romera","cofrade","caballo","paloma","cofrade_maza"]:
+  for alias in ["romero","romera","cofrade","caballo","paloma","cofrade_maza","nodriza","serpiente","atlante","decapitado","egilona","comediante","bruja","olivo","compania","anima"]:
    if not FileAccess.file_exists(propios+alias+".json"):
     print("Falta el manifiesto del demonio propio: "+alias);quit(8);return
    var monstruo=JSON.parse_string(FileAccess.get_file_as_string(propios+alias+".json"))
@@ -75,10 +75,10 @@ func _initialize():
     if not (load(propios+str(frame.file)) is Texture2D):
      print("No se pudo cargar sprite propio "+alias);quit(8);return
   print("MONSTRUOS PROPIOS OK")
-  for atlas in ["objetos_romeros.png","barriles_romeros.png","NaranjoIncendio.png","pickups_armas_giro.png","hud_metal/cartela.png","hud_metal/rostros.png","pentagrama_spawn.png","efectos_originales.png","reliquias.png","taberna.webp"]:
+  for atlas in ["objetos_romeros.png","barriles_romeros.png","NaranjoIncendio.png","pickups_armas_giro.png","hud_metal/cartela.png","hud_metal/rostros.png","pentagrama_spawn.png","efectos_originales.png","reliquias.png","taberna.webp","leyendas.webp","proyectiles_leyendas.png"]:
    if not (load(propios+atlas) is Texture2D):
     print("Falta el atlas propio "+atlas);quit(8);return
-  var dimensiones={"reliquias.png":Vector2(576,432),"taberna.webp":Vector2(1280,720),"objetos_romeros.png":Vector2(1152,960),"barriles_romeros.png":Vector2(1536,1152),"NaranjoIncendio.png":Vector2(576,1344),"hud_metal/cartela.png":Vector2(823,414),"hud_metal/rostros.png":Vector2(1024,768),"pentagrama_spawn.png":Vector2(1024,832),"efectos_originales.png":Vector2(1568,896)}
+  var dimensiones={"leyendas.webp":Vector2(1280,720),"proyectiles_leyendas.png":Vector2(1008,112),"reliquias.png":Vector2(576,432),"taberna.webp":Vector2(1280,720),"objetos_romeros.png":Vector2(1152,960),"barriles_romeros.png":Vector2(1536,1152),"NaranjoIncendio.png":Vector2(576,1344),"hud_metal/cartela.png":Vector2(823,414),"hud_metal/rostros.png":Vector2(1024,768),"pentagrama_spawn.png":Vector2(1024,832),"efectos_originales.png":Vector2(1568,896)}
   for atlas in dimensiones:
    if load(propios+atlas).get_size()!=dimensiones[atlas]:
     print("Atlas HD incorrecto: "+atlas);quit(8);return
