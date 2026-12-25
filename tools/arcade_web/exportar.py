@@ -2,6 +2,7 @@
 """Exportar sólo el Arcade público: copia de trabajo aislada y lista blanca de Git."""
 from pathlib import Path
 import argparse, gzip, hashlib, json, os, re, shutil, subprocess, tempfile
+from aligerar import aligerar
 
 ROOT=Path(__file__).resolve().parents[2]
 SELF=Path(__file__).resolve().parent
@@ -57,6 +58,8 @@ def copy_project(dst):
  for rel in ('noche/arcade/hud.gd','noche/arcade/hud_romero.gd'):
   hud=dst/rel;hud.write_text(hud.read_text().replace('→','>').replace('←','<').replace('↑','ARRIBA'))
  shutil.copyfile(SELF/'web.cfg',dst/'export_presets.cfg')
+ # La web solo ejecuta Arcade: fuera lo que únicamente carga Historia.
+ aligerar(dst)
  if (dst/PROHIBIDO).exists():raise SystemExit('Recursos locales en copia web.')
 
 def empaquetar():
