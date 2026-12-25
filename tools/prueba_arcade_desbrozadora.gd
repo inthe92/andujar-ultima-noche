@@ -17,6 +17,7 @@ func run():
  check(p.owned==1 and p.arcade_cargas.size()==12 and p.arcade_reserva.size()==12,"Inicio pistola, arrays de 12 ranuras")
  var pickup=d.pickups.objetos.filter(func(q):return q.gun==gun)
  check(pickup.size()==1 and d.puntos.has(pickup[0].p) and not sim.level.blocked(pickup[0].p,.48),"Un pickup único y navegable")
+ d.superadas=9 # sellos rotos: ver prueba_arcade_sellos
  p.p=pickup[0].p;d.pickups.actualizar(sim,p,d.botin,.2);g.reflect()
  check(p.owned&(1<<gun) and pickup[0].t<0. and g.next_gun==gun,"Recogida automática y selección")
  var recogidas=p.collect

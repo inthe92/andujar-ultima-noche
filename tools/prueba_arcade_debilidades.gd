@@ -47,6 +47,8 @@ func run():
  tira.call("romero",Arms.SHOTGUN)
  check(p.arcade_confirm_efecto==1 and w.tiempo==0.,"Escopeta contra Romero: dorado y sin consejo")
  p.owned=1<<Arms.SIDEARM;tira.call("romera",Arms.SIDEARM)
+ check(w.tiempo==0. and not Debil.explicados.has("romera"),"No manda a buscar un arma sellada")
+ w.superadas=2;tira.call("romera",Arms.SIDEARM)
  check(p.arcade_confirm_efecto==0 and "BUSCA FUSIL" in w.consejo,"Sin el arma buena dice cuál buscar: «%s»"%w.consejo)
  w.actualizar(20.);p.arcade_berserk=5.;tira.call("caballo",Arms.SIDEARM);p.arcade_berserk=0.
  check(w.tiempo==0. and not Debil.explicados.has("caballo"),"En Berserk no interrumpe")

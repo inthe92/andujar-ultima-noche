@@ -17,6 +17,7 @@ func run():
  var objetos=d.pickups.objetos.filter(func(q):return q.gun==gun)
  check(objetos.size()==1 and objetos[0].p.distance_to(inicial)>100. and d.puntos.has(objetos[0].p),"Pickup único y distante al final del mapa")
  check(not d.botin.reponer(p,2),"No recoge una caja sin el arma")
+ d.superadas=9 # sellos rotos: ver prueba_arcade_sellos
  p.p=objetos[0].p;d.pickups.actualizar(sim,p,d.botin,.2);g.reflect()
  check(p.owned&(1<<gun) and objetos[0].t<0. and g.next_gun==gun and p.arcade_cargas[gun]==1 and p.arcade_reserva[gun]==1,"Recoge, equipa y recibe sólo 1+1")
  for k in Arms.ARCADE_ACTIVAS:d.pickups.ganar_arma(p,k)

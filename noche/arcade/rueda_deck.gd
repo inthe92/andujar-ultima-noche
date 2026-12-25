@@ -105,6 +105,10 @@ func municion(arma:int)->String:
  if arma>=Arms.COUNT and Arms.firearm(arma):return "%d / %d"%[p.arcade_cargas[arma],p.arcade_reserva[arma]]
  return ""
 
+func sello(arma:int)->String:
+ var d=g.sim.arcade
+ return "OLEADA %d"%d.pickups.REQUISITO[arma] if d!=null and d.pickups.sellada(arma,d.superadas) else "—"
+
 func _draw():
  if not abierta or not is_instance_valid(g):return
  var centro=Vector2(size.x*.5,size.y*.46)
@@ -128,7 +132,7 @@ func _draw():
    var factor=minf(radio*.43/dim.x,radio*.30/dim.y)
    var tam=dim*factor
    draw_texture_rect(tex,Rect2(nodo-tam*.5,tam),false,Color.WHITE if poseida else Color("#aaa0a045"))
-  if not poseida:texto("—",nodo+Vector2(0.,radio*.17),radio*.4,13,Color("#aaa0a0a0"))
+  if not poseida:texto(sello(arma),nodo+Vector2(0.,radio*.17),radio*.4,13,Color("#aaa0a0a0"))
  draw_circle(centro,interior-3.,Color("#100b10ed"))
  draw_arc(centro,interior-2.,0.,TAU,64,ORO,2.,true)
  var arma=int(seleccionado if seleccionado>=0 else g.selected_weapon())

@@ -19,12 +19,19 @@ const MAX_SUMINISTROS=31
 const SECRETOS=[Vector3(-19,0,-58),Vector3(53,0,-35),Vector3(-24,0,20),Vector3(55,0,67),Vector3(-45,0,86)]
 const ARTE_SECRETOS=[Arte.CRUZ,Arte.BAUL,Arte.ESCUDO,Arte.COMBUSTIBLE,Arte.ARMADURA]
 const RADIO=1.35
+# Oleadas que hay que superar para romper el sello de cada arma. Cada una llega
+# justo antes de los demonios a los que mejor castiga. La pistola no se sella.
+const REQUISITO={Arms.SHOTGUN:1,Arms.RIFLE:2,Arms.BRUSH:3,Arms.DOBLE:5,Arms.DESBROZADORA:6,Arms.BALLESTA:8,Arms.LANZACOHETES:9}
+const RADIO_CARTEL=4.5
+const TINTE_SELLO=Color(.58,.52,.66)
 # Recorrido aproximado desde Ollerías hasta Plaza de España y ramales.
 # Cada ancla se ajusta al nodo alcanzable libre más cercano.
 const ANCLAS=[Vector3(-3,0,-77),Vector3(10,0,-58),Vector3(29,0,-37),Vector3(33,0,-9),Vector3(3,0,12),Vector3(50,0,22),Vector3(-12,0,43),Vector3(26,0,67),Vector3(-32,0,100)]
 var objetos:Array=[]
 var tiempo:=0.
 var acumulado:=0.
+var superadas:=0
+var cartel:=""
 var vista:Node3D
 var armas:MultiMeshInstance3D
 var suministros:MultiMeshInstance3D
@@ -42,7 +49,7 @@ func agregar(l,puntos,at,gun:int,k:int,espera:float,min_dist:float):
  if q==Vector3.INF:return
  objetos.append({"p":q,"gun":gun,"k":k,"espera":espera,"t":0.})
 func preparar(l,puntos:Array,natal:Vector3):
- objetos.clear();tiempo=0.;acumulado=0.
+ objetos.clear();tiempo=0.;acumulado=0.;superadas=0;cartel=""
  # Seis armas propias en calles separadas, pistola inicial.
  var ids=[Arms.SHOTGUN,Arms.BRUSH,Arms.RIFLE,Arms.DOBLE,Arms.DESBROZADORA,Arms.LANZACOHETES,Arms.BALLESTA]
  var sitios=[0,2,4,8,6,7,5]
@@ -65,13 +72,16 @@ func preparar(l,puntos:Array,natal:Vector3):
   if q!=Vector3.INF and q.distance_squared_to(natal)>15.*15.:
    objetos.append({"p":q,"gun":-1,"k":ARTE_SECRETOS[i],"secreto":i,"espera":0.,"t":0.})
 func interior(l,puntos:Array,natal:Vector3):
- objetos.clear();tiempo=0.;acumulado=0.
+ objetos.clear();tiempo=0.;acumulado=0.;superadas=0;cartel=""
  for i in range(3):
   agregar(l,puntos,natal+Vector3((i-1)*3.,0,-3.),-1,i%2,42.,2.)
   agregar(l,puntos,natal+Vector3((i-1)*5.,0,-21.),-1,(i+1)%2,58.,2.)
  agregar(l,puntos,natal+Vector3(0,0,-11.),-1,Arte.BOTIQUIN,65.,2.)
  agregar(l,puntos,natal+Vector3(0,0,-29.),-1,Arte.MEDALLA,80.,2.)
  agregar(l,puntos,natal+Vector3(5,0,-24.),-1,2,0.,2.)
+static func sellada(gun:int,olas:int)->bool:return olas<int(REQUISITO.get(gun,0))
+# Armas cuyo sello se rompe exactamente al superar esa oleada y siguen en la calle.
+func liberadas(ola:int)->Array:return objetos.filter(func(d):return d.gun>=0 and d.t==0. and int(REQUISITO.get(d.gun,0))==ola)
 func ganar_arma(p,gun:int)->bool:
  if gun==Arms.SIDEARM or not gun in Arms.ARCADE_ACTIVAS or p.owned&(1<<gun):return false
  p.owned|=1<<gun
@@ -84,14 +94,18 @@ func ganar_arma(p,gun:int)->bool:
     p.arcade_reserva[gun]=mini(Arms.ARCADE_RES_MAX[gun],p.arcade_reserva[gun]+Arms.ARCADE_RES_INI[gun])
  return true
 func actualizar(sim,p,botin,dt):
- tiempo+=dt;acumulado+=dt
+ tiempo+=dt;acumulado+=dt;superadas=sim.arcade.superadas
  if acumulado<.12:return
- var paso=acumulado;acumulado=0.
+ var paso=acumulado;acumulado=0.;cartel=""
  for d in objetos:
   if d.t>0.:
    d.t=maxf(0.,d.t-paso)
    continue
-  if d.t<0. or d.p.distance_squared_to(p.p)>RADIO*RADIO:continue
+  if d.t<0.:continue
+  if d.gun>=0 and sellada(d.gun,superadas):
+   if d.p.distance_squared_to(p.p)<RADIO_CARTEL*RADIO_CARTEL and sim.level.visible(p.p+Vector3.UP*.35,d.p+Vector3.UP*.35):cartel="%s %s · SUPERA LA OLEADA %d"%[Arms.ARCADE_NAMES[d.gun],"SELLADO" if d.gun in [Arms.RIFLE,Arms.LANZACOHETES] else "SELLADA",REQUISITO[d.gun]]
+   continue
+  if d.p.distance_squared_to(p.p)>RADIO*RADIO:continue
   if not sim.level.visible(p.p+Vector3.UP*.35,d.p+Vector3.UP*.35):continue
   var recogido=false;var mensaje=""
   if d.gun>=0:
@@ -204,16 +218,18 @@ func render():
  if is_instance_valid(ballesta):ballesta.hide()
  for d in objetos:
   if d.t!=0.:continue
-  if d.gun>=0 and is_instance_valid(senales) and mi<MAX_SENALES:
+  # Sellada: se ve apagada y sin círculo ni columna.
+  var sello:bool=d.gun>=0 and sellada(d.gun,superadas)
+  if d.gun>=0 and not sello and is_instance_valid(senales) and mi<MAX_SENALES:
    senales.multimesh.set_instance_transform(mi,Transform3D(Basis.IDENTITY,d.p+Vector3.UP*.035));mi+=1
   var at:Vector3=d.p+Vector3.UP*(.40+.085*sin(tiempo*2.+d.p.x))
   if d.gun==Arms.BALLESTA and is_instance_valid(ballesta):
-   ballesta.position=d.p+Vector3.UP*(.60+.08*sin(tiempo*2.));ballesta.show()
+   ballesta.position=d.p+Vector3.UP*(.60+.08*sin(tiempo*2.));ballesta.modulate=TINTE_SELLO if sello else Color.WHITE;ballesta.show()
   elif d.gun>=0 and armas:
    var celda=celda_arma(d.gun,tiempo)
    if celda<0:continue
    var tam=tam_arma(d.gun)
-   Arte.poner(armas,ai,celda,ancla_arma(d.p,d.gun),Vector2(tam,tam),cam);ai+=1
+   Arte.poner(armas,ai,celda,ancla_arma(d.p,d.gun),Vector2(tam,tam),cam,1. if sello else 0.);ai+=1
   elif d.gun<0 and suministros:
    var celda:int=Arte.CALAVERA if d.k==4 and not d.has("secreto") else (Arte.CHALECO if d.k==Arte.MEDALLA else d.k)
    if d.k==Arte.BOTIQUIN and int(absf(d.p.x))%2==0:celda=Arte.CALIZ

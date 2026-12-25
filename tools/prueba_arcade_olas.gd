@@ -24,14 +24,15 @@ func run():
   sim.step({1:inp},1./60.)
  check(d.ronda==1 and d.restantes(sim)==17 and d.vivos(sim)>=1 and d.vivos(sim)<=3,"Primera oleada de 17, aparición gradual")
  check(sim.enemies.all(func(e):return not sim.level.blocked(e.p,.12)), "Enemigos en espacio navegable")
- # El jugador puede recoger una escopeta en la calle, sin nivel ni menú.
+ # La primera oleada se gana con la pistola; después se recoge la escopeta.
  var escopeta=d.pickups.objetos[0]
  var regreso=p.p
  p.p=escopeta.p;d.pickups.actualizar(sim,p,d.botin,.2);p.p=regreso
- check(bool(p.owned&2),"Escopeta recogida del mapa")
+ check(p.owned==1,"Escopeta sellada en la primera oleada")
  var peak=d.vivos(sim)
  for i in 24000:
   p.safe=20.
+  if d.superadas>=1 and not p.owned&2:p.p=escopeta.p;d.pickups.actualizar(sim,p,d.botin,.2)
   inp.gun=1 if p.owned&2 else 0
   var best=INF
   var target=null
@@ -66,6 +67,7 @@ func run():
   if d.ronda>=3:break
  print("OLAS ",d.ronda," BAJAS ",p.kills," PUNTOS ",d.puntuacion," RACHAS ",d.mejor_combo," TIROS ",p.shots," ACTORES ",peak)
  check(d.ronda>=3 and p.kills>=35 and d.puntuacion>3500,"Dos oleadas superadas mediante disparos y remates de la simulación")
+ check(bool(p.owned&2),"Escopeta recogida del mapa tras la primera oleada")
  check(peak<=d.MAX_VIVOS and d.mejor_combo>=1,"Actores acotados, rachas y puntuación")
  check(not sim.finished and sim.bells==0,"No acaba al activar campanas")
  check(p.reserve>=0 and p.ammo>=0,"Munición válida")

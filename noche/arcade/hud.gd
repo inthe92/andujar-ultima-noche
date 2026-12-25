@@ -54,11 +54,14 @@ func avisos(g,d,w:float,y:float,extra:String=""):
  if d.caos_tiempo>0.:poder.append("CAOS %d s"%ceili(d.caos_tiempo))
  if not extra.is_empty():poder.append(extra)
  if not poder.is_empty():decor.titulo(g," · ".join(poder),cx,y+21.,w*(.94 if vertical else .5),18,ORO);y+=24.
+ var cartel:String="" if g.sim.visita_iglesia else d.pickups.cartel
+ if not cartel.is_empty():
+  decor.titulo(g,cartel,cx,y+21.,w*(.94 if vertical else .6),17,ORO);y+=20.
  if d.debilidades.tiempo>0.:
   # En vertical no cabe en una línea sin encogerse demasiado.
   for linea in (d.debilidades.consejo.split(" · ") if vertical else [d.debilidades.consejo]):
    decor.titulo(g,linea,cx,y+21.,w*(.94 if vertical else .6),17,ORO);y+=20.
- elif poder.is_empty() and boss==null and d.aviso<=0.:decor.titulo(g,ruta(g,d),cx,y+20.,w*(.94 if vertical else .5),16,ALMA)
+ elif cartel.is_empty() and poder.is_empty() and boss==null and d.aviso<=0.:decor.titulo(g,ruta(g,d),cx,y+20.,w*(.94 if vertical else .5),16,ALMA)
 
 func dibujar(g):
  var w:float=g.hud.size.x;var h:float=g.hud.size.y

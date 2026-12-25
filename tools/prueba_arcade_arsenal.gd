@@ -19,6 +19,7 @@ func run():
   check(not d.pickups.ganar_arma(p,id) and not Arms.available(id,100,true),"No se concede ni equipa arma retirada: "+Arms.ARCADE_NAMES[id])
  check(p.owned==1,"Armas retiradas ausentes de inventario")
 
+ d.superadas=9 # sellos rotos: ver prueba_arcade_sellos
  for pickup in d.pickups.objetos:
   if pickup.gun<=0:continue
   p.p=pickup.p;d.pickups.actualizar(sim,p,d.botin,.2)

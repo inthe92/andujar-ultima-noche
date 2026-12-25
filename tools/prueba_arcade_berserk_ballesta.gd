@@ -13,6 +13,7 @@ func run():
  var gun=Arms.BALLESTA
  var armas=d.pickups.objetos.filter(func(q):return q.gun==gun)
  check(armas.size()==1 and not d.botin.reponer(p,d.botin.CRANEOS),"Ballesta única y cráneos sólo para arma poseída")
+ d.superadas=9 # sellos rotos: ver prueba_arcade_sellos
  p.p=armas[0].p;d.pickups.actualizar(sim,p,d.botin,.2);g.reflect()
  check(bool(p.owned&(1<<gun)) and p.arcade_cargas[gun]==1 and p.arcade_reserva[gun]==3 and g.next_gun==gun,"Recogida real de ballesta y equipo")
  check(g.vista_brutal.disponible(gun) and g.vista_brutal.grupos_propios.has("ballesta"),"Ballesta FPP de arte original")

@@ -2,6 +2,7 @@ extends RefCounted
 # Cuenta lo que ya decide resaca.multiplicador: aquí no se cambia ningún daño.
 # Todo se deduce de esa función, así que no hay una segunda tabla que mantener.
 const Arms=preload("res://noche/armas.gd")
+const Pickups=preload("res://noche/arcade/pickups.gd")
 const NEUTRO=0
 const BUENO=1
 const FLOJO=-1
@@ -12,6 +13,8 @@ const PAUSA=7.
 # Cada demonio se explica una vez mientras el juego siga abierto.
 static var explicados:Dictionary={}
 var consejo:="";var tiempo:=0.;var espera:=0.
+# Sellos rotos: no se manda a buscar un arma que aún no se puede coger.
+var superadas:=0
 
 # Se mide antes de aplicar el golpe: el daño puede cortar el ataque del demonio.
 func medir(resaca,e,gun:int)->int:
@@ -34,10 +37,11 @@ func con_carga(p,gun:int)->bool:
  return true
 
 # La mejor arma contra ese demonio cuando no está atacando; -1 si da igual.
-func mejor(resaca,alias:String,p={})->int:
+func mejor(resaca,alias:String,p={},olas:=99)->int:
  var elegida=-1;var tope=DESDE_BUENO-.0001
  for gun in Arms.ARCADE_ACTIVAS:
   if not p.is_empty() and (not p.owned&(1<<gun) or not con_carga(p,gun)):continue
+  if p.is_empty() and Pickups.sellada(gun,olas):continue
   var m:float=resaca.multiplicador({"brutal":alias},gun)
   if m>tope:tope=m;elegida=gun
  return elegida
@@ -50,7 +54,7 @@ func golpe(resaca,demonios,p,e,gun:int,efecto:int):
  if gun<0 or efecto==BUENO or tiempo>0. or espera>0. or explicados.has(alias) or p.get("arcade_berserk",0.)>0.:return
  if not demonios.ESPECIES.has(alias) or (e.get("jefe_arcade",false) and e.get("jefe_stun",0.)>0.):return
  var gana=mejor(resaca,alias,p);var tuya=gana>=0
- if not tuya:gana=mejor(resaca,alias)
+ if not tuya:gana=mejor(resaca,alias,{},superadas)
  if gana<0:return
  explicados[alias]=true;tiempo=DURACION;espera=PAUSA
  consejo="%s · %s %s%s"%[demonios.ESPECIES[alias].nombre,"MEJOR CON" if tuya else "BUSCA",Arms.ARCADE_NAMES[gana]," O CUANDO ATACA" if tuya and al_atacar(resaca,alias) else ""]

@@ -372,6 +372,7 @@ func actualizar(sim,dt):
  caos_tiempo=maxf(0.,caos_tiempo-dt)
  p.arcade_caos=caos_tiempo>0.
  naranjos.avanzar(dt)
+ debilidades.superadas=superadas
  debilidades.actualizar(dt)
  pentagramas.actualizar(dt)
  acciones.actualizar(sim,self,p,dt)
@@ -501,3 +502,4 @@ func tras_tick(sim):
   superadas=maxi(superadas,ronda)
   anuncio="¡JEFE ABATIDO · OLEADA LIMPIA!  +%d PTS"% (ronda*250)
   aviso=3.2
+  for d in pickups.liberadas(superadas):anuncio="¡SELLO ROTO!  %s EN %s"%[Arms.ARCADE_NAMES[d.gun],str(sim.level.district(d.p)).to_upper()]

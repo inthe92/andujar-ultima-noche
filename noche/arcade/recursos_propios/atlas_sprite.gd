@@ -62,9 +62,9 @@ static func lote(parent:Node3D,path:String,cols:int,rows:int,maximo:int)->MultiM
  mm.instance_count=maximo;mm.visible_instance_count=0
  var n=MultiMeshInstance3D.new();n.multimesh=mm;n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  parent.add_child(n);return n
-static func poner(lote_:MultiMeshInstance3D,i:int,celda:int,at:Vector3,tam:Vector2,cam:Camera3D):
+static func poner(lote_:MultiMeshInstance3D,i:int,celda:int,at:Vector3,tam:Vector2,cam:Camera3D,apagado:=0.):
  var raiz=lote_.get_parent() as Node3D
  var hacia=raiz.to_local(cam.global_position)-at if is_instance_valid(cam) else Vector3.BACK
  var b=Basis(Vector3.UP,atan2(hacia.x,hacia.z)).scaled_local(Vector3(tam.x,tam.y,1.))
  lote_.multimesh.set_instance_transform(i,Transform3D(b,at))
- lote_.multimesh.set_instance_custom_data(i,Color(float(celda)/255.,0.,0.,1.))
+ lote_.multimesh.set_instance_custom_data(i,Color(float(celda)/255.,apagado,0.,1.))
