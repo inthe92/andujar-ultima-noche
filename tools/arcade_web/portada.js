@@ -25,6 +25,21 @@
  cine.onclose=()=>{pelicula.pause();if(!quieto&&!ahorro)$('fondo').play().catch(()=>{})}
  pelicula.onended=()=>cine.close()
 
+ // Descargas: se enseñan las que haya de verdad en la última publicación de GitHub.
+ // Si no contesta, la página se queda como está.
+ fetch('https://api.github.com/repos/inthe92/andujar-ultima-noche/releases?per_page=5',{headers:{Accept:'application/vnd.github+json'}}).then(r=>r.ok?r.json():[]).then(lista=>{
+  const ultima=lista.find(p=>!p.prerelease&&!p.draft)
+  if(!ultima||!$('descargas'))return
+  let hay=0
+  for(const a of document.querySelectorAll('[data-archivo]')){
+   const f=ultima.assets.find(x=>x.name===a.dataset.archivo&&x.browser_download_url.startsWith('https://github.com/inthe92/andujar-ultima-noche/releases/'))
+   if(!f){a.closest('li').remove();continue}
+   hay++;a.href=f.browser_download_url;a.nextElementSibling.textContent+=', '+Math.round(f.size/1e6)+' MB'
+   if(f.name.endsWith('.apk'))$('descargar-android').remove()
+  }
+  if(hay){$('descargas').hidden=false;$('ir-descargas').hidden=false}
+ }).catch(()=>{})
+
  // Textos del archivo del juego (noche/arcade/archivo_leyendas.gd).
  const JEFES=[
   {"id": "olivo", "nombre": "El Bandolero del Olivo", "sitio": "Olivo de La Higuera", "texto": "Bajo este olivo, junto a una fuente, se veían una joven y un bandolero. Él llegaba antes y esperaba en el hueco del tronco hasta estar seguro de que no había peligro. Un día los descubrieron. A él lo ajusticiaron, y ahí se acabó la historia de los dos.", "cierto": "El árbol existe: tiene más de 500 años y procede de un cortijo de La Higuera."},
