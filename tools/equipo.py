@@ -122,6 +122,7 @@ def pruebas():
                              ("arcade_horda_equivalente", "ARCADE HORDA EQUIVALENTE · 0 fallos"),
                              ("arcade_reglas_auditoria", "ARCADE REGLAS AUDITORIA · 0 fallos"),
                              ("arcade_equilibrio", "ARCADE EQUILIBRIO · 0 fallos"),
+                             ("arcade_gestos", "ARCADE GESTOS · 0 fallos"),
                              ("arcade_remate_sincronia", "ARCADE REMATE SINCRONIA · 0 fallos"),
                              ("arcade_feedback", "ARCADE FEEDBACK · 0 fallos"),
                              ("arcade_haptica", "ARCADE HAPTICA · 0 fallos"),

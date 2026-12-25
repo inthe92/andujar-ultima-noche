@@ -29,6 +29,16 @@ const ELITES={5:"nazareno_fuego",10:"portador_trono",15:"mayordomo_caos",20:"vir
 # Metros por ciclo completo de marcha en quienes tienen cuatro poses. Con los
 # 0,64 m comunes, el corcel pasaba 28 poses por segundo y parecía temblar.
 const ZANCADA={"romero":1.15,"romera":1.25,"cofrade":1.1,"caballo":2.0}
+# Láminas dibujadas a otra escala que la de marcha: el Mayordomo encogía un
+# cuarto cada vez que atacaba o recibía un golpe.
+const ESCALA_POSE={"mayordomo_caos":{"ACCION":1.30}}
+# Paso de quienes sólo tienen un dibujo de marcha, en fracción de su altura.
+const PASO_ALTO=.026
+const PASO_LADO=.030
+# Metros que el cuerpo recula al preparar, avanza al golpear y acusa al disparar.
+const RECULA=.10
+const EMBISTE=.26
+const RETROCESO=.09
 const FASE_POR_METRO=4.2 # la de Behavior.walk_cycle
 const MAZA_WINDUP=.78
 const MAZA_RELEASE=.42
@@ -239,7 +249,10 @@ func resolver_ficha(alias:String,data:Dictionary,frame:String,ang:int)->Dictiona
  var item:Dictionary=data.files[elegido.name]
  var tex=textura(alias,elegido.name)
  if tex==null:return {}
- return {"tex":tex,"item":item,"flip":elegido.flip,"ref":float(data.ref),"frame":frame,"angulo":ang,
+ var ajuste=1.
+ for prefijo in ESCALA_POSE.get(alias,{}):
+  if frame.begins_with(prefijo):ajuste=ESCALA_POSE[alias][prefijo]
+ return {"tex":tex,"item":item,"flip":elegido.flip,"ref":float(data.ref)/ajuste,"zancada":float(ZANCADA.get(alias,1.2)),"frame":frame,"angulo":ang,
   "region":Rect2(0,0,item.w,item.h),"offset":Vector2((item.w*.5-item.ox)*(-1. if elegido.flip else 1.),0.),
   "pie":item.oy-item.h*.5,"una_marcha":data.states.walk.size()==1}
 
@@ -310,6 +323,36 @@ func ficha(e,cam:Vector3,reloj:float,final=false)->Dictionary:
   if not f.is_empty():angulos[ang]=f
  return f
 
+# Desplaza el dibujo, nunca al enemigo: choques, puntería y daño no lo ven.
+# Se llega a cada gesto poco a poco, así que cambiar de estado no da saltos.
+func gesto(e,info:Dictionary,cam:Vector3,reloj:float)->Vector3:
+ var dt:float=clampf(reloj-float(e.get("gesto_reloj",reloj)),0.,.1)
+ e.gesto_reloj=reloj
+ var quieto:bool=e.get("jefe_stun",0.)>0.
+ var libre:bool=not quieto and e.flash<=0. and e.charge<=0. and e.release<=0.
+ var vuela:bool=e.get("brutal_flota",0.)>.1
+ var paso:float=move_toward(float(e.get("gesto_paso",0.)),1. if info.una_marcha and libre and (vuela or e.stride>.001) else 0.,dt*6.)
+ e.gesto_paso=paso
+ var meta=0.;var prisa=1.2
+ if not quieto and e.release>0.:
+  meta=EMBISTE if e.get("brutal_maza",false) or e.get("brutal_bolt",0)<0 else -RETROCESO
+  prisa=2.6
+ elif not quieto and e.charge>0.:meta=-RECULA;prisa=.35
+ var empuje:float=move_toward(float(e.get("gesto_empuje",0.)),meta,dt*prisa)
+ e.gesto_empuje=empuje
+ var fuera=Vector3.ZERO
+ if empuje!=0.:fuera+=Vector3(e.get("brutal_rumbo",Vector3.ZERO))*empuje
+ if paso>0.:
+  var alto:float=float(e.brutal_altura)*paso
+  if vuela:fuera.y+=sin(reloj*2.4+float(e.id))*.03*alto
+  else:
+   # Un ciclo son dos pisadas: el cuerpo baja en cada una y carga a su lado.
+   var fase:float=TAU*e.phase/(FASE_POR_METRO*info.zancada)
+   var hacia:Vector3=e.p-cam;hacia.y=0.
+   fuera.y+=absf(sin(fase))*PASO_ALTO*alto
+   if hacia.length_squared()>.01:fuera+=hacia.normalized().cross(Vector3.UP)*cos(fase)*PASO_LADO*alto
+ return fuera
+
 func dibujar(sp:Sprite3D,e,cam:Vector3,reloj:float,final=false):
  var info=ficha(e,cam,reloj,final)
  if info.is_empty():return false
@@ -325,11 +368,7 @@ func dibujar(sp:Sprite3D,e,cam:Vector3,reloj:float,final=false):
   sp.set_meta(&"ficha",info)
  sp.pixel_size=escala
  var lugar:Vector3=e.p+Vector3.UP*info.pie*escala
- # Si sólo existe una vista de marcha, un balanceo minúsculo ligado a
- # metros recorridos evita la rigidez total, sin deformar la silueta ni
- # fingir que hay fotogramas de piernas. No se aplica en vuelo ni ataque.
- if info.una_marcha and e.life>0 and e.get("jefe_stun",0.)<=0. and e.get("brutal_flota",0.)<=.1 and e.flash<=0. and e.charge<=0. and e.release<=0. and e.stride>.001:
-  lugar.y+=absf(sin(e.phase*.6))*minf(.035,float(e.brutal_altura)*.014)
+ if e.life>0:lugar+=gesto(e,info,cam,reloj)
  sp.position=lugar
  if not misma or sp.get_meta(&"borde_visto",-1.)!=Bordes.intensidad:
   Bordes.sprite(sp,e.get("brutal","")=="virgen_noche")
