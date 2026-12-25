@@ -28,7 +28,8 @@ func run():
  var escopeta=d.pickups.objetos.filter(func(q):return q.gun==preload("res://noche/armas.gd").SHOTGUN)[0]
  var regreso=p.p
  p.p=escopeta.p;d.pickups.actualizar(sim,p,d.botin,.2);p.p=regreso
- check(p.owned==1,"Escopeta sellada en la primera oleada")
+ check(bool(p.owned&2),"Escopeta abierta desde la primera oleada")
+ p.owned=1;p.gun=0;escopeta.t=0. # la primera oleada se mide con la pistola
  var peak=d.vivos(sim)
  for i in 24000:
   p.safe=20.
@@ -67,7 +68,7 @@ func run():
   if d.ronda>=3:break
  print("OLAS ",d.ronda," BAJAS ",p.kills," PUNTOS ",d.puntuacion," RACHAS ",d.mejor_combo," TIROS ",p.shots," ACTORES ",peak)
  check(d.ronda>=3 and p.kills>=35 and d.puntuacion>3500,"Dos oleadas superadas mediante disparos y remates de la simulación")
- check(bool(p.owned&2),"Escopeta recogida del mapa tras la primera oleada")
+ check(bool(p.owned&2),"Escopeta recogida del mapa")
  check(peak<=d.MAX_VIVOS and d.mejor_combo>=1,"Actores acotados, rachas y puntuación")
  check(not sim.finished and sim.bells==0,"No acaba al activar campanas")
  check(p.reserve>=0 and p.ammo>=0,"Munición válida")

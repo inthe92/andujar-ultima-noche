@@ -74,11 +74,12 @@ func baja(p,e,invita=false)->String:
  var arma:int=e.get("arcade_baja_arma",-1)
  # Motosierra: recompensa corta distancia con curación física, no vida gratis.
  # No acumular en el suelo más de lo que hace falta.
- if arma==Arms.BRUSH and p.hp<=78 and not p.get("arcade_sed",false) and cajas.size()<MAX_CAJAS:
+ var tope:int=p.get("arcade_vida_max",100)
+ if arma==Arms.BRUSH and p.hp<=tope-22 and not p.get("arcade_sed",false) and cajas.size()<MAX_CAJAS:
   var vida_pendiente=0
   for c in cajas:
    if c.k==Arte.BOTIQUIN:vida_pendiente+=int(c.get("amount",0))
-  var falta_vida=mini(12,100-p.hp-vida_pendiente)
+  var falta_vida=mini(12,tope-p.hp-vida_pendiente)
   if falta_vida>0 and vida_pendiente<24:
    caja(e.get("p",p.p),Arte.BOTIQUIN)
    cajas.back().amount=falta_vida;cajas.back().t=18.

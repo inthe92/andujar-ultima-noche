@@ -17,8 +17,8 @@ func run():
  g.state="title";g.iniciar_arcade(false)
  var sim=g.sim;var d=sim.arcade;var p=sim.players[1];var b=d.bendiciones
  check(g.state=="play" and b.activa and b.oferta.is_empty() and b.niveles.is_empty(),"Partida nueva sin mejoras")
- for i in 8:b.baja(d,p,{"p":p.p,"k":0})
- check(b.nivel_jugador==2 and b.oferta.is_empty(),"Ocho bajas: nivel 2, y en plena oleada no sale nada")
+ for i in 16:b.baja(d,p,{"p":p.p,"k":0})
+ check(b.nivel_jugador==2 and b.oferta.is_empty(),"Dieciséis bajas: nivel 2, y en plena oleada no sale nada")
  d.superadas=1;b.superada(d,p)
  check(b.extra==0 and b.empuje==1 and b.oferta.size()==3 and b.oferta.any(func(id):return b.carta(id).get("arma",false)),"Al caer el jefe, tres reliquias con al menos una de arma, en una sola tanda")
  var arma:String=b.oferta.filter(func(id):return b.carta(id).get("arma",false))[0]

@@ -32,7 +32,7 @@ func run():
   var obj=pick.objetos.filter(func(q):return q.gun==gun)[0]
   check(is_equal_approx(pick.ancla_arma(obj.p,gun).y-pick.tam_arma(gun)*(240.-128.)/256.,obj.p.y+.025),"Base del sprite próxima al suelo: "+Arms.ARCADE_NAMES[gun])
  pick.render()
- check(pick.senales.multimesh.visible_instance_count==7 and pick.encendidas==0 and pick.proxima(p).is_empty(),"Selladas: las siete con señal apagada, y sin guía")
+ check(pick.senales.multimesh.visible_instance_count==7 and pick.encendidas==1 and pick.proxima(p).get("gun",-1)==Arms.SHOTGUN,"Al empezar sólo está abierta la escopeta, y la guía lleva a ella")
  d.superadas=9;pick.superadas=9;pick.render()
  check(pick.armas!=null and pick.armas.multimesh.visible_instance_count==6 and is_instance_valid(pick.ballesta) and pick.ballesta.visible,"Las seis armas giratorias comparten lote, ballesta con sprite original")
  check(is_instance_valid(pick.senales) and pick.senales.multimesh.instance_count==7 and pick.senales.multimesh.visible_instance_count==7,"Siete armas con señal; no marca suministros ni secretos")
@@ -143,5 +143,5 @@ func run():
  pick.render();check(pick.senales.multimesh.visible_instance_count==0,"No deja marcadores de armas al entrar en la iglesia")
  g.prepare();sim=g.sim;d=sim.arcade;p=sim.players[1]
  check(p.owned==1 and d.pickups.objetos.size()==38 and d.pickups.objetos.all(func(q):return q.t==0.),"Nueva partida restaura todos los pickups y pistola inicial")
- d.pickups.render();check(d.pickups.senales.multimesh.visible_instance_count==7 and d.pickups.encendidas==0,"Nueva partida vuelve a sellar las siete armas")
+ d.pickups.render();check(d.pickups.senales.multimesh.visible_instance_count==7 and d.pickups.encendidas==1,"Nueva partida vuelve a sellar todas menos la escopeta")
  print("ARCADE PICKUPS · ",errores," fallos");g.queue_free();await process_frame;quit(errores)

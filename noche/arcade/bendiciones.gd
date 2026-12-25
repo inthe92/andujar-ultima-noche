@@ -48,6 +48,9 @@ const INICIALES=["animas","explosivas","rebote","abanico","gatillo","brasas","po
 # Las que abre cada nivel de «Cartas nuevas» en la taberna.
 const PAQUETES=[["racimo","traca","barril"],["empujon","despensa"],["sinfin","locura","pisoton"]]
 const OTRAS_CR=1500
+# Lo que gana cada demonio corriente por nivel de reliquia de arma.
+const DUREZA=.15
+const PEGADA=.015
 const JEFE_GRANDE=5 # cada cinco oleadas, dos
 const MAX_COLA=24
 const POR_PASO=4
@@ -103,8 +106,9 @@ func aplicar(d,p):
  p.arcade_dano=(1.+.04*meta("brazo"))*(1.6 if nivel("sangre")>0 else 1.)*(1.+.4*nivel("agonia") if p.hp<VIDA_BAJA else 1.)*(1.5 if nivel("locura")>0 and d.caos_tiempo>0. else 1.)
 
 # --- Nivel ------------------------------------------------------------------
-# Bajas que cuesta pasar de n a n+1: 8, 12, 16... Los primeros llegan enseguida.
-static func bajas_nivel(n:int)->int:return 4+4*n
+# Bajas que cuesta pasar de n a n+1: 16, 24, 32... para que las reliquias
+# lleguen casi hasta el final de la noche.
+static func bajas_nivel(n:int)->int:return 8+8*n
 func progreso()->float:return clampf(float(bajas)/bajas_nivel(nivel_jugador),0.,1.)
 func total_armas()->int:
  var n=0
@@ -114,6 +118,10 @@ func total_armas()->int:
 # Cuanto más rota la partida, más llena la calle y más aguantan los jefes.
 func horda(n:int)->int:return n+mini(40,int(n*.04*total_armas()))
 func vida_jefe(v:int)->int:return roundi(v*(1.+.09*total_armas()))
+func dureza()->float:return 1.+DUREZA*total_armas() if activa else 1.
+func pegada()->float:return 1.+PEGADA*total_armas() if activa else 1.
+func tope_grupo()->int:return 14 if activa else 6
+func grupo(base:int)->int:return mini(tope_grupo(),base+1+int(total_armas()/3)) if activa else mini(tope_grupo(),base)
 # Una mano nueva, o a la cola si todavía hay reliquias en el suelo.
 func mano(d,p):
  if oferta.is_empty():ofrecer(d,p)

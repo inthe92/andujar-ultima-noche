@@ -27,7 +27,7 @@ const ARTE_SECRETOS=[Arte.CRUZ,Arte.BAUL,Arte.ESCUDO,Arte.COMBUSTIBLE,Arte.ARMAD
 const RADIO=1.35
 # Oleadas que hay que superar para romper el sello de cada arma. Cada una llega
 # justo antes de los demonios a los que mejor castiga. La pistola no se sella.
-const REQUISITO={Arms.SHOTGUN:1,Arms.RIFLE:2,Arms.BRUSH:3,Arms.DOBLE:5,Arms.DESBROZADORA:6,Arms.BALLESTA:8,Arms.LANZACOHETES:9}
+const REQUISITO={Arms.SHOTGUN:0,Arms.RIFLE:2,Arms.BRUSH:3,Arms.DOBLE:5,Arms.DESBROZADORA:6,Arms.BALLESTA:8,Arms.LANZACOHETES:9}
 const RADIO_CARTEL=4.5
 const TINTE_SELLO=Color(.58,.52,.66)
 # Recorrido aproximado desde Ollerías hasta Plaza de España, donde empieza la

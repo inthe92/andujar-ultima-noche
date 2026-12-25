@@ -3,6 +3,9 @@ extends RefCounted
 # bendiciones.gd y balas_rotas.gd; aquí sólo se aplica su daño.
 const Arms=preload("res://noche/armas.gd")
 const MAX_FX=18
+# Con reliquias, un jefe no pierde más de esta parte de su vida por segundo.
+const TOPE_JEFE=.04
+const TOPE_DESDE=3
 var efectos:Array=[]
 var vista:Node3D
 var rings:Array[MeshInstance3D]=[]
@@ -91,14 +94,20 @@ func reducir_vida(e,cantidad:float,remate=false):
    if remate and e.jefe_stun<=e.jefe_stun_total-.45:e.life=0.
    return
   var suelo:float=total*umbrales[fase]
+  if e.has("jefe_aguante"):suelo=(suelo+total*umbrales[fase-1])*.5
   e.life=maxf(suelo,e.life-golpe*.55)
   return
+ if e.has("jefe_aguante"):
+  golpe=minf(golpe,e.jefe_aguante);e.jefe_aguante-=golpe
  e.life-=golpe
  if fase<3 and e.life<=total*umbrales[fase]:
   e.life=total*umbrales[fase];e.jefe_fase=fase+1
   e.jefe_stun_total=8.0 if e.jefe_fase==3 else 2.6
   e.jefe_stun=e.jefe_stun_total;e.charge=0.;e.release=0.;e.stride=0.
   e.delay=0.8
+func reponer_aguante(sim,dt:float):
+ for e in sim.enemies:
+  if e.has("jefe_aguante"):e.jefe_aguante=minf(e.jefe_vida*TOPE_JEFE*.5,e.jefe_aguante+e.jefe_vida*TOPE_JEFE*dt)
 # rival: el golpe es de otro demonio. Cuenta como baja, pero no marca acierto.
 func dano(sim,d,p,e,cantidad:float,gun=-1,ejecucion=false,rival=false):
  if e.life<=0 or e.get("enterrado",false):return

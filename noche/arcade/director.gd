@@ -144,7 +144,7 @@ func empezar(p):
  bendiciones.empieza_ola(p)
  pendientes=mini(12+5*ronda+(8 if ronda%5==0 else 0),90)
  pendientes=bendiciones.horda(pendientes)
- lote=mini(6,1+int(ronda/3))
+ lote=bendiciones.grupo(1+int(ronda/3))
  # Pulsos de oleada: grupos cortos, separados por treguas variables, pero
  # la ventana de aparecimiento conserva 53 s para no inflar la duración.
  planificar_grupos(pendientes-1,lote)
@@ -166,7 +166,7 @@ func planificar_grupos(normales:int,base:int):
  var restantes_=normales
  var i=0
  while restantes_>0:
-  var tam=mini(restantes_,mini(6,base+(1 if i%3==1 else 0)))
+  var tam=mini(restantes_,mini(bendiciones.tope_grupo(),base+(1 if i%3==1 else 0)))
   grupos.append(tam);restantes_-=tam;i+=1
  var patrones=[[.60,1.40,.72,1.28],[.72,.72,1.56,1.0],[1.40,.60,.8,1.20]]
  var patron:Array=patrones[(ronda-1)%patrones.size()]
@@ -331,6 +331,7 @@ func coronar(sim,p,at:Vector3,alias:String,parte:=1.):
   e.jefe_nombre=demonios.nombre(alias) if demonios.ESPECIES[alias].get("especial",false) else ("REY DE LA ROMERÍA" if ronda<15 else ("CAPATAZ DEL INFIERNO" if alias=="romero" else "SEÑORA DE LAS BRASAS"))
  else:e.jefe_nombre=demonios.nombre(alias)+" ALFA"
  e.life=vida;e.jefe_vida=vida
+ if bendiciones.activa and ronda>=resaca.TOPE_DESDE:e.jefe_aguante=vida*resaca.TOPE_JEFE*.5
  e.brutal_dmg=roundi(e.brutal_dmg*1.35)
  e.delay=1.15;e.last_seen=p.p;e.memory=60.;e.awake=true
  pentagramas.aparecer(Vector3(at.x,sim.level.surface(at.x,at.z,at.y),at.z),e.get("brutal_radio",.80))
@@ -342,6 +343,7 @@ func nacer(sim,p,at:Vector3,alias:String):
  var e=sim.enemies.back()
  e.arcade=true
  demonios.configurar(e,alias,ronda)
+ e.life=roundi(e.life*bendiciones.dureza());e.brutal_dmg=ceili(e.brutal_dmg*bendiciones.pegada())
  botin.marcar(e)
  pentagramas.aparecer(Vector3(at.x,sim.level.surface(at.x,at.z,at.y),at.z),e.get("brutal_radio",.55))
  e.delay=.6+rng.randf()*.7
@@ -418,6 +420,7 @@ func actualizar(sim,dt):
   return
  aviso=maxf(0.,aviso-dt)
  caos_tiempo=maxf(0.,caos_tiempo-dt)
+ resaca.reponer_aguante(sim,dt)
  p.arcade_caos=caos_tiempo>0.
  naranjos.avanzar(dt)
  debilidades.superadas=superadas
