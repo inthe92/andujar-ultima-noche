@@ -166,6 +166,10 @@ func entrada(sim,d,p,input,dt,landed,front,right):
  if input.get("roll",0)!=0 and landed and p.arcade_roll_cd<=0. and not p.get("impulso_aire",false):
   p.arcade_roll=.32;p.arcade_roll_cd=1.2;p.arcade_roll_sign=float(input.roll)
   p.arcade_roll_dir=right*p.arcade_roll_sign;p.safe=maxf(p.safe,.16)
+  # Con palanca se esquiva hacia donde empujas; la cámara sólo ladea lo lateral.
+  if input.has("esquive"):
+   var e:Vector2=input.esquive
+   p.arcade_roll_dir=(right*e.x-front*e.y).normalized();p.arcade_roll_sign=e.x
  if p.arcade_roll>0.:
   p.v=p.arcade_roll_dir*8.6;p.arcade_marcha=1.;p.arcade_ads=false
  if input.get("kick",false):patada(sim,d,p,front)

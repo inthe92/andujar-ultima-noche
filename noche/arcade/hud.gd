@@ -113,12 +113,14 @@ func dibujar(g):
     g.hud.draw_texture_rect_region(preload("res://noche/romeros.png"),Rect2(w*.1,y-w*.15,w*.15,w*.15),preload("res://noche/cofradia.gd").region(retenido.k,false))
  guia_arma(g,d,w,h)
  avisos(g,d,w,banner,extra)
- if g.perfil_deck and g.rueda_deck and not g.rueda_deck.abierta:decor.titulo(g,"RB MANTÉN · RUEDA",w-100.,banner+20.,184.,15,ORO)
+ if g.perfil_deck and g.rueda_deck and not g.rueda_deck.usada:g.deck.mandos.aviso(g,"R1","MANTÉN: RUEDA",Vector2(w-104.,banner+22.),24.)
  if p.get("impulso_aire",false):decor.titulo(g,"¡IMPULSO!",cx,h*.67,240.,24,Color("#48ebff"))
  elif p.get("arcade_kick_fx",0.)>0. and p.get("arcade_remate_fx",0.)<=0.:decor.titulo(g,"¡PATADA!",cx,h*.67,240.,24,decor.SANGRE)
  elif p.get("note",0.)>0. and ["MUNICIÓN","SALUD","ESCUDO:","CARGADOR"].any(func(pre):return str(p.get("msg","")).begins_with(pre)):decor.titulo(g,p.msg,cx,h*.67,w*.6,20,ORO)
  indicador_remate.dibujar(g,d,w,y)
- if d.bomba.lleva(p):aviso_bomba(g,Rect2(w-94.,y-86.,78.,78.),"B" if Input.get_connected_joypads().is_empty() else "R3")
+ if d.bomba.lleva(p):
+  aviso_bomba(g,rect_bomba_deck(g),"" if g.perfil_deck else ("B" if Input.get_connected_joypads().is_empty() else "R3"))
+  if g.perfil_deck:g.deck.mandos.glifo(g,g.deck.mandos.rotulo("bomba"),rect_bomba_deck(g).end-Vector2(8.,8.),34.,true)
  d.bomba.destello(g,w,h)
 
 # Hacia el arma más cercana que ya puedes coger: un rombo encima si la tienes
@@ -231,7 +233,11 @@ func dibujar_menu_arcade(g,w:float,h:float):
   losa_menu(g,w,h,maxf(4.,y-cuerpo*1.15),16.,24.)
   decor.texto_fino(g,"AJUSTES",cx,y,w*.9,cuerpo,ORO)
   if g.touch and g.giroscopio.disponible:decor.texto_fino(g,"Giroscopio web: usa el botón superior del navegador.",cx,h*.975,w*.94,15,decor.TENUE)
+  elif g.perfil_deck:decor.texto_fino(g,g.deck.resumen(),cx,h*.965,w*.94,17,decor.TENUE)
   elif not g.touch:decor.texto_fino(g,"Flechas / D-pad · Aceptar / A · Atrás / B",cx,h*.965,w*.94,16,decor.TENUE)
+ elif m.vista=="mandos":
+  decor.texto_fino(g,"MANDOS",cx,h*.115,w*.9,44,ORO)
+  g.deck.mandos.lamina(g,w,h)
  elif m.vista=="confirmar":
   losa_menu(g,w,h,h*.21,34.,40.)
   decor.texto_fino(g,"¿SEGURO?",cx,h*.335,w*.9,40,decor.SANGRE)
@@ -277,13 +283,12 @@ func dibujar_final(g,d,w:float,h:float):
   decor.texto_fino(g,records.anuncio() if not records.nuevos.is_empty() else records.resumen(),cx,alto_records+linea*1.15,w*.9,17,ORO if not records.nuevos.is_empty() else decor.TENUE)
  else:dibujar_records(g,w,alto_records+(linea if d.bendiciones.activa else 0.),linea,true)
  if guardado or fin:botones_checkpoint(g,w,h,guardado);return
- if g.touch:
+ if g.touch or (g.perfil_deck and ganada):
   if ganada:
-   boton(g,g.pad_input.rect_fin(0),"MODO INFINITO",ALMA,true,20)
-   boton(g,g.pad_input.rect_fin(1),"NUEVA PARTIDA",ALMA,false,20)
+   boton(g,g.pad_input.rect_fin(0),"MODO INFINITO"+("" if g.touch else " · Y"),ALMA,true,20)
+   boton(g,g.pad_input.rect_fin(1),"NUEVA PARTIDA"+("" if g.touch else " · A"),ALMA,false,20)
   return
- var indicacion="Y: INFINITO · A: NUEVA PARTIDA" if g.perfil_deck else "E / Y: INFINITO · INTRO / A: NUEVA PARTIDA"
- boton(g,teclas,indicacion,ALMA,true,20)
+ boton(g,teclas,"E / Y: INFINITO · INTRO / A: NUEVA PARTIDA",ALMA,true,20)
 
 func botones_checkpoint(g,_w:float,_h:float,guardado:bool):
  var continuar="CONTINUAR · OLA %d"%g.checkpoint_siguiente() if guardado else "OTRA ROMERÍA"
@@ -364,6 +369,11 @@ func aviso_bomba(g,r:Rect2,tecla:String):
  g.hud.draw_circle(r.get_center(),r.size.x*.50,Color(.45,.04,.02,.35+.30*late))
  preload("res://noche/arcade/bomba_infernal.gd").icono(g.hud,r,g.clock)
  if not tecla.is_empty():decor.titulo(g,tecla,r.end.x-8.,r.end.y-2.,40.,19,ORO)
+func rect_arma(g)->Rect2:
+ var w:float=g.hud.size.x;var h:float=g.hud.size.y;var a:float=decor.altura(w,h)
+ return Rect2(w-minf(w*.31,380.),h-a-16.,minf(w*.31,380.),a+16.)
+func rect_bomba_deck(g)->Rect2:
+ return Rect2(g.hud.size.x-94.,g.hud.size.y-decor.altura(g.hud.size.x,g.hud.size.y)-108.,78.,78.)
 func rect_bomba(g)->Rect2:
  var p=g.pad_input;var r:float=maxf(58.,p.radii.jump*1.7)
  var at:Vector2=p.centers.jump+Vector2(0.,-p.radii.jump-r*.72)

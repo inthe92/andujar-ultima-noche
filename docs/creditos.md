@@ -95,6 +95,9 @@ La bomba «Recuerdo de Andújar», su icono y las placas naranja y azul de los p
 ### Arsenal visual propio
 Ilustraciones de primera persona suministradas por Sebastián para pistola, escopeta, motosierra, fusil, escopeta doble, desbrozadora infernal y lanzacohetes de arcade; recortes y animaciones de presentación del videojuego. Las ocho perspectivas de las seis armas recogibles proceden también de la hoja de sprites suministrada por Sebastián. Los originales completos permanecen locales. Los demás sprites del arsenal publicado y los sonidos libres mantienen su atribución BSD Freedoom.
 
+### Pistola e iconos del arsenal
+Las doce poses de la pistola y los doce iconos de armas del marcador y de la rueda, generados por Sebastián con Gemini para Andoomjar. La pistola se recorta con `tools/importar_pistola_propia.py`. Las láminas completas permanecen locales.
+
 ### Nuevos gritos de demonios de Arcade
 
 Siete efectos CC0 de [qubodup](https://freesound.org/people/qubodup/) se distinguen de los clips de Historia por familia y fase del enemigo. Las fichas exactas de cada sonido, sus fuentes y su licencia [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) constan en [los créditos de los clips](../noche/arcade/voces_cc0/CREDITOS.md). No se añaden temas musicales externos; las tres pistas de David KBD ya licenciadas se seleccionan según fase de la partida.

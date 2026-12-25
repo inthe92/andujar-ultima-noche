@@ -17,6 +17,7 @@ var prioridad=0
 var duracion=0.
 var visto=0
 var mando=-1
+var mezcla=null # en la Deck, los sucesos van a su mezclador por capas
 
 func configurar():
  if lista:return
@@ -76,6 +77,9 @@ func admitir(tipo:int,gun:int,reloj:float)->Vector3:
 
 func emitir(tipo:int,gun:int,reloj:float):
  configurar()
+ if mezcla:
+  if habilitada:mezcla.recibir(tipo,perfil(tipo,gun))
+  return
  if not habilitada or tipo<=0 or DisplayServer.get_name()=="headless":return
  var pads=Input.get_connected_joypads()
  if not movil and pads.is_empty():return
@@ -89,6 +93,7 @@ func emitir(tipo:int,gun:int,reloj:float):
   Input.vibrate_handheld(roundi(pulso.z*1000.),maxf(pulso.x,pulso.y))
 
 func cancelar():
+ if mezcla:mezcla.callar()
  if mando>=0 and mando in Input.get_connected_joypads():Input.stop_joy_vibration(mando)
  mando=-1
  if lista and habilitada and movil:Input.vibrate_handheld(0)

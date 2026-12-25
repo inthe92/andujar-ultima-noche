@@ -64,7 +64,7 @@ func dibujar(hud,g,w:float,h:float):
  var filas=opciones(d);var ultima:Dictionary=filas[n]
  hud.boton(g,rectangulo(w,h,n,n),ultima.txt,Hud.ALMA if ultima.activo else Hud.APAGADO,m.seleccionado==n and ultima.activo,17)
  if not m.aviso.is_empty():decor.texto_fino(g,m.aviso,w*.5,h*(.905 if vertical else .868),w*.9,16,Hud.SANGRE)
- var pie="Toca la que quieras" if g.touch else ("Izquierda / derecha · A para elegir" if g.perfil_deck or g.arcade_ultimo_mando else "Clic, flechas e Intro o teclas 1 a %d"%n)
+ var pie="Toca la que quieras" if g.touch else ("Cruceta y A para elegir · o tócala" if g.perfil_deck else "Izquierda / derecha · A para elegir" if g.arcade_ultimo_mando else "Clic, flechas e Intro o teclas 1 a %d"%n)
  if not vertical:decor.texto_fino(g,pie,w*.5,h*.982,w*.94,15,Hud.TENUE)
 
 func carta(g,decor,b,id:String,r:Rect2,marcada:bool,vertical:bool):

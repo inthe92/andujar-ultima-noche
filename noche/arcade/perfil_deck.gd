@@ -1,12 +1,26 @@
 extends RefCounted
 # Perfil nativo. Steam Input puede enviar el gyro y el trackpad como ratón.
+const Luces=preload("res://noche/arcade/luces_nativas.gd")
+const Mandos=preload("res://noche/arcade/mandos_deck.gd")
+const Vibracion=preload("res://noche/arcade/haptica_deck.gd")
 const OBJETIVO_PORTATIL=90
 const OBJETIVO_EXTERNO=120
 const MIN_ESCALA=.60
 const MAX_ESCALA=1.
+# Nitidez y efectos bajan por turnos: nunca se paga todo con resolución.
+const ESCALERA=[[1.,3],[.92,3],[.85,3],[.85,2],[.77,2],[.70,2],[.70,1],[.60,1],[.60,0]]
+const EFECTOS=["NO","SUAVES","MEDIOS","TODOS"]
+var luces=Luces.new()
+var mandos=Mandos.new()
+var vibracion=Vibracion.new()
+var gpu_ms:=0.
 var objetivo=OBJETIVO_PORTATIL
-var escala=.85
+var escala=1.
+var peldano=0
+var efectos=3 # tope elegido en Ajustes
 var estable=0
+var paciencia=4
+var acaba_de_subir=0
 var ultimo_ms=0
 var gyro_activo=true
 var gyro_id=-1
@@ -22,37 +36,69 @@ static func stick(v:Vector2,muerta:=.15,curva:=1.0)->Vector2:
  if mag<=muerta:return Vector2.ZERO
  return v.normalized()*pow(clampf((mag-muerta)/(1.-muerta),0.,1.),curva)
 
-func configurar(g,opciones:PackedStringArray):
- objetivo=limite(opciones)
- gyro_activo=not "--sin-gyro" in opciones
- escala=.75 if objetivo==120 else .85
- Engine.max_fps=objetivo
- g.get_viewport().scaling_3d_scale=escala
- Input.use_accumulated_input=false
- if DisplayServer.get_name()!="headless":
-  if "--deck-ventana" not in opciones:g.get_window().mode=Window.MODE_FULLSCREEN
-  DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
- ultimo_ms=Time.get_ticks_msec()
- print("ARCADE DECK · ",objetivo," FPS objetivo · escala 3D ",escala," · audio ",AudioServer.get_speaker_mode())
+# Una Deck LCD va a 60: pedirle 90 sólo serviría para bajarle la imagen.
+static func real(pedido:int,refresco:float)->int:
+ return mini(pedido,roundi(refresco)) if refresco>=30. else pedido
 
-func ajuste(fps:float)->float:
- if fps<objetivo*.92:
-  escala=maxf(MIN_ESCALA,escala-.05);estable=0
- elif fps>=objetivo*.99:
+func configurar(g,opciones:PackedStringArray):
+ objetivo=real(limite(opciones),DisplayServer.screen_get_refresh_rate() if DisplayServer.get_name()!="headless" else -1.)
+ gyro_activo=not "--sin-gyro" in opciones
+ peldano=2 if objetivo>90 else 0
+ Input.use_accumulated_input=false
+ luces.montar(g)
+ g.haptica_arcade.mezcla=vibracion
+ if "--sin-vibracion" in opciones:vibracion.fuerza=0
+ var v=g.get_viewport()
+ v.scaling_3d_mode=Viewport.SCALING_3D_MODE_FSR if Luces.sirve() else Viewport.SCALING_3D_MODE_BILINEAR
+ v.fsr_sharpness=.35
+ if DisplayServer.get_name()!="headless":
+  RenderingServer.viewport_set_measure_render_time(v.get_viewport_rid(),true)
+  if "--deck-ventana" not in opciones:g.get_window().mode=Window.MODE_FULLSCREEN
+  # El ritmo lo marca la pantalla: un tope propio al lado haría cuadros dobles.
+  DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+  Engine.max_fps=0
+ else:Engine.max_fps=objetivo
+ aplicar(g);ultimo_ms=Time.get_ticks_msec()
+ print("ARCADE DECK · ",motor()," · ",RenderingServer.get_video_adapter_name()," · ",objetivo," FPS objetivo · escala 3D ",escala," · efectos ",luces.nivel," · audio ",AudioServer.get_speaker_mode())
+
+func aplicar(g):
+ escala=ESCALERA[peldano][0]
+ g.get_viewport().scaling_3d_scale=escala
+ luces.poner(mini(efectos,ESCALERA[peldano][1]))
+
+# Con el tiempo real de la gráfica se sabe si es ella la que no llega; si va
+# sobrada y aun así faltan cuadros, quitarle nitidez no arreglaría nada.
+func ajuste(fps:float,gpu:=0.)->float:
+ var tope=1000./objetivo
+ acaba_de_subir=maxi(0,acaba_de_subir-1)
+ if gpu>tope*.92 if gpu>0. else fps<objetivo*.92:
+  if acaba_de_subir>0:paciencia=mini(paciencia*2,64)
+  peldano=mini(peldano+1,ESCALERA.size()-1);estable=0
+ elif gpu<tope*.66 if gpu>0. else fps>=objetivo*.99:
   estable+=1
-  if estable>=4:
-   escala=minf(MAX_ESCALA,escala+.025);estable=0
+  if estable>=paciencia and peldano>0:peldano-=1;estable=0;acaba_de_subir=4
  else:estable=0
+ escala=ESCALERA[peldano][0]
  return escala
 
 func actualizar(g):
  if DisplayServer.get_name()=="headless" or g.state!="play" or g.rueda_deck.bloqueada():return
  var ahora=Time.get_ticks_msec()
- if ahora-ultimo_ms<2000:return
+ if ahora-ultimo_ms<1000:return
  ultimo_ms=ahora
- var anterior=escala
- if not is_equal_approx(ajuste(Engine.get_frames_per_second()),anterior):
-  g.get_viewport().scaling_3d_scale=escala
+ var antes=peldano
+ gpu_ms=RenderingServer.viewport_get_measured_render_time_gpu(g.get_viewport().get_viewport_rid())
+ ajuste(Engine.get_frames_per_second(),gpu_ms)
+ if peldano!=antes:aplicar(g)
+
+# Lo que enseña Ajustes para saber cómo va la consola sin salir del juego.
+func resumen()->String:
+ return "%s · objetivo %d FPS · nitidez %d %% · efectos %s%s"%[motor(),objetivo,roundi(escala*100.),EFECTOS[luces.nivel].to_lower()," · gráfica %.1f ms"%gpu_ms if gpu_ms>0. else ""]
+
+# Si algo impide usar la gráfica con Vulkan, que se vea: lo demás no importa.
+static func motor()->String:
+ if RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_CPU:return "SIN GRÁFICA"
+ return "Vulkan" if RenderingServer.get_current_rendering_driver_name()=="vulkan" else "OpenGL"
 
 # La API de sensores se comprobó en Godot 4.7.2. Sólo activar el
 # sensor físico; Steam Input virtual utiliza gyro como ratón, sin duplicarlo.

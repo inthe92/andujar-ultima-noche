@@ -12,7 +12,7 @@ func jugador(arma:int)->Dictionary:
  return {"arcade":true,"gun":arma,"swap_time":0.,"stage_r":0,"progress":0.,"cool":0.,"shot":0.,"shots":0,"arcade_cargas":cargas}
 func _initialize():
  var v=Vista.new();v.cargar()
- for arma in [Arms.SHOTGUN,Arms.RIFLE,Arms.DOBLE,Arms.BALLESTA,Arms.LANZACOHETES]:
+ for arma in [Arms.SIDEARM,Arms.SHOTGUN,Arms.RIFLE,Arms.DOBLE,Arms.BALLESTA,Arms.LANZACOHETES]:
   var grupo:String=v.ALIAS[arma];var p=jugador(arma);var cero=v.gesto_recarga(grupo,p)==Vector3.ZERO
   var reposo:String=v.fotograma(p,arma,0.);var previo=Vector3.ZERO;var salto=0.;var giro=0.;var baja=0.;var vistos=[];var cambio_bajo=true;var antes=reposo;var suelto=0
   for etapa in ([Arms.OPEN,Arms.INSERT,Arms.INSERT,Arms.CLOSE] if arma==Arms.SHOTGUN else [Arms.MAG]):
@@ -32,8 +32,8 @@ func _initialize():
   var vuelve=previo.length()<.03 and v.gesto_recarga(grupo,p)==Vector3.ZERO
   check(cero and vuelve and salto<.075 and cambio_bajo and baja>.04 and suelto==0,"%s: %s, baja %.0f %%, gira %.0f°, paso máximo %.1f %%"%[grupo,"→".join(vistos),baja*100.,rad_to_deg(giro),salto*100.])
  for arma in [Arms.SIDEARM,Arms.RIFLE]:
-  var p=jugador(arma);p.stage_r=Arms.MAG;p.progress=.4;p.arcade=arma==Arms.SIDEARM
-  check(v.gesto_recarga(v.ALIAS[arma],p)==Vector3.ZERO,"Sin gesto: "+("pistola, ya tiene quince poses" if p.arcade else "fuera de Arcade"))
+  var p=jugador(arma);p.stage_r=Arms.MAG;p.progress=.4;p.arcade=false
+  check(v.gesto_recarga(v.ALIAS[arma],p)==Vector3.ZERO,"Sin gesto fuera de Arcade: "+v.ALIAS[arma])
  var q=jugador(Arms.RIFLE);q.stage_r=Arms.MAG;q.progress=.4;q.swap_time=.1
  check(v.gesto_recarga("fusil",q)==Vector3.ZERO,"Cambiar de arma corta el gesto")
  print("ARCADE RECARGA GESTO · ",errores," fallos");quit(errores)

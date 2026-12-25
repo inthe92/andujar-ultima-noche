@@ -23,11 +23,12 @@ func run():
  var p=g.sim.players[1]
  check(vista.disponible(0) and vista.grupos_propios.has("pistola"),"Pistola propia activa desde el inicio de Arcade")
  var grupo=vista.manifest.sets.pistola
- check(grupo.frames.size()==18 and grupo.states.reload.size()==15,"18 poses reales, secuencia de recarga completa")
+ check(grupo.frames.size()==13 and grupo.states.reload.size()==10,"Doce poses dibujadas y el fogonazo, con la recarga completa")
  for nombre in grupo.frames:
   var tex=vista._textura("pistola",nombre)
   var frame=grupo.frames[nombre]
-  check(tex!=null and frame.x>=0 and frame.y>=0 and frame.x+frame.logical_size[0]<=320 and frame.y+frame.logical_size[1]<=168 and is_equal_approx(frame.density,1.6),"Textura nativa y ancla lógica "+nombre)
+  var logico=Vector2(tex.get_size())/float(frame.density)
+  check(tex!=null and frame.x>=0 and frame.y>=0 and frame.x+logico.x<=320 and is_equal_approx(frame.y+logico.y,168.) and frame.density==2,"Textura nativa y ancla lógica "+nombre)
  check(vista.fotograma(p,0,0.)=="reposo","Reposo nuevo")
  await captura(g,"reposo")
  var click=InputEventMouseButton.new();click.button_index=MOUSE_BUTTON_LEFT;click.pressed=true
@@ -56,7 +57,7 @@ func run():
   if pose=="recarga05" and not capturado:
    capturado=true
    await captura(g,"recarga")
- check(poses.size()>=12 and poses.has("recarga01") and poses.has("recarga12"),"Recarga por entrada real recorre las poses reales")
+ check(poses.size()==10 and poses.has("recarga01") and poses.has("recarga09"),"Recarga por entrada real recorre las poses reales")
  check(p.mag==Arms.PISTOL and p.stage_r==Arms.IDLE and vista.fotograma(p,0,0.)=="reposo","Recarga termina en el mismo reposo")
  g.queue_free();await process_frame
  print("ARCADE PISTOLA VÍDEO · ",errores," fallos");quit(errores)

@@ -22,7 +22,11 @@ func configurar(g,guardar:bool):
    for i in 2:g.pad_input.sensitivity[i]=clampi(int(cfg.get_value("camara",str(i),g.pad_input.sensitivity[i])),0,g.pad_input.GAIN.size()-1)
    g.pad_input.invert=bool(cfg.get_value("camara","invertir",g.pad_input.invert))
    g.pad_input.ayuda_apuntado=bool(cfg.get_value("arcade","asistencia",g.pad_input.ayuda_apuntado))
-   if g.deck:g.deck.gyro_activo=g.deck.gyro_activo and bool(cfg.get_value("deck","gyro",true))
+   if g.deck:
+    g.deck.gyro_activo=g.deck.gyro_activo and bool(cfg.get_value("deck","gyro",true))
+    g.deck.efectos=clampi(int(cfg.get_value("deck","efectos",3)),0,3);g.deck.aplicar(g)
+    if g.deck.vibracion.fuerza>0:g.deck.vibracion.fuerza=clampi(int(cfg.get_value("deck","vibracion",2)),0,3)
+    g.deck.mandos.esquema=clampi(int(cfg.get_value("deck","mandos",0)),0,1)
   aplicar_volumen(g)
  reiniciar(g)
 
@@ -43,10 +47,13 @@ func guardar_prefs(g):
  if not persistir:return
  var cfg=ConfigFile.new()
  cfg.set_value("audio","volumen",volumen)
- if g.deck:cfg.set_value("deck","gyro",g.deck.gyro_activo)
+ if g.deck:
+  for par in [["gyro",g.deck.gyro_activo],["efectos",g.deck.efectos],["vibracion",g.deck.vibracion.fuerza],["mandos",g.deck.mandos.esquema]]:cfg.set_value("deck",par[0],par[1])
  else:
+  # Fuera de la Deck se conserva lo que se eligió en ella.
   var previa=ConfigFile.new()
-  if previa.load(prefs_ruta)==OK:cfg.set_value("deck","gyro",bool(previa.get_value("deck","gyro",true)))
+  if previa.load(prefs_ruta)==OK and previa.has_section("deck"):
+   for clave in previa.get_section_keys("deck"):cfg.set_value("deck",clave,previa.get_value("deck",clave))
  for i in 2:cfg.set_value("camara",str(i),g.pad_input.sensitivity[i])
  cfg.set_value("camara","invertir",g.pad_input.invert)
  cfg.set_value("arcade","asistencia",g.pad_input.ayuda_apuntado)
@@ -64,6 +71,7 @@ func opciones(g)->Array:
   return filas
  if vista=="mejora":return g.sim.arcade.bendiciones.mejora.opciones(g.sim.arcade)
  if vista=="leyendas":return [{"id":"anterior","txt":"ANTERIOR"},{"id":"siguiente","txt":"SIGUIENTE · %d DE %d"%[leyenda+1,Archivo.FICHAS.size()]},{"id":"volver","txt":"VOLVER"}]
+ if vista=="mandos":return [{"id":"esquema","txt":"BOTONES · "+g.deck.mandos.ESQUEMAS[g.deck.mandos.esquema]},{"id":"volver","txt":"VOLVER"}]
  if vista=="confirmar":return [{"id":"si","txt":"CONFIRMAR"},{"id":"no","txt":"CANCELAR"}]
  if vista=="ajustes":
   var a=[{"id":"vol","txt":"VOLUMEN · %d%%"%(volumen*10),"ajuste":true},
@@ -73,6 +81,10 @@ func opciones(g)->Array:
   if g.touch:a.append({"id":"assist","txt":"AYUDA DE APUNTADO · "+("SÍ" if g.pad_input.ayuda_apuntado else "NO")})
   if g.perfil_deck and g.deck:a.append({"id":"gyro","txt":"GIROSCOPIO · "+("SÍ" if g.deck.gyro_activo else "NO")})
   if "clasico_arcade" in g and g.clasico_arcade:a.append({"id":"clasico","txt":"MODO CLÁSICO DOOM · "+("SÍ" if g.clasico_arcade.activo else "NO")})
+  if g.perfil_deck and g.deck:
+   a.append({"id":"efectos","txt":"EFECTOS · "+g.deck.EFECTOS[g.deck.efectos],"ajuste":true})
+   a.append({"id":"vibracion","txt":"VIBRACIÓN · "+g.deck.vibracion.FUERZAS[g.deck.vibracion.fuerza],"ajuste":true})
+   a.append({"id":"mandos","txt":"VER MANDOS"})
   a.append({"id":"volver","txt":"VOLVER"});return a
  if g.state=="title":return [{"id":"nueva","txt":"NUEVA PARTIDA"},{"id":"continuar_guardado","txt":"CONTINUAR · OLA %d"%g.checkpoint_siguiente() if g.checkpoint_disponible() else "CONTINUAR · SIN GUARDADO","activo":g.checkpoint_disponible()},{"id":"taberna","txt":"TABERNA · %s CR"%preload("res://noche/arcade/hud_metal.gd").miles(g.taberna.cr)},{"id":"leyendas","txt":"LEYENDAS"},{"id":"ajustes","txt":"AJUSTES"},{"id":"salir","txt":"SALIR"}]
  return [{"id":"continuar","txt":"CONTINUAR"},{"id":"guardar","txt":"GUARDAR"},{"id":"ajustes","txt":"AJUSTES"},{"id":"salir_menu","txt":"SALIR AL MENÚ"}]
@@ -98,6 +110,13 @@ func rectangulo(g,i:int)->Rect2:
   alto=minf(alto,h*.055)
   if i==2:return Rect2(w*.04,h*.985-alto,w*.92,alto)
   return Rect2(w*.04+(0. if i==0 else w*.36+8.),h*.985-alto*2.-7.,w*.36 if i==0 else w*.56-8.,alto)
+ if vista=="mandos":
+  var ancho=w*.455
+  return Rect2(w*.5-ancho-8. if i==0 else w*.5+8.,h*.905,ancho,h*.075)
+ if vista=="ajustes" and g.perfil_deck and w>h:
+  # Dos columnas: filas que un pulgar acierta en siete pulgadas.
+  var por=ceili(cant*.5);var ancho=minf(w*.455,560.);var alto=minf(h*.095,(h*.72)/por-10.)
+  return Rect2(w*.5-ancho-8. if i<por else w*.5+8.,h*.19+(i%por)*(alto+10.),ancho,alto)
  if vista=="ajustes":
   var ancho=minf(w*.91,570.)
   var hueco=minf(8.,h*.014)
@@ -174,6 +193,8 @@ func activar(g,i:int,direccion:int=0):
    else:aviso="Te faltan %d CR."%(b.precio_otras()-d.zonas.creditos)
    return
   b.elegir(d,g.sim.players[1],i);g.audio("recoge",-8.,1.1)
+  if g.deck:
+   for k in 3:g.deck.vibracion.golpe(.35+.2*k,.3+.3*k,.09,.10*k)
   if not b.oferta.is_empty():abrir_mejora(g,true)
   else:reiniciar(g);b.mejora.limpiar();g.clear_input();g.begin()
   return
@@ -188,6 +209,11 @@ func activar(g,i:int,direccion:int=0):
   "invert":g.pad_input.invert=not g.pad_input.invert;guardar_prefs(g)
   "assist":g.pad_input.ayuda_apuntado=not g.pad_input.ayuda_apuntado;guardar_prefs(g)
   "gyro":g.deck.gyro_activo=not g.deck.gyro_activo;guardar_prefs(g)
+  "efectos":g.deck.efectos=clampi(g.deck.efectos+paso,0,3);g.deck.aplicar(g);guardar_prefs(g)
+  "vibracion":
+   var v=g.deck.vibracion;v.fuerza=clampi(v.fuerza+paso,0,3);v.golpe(.7,1.,.28);guardar_prefs(g)
+  "mandos":vista="mandos";seleccionado=1;aviso=""
+  "esquema":g.deck.mandos.esquema=1-g.deck.mandos.esquema;guardar_prefs(g)
   "taberna":abrir_taberna()
   "leyendas":abrir_leyendas()
   "anterior":pasar(-1)

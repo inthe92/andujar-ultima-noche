@@ -865,9 +865,59 @@ func rotate_aim(d):
 		return
 	super.rotate_aim(d)
 
+# En la Deck el dedo complementa al mando: menús, mejoras, rueda y bomba. Ni
+# mueve ni apunta, y nunca cambia el juego a la vista de móvil.
+func entrada_tactil_deck(event)->bool:
+	if not (event is InputEventScreenTouch and event.pressed and not event.canceled):return true
+	var en:Vector2=event.position
+	if rueda_deck.bloqueada():
+		if rueda_deck.abierta:rueda_deck.tocar(en)
+		return true
+	match state:
+		"title","pause":menu_arcade.puntero(self,en)
+		"dead":
+			var hay=checkpoint_disponible()
+			if checkpoint_rect(0).has_point(en):iniciar_arcade(hay)
+			elif checkpoint_rect(1).has_point(en):
+				if hay:iniciar_arcade(false)
+				else:abrir_taberna()
+		"won":
+			if pad_input.rect_fin(0).has_point(en):sim.finished=false;clear_input();begin()
+			elif pad_input.rect_fin(1).has_point(en):iniciar_arcade(false)
+		"play":
+			if remate_congelado() or sim.arcade.toma():return true
+			if sim.arcade.bomba.lleva(weapon) and arcade_hud.rect_bomba_deck(self).has_point(en):acciones_pulsadas.bomba=true
+			elif arcade_hud.rect_arma(self).has_point(en):rueda_deck.fijar(Time.get_ticks_msec())
+			elif en.y<hud.size.y*.09 and absf(en.x-hud.size.x*.5)<hud.size.x*.18:stop("pause")
+	return true
+
+func boton_deck(accion:String):
+	match accion:
+		"saltar":jump=not clasico_arcade.activo
+		"recargar":request_reload()
+		"usar":acciones_pulsadas.shield=true
+		"rematar":acciones_pulsadas.kick=true
+		"petardo":acciones_pulsadas.grenade=true
+		"bomba":acciones_pulsadas.bomba=true
+		"luz":acciones_pulsadas.light=true
+		"agacharse":agachado_mando=not agachado_mando
+		"anterior":swap(-1)
+		"esquivar_izq":acciones_pulsadas.roll=-1
+		"esquivar_der":acciones_pulsadas.roll=1
+		"esquivar":
+			var pads=Input.get_connected_joypads()
+			var palanca=Vector2(Input.get_joy_axis(pads[0],JOY_AXIS_LEFT_X),Input.get_joy_axis(pads[0],JOY_AXIS_LEFT_Y)) if not pads.is_empty() else Vector2.ZERO
+			acciones_pulsadas.esquive=PerfilDeck.Mandos.esquive(palanca)
+			acciones_pulsadas.roll=1
+		"motosierra":
+			# Como en el DOOM de ahora: un botón la saca y el mismo la guarda.
+			var m=deck.mandos
+			if gun!=Arms.BRUSH:m.arma_previa=gun;select_weapon(Arms.BRUSH)
+			else:select_weapon(m.arma_previa if m.arma_previa>=0 and Arms.available(m.arma_previa,shells,true) else Arms.SIDEARM)
+
 func entrada_tactil_arcade(event)->bool:
 	if not arcade_mode:return false
-	if perfil_deck and (event is InputEventScreenTouch or event is InputEventScreenDrag):return true
+	if perfil_deck and (event is InputEventScreenTouch or event is InputEventScreenDrag):return entrada_tactil_deck(event)
 	if event is InputEventMouseButton or event is InputEventMouseMotion:
 		# Algunos navegadores mandan además el puntero sintético del mismo toque.
 		if touch and (event.device==InputEvent.DEVICE_ID_EMULATION or Time.get_ticks_msec()-ultimo_toque_arcade<420):return true
@@ -928,7 +978,7 @@ func _input(event):
 		if event is InputEventJoypadButton and event.pressed or event is InputEventJoypadMotion and absf(event.axis_value)>.22:arcade_ultimo_mando=true
 		elif event is InputEventKey and event.pressed or event is InputEventMouseButton and event.pressed or event is InputEventMouseMotion and event.relative.length_squared()>4.:arcade_ultimo_mando=false
 		if remate_congelado():
-			var saltar=(event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_Q) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_B)
+			var saltar=(event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_Q) or (event is InputEventJoypadButton and event.pressed and (event.button_index==JOY_BUTTON_B or (perfil_deck and deck.mandos.accion(event.button_index)=="rematar")))
 			if saltar:remate_tercera.omitir(self);get_viewport().set_input_as_handled();return
 			var pausar=(event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE,KEY_P]) or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_START)
 			if not pausar and (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion or event is InputEventMouseMotion or event is InputEventMouseButton or event is InputEventScreenTouch or event is InputEventScreenDrag):
@@ -943,7 +993,19 @@ func _input(event):
 				firing=false;jump=false;reload_pressed=false;acciones_pulsadas.clear()
 			elif not event.pressed and rueda_deck.id_mando==event.device:rueda_deck.liberar()
 			return
+		if event is InputEventKey and event.keycode==KEY_TAB:
+			if event.pressed and not event.echo and state=="play":rueda_deck.presionar(Time.get_ticks_msec(),-1);firing=false
+			elif not event.pressed and rueda_deck.tecla:rueda_deck.liberar()
+			return
 		if rueda_deck.bloqueada():
+			if event is InputEventScreenTouch:entrada_tactil_deck(event);get_viewport().set_input_as_handled();return
+			if event is InputEventMouseMotion:rueda_deck.apuntar(event.relative)
+			if rueda_deck.fija and event is InputEventJoypadButton and event.pressed:
+				if event.button_index==JOY_BUTTON_A:rueda_deck.liberar()
+				elif event.button_index==JOY_BUTTON_B:rueda_deck.cancelar()
+			if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+				if rueda_deck.fija:rueda_deck.tocar(event.position)
+				elif rueda_deck.tecla:rueda_deck.liberar()
 			if (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_START) or (event is InputEventKey and event.pressed and event.keycode in [KEY_ESCAPE,KEY_P]):stop("pause")
 			return
 		if event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_Y and cerca_san_miguel() and not automatic:
@@ -988,6 +1050,10 @@ func _input(event):
 		if state!="play" and event.button_index in [JOY_BUTTON_A,JOY_BUTTON_START]:
 			if state=="dead":prepare()
 			begin();return
+		if state=="play" and perfil_deck:
+			if event.button_index==JOY_BUTTON_START:stop("pause")
+			else:boton_deck(deck.mandos.accion(event.button_index))
+			return
 		if state=="play":
 			match event.button_index:
 				JOY_BUTTON_START:stop("pause")
@@ -1162,7 +1228,7 @@ func _physics_process(dt):
 		control.fire=control.fire and fuego_habilitado
 		if bloqueado_deck:
 			control.axes=Vector2.ZERO;control.jump=false;control.reload=false;control.ads=false;control.fast=false;control.sprint=false
-			for accion in ["kick","grenade","light","roll","shield","taunt","unload","dropammo","bomba"]:control.erase(accion)
+			for accion in ["kick","grenade","light","roll","esquive","shield","taunt","unload","dropammo","bomba"]:control.erase(accion)
 	if arcade_mode and clasico_arcade.activo:
 		# Sólo las acciones de locomoción avanzadas quedan desactivadas.
 		# Armas/recarga/remates y plataformas automáticas conservan sus reglas.
@@ -1432,6 +1498,7 @@ func animate_avatar_shaker(tool,p):
 			comb.get_node("Varilla"+str(rod)).mesh.material.albedo_color=tint
 
 func _process(dt):
+	if perfil_deck and deck:deck.vibracion.avanzar(self)
 	if remate_congelado():
 		# Tanto FPP (web/móvil/jefes) como cámara externa tienen reloj visual propio.
 		# El resto de la simulación y el reloj de partida permanecen congelados.
@@ -1531,6 +1598,7 @@ func _process(dt):
 		soplido_llamas-=dt
 		if soplido_llamas<=0.:soplido_llamas=.24;audio("siseo",-7.,.55)
 	update_view()
+	if perfil_deck and deck:deck.luces.avanzar(self,dt)
 	if story_view:
 		story_view.advance(self,minf(dt,.08))
 		if sim.rescue.reading or sim.rescue.act not in [2,3,4]:return

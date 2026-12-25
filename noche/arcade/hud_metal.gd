@@ -11,7 +11,7 @@ const CALAVERA=preload("res://noche/arcade/recursos_propios/hud_metal/calavera.p
 const ROJO=preload("res://noche/arcade/recursos_propios/hud_metal/rojo.png")
 const AMBAR=preload("res://noche/arcade/recursos_propios/hud_metal/ambar.png")
 const TIPOGRAFIA=preload("res://noche/tipos/cormorantgaramond.ttf")
-const ICONOS=preload("res://noche/arcade/recursos_propios/pickups_armas_giro.png")
+const ICONOS=preload("res://noche/arcade/recursos_propios/iconos_armas.png")
 # Paleta única. Nada de la interfaz Arcade usa otros colores de texto.
 const ALMA=Color("#f4dbad")
 const TENUE=Color("#a8957a")
@@ -20,8 +20,12 @@ const ORO=Color("#ffd079")
 const SANGRE=Color("#ff715b")
 const BRONCE=Color("#8c6844")
 const NOCHE=Color("#0b0908")
-# Contorno justo de cada arma en la lámina de objetos.
-const REGIONES={Arms.DOBLE:Rect2(539,158,201,82),Arms.SHOTGUN:Rect2(522,429,235,67),Arms.RIFLE:Rect2(524,660,233,92),Arms.BRUSH:Rect2(523,902,234,106),Arms.DESBROZADORA:Rect2(523,1185,234,79),Arms.LANZACOHETES:Rect2(526,1423,227,97)}
+# Lo que no es un arma del cinturón también tiene su dibujo en la lámina.
+const LLAMAS=100
+const PETARDO=101
+const BOMBA=102
+# Contorno justo de cada dibujo en la lámina de iconos.
+const REGIONES={Arms.SIDEARM:Rect2(9,4,237,248),Arms.SHOTGUN:Rect2(260,23,248,209),Arms.DOBLE:Rect2(516,18,248,220),Arms.RIFLE:Rect2(772,27,248,201),Arms.BRUSH:Rect2(4,293,248,182),Arms.DESBROZADORA:Rect2(260,294,248,180),Arms.LANZACOHETES:Rect2(516,289,248,190),Arms.BALLESTA:Rect2(772,281,248,205),LLAMAS:Rect2(4,532,248,215),Arms.SHAKER:Rect2(264,516,239,248),PETARDO:Rect2(540,516,199,248),BOMBA:Rect2(772,526,248,228)}
 # Esquina completa de la cartela y grosor de su canto, en píxeles de la lámina.
 const ESQUINA=100.
 const CANTO=34.
@@ -188,6 +192,7 @@ func retrato(g,r:Rect2):
 func icono(g,i:int)->Texture2D:
  return iconos.get(i,g.vista_brutal.icono(i) if g.vista_brutal else null)
 func icono_en(g,arma:int,r:Rect2):
+ if arma==g.gun and g.weapon.get("arcade_llamas",0.)>0.:arma=LLAMAS
  var tex=icono(g,arma)
  if tex==null:return
  var tam=tex.get_size();tam*=minf(r.size.x/tam.x,r.size.y/tam.y)
@@ -290,7 +295,9 @@ func dibujar(g,_d,w:float,h:float,_y:float):
  panel(g,r)
  var d=hueco(r);var parte=d.size.x*.46;var pie=d.size.y*.27
  icono_en(g,g.gun,Rect2(d.position+Vector2(4.,2.),Vector2(parte-8.,d.size.y-pie-4.)))
- rotulo(g,"%d PETARDOS"%g.weapon.get("arcade_granadas",0),Rect2(d.position.x,d.end.y-pie,parte,pie),clampi(int(a*.17),13,17),TENUE)
+ # Los petardos que llevas, uno a uno: se cuentan sin leer.
+ var quedan:int=g.weapon.get("arcade_granadas",0);var lado=minf(pie*1.05,(parte-6.)/5.)
+ for i in 5:imagen(iconos[PETARDO],Rect2(d.position.x+(parte-lado*5.)*.5+i*lado+lado*.10,d.end.y-lado*1.02,lado*.80,lado),Color.WHITE if i<quedan else Color(.20,.17,.15,.75))
  linea(Vector2(d.position.x+parte,d.position.y+5.),Vector2(d.position.x+parte,d.end.y-5.),Color("#8c6844aa"))
  var der=Rect2(d.position.x+parte+6.,d.position.y,d.size.x-parte-8.,d.size.y)
  rotulo(g,nombre_arma(g),Rect2(der.position,Vector2(der.size.x,der.size.y*.36)),clampi(int(a*.21),14,21),ALMA)

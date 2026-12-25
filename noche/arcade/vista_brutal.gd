@@ -93,7 +93,7 @@ const RECARGA_FIN=.80
 # La ballesta ya está inclinada en reposo: entra antes en faena.
 const BALLESTA_INICIO=.09
 # La escopeta abre y cierra en 0,12 s: necesita un recorrido más corto.
-const GESTO_PESO={"escopeta":.68,"fusil":.9,"doble":1.1,"ballesta":1.05,"lanzacohetes":.8}
+const GESTO_PESO={"pistola":.42,"escopeta":.68,"fusil":.9,"doble":1.1,"ballesta":1.05,"lanzacohetes":.8}
 const GESTO_BAJA=.13
 const GESTO_GIRO=.17
 const GESTO_PASO_BAJA=.05
@@ -334,7 +334,7 @@ const PERFILES={
 const LADO={"pistola":.10,"escopeta":.055,"fusil":.063,"doble":-.018,"ballesta":-.04,"punos_berserk":0.}
 # Cuánto se aparta al recargar: lo justo para no tapar la mira y sin meter las
 # manos detrás de los paneles de vida y munición.
-const LADO_RECARGA={"pistola":1.,"escopeta":.45,"fusil":.45,"doble":-.30,"ballesta":-.10,"lanzacohetes":.10}
+const LADO_RECARGA={"pistola":-.36,"escopeta":.45,"fusil":.45,"doble":-.30,"ballesta":-.10,"lanzacohetes":.10}
 # Envolvente máxima real de cada hoja propia, incluyendo destellos, recarga
 # y los tres encuadres girados. Mantiene escala constante a lo largo del
 # ciclo; la retícula no depende de la posición del arma. Reservar el 58%
@@ -344,7 +344,7 @@ const LIMITE_SUPERIOR={"pistola":0.,"escopeta":5.,"fusil":17.,"doble":16.,"balle
 # recarga. Su escala base se calcula sobre la pose de partida, no sobre un
 # extremo transitorio. Sólo el fotograma alto baja un poco hacia el borde,
 # con límite de desplazamiento para no esconder la parte útil del sprite.
-const LIMITE_REPOSO={"pistola":71.,"escopeta":69.,"fusil":68.,"doble":74.,"ballesta":22.}
+const LIMITE_REPOSO={"pistola":73.,"escopeta":69.,"fusil":68.,"doble":74.,"ballesta":22.}
 const MIRA_LIBRE=.56
 const REPOSO_LIBRE=.62
 const HUNDIMIENTO_MAX=.065
