@@ -1,7 +1,12 @@
 extends SceneTree
-# Módulos de 1.96 m: murete de ladrillo, albardilla de piedra, verja y pilares.
+# Módulos de 1.96 m: murete de ladrillo viejo, albardilla de arenisca, verja y pilares.
+# El alfa del color le dice al shader qué lámina de piedra lleva cada pieza.
 # Los largos se ajustan conservando los transform originales de cada tramo.
 const DIR="res://noche/atrezzo/Calle/"
+const MURO=Color(1,1,1,.05)
+const ZOCALO=Color(1,1,1,.2)
+const ALBARDILLA=Color(1,1,1,.33)
+const PILAR=Color(1,1,1,.45)
 var st:SurfaceTool
 var unit:=BoxMesh.new()
 var rng:=RandomNumberGenerator.new()
@@ -13,40 +18,28 @@ func caja(p:Vector3,s:Vector3,c:Color):
   st.set_color(c)
   st.set_normal(ns[i])
   st.add_vertex(p+vs[i]*s)
-func piedra(p:Vector3,s:Vector3,r:float=0.):
- caja(p,s,Color(.64+r,.39+r,.29+r,.33))
 func pilar(x:float):
- piedra(Vector3(x,.065,0),Vector3(.43,.13,.43),-.04)
- piedra(Vector3(x,.23,0),Vector3(.38,.20,.38),-.015)
- piedra(Vector3(x,.68,0),Vector3(.34,.70,.34),.025)
- piedra(Vector3(x,1.055,0),Vector3(.40,.08,.42),-.015)
- piedra(Vector3(x,1.113,0),Vector3(.44,.037,.46),.015)
- # Albardilla de cuatro aguas poco pronunciada.
- var a=Vector3(x-.22,1.13,-.23);var b=Vector3(x+.22,1.13,-.23)
- var c=Vector3(x+.22,1.13,.23);var d=Vector3(x-.22,1.13,.23)
- var e=Vector3(x,1.17,0)
- for t in [[a,b,e],[b,c,e],[c,d,e],[d,a,e]]:
-  var normal:Vector3=(t[2]-t[0]).cross(t[1]-t[0]).normalized()
-  for v in t:st.set_color(Color(.65,.41,.30,.33));st.set_normal(normal);st.add_vertex(v)
+ # Arenisca roja lisa, como los del parque: basa, dado, fuste y sombrerete.
+ for row in [[0.,.17,.46],[.17,.52,.395],[.52,1.03,.35],[1.03,1.09,.45]]:
+  caja(Vector3(x,(row[0]+row[1])*.5,0),Vector3(row[2],row[1]-row[0],row[2]),PILAR)
+ # Remate a cuatro aguas, muy tendido.
+ var lados=[Vector3(-1,0,-1),Vector3(1,0,-1),Vector3(1,0,1),Vector3(-1,0,1)]
+ var bajo=lados.map(func(q):return Vector3(x,1.09,0)+q*.215)
+ var alto=lados.map(func(q):return Vector3(x,1.16,0)+q*.05)
+ for i in 4:
+  var j=(i+1)%4
+  cara([bajo[i],bajo[j],alto[j],alto[i]],PILAR)
+ cara(alto,PILAR)
+func cara(p:Array,c:Color):
+ var normal:Vector3=(p[2]-p[0]).cross(p[1]-p[0]).normalized()
+ for i in [0,1,2,0,2,3]:st.set_color(c);st.set_normal(normal);st.add_vertex(p[i])
 func construir(izq:bool,der:bool)->ArrayMesh:
  st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES);rng.seed=7123
- # Zócalo de piedra rojiza, juntas de mortero y cinco hiladas irregulares.
- piedra(Vector3(0,.068,0),Vector3(1.982,.136,.324),-.045)
- caja(Vector3(0,.354,0),Vector3(1.98,.436,.272),Color(.20,.20,.16,.0))
- for row in 5:
-  var left=-.99
-  var y=.175+row*.085
-  while left<.988:
-   var ancho=minf(.99-left,rng.randf_range(.19,.32) if left>-.98 or row%2==0 else .13)
-   if ancho<.045:break
-   var tono=rng.randf_range(-.10,.115)
-   var ladrillo=Color(.70+tono,.59+tono,.43+tono,.0)
-   var esp=rng.randf_range(.292,.318)
-   caja(Vector3(left+ancho*.5,y+rng.randf_range(-.004,.003),0.),Vector3(ancho-.011,.071+rng.randf_range(-.006,.005),esp),ladrillo)
-   left+=ancho
- piedra(Vector3(0,.591,0),Vector3(1.986,.064,.368),-.02)
- piedra(Vector3(0,.636,0),Vector3(1.99,.026,.356),.025)
- var hierro=Color(.105,.115,.105,.67)
+ # Zócalo labrado, murete de ladrillo y albardilla con vuelo.
+ caja(Vector3(0,.085,0),Vector3(1.982,.17,.33),ZOCALO)
+ caja(Vector3(0,.365,0),Vector3(1.98,.40,.29),MURO)
+ caja(Vector3(0,.608,0),Vector3(1.99,.096,.368),ALBARDILLA)
+ var hierro=Color(.33,.34,.34,.67)
  # Barrotes sencillos, cuadrados; sin puntas ornamentales inexistentes en la foto.
  caja(Vector3(0,1.032,0),Vector3(1.98,.035,.038),hierro)
  caja(Vector3(0,.664,0),Vector3(1.98,.027,.033),hierro.darkened(.07))

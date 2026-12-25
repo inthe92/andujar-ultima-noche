@@ -839,8 +839,8 @@
   {
     "atlas": "correos",
     "tam": [
-      1024,
-      352
+      1288,
+      444
     ],
     "huecos": [
       {
@@ -848,10 +848,10 @@
         "tipo": "oficina",
         "clase": 4,
         "rect": [
-          41,
-          154,
-          81,
-          201
+          50,
+          191,
+          106,
+          262
         ],
         "intensidad": 185
       },
@@ -860,10 +860,10 @@
         "tipo": "oficina",
         "clase": 4,
         "rect": [
-          41,
-          258,
-          81,
-          306
+          50,
+          321,
+          106,
+          392
         ],
         "intensidad": 185
       },
@@ -872,10 +872,10 @@
         "tipo": "oficina",
         "clase": 4,
         "rect": [
-          147,
-          154,
-          187,
-          201
+          317,
+          191,
+          373,
+          262
         ],
         "intensidad": 185
       },
@@ -884,10 +884,10 @@
         "tipo": "oficina",
         "clase": 4,
         "rect": [
-          254,
-          154,
-          294,
-          201
+          317,
+          321,
+          373,
+          392
         ],
         "intensidad": 185
       },
@@ -896,10 +896,10 @@
         "tipo": "oficina",
         "clase": 4,
         "rect": [
-          254,
-          258,
-          294,
-          306
+          913,
+          191,
+          969,
+          262
         ],
         "intensidad": 185
       },
@@ -908,10 +908,10 @@
         "tipo": "oficina",
         "clase": 4,
         "rect": [
-          728,
-          154,
-          768,
-          201
+          913,
+          321,
+          969,
+          392
         ],
         "intensidad": 185
       },
@@ -920,10 +920,10 @@
         "tipo": "oficina",
         "clase": 4,
         "rect": [
-          728,
-          258,
-          768,
-          306
+          1179,
+          191,
+          1235,
+          262
         ],
         "intensidad": 185
       },
@@ -932,34 +932,10 @@
         "tipo": "oficina",
         "clase": 4,
         "rect": [
-          835,
-          154,
-          875,
-          201
-        ],
-        "intensidad": 185
-      },
-      {
-        "id": 9,
-        "tipo": "oficina",
-        "clase": 4,
-        "rect": [
-          941,
-          154,
-          981,
-          201
-        ],
-        "intensidad": 185
-      },
-      {
-        "id": 10,
-        "tipo": "oficina",
-        "clase": 4,
-        "rect": [
-          941,
-          258,
-          981,
-          306
+          1179,
+          321,
+          1235,
+          392
         ],
         "intensidad": 185
       }
@@ -968,8 +944,8 @@
   {
     "atlas": "palacio",
     "tam": [
-      896,
-      384
+      1288,
+      552
     ],
     "huecos": [
       {
@@ -977,490 +953,10 @@
         "tipo": "hueco_historico",
         "clase": 5,
         "rect": [
-          32,
-          118,
-          59,
-          155
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 2,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          32,
-          204,
-          59,
-          241
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 3,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          74,
-          118,
-          101,
-          155
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 4,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          74,
-          204,
-          101,
-          241
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 5,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          116,
-          118,
-          143,
-          155
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 6,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          116,
-          204,
-          143,
-          241
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 7,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          158,
-          118,
-          185,
-          155
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 8,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          158,
-          204,
-          185,
-          241
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 9,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          200,
-          118,
-          227,
-          155
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 10,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          200,
-          204,
-          227,
-          241
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 11,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          242,
-          118,
-          269,
-          155
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 12,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          242,
-          204,
-          269,
-          241
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 13,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          284,
-          118,
-          311,
-          155
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 14,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          284,
-          204,
-          311,
-          241
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 15,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          326,
-          118,
-          353,
-          155
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 16,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          326,
-          204,
-          353,
-          241
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 17,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          537,
-          118,
-          564,
-          155
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 18,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          537,
-          204,
-          564,
-          241
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 19,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          580,
-          118,
-          607,
-          155
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 20,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          580,
-          204,
-          607,
-          241
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 21,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          622,
-          118,
-          649,
-          155
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 22,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          622,
-          204,
-          649,
-          241
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 23,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          664,
-          118,
-          691,
-          155
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 24,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          664,
-          204,
-          691,
-          241
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 25,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          706,
-          118,
-          733,
-          155
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 26,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          706,
-          204,
-          733,
-          241
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 27,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          748,
-          118,
-          775,
-          155
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 28,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          748,
-          204,
-          775,
-          241
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 29,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          790,
-          118,
-          817,
-          155
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 30,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          790,
-          204,
-          817,
-          241
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 31,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          832,
-          118,
-          859,
-          155
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 32,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          832,
-          204,
-          859,
-          241
-        ],
-        "intensidad": 210
-      },
-      {
-        "id": 33,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          32,
-          275,
-          100,
-          358
-        ],
-        "intensidad": 197
-      },
-      {
-        "id": 34,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          115,
-          275,
-          183,
-          358
-        ],
-        "intensidad": 197
-      },
-      {
-        "id": 35,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          199,
-          275,
-          267,
-          358
-        ],
-        "intensidad": 197
-      },
-      {
-        "id": 36,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          282,
-          275,
-          350,
-          358
-        ],
-        "intensidad": 197
-      },
-      {
-        "id": 37,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          543,
-          275,
-          611,
-          358
-        ],
-        "intensidad": 197
-      },
-      {
-        "id": 38,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          627,
-          275,
-          695,
-          358
-        ],
-        "intensidad": 197
-      },
-      {
-        "id": 39,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          711,
-          275,
-          779,
-          358
-        ],
-        "intensidad": 197
-      },
-      {
-        "id": 40,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          795,
-          275,
-          863,
-          358
-        ],
-        "intensidad": 197
-      },
-      {
-        "id": 41,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          426,
-          148,
-          471,
-          219
+          610,
+          218,
+          680,
+          314
         ],
         "intensidad": 205
       }
@@ -1469,8 +965,8 @@
   {
     "atlas": "capilla",
     "tam": [
-      384,
-      480
+      768,
+      960
     ],
     "huecos": [
       {
@@ -1478,10 +974,10 @@
         "tipo": "vidriera",
         "clase": 7,
         "rect": [
-          39,
-          246,
-          55,
-          345
+          78,
+          484,
+          112,
+          700
         ],
         "intensidad": 148
       },
@@ -1490,10 +986,10 @@
         "tipo": "vidriera",
         "clase": 7,
         "rect": [
-          61,
-          246,
-          78,
-          345
+          122,
+          484,
+          156,
+          700
         ],
         "intensidad": 148
       },
@@ -1502,10 +998,10 @@
         "tipo": "vidriera",
         "clase": 7,
         "rect": [
-          303,
-          246,
-          318,
-          345
+          612,
+          484,
+          646,
+          700
         ],
         "intensidad": 148
       },
@@ -1514,10 +1010,10 @@
         "tipo": "vidriera",
         "clase": 7,
         "rect": [
-          325,
-          246,
-          341,
-          345
+          656,
+          484,
+          690,
+          700
         ],
         "intensidad": 148
       },
@@ -1526,44 +1022,20 @@
         "tipo": "vidriera",
         "clase": 7,
         "rect": [
-          167,
-          193,
-          215,
-          240
+          334,
+          384,
+          434,
+          486
         ],
         "intensidad": 135
-      },
-      {
-        "id": 6,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          166,
-          97,
-          185,
-          137
-        ],
-        "intensidad": 160
-      },
-      {
-        "id": 7,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          197,
-          97,
-          216,
-          137
-        ],
-        "intensidad": 160
       }
     ]
   },
   {
     "atlas": "san_miguel",
     "tam": [
-      464,
-      576
+      896,
+      1120
     ],
     "huecos": [
       {
@@ -1571,10 +1043,10 @@
         "tipo": "hueco_historico",
         "clase": 5,
         "rect": [
-          44,
-          109,
-          67,
-          145
+          126,
+          550,
+          168,
+          622
         ],
         "intensidad": 175
       },
@@ -1583,46 +1055,10 @@
         "tipo": "hueco_historico",
         "clase": 5,
         "rect": [
-          85,
-          109,
-          105,
-          145
-        ],
-        "intensidad": 175
-      },
-      {
-        "id": 3,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          42,
-          181,
-          65,
-          218
-        ],
-        "intensidad": 175
-      },
-      {
-        "id": 4,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          86,
-          182,
-          107,
-          218
-        ],
-        "intensidad": 175
-      },
-      {
-        "id": 5,
-        "tipo": "hueco_historico",
-        "clase": 5,
-        "rect": [
-          64,
-          281,
-          85,
-          317
+          132,
+          848,
+          154,
+          902
         ],
         "intensidad": 175
       }

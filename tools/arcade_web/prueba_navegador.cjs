@@ -21,7 +21,7 @@ async function main(){
   page.on('crash',()=>issues.push('page crash'))
   await page.goto('http://127.0.0.1:'+port+'/')
   assert.ok(await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl2')),'WebGL2')
-  await page.getByRole('button',{name:'JUGAR',exact:true}).click()
+  await page.locator('#solo').click()
   await page.locator('#status').waitFor({state:'detached',timeout:180000})
   await page.waitForTimeout(10000)
   assert.ok(started,'Escena arcade inicializada')

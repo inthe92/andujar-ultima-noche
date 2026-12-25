@@ -133,7 +133,7 @@ func registrar(ps:PackedVector3Array,tex:String,t:Dictionary):
  var uvs=PackedVector2Array()
  for p in ps:
   var q=xy(p)-t.a
-  uvs.append(Vector2(q.dot(t.u)/.68,(absf(q.dot(t.n))-R)/.16) if tex=="acera_bordillo" else xy(p)/1.45)
+  uvs.append(Vector2(q.dot(t.u)/.68,(absf(q.dot(t.n))-R)/.16) if tex=="acera_bordillo" else xy(p)/2.1)
  triangulos.append({"p":ps,"tex":tex,"uv":uvs})
  var b=bounds(PackedVector2Array([xy(ps[0]),xy(ps[1]),xy(ps[2])]))
  var lo=Vector2i((b.position/4.).floor());var hi=Vector2i((b.end/4.).floor())

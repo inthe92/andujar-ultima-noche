@@ -20,6 +20,8 @@ func andar(puntos:Array)->bool:
    sim.step(orden(Vector2(0,-1),hacia(p.p,q)),DT);p.safe=9.;tope+=1
    if tope>420 or p.p.y<7.:return false
  return true
+func libre(i:int,ini:Vector2,fin:Vector2,medio:Vector2)->bool:
+ return t.en(ini)==i and t.en(fin)==i and not t.cerca_de_tabla(medio,6.5) and not t.chimeneas.any(func(c):return c.q.distance_to(Geometry2D.get_closest_point_to_segment(c.q,ini,fin))<1.)
 func run():
  var g=load("res://noche/centro.tscn").instantiate();root.add_child(g)
  g.set_process(false);g.set_physics_process(false);g.muted=true;g.menu_arcade.persistir=false
@@ -31,6 +33,34 @@ func run():
  print("MEDIDA mapa %d ms · tejados %d ms · subidas %d ms"%[(t1-t0)/1000,(t2-t1)/1000,(t3-t2)/1000])
  check(l.tejados==t and t.lista.size()>=40,"Cada edificio tiene cubierta: %d"%t.lista.size())
  check(t.lista.all(func(q):return Geometry2D.intersect_polygons(q.pol,l.rings[0]).all(func(r):return absf(area(r))<.5 or t.lista.find(q)<3)),"Ningún tejado invade la calle")
+ # Cada edificio con su forma: aguas y cumbrera, y azotea sólo donde la hay.
+ var aguas=t.lista.filter(func(q):return q.tipo==t.TEJA);var altas=aguas.filter(func(q):return q.cima>q.h+1.2 and q.ejes.size()>=2)
+ check(aguas.size()>=45 and altas.size()>=aguas.size()*.8,"%d cubiertas de teja, %d con cumbrera"%[aguas.size(),altas.size()])
+ check(t.lista.filter(func(q):return q.tipo==t.PALACIO).size()==1 and t.lista.all(func(q):return q.tipo==t.TEJA or q.cima==q.h),"Azotea llana en los bloques modernos y en el Ayuntamiento")
+ var M=preload("res://noche/monumentos.gd");var arco=M.correos(l);var bajo:Vector3=(arco.a+arco.b+arco.ra+arco.rb)*.25
+ check(not l.blocked(bajo,.5) and not l.blocked((arco.a+arco.b)*.5,.5) and t.altura(bajo+Vector3.UP*30.)>arco.cuerpo+1.,"Por el Arco de Correos se pasa por debajo y por encima")
+ for fachada in l.edges:
+  if fachada[3] in ["san_miguel","capilla","palacio"]:
+   var pie:Vector3=fachada[0].lerp(fachada[1],.7)-M.fuera(fachada[0],fachada[1])*.05;var sube:float=t.altura(pie+Vector3.UP*40.)-M.cota(l,fachada)
+   check(absf(sube)<.05 or fachada[3]=="palacio" and absf(sube-t.BALAUSTRE)<.05 or absf(sube-t.BORDILLO)<.05,"%s: la cubierta arranca en su cornisa"%fachada[3])
+ # De un alero al otro pasando por la cumbrera, andando.
+ var cruces=0;var probadas=0
+ for i in t.lista.size():
+  var q=t.lista[i]
+  if q.tipo!=t.TEJA or q.frente.is_empty() or q.cima<q.h+2.:continue
+  var n:Vector2=(q.frente[1]-q.frente[0]).normalized();n=Vector2(n.y,-n.x)
+  # Por el centro o por un lado: donde no haya chimenea ni tabla.
+  var m=Vector2.INF
+  for f in [.5,.3,.7,.2,.8]:
+   var c:Vector2=q.frente[0].lerp(q.frente[1],f)
+   if libre(i,c+n*1.2,c+n*11.6,c+n*6.):m=c;break
+  if m==Vector2.INF:continue
+  var ini=m+n*1.2;var fin=m+n*11.6
+  probadas+=1;colocar(t.v(ini,t.suelo(i,ini)))
+  var tope=0;var alto=0.;var cresta=range(40).map(func(j):return t.suelo(i,ini.lerp(fin,j/39.))).max()
+  while Vector2(p.p.x,p.p.z).distance_to(fin)>.5 and tope<300:sim.step(orden(Vector2(0,-1),hacia(p.p,t.v(fin,0.))),DT);p.safe=9.;tope+=1;alto=maxf(alto,p.p.y)
+  cruces+=int(tope<300 and alto>cresta-.1 and absf(p.p.y-t.suelo(i,Vector2(p.p.x,p.p.z)))<.1)
+ check(probadas>=8 and cruces==probadas,"Se sube a la cumbrera y se baja por el otro lado: %d de %d"%[cruces,probadas])
  check(t.subidas.size()>=6 and t.tablas.filter(func(q):return q.p.size()>3).size()>=6,"%d propulsores y %d tablas"%[t.subidas.size(),t.tablas.size()])
  check(t.subidas[0].p.distance_to(d.natal)<30.,"El primer propulsor queda a la vista del inicio")
  check(t.subidas.all(func(q):return sim.impulsos.pads.all(func(o):return o.p.distance_to(q.p)>2.5) and d.acciones.barriles.all(func(o):return o.p.distance_to(q.p)>2.5) and d.pickups.objetos.all(func(o):return o.p.distance_to(q.p)>2.5)),"No pisan armas, barriles ni otros propulsores")

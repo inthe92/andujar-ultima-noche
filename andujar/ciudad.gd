@@ -48,10 +48,11 @@ func setup(game):
  add_child(cam)
  cam.current=true
  # El centro tiene su propio arbolado, vehículos y atrezzo en la escena.
- var sheets=["palacio","san_miguel","capilla","asfalto","marmol","adoquin","baldosa","correos"]
+ var sheets=["palacio","san_miguel","capilla","asfalto","marmol","adoquin","baldosa","cesped","granito","correos"]
  if not game.has_node("Centro"):
   sheets.append_array(["fleming","hortelano","jamuga","tiendas","parque","arboles","hitos","casas","coches","publico"])
   atlas["ofrenda"]=load("res://noche/ofrenda_real.png")
+ sheets.append("ventana_iglesia")
  for n in sheets:
   if ResourceLoader.exists(ROOT+"atlas/"+n+".png"):atlas[n]=load(ROOT+"atlas/"+n+".png")
  if game.has_method("draw_arena"):game.draw_arena(self)
@@ -74,7 +75,12 @@ func setup(game):
 func region(n):
  return Rect2(0.5*(int(n)%2)+.002,.5*int(n/2)+.002,.496,.496)
 
-const FACADES=["centro","fleming","casas","tiendas","palacio","capilla","correos","san_miguel"]
+# Compensa el azul de la luna para que la piedra de los monumentos siga siendo piedra.
+const GANANCIA={"palacio":Vector3(1.50,1.32,1.10),"capilla":Vector3(1.55,1.38,1.20),"correos":Vector3(1.18,1.10,1.),"san_miguel":Vector3(1.70,1.48,1.25)}
+# Piezas de cada lámina de suelo: columnas, filas, desfase entre filas y damero.
+# Con eso el shader reparte piezas distintas y el dibujo no se repite.
+const SUELOS={"asfalto":Vector4.ZERO,"cesped":Vector4.ZERO,"marmol":Vector4(4,4,0,1),"baldosa":Vector4(6,6,0,0),"adoquin":Vector4(8,12,.5,0),"granito":Vector4(2,4,.5,0)}
+const FACADES=["centro","fleming","casas","tiendas","palacio","capilla","correos","san_miguel","ventana_iglesia"]
 const SURFACES="res://andujar/materiales/"
 const MASONRY=["ladrillo","sillar","caliza"]
 
@@ -88,6 +94,15 @@ func facade_material(tex):
  if tex in MASONRY:
   mat.set_shader_parameter("surface_kind",2 if tex=="caliza" else 1)
   mat.set_shader_parameter("limestone",0.0 if tex=="ladrillo" else 1.0)
+  if tex!="ladrillo":
+   mat.set_shader_parameter("sheet",load(SURFACES+tex+".png"))
+   mat.set_shader_parameter("obra",2.5 if tex=="sillar" else 1.7)
+   mat.set_shader_parameter("ganancia",Vector3(1.40,1.22,1.02))
+ elif tex=="ventana_iglesia":
+  mat.set_shader_parameter("sheet",atlas[tex])
+  mat.set_shader_parameter("relief",load(SURFACES+"plano.png"))
+  mat.set_shader_parameter("limestone",.45)
+  mat.set_shader_parameter("ganancia",Vector3(1.45,1.27,1.08))
  else:
   mat.set_shader_parameter("sheet",atlas[tex])
   mat.set_shader_parameter("relief",load(SURFACES+tex+"_relieve.png"))
@@ -98,7 +113,8 @@ func facade_material(tex):
    mat.set_shader_parameter("tiene_huecos",true)
    mat.set_shader_parameter("mapa_huecos",load(SURFACES+tex+"_huecos.png"))
    mat.set_shader_parameter("datos_huecos",load(SURFACES+tex+"_huecos_datos.png"))
-  mat.set_shader_parameter("limestone",0.82 if tex in ["palacio","capilla","correos","san_miguel"] else 0.0)
+  mat.set_shader_parameter("limestone",0.45 if tex in GANANCIA else 0.0)
+  mat.set_shader_parameter("ganancia",GANANCIA.get(tex,Vector3.ONE))
  return mat
 
 func lote(tex,centre):
@@ -109,10 +125,12 @@ func lote(tex,centre):
   if not material.has(tex):
    if tex in FACADES or tex in MASONRY:
     material[tex]=facade_material(tex)
-   elif pavimento_centro and tex in ["asfalto","marmol","baldosa","adoquin"]:
+   elif pavimento_centro and tex in SUELOS:
     var mat=ShaderMaterial.new()
     mat.shader=preload("res://noche/pavimento_humedo.gdshader")
     mat.set_shader_parameter("sheet",atlas[tex])
+    mat.set_shader_parameter("piezas",SUELOS[tex])
+    mat.set_shader_parameter("encharca",0. if tex=="cesped" else 1.)
     mat.set_shader_parameter("heat",heat)
     mat.set_shader_parameter("noche_cine",1.)
     mat.set_shader_parameter("grano",preload("res://andujar/materiales/superficies.png"))
@@ -123,7 +141,7 @@ func lote(tex,centre):
     mat.set_shader_parameter("plain",tex in ["","farol"])
     mat.set_shader_parameter("altar",tex in ["ofrenda","farol"])
     mat.set_shader_parameter("blade",tex=="banderola")
-    mat.set_shader_parameter("street",tex in ["asfalto","marmol","baldosa","adoquin"] or tex.contains("suelo"))
+    mat.set_shader_parameter("street",tex in SUELOS or tex.contains("suelo"))
     if tex not in ["","farol"]:mat.set_shader_parameter("sheet",atlas["fleming" if tex=="banderola" else tex])
     mat.set_shader_parameter("heat",heat)
     mat.set_shader_parameter("noche_cine",1. if pavimento_centro else 0.)
@@ -149,7 +167,7 @@ func quad(tex,a,b,c,d,uv,col=Color.WHITE):
  for i in [0,1,2,0,2,3]:
   tile.set_color(col)
   tile.set_uv(coords[i])
-  if pavimento_centro and tex in ["asfalto","marmol","baldosa","adoquin"]:tile.set_normal(Vector3.UP)
+  if pavimento_centro and tex in SUELOS:tile.set_normal(Vector3.UP)
   tile.add_vertex(positions[i])
 
 func billboard(tex,p,h,uv,col):

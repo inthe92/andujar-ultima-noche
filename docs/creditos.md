@@ -92,6 +92,9 @@ Nodriza, Serpiente, Atlantes, Decapitado, Egilona, Comediante, Bruja, Bandolero 
 ### Bomba Infernal y propulsores
 La bomba «Recuerdo de Andújar», su icono y las placas naranja y azul de los propulsores proceden de láminas suministradas por Sebastián, preparadas con `tools/importar_bomba_atomica.py` y `tools/importar_plataformas.py`. Las láminas completas permanecen locales. El hongo, el fuego y el mar de lava son shaders propios.
 
+### Ciudad, piras y estatua
+Monumentos, tejas, tablones, suelos, piedra de San Miguel, llamas, piras, ajusticiados y las ocho vistas del fraile del parque, generados por Sebastián con Gemini para Andoomjar. Se preparan con `tools/importar_monumentos.py`, `tools/importar_suelos.py`, `tools/importar_piedra.py` y `tools/importar_piras.py`. La estatua, su pedestal y la valla siguen fotos tomadas por Sebastián. Las láminas completas y las fotos permanecen locales.
+
 ### Arsenal visual propio
 Ilustraciones de primera persona suministradas por Sebastián para pistola, escopeta, motosierra, fusil, escopeta doble, desbrozadora infernal y lanzacohetes de arcade; recortes y animaciones de presentación del videojuego. Las ocho perspectivas de las seis armas recogibles proceden también de la hoja de sprites suministrada por Sebastián. Los originales completos permanecen locales. Los demás sprites del arsenal publicado y los sonidos libres mantienen su atribución BSD Freedoom.
 

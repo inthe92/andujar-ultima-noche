@@ -164,13 +164,10 @@ func simplificar_arcade():
    mat.set_shader_parameter("interiores",0.)
    mat.set_shader_parameter("reflejo_cristales",0.)
   elif mat.shader==suelo:
-   var sheet=mat.get_shader_parameter("sheet")
-   var heat=mat.get_shader_parameter("heat")
-   var noche_cine=mat.get_shader_parameter("noche_cine")
+   var valores={}
+   for clave in ["sheet","heat","noche_cine","grano","piezas"]:valores[clave]=mat.get_shader_parameter(clave)
    mat.shader=seco
-   mat.set_shader_parameter("sheet",sheet)
-   mat.set_shader_parameter("heat",heat)
-   mat.set_shader_parameter("noche_cine",noche_cine)
+   for clave in valores:mat.set_shader_parameter(clave,valores[clave])
  halos=false
  batch.visible_instance_count=0
  if environment:
@@ -183,6 +180,7 @@ func simplificar_arcade():
   preload("res://noche/arcade/decoracion_2d.gd").aplicar(get_parent())
   get_parent().paleta_arcade.preparar(get_parent())
   preload("res://noche/arcade/ritos_ciudad.gd").montar(get_parent())
+  preload("res://noche/arcade/decorado_infernal.gd").montar(get_parent())
   var cam=get_parent().city.cam
   if not cam.has_node("CapasCieloArcade"):
    var capas=preload("res://noche/arcade/cielo_capas.gd").new()

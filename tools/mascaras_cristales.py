@@ -45,14 +45,8 @@ for x0,x1 in [(1289,1310),(1321,1342),(1350,1372),(1380,1397)]:
     for y0,y1 in [(582,638),(710,766)]:window(x0,y0,x1,y1,180,False)
 for box in [(1188,914,1284,991),(1310,914,1342,988),(1351,914,1380,988),(1403,914,1505,991)]:window(*box,220,False)
 png("centro",1536,1024,r)
-r=[]
-for x0 in [41,147,254,728,835,941]:
-    window(x0,154,x0+40,201,156)
-    # Excluir puertas de madera al nivel del suelo.
-    if x0 not in [147,835]:window(x0,258,x0+40,306,156)
-png("correos",1024,352,r)
-r=[]
-for x0,x1 in [(39,55),(61,78),(303,318),(325,341)]:window(x0,246,x1,345,140,False)
-# Rosetón: una respuesta débil, solo los paños centrales.
-window(173,200,211,235,105,False)
-png("capilla",384,480,r)
+# Monumentos: el mismo vidrio que ya separó catalogo_huecos.py, a media resolución.
+from PIL import Image
+for nombre,brillo in [("correos",156),("capilla",140)]:
+    huecos=Image.open(ROOT/f"{nombre}_huecos.png").convert("L").point(lambda v:brillo if v else 0)
+    huecos.resize((huecos.width//2,huecos.height//2),Image.Resampling.BOX).save(ROOT/f"{nombre}_cristales.png",optimize=True)

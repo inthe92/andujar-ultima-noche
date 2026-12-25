@@ -1,6 +1,7 @@
 """Catálogo de huecos visibles de los cinco atlas del Centro.
    PNG de identificadores (uno por hueco); tabla RGB de límites exactos en píxeles.
-   Las máscaras respetan carpinterías, rejas y zonas opacas. Sin dependencias."""
+   Las máscaras respetan carpinterías, rejas y zonas opacas. Los monumentos
+   leen el dibujo con Pillow."""
 from pathlib import Path
 import zlib,struct,json,math
 ROOT=Path(__file__).resolve().parents[1]
@@ -10,6 +11,9 @@ def write_png(path,w,h,data,channels=1):
     def chunk(t,b):return struct.pack(">I",len(b))+t+b+struct.pack(">I",zlib.crc32(t+b)&0xffffffff)
     rows=b"".join(b"\0"+data[y*w*channels:(y+1)*w*channels] for y in range(h))
     path.write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">2I5B",w,h,8,0 if channels==1 else 2,0,0,0))+chunk(b"IDAT",zlib.compress(rows,9))+chunk(b"IEND",b""))
+# Ventanas acristaladas de las láminas de monumentos, en píxeles de su atlas.
+CORREOS=[(x,y,x+56,y+71) for x in (50,317,913,1179) for y in (191,321)]
+CAPILLA=[(x,484,x+34,700) for x in (78,122,612,656)]
 class Atlas:
     def __init__(self,name,w,h):
         self.name,self.w,self.h=name,w,h
@@ -83,28 +87,33 @@ for y0,y1 in [(581,638),(710,766)]:
     a.add((1289,y0,1397,y1),3,[(x,y0,z,y1) for x,z in [(1289,1310),(1321,1342),(1350,1372),(1380,1397)]],200)
 a.shop((1166,909,1522,1021),2,[(1188,914,1284,991),(1310,914,1342,988),(1351,914,1380,988),(1403,914,1505,991)])
 catalog=[a.finish()]
-# Correos: todos los ventanales de los dos cuerpos; puertas opacas intactas.
-a=Atlas("correos",1024,352)
-for x0 in [41,147,254,728,835,941]:
-    a.window(x0,154,x0+40,201,4,185)
-    if x0 not in [147,835]:a.window(x0,258,x0+40,306,4,185)
+# Monumentos: el hueco es el vidrio pintado, no la reja ni la carpintería que lo
+# cruza, así que la máscara se lee del propio dibujo (ni lo negro ni lo claro).
+def vidrios(a,rect,kind,strength,desde,tope):
+    x0,y0,x1,y1=rect
+    a.add(rect,kind,[(x0,y0,x0,y0)],strength);i=len(a.items)
+    for y in range(y0,y1):
+        for x in range(x0,x1):
+            r,g,b,alfa=a.dibujo.getpixel((x,y))
+            if alfa>127 and desde<=max(r,g,b)<tope and b>=r-10:a.mask[y*a.w+x]=i
+def monumento(name):
+    from PIL import Image
+    dibujo=Image.open(ROOT/f"andujar/atlas/{name}.png").convert("RGBA")
+    a=Atlas(name,*dibujo.size);a.dibujo=dibujo
+    return a
+a=monumento("correos")
+for rect in CORREOS:vidrios(a,rect,4,185,54,96)
 catalog.append(a.finish())
-# Palacio: profundidad en galerías abiertas, no inventar cristales sobre paños ciegos.
-a=Atlas("palacio",896,384)
-for x in [32,74,116,158,200,242,284,326,537,580,622,664,706,748,790,832]:
-    for y in [118,204]:a.add((x,y,x+27,y+37),5,strength=210,arch=True)
-for x in [32,115,199,282,543,627,711,795]:a.add((x,275,x+68,358),5,strength=197,arch=True)
-a.add((426,148,471,219),5,strength=205,arch=True)
+# Las galerías del palacio traen sus puertas pintadas: sólo se ahueca lo acristalado.
+a=monumento("palacio")
+vidrios(a,(610,218,680,314),5,205,40,96)
 catalog.append(a.finish())
-a=Atlas("capilla",384,480)
-for x0,x1 in [(39,55),(61,78),(303,318),(325,341)]:a.add((x0,246,x1,345),7,strength=148)
-# Rosetón: dejar las divisiones doradas originales.
-a.add((167,193,215,240),7,[(177,205,186,215),(193,199,201,210),(200,216,209,224),(177,221,187,233),(190,228,198,236)],135)
-for x in [166,197]:a.add((x,97,x+19,137),5,strength=160,arch=True)
+a=monumento("capilla")
+for rect in CAPILLA:vidrios(a,rect,7,148,38,104)
+vidrios(a,(334,384,434,486),7,135,38,96)
 catalog.append(a.finish())
-a=Atlas("san_miguel",464,576)
-for x,y,w,h in [(44,109,23,36),(85,109,20,36),(42,181,23,37),(86,182,21,36),(64,281,21,36)]:
-    a.add((x,y,x+w,y+h),5,strength=175,arch=True)
+a=monumento("san_miguel")
+for rect in [(126,550,168,622),(132,848,154,902)]:a.add(rect,5,strength=175,arch=True)
 catalog.append(a.finish())
 (ROOT/"docs/memoria/catalogo-huecos-centro.json").write_text(json.dumps(catalog,ensure_ascii=False,indent=2)+"\n")
 from collections import Counter

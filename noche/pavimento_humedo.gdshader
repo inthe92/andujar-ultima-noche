@@ -4,6 +4,8 @@ render_mode cull_disabled, ambient_light_disabled;
 #include "res://noche/luz.gdshaderinc"
 uniform sampler2D sheet : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D grano : filter_linear_mipmap, repeat_enable;
+#include "res://noche/suelos.gdshaderinc"
+uniform float encharca = 1.;
 uniform float humedad : hint_range(0.,1.) = .70;
 // Máscara discreta del Centro; otros mapas conservan el material anterior.
 uniform sampler2D mascara_charcos : filter_linear, repeat_disable;
@@ -25,12 +27,13 @@ float cobertura(vec4 foco) {
 }
 
 void fragment() {
- vec4 tinta = COLOR * texture(sheet, UV);
+ vec4 tinta = COLOR * textureGrad(sheet, repartir(UV, grano), dFdx(UV), dFdy(UV));
  if (tinta.a < .5) discard;
  vec2 p = world.xz;
  float manchas = texture(grano, p * .073).r * .62 + texture(grano, p * .217 + .31).g * .38;
  float poros = texture(grano, p * 1.41).b;
- float mojado_base = humedad * smoothstep(.25, .60, manchas) * (.74 + .26 * poros);
+ tinta.rgb *= mugre(manchas);
+ float mojado_base = humedad * smoothstep(.25, .60, manchas) * (.74 + .26 * poros) * encharca;
  vec2 agua_uv = (p-origen_charcos)/tam_charcos;
  float agua = 0.;
  if (charcos_activos && all(greaterThanEqual(agua_uv,vec2(0.))) && all(lessThanEqual(agua_uv,vec2(1.)))) agua=texture(mascara_charcos,agua_uv).r;

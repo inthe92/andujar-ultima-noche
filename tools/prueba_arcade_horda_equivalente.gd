@@ -9,14 +9,24 @@ func check(ok:bool,desc:String):
  if not ok:errores+=1
 # Tejados sin índice: todos los polígonos y todas las tablas, uno por uno.
 func en_cubierta(l,p:Vector3)->bool:
- for t in l.tejados.lista:
-  if Geometry2D.is_point_in_polygon(l.xy(p),t.pol) and t.caja.has_point(l.xy(p)):return p.y>=t.h-.03 or l.tejados.tabla_en(p)>-INF
+ for i in l.tejados.lista.size():
+  var t=l.tejados.lista[i]
+  if Geometry2D.is_point_in_polygon(l.xy(p),t.pol) and t.caja.has_point(l.xy(p)):return p.y>=l.tejados.suelo(i,l.xy(p))-l.tejados.PASO or l.tejados.tabla_en(p)>-INF
  return l.tejados.tabla_en(p)>-INF
-func forjado(l,a:Vector3,b:Vector3)->bool:
- for t in l.tejados.lista:
-  if is_equal_approx(a.y,b.y) or (a.y<t.h)==(b.y<t.h) or maxf(a.y,b.y)<8.:continue
-  if Geometry2D.is_point_in_polygon(l.xy(a.lerp(b,(t.h-a.y)/(b.y-a.y))),t.pol):return true
- return false
+# Bajo cubierta: el segmento a pasos cortos contra la altura de cada faldón. 1 tapa,
+# 0 no toca y -1 sólo roza el alero o una cumbrera: ahí las dos respuestas valen.
+func forjado(l,a:Vector3,b:Vector3)->int:
+ if maxf(a.y,b.y)<8.:return 0
+ var n=maxi(1,ceili(l.xy(a).distance_to(l.xy(b))/.1));var peor=0;var toca=false
+ for i in l.tejados.lista.size():
+  var roce=0
+  for k in n+1:
+   var p=a.lerp(b,float(k)/n)
+   if not Geometry2D.is_point_in_polygon(l.xy(p),l.tejados.lista[i].pol):continue
+   var hondo:float=l.tejados.suelo(i,l.xy(p))-p.y
+   toca=toca or hondo>0.;roce+=int(hondo>.12)
+  peor=maxi(peor,roce)
+ return 1 if peor>8 else -1 if toca else 0
 func bloqueado(l,p:Vector3,r:float)->bool:
  if l.arcade_bloqueado(p,r):return true
  if p.y>7.:
@@ -32,7 +42,7 @@ func bloqueado(l,p:Vector3,r:float)->bool:
   if l.closest(p,line).distance_squared_to(q)<(r+line[2])**2:return true
  return not l.inside(q)
 func visible(l,a:Vector3,b:Vector3)->bool:
- if not l.arcade_camino_abierto(a,b) or forjado(l,a,b):return false
+ if not l.arcade_camino_abierto(a,b) or forjado(l,a,b)>0:return false
  var start=l.xy(a);var end=l.xy(b)
  if start.is_equal_approx(end):return true
  var steps=maxi(1,ceili(start.distance_to(end)/3.));var prev=start
@@ -87,7 +97,7 @@ func run():
  malos=0;si=0
  for i in 3000:
   var a=punto(l,2.);var b=a+Vector3(azar.randf_range(-28.,28.),azar.randf_range(-.6,.6),azar.randf_range(-28.,28.));var debe=visible(l,a,b)
-  si+=int(debe);malos+=int(l.visible(a,b)!=debe)
+  si+=int(debe);malos+=int(l.visible(a,b)!=debe and forjado(l,a,b)>=0)
  check(malos==0 and si>150 and si<2850,"Visión igual en 3000 rayos (%d despejados, %d distintos)"%[si,malos])
  malos=0;si=0
  var aceras=l.aceras

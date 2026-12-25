@@ -31,7 +31,7 @@
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Residuos/BolsaBasura.tscn" id="50_8syys"]
 [ext_resource type="PackedScene" path="res://noche/atrezzo/Suelo/CharcoSangre.tscn" id="52_qy6bq"]
 [ext_resource type="PackedScene" path="res://noche/objetos/Almez.tscn" id="Almez"]
-[ext_resource type="PackedScene" path="res://noche/objetos/Arcangel.tscn" id="Arcangel"]
+[ext_resource type="PackedScene" path="res://noche/objetos/FraileSanMiguel.tscn" id="FraileSanMiguel"]
 [ext_resource type="Environment" uid="uid://bkbv7cv0rb4xc" path="res://noche/ambiente/atmosfera.tres" id="Atmosfera"]
 [ext_resource type="Texture2D" uid="uid://cdks4fo51dyfg" path="res://andujar/atlas/asfalto.png" id="AzoteaGrano"]
 [ext_resource type="Script" uid="uid://7utddyudork8" path="res://noche/azotea.gd" id="AzoteaScript"]
@@ -2546,8 +2546,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45.11, 0, 90.34)
 
 [node name="RestosPlaza" parent="Centro/PlazaEspana" unique_id=2071913444 instance=ExtResource("RestosPlaza")]
 
-[node name="Arcangel" parent="Centro" unique_id=427103913 instance=ExtResource("Arcangel")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 84.24)
+[node name="FraileSanMiguel" parent="Centro" unique_id=427103913 instance=ExtResource("FraileSanMiguel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 81.9)
 
 [node name="VerjaSanMiguel" type="Node3D" parent="Centro" unique_id=1567288792]
 

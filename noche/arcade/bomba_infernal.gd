@@ -128,7 +128,7 @@ func apuntar(sim,d):
   var c=(mira-Vector3(Lava.CENTRO.x,0,Lava.CENTRO.y))*Vector3(1,0,1)
   mira=Vector3(Lava.CENTRO.x,0,Lava.CENTRO.y)+c.limit_length(125.)
  var techo:int=-1 if d.iglesia else d.tejados.en(d.tejados.xy(mira))
- var pide=Vector3(mira.x,d.tejados.lista[techo].h if techo>=0 else 0.,mira.z)
+ var pide=Vector3(mira.x,d.tejados.suelo(techo,d.tejados.xy(mira)) if techo>=0 else 0.,mira.z)
  if techo>=0 or l.blocked(pide,.9):
   var id:int=red.get_closest_point(pide)
   if id<0 or not (d.nodos_aparicion.has(id) or (not d.iglesia and d.tejados.nodos.has(id))):return

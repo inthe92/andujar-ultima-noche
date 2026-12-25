@@ -35,7 +35,8 @@ func run():
  var tipos={}
  for fila in l.plataformas_vehiculos:tipos[fila.tipo]=true
  check(tipos.size()==5,"Cinco tipos de vehículos conservados")
- check(d.puntos.size()>=1993 and sim.impulsos.pads.size()==5,"Red conectada mejorada y cinco impulsos")
+ # Las piras ocupan unas sesenta casillas; que no aíslen nada lo vigila prueba_arcade_decorado.
+ check(d.puntos.size()>=1970 and sim.impulsos.pads.size()==5,"Red conectada mejorada y cinco impulsos: %d puntos, %d"%[d.puntos.size(),sim.impulsos.pads.size()])
  var orden=sim.impulsos.pads
  for i in orden.size():
   var pad=orden[i]

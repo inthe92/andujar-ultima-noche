@@ -107,6 +107,7 @@ var arcade_limite_perfil:=PackedVector2Array()
 # Solo Arcade: cubiertas pisables. Nulo en la Historia y en línea.
 var tejados=null
 var arcade_isla=false
+var decorado:Array=[] # piras y ajusticiados del Arcade
 
 func arcade_limite_en(x:float)->float:
  if arcade_limite_perfil.is_empty():return arcade_limite_z
@@ -167,7 +168,7 @@ static func farolas_ollerias(layout):
 static func local_point(item):
  return item.get_parent().transform*item.position
 
-func _init(layout,playing=true,arcade_vehiculos=false):
+func _init(layout,playing=true,arcade_vehiculos=false,macabro=true):
  arcade_isla=arcade_vehiculos
  Roof=layout.get_node("Ayuntamiento/Cubierta")
  Roof.refresh()
@@ -227,6 +228,7 @@ func _init(layout,playing=true,arcade_vehiculos=false):
  aceras.preparar(self)
  if playing and not Engine.is_editor_hint():elevar_atrezzo(layout)
  if playing:
+  if arcade_isla and macabro:decorado=preload("res://noche/arcade/decorado_infernal.gd").sitios(self,layout)
   make_nav()
   if layout.is_inside_tree():preload("res://noche/fauna.gd").populate(self,layout)
 
@@ -329,9 +331,10 @@ func preparar_soportal(a:Vector3,b:Vector3,marker):
    lamparas.append(a+u*2.12-n*depth*.50+UP*SOPORTAL_ALTURA if i==1 else p+u*1.50-n*(depth*.50-.055)+UP*SOPORTAL_ALTURA)
  var pol=PackedVector2Array([xy(a),xy(b),xy(back_b),xy(back_a)])
  soportales.append({"a":a,"b":b,"u":u,"n":n,"w":w,"depth":depth,"pilares":pilares,"lamparas":lamparas,"poligono":pol,"marker":marker})
- index_wall(xy(back_a),xy(back_b))
- index_wall(xy(a),xy(back_a))
- index_wall(xy(b),xy(back_b))
+ # La galería acaba en su techo: encima está la casa, o su tejado en el Arcade.
+ index_wall(xy(back_a),xy(back_b),0.,SOPORTAL_ALTURA)
+ index_wall(xy(a),xy(back_a),0.,SOPORTAL_ALTURA)
+ index_wall(xy(b),xy(back_b),0.,SOPORTAL_ALTURA)
  # Solo a partir del dintel vuelve a haber pared en el frente original.
  index_wall(xy(a),xy(b),0.,100.,null,SOPORTAL_ALTURA)
 

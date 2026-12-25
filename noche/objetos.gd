@@ -109,6 +109,9 @@ static func dress(layout,heat):
  for item in layout.get_tree().get_nodes_in_group("verja_san_miguel_3d"):
   if layout.get_parent().is_ancestor_of(item) and item.material_override is ShaderMaterial:
    item.material_override.set_shader_parameter("heat",heat)
+ # Fraile de piedra del parque y su pedestal.
+ for item in layout.get_tree().get_nodes_in_group("fraile_3d"):
+  if layout.get_parent().is_ancestor_of(item):item.material_override.set_shader_parameter("heat",heat)
  # Dos mallas reutilizadas para las mesas metálicas y sillas monobloc.
  for item in layout.get_tree().get_nodes_in_group("terraza_3d"):
   if layout.get_parent().is_ancestor_of(item) and item.material_override is ShaderMaterial:

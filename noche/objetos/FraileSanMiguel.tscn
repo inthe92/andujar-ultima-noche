@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://noche/objetos/FraileSanMiguel.res" id="1"]
+[ext_resource type="Shader" path="res://noche/objetos/fraile.gdshader" id="2"]
+[ext_resource type="Shader" path="res://noche/objetos/fraile_vistas.gdshader" id="3"]
+[ext_resource type="Texture2D" path="res://noche/objetos/fraile_san_miguel.png" id="4"]
+[ext_resource type="Texture2D" path="res://andujar/atlas/granito.png" id="6"]
+[ext_resource type="Texture2D" path="res://andujar/materiales/superficies.png" id="7"]
+
+[sub_resource type="ShaderMaterial" id="piedra"]
+shader = ExtResource("2")
+shader_parameter/granito = ExtResource("6")
+shader_parameter/grano = ExtResource("7")
+shader_parameter/noche_cine = 1.0
+
+[sub_resource type="ShaderMaterial" id="figura"]
+shader = ExtResource("3")
+shader_parameter/vistas = ExtResource("4")
+shader_parameter/noche_cine = 1.0
+
+[sub_resource type="QuadMesh" id="quad"]
+size = Vector2(0.95, 2.5)
+center_offset = Vector3(0, 1.25, 0)
+custom_aabb = AABB(-0.6, 0, -0.6, 1.2, 2.5, 1.2)
+
+[sub_resource type="BoxShape3D" id="shape"]
+size = Vector3(1.55, 4.3, 1.55)
+
+[node name="FraileSanMiguel" type="MeshInstance3D" groups=["fraile_3d"]]
+material_override = SubResource("piedra")
+cast_shadow = 0
+mesh = ExtResource("1")
+visibility_range_end = 90.0
+
+[node name="Figura" type="MeshInstance3D" parent="." groups=["fraile_3d"]]
+position = Vector3(0, 1.82, 0)
+material_override = SubResource("figura")
+cast_shadow = 0
+mesh = SubResource("quad")
+visibility_range_end = 90.0
+
+[node name="Base" type="StaticBody3D" parent="."]
+
+[node name="Limite" type="CollisionShape3D" parent="Base" groups=["obstaculo_centro"]]
+position = Vector3(0, 2.15, 0)
+shape = SubResource("shape")

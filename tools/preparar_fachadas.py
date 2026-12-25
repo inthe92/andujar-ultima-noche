@@ -96,10 +96,11 @@ def pack_surface_samples(source):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("atlas", nargs="*", help="Sólo estas fachadas; todas si se omite")
     parser.add_argument("--muestras", type=Path, help="Four-quadrant material-source image")
     args = parser.parse_args()
     MATERIALS.mkdir(exist_ok=True)
-    for name in FACADES:
+    for name in args.atlas or FACADES:
         bake_relief(name)
     if args.muestras:
         pack_surface_samples(args.muestras)

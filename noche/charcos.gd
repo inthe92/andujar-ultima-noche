@@ -125,7 +125,7 @@ func construir()->Dictionary:
    for opt in opciones:
     if proponer(opt.p,u,largo,ancho,nombre,fase):break
  textura=ImageTexture.create_from_image(mascara)
- for tex in ["asfalto","marmol","adoquin","baldosa"]:
+ for tex in ["asfalto","marmol","adoquin","baldosa","granito"]:
   if not ciudad.material.has(tex):continue
   var mat=ciudad.material[tex]
   mat.set_shader_parameter("mascara_charcos",textura)

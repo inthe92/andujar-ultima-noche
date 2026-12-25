@@ -30,8 +30,11 @@ float pulso_ventana(vec3 p){
  return mix(1.,onda,red_intensidad);
 }
 uniform float luz_interior : hint_range(0., 2.) = 0.78;
-uniform bool arenisca = false;
+// Las láminas de los monumentos ya traen su sombra pintada: se compensa la noche.
+uniform vec3 ganancia = vec3(1.0);
 uniform float limestone : hint_range(0.0, 1.0) = 0.0;
+// Metros que mide la lámina repetida de sillares o caliza; 0 deja el grano de siempre.
+uniform float obra = 0.0;
 varying vec3 world;
 
 void vertex() {
@@ -71,7 +74,7 @@ void fragment() {
 	}
 	bool sin_barandilla=false; bool vidrio_repuesto=false;
 	if (residencial && noche_cine>0.5 && !sin_toldo) muestra=quitar_relieve(UV,sin_barandilla,vidrio_repuesto);
-	vec4 ink = surface_kind == 2 ? vec4(1.0) : texture(sheet, muestra);
+	vec4 ink = surface_kind == 2 || obra > 0.0 ? vec4(1.0) : texture(sheet, muestra);
 	vec4 surface = surface_kind == 0 ? texture(relief, muestra) : vec4(0.5, 0.5, 1.0, 1.0);
 	if (sin_barandilla)surface=vec4(.5,.5,.92,1.);
 	if (sin_toldo) {
@@ -94,16 +97,30 @@ void fragment() {
 	float weathering = (0.72 + mineral * 0.51) * (0.74 + 0.53 * weather.r);
 	weathering *= 1.0 - ground_damp * 0.48 - streak * 0.18;
 	vec3 albedo = ink.rgb * COLOR.rgb * mix(0.87 + grains.a * 0.27, weathering, surface.a);
-	if (arenisca && UV.x < 0.30 && UV.y > 0.16) {
-		// Staggered sandstone courses. Fade joints at distance to avoid shimmer.
-		vec2 course = metres / vec2(1.05, 0.48);
-		course.x += mod(floor(course.y), 2.0) * 0.5;
-		vec2 seam = min(fract(course), 1.0 - fract(course));
-		float mortar = 1.0 - smoothstep(0.008, 0.052, min(seam.x * 2.0, seam.y));
-		float detail = 1.0 - smoothstep(14.0, 40.0, length(eye_ray));
-		albedo *= vec3(1.22, 1.10, 1.06) * (0.86 + 0.36 * grains.b - detail * mortar * 0.38);
-	}
-	if (surface_kind == 1) {
+	albedo *= ganancia;
+	if (obra > 0.0) {
+		vec2 trozo = vec2(metres.x, -world.y) / obra;
+		if (abs(face.y) > 0.7) {
+			trozo = world.xz / obra;
+		} else {
+			// En molduras y pilastras estrechas cada pieza ocupa el ancho entero, sin cortes a medias.
+			float canto = length(vec2(dp_x.y, dp_y.y)) / max(length(vec2(uv_x.y, uv_y.y)), 1e-6);
+			float frente = length(vec2(dot(dp_x, across), dot(dp_y, across))) / max(length(vec2(uv_x.x, uv_y.x)), 1e-6);
+			if (surface_kind == 2 && canto < 0.75) trozo.y = UV.y * 0.25;
+			if (surface_kind == 2 && frente < 0.75) trozo.x = UV.x * 0.5 + 0.25 * mod(floor(trozo.y * 4.0), 2.0);
+			else if (surface_kind == 1 || frente >= 0.75) {
+				// Cada hilada se corre un número entero de piezas: el dibujo no se repite en columnas.
+				vec2 reja = surface_kind == 1 ? vec2(3.0, 6.0) : vec2(2.0, 4.0);
+				trozo.x += floor(fract(sin(floor(trozo.y * reja.y) * 12.99) * 4375.5) * reja.x) / reja.x;
+			}
+		}
+		vec2 sx = dp_x.y == 0.0 && dp_y.y == 0.0 ? dFdx(world.xz) : dFdx(vec2(metres.x, world.y));
+		vec2 sy = dp_x.y == 0.0 && dp_y.y == 0.0 ? dFdy(world.xz) : dFdy(vec2(metres.x, world.y));
+		albedo = textureGrad(sheet, trozo, sx / obra, sy / obra).rgb;
+		albedo *= mix(vec3(1.0), COLOR.rgb / max(dot(COLOR.rgb, vec3(0.333)), 0.05), 0.55) * ganancia;
+		albedo *= (0.80 + 0.36 * weather.r) * (1.0 - 0.20 * streak);
+		albedo *= mix(vec3(1.0), vec3(0.62, 0.74, 0.50), min(1.0, ground_damp * 1.15));
+	} else if (surface_kind == 1) {
 		// Mortar grooves and chipped edges come from the full-size tile, with
 		// the former atlas contributing only its base palette.
 		float masonry = mix(grains.g, grains.b, stone);

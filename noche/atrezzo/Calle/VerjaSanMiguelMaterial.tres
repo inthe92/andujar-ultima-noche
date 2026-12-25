@@ -2,8 +2,12 @@
 
 [ext_resource type="Shader" path="res://noche/atrezzo/Calle/verja_san_miguel.gdshader" id="1"]
 [ext_resource type="Texture2D" path="res://andujar/materiales/superficies.png" id="2"]
+[ext_resource type="Texture2D" path="res://andujar/materiales/ladrillo_viejo.png" id="3"]
+[ext_resource type="Texture2D" path="res://andujar/materiales/caliza.png" id="4"]
 
 [resource]
 shader = ExtResource("1")
 shader_parameter/grano = ExtResource("2")
 shader_parameter/noche_cine = 1.0
+shader_parameter/ladrillo = ExtResource("3")
+shader_parameter/caliza = ExtResource("4")
