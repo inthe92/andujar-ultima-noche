@@ -2,6 +2,7 @@ extends RefCounted
 # Capa cinematográfica. La baja y sus recompensas se resuelven una vez,
 # luego Arena congela su simulación y este reloj visual entrega la toma.
 const DURACION=preload("res://noche/arcade/brutal_acciones.gd").DURACION_REMATE
+const CONTACTO=preload("res://noche/arcade/brutal_acciones.gd").CONTACTO_PUNO/DURACION
 const ROOT="res://noche/arcade/recursos_propios/remate_protagonista/"
 const CELL=Vector2(256,288)
 const PIVOTE=Vector2(108,278)
@@ -123,6 +124,7 @@ func iniciar(g,event:Dictionary)->bool:
  var p:Dictionary=g.sim.players[1]
  hp_previo=float(p.hp);armadura_previa=float(p.armour)
  victima_id=int(event.id)
+ event.contacto=preload("res://noche/arcade/brutal_acciones.gd").CONTACTO_PUNO
  p.arcade_kick_fx=0. # el golpe ya tiene su representación cinematográfica
  en_curso=true;fotograma=-1;vista_normal=-1
  return true
@@ -132,7 +134,7 @@ func mostrar(at:Vector3,progreso:float):
  # Posición del pie constante y orientación de ataque hacia víctima real.
  # Preparación, contacto mantenido y recuperación legible dentro de 1.28 s.
  # El golpe real ocupa aproximadamente 0.39–0.66 s.
- var nuevo=0 if progreso<.14 else (1 if progreso<.30 else (2 if progreso<.52 else (3 if progreso<.68 else (4 if progreso<.87 else 5))))
+ var nuevo=0 if progreso<.14 else (1 if progreso<CONTACTO else (2 if progreso<.52 else (3 if progreso<.68 else (4 if progreso<.87 else 5))))
  # Primera/última fracción usa la vista direccional auténtica; el puño
  # durante el impacto es el que aparece en la hoja separada de remates.
  var reposo=progreso<.065 or progreso>.965

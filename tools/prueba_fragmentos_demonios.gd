@@ -61,7 +61,7 @@ func run():
  car.impact(g,victima,target)
  vida_previa=previo_fx.life
  check(car.remates_pendientes.size()==1 and car.remates_fx==0,"Salpicadura grande espera gesto del remate")
- for i in 4:car.avanzar_remate(.1,g)
+ for i in 7:car.avanzar_remate(.1,g)
  check(is_equal_approx(previo_fx.life,vida_previa),"Durante el remate sólo avanza su FX; el resto queda congelado")
  check(car.remates_fx==1 and car.remates_pendientes.is_empty() and car.pieces.filter(func(b):return b.life>0. and b.prioridad==3 and b.celda==car.SANGRE).size()>=5,"Remate genera varios FX rojos prioritarios y marca propia")
  player.arcade_remate_fx=.38;g.reflect();g.update_view()
@@ -76,7 +76,7 @@ func run():
  # Nuevo evento confirmado: la baja puede salir de enemies antes de render.
  player.arcade_kick=0.;player.arcade_remate_fx=0.;victima=figura(g,"romero",target)
  d.acciones.patada(sim,d,player,Vector3.FORWARD);sim.enemies.clear()
- for i in 5:car.avanzar_remate(.1,g)
+ for i in 7:car.avanzar_remate(.1,g)
  check(car.remates_fx==2,"Remate visual incluso si la víctima ya salió del simulador")
  for i in 200:
   var x={"id":72000+i,"k":0,"life":0.,"death":2,"flash":.1,"brutal":"cofrade_maza"}

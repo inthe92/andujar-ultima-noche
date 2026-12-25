@@ -6,6 +6,11 @@ const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const PREMIOS_ARTE=[Arte.CRUZ,Arte.BAUL,Arte.ESCUDO,Arte.COMBUSTIBLE]
 const ARMADURA_SECRETA=4
 const DURACION_REMATE=1.28
+# Segundo de la toma en que el golpe llega a la víctima. Lo comparten la caída,
+# la sangre y el sonido. El puño toca al empezar su tercer dibujo; la patada en
+# primera persona, en el quinto de ocho.
+const CONTACTO_PUNO=DURACION_REMATE*.30
+const CONTACTO_PATADA=DURACION_REMATE*.50
 const DISTANCIA_REMATE=2.4
 const VIDA_REMATE=28.
 const MAX_GRANADAS=4
@@ -77,7 +82,8 @@ func patada(sim,d,p,front):
    d.anuncio="¡REMATE! +8 VIDA";d.aviso=maxf(1.4,DURACION_REMATE+.18)
    p.arcade_remate_fx=DURACION_REMATE
    p.arcade_remate_seq=int(p.get("arcade_remate_seq",0))+1
-   p.arcade_remate_evento={"seq":p.arcade_remate_seq,"id":e.id,"alias":e.get("brutal",""),"origen":p.p,"victima":e.p,"flota":e.get("brutal_flota",0.),"jefe":e.get("jefe_arcade",false)}
+   p.arcade_remate_evento={"seq":p.arcade_remate_seq,"id":e.id,"alias":e.get("brutal",""),"origen":p.p,"victima":e.p,"flota":e.get("brutal_flota",0.),"jefe":e.get("jefe_arcade",false),"contacto":CONTACTO_PATADA}
+   d.demonios.retener_muerte(p.arcade_remate_evento)
   return
  var golpe=(80. if p.arcade_berserk>0. else 30.)*d.resaca.poder()
  d.resaca.dano(sim,d,p,e,golpe)

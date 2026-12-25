@@ -25,6 +25,10 @@ const ESPECIES={
  "puntero_cruz":{"nombre":"PUNTERO DE LA CRUZ","ola":11,"k":0,"hp":140,"alto":2.85,"radio":.5,"vel":2.75,"lanz":false,"alcance":3.5,"hold":1.5,"cd":2.9,"bolt":-1,"dmg":21,"especial":true,"maza":true,"radio_golpe":2.9,"radio_barrido":3.5,"windup":.85}
 }
 const ELITES={5:"nazareno_fuego",10:"portador_trono",15:"mayordomo_caos",20:"virgen_noche"}
+# Metros por ciclo completo de marcha en quienes tienen cuatro poses. Con los
+# 0,64 m comunes, el corcel pasaba 28 poses por segundo y parecía temblar.
+const ZANCADA={"romero":1.15,"romera":1.25,"cofrade":1.1,"caballo":2.0}
+const FASE_POR_METRO=4.2 # la de Behavior.walk_cycle
 const MAZA_WINDUP=.78
 const MAZA_RELEASE=.42
 const MAZA_MAX_VIVOS=2
@@ -252,6 +256,7 @@ func ficha(e,cam:Vector3,reloj:float,final=false)->Dictionary:
   # Reacción inmediata, asentamiento más pausado; todas las poses reales
   # siguen presentes y la duración total/retirada de cenizas no cambia.
   fase=1. if final else 1.-pow(1.-avance,1.30)
+  if not final and e.get("aguarda_golpe",false) and not data.states.get("pain",[]).is_empty():estado="pain";fase=0.
  elif e.get("jefe_stun",0.)>0.:
   estado="death"
   var duracion:float=e.get("jefe_stun_total",2.6)
@@ -277,7 +282,7 @@ func ficha(e,cam:Vector3,reloj:float,final=false)->Dictionary:
  elif e.flash>0.:
   estado="pain";fase=1.-clampf(e.flash/.12,0.,.999)
  elif alias in ["paloma","cantora_saetas","demonio_alada"]:fase=fposmod(reloj*2.7+float(e.id)*.19,1.)
- elif e.stride>.001:fase=fposmod(e.phase*.37,1.)
+ elif e.stride>.001:fase=fposmod(e.phase/(FASE_POR_METRO*float(ZANCADA.get(alias,.6435))),1.)
  elif data.states.has("idle"):estado="idle"
 
  var sec:Array=data.states.get(estado,[])
@@ -359,6 +364,13 @@ func registrar_muerte(e)->bool:
  cadaveres[indice].hide()
  return true
 
+# La víctima de un remate aguanta en su pose de dolor hasta que llega el golpe.
+# Se guarda el propio evento: la cámara externa ajusta en él su momento.
+func retener_muerte(evento:Dictionary):
+ for m in muertes:
+  if m!=null and not m.terminada and int(m.e.id)==int(evento.get("id",-1)):
+   m.remate=evento;m.espera=0.;m.e.aguarda_golpe=true
+
 func ceniza_generica(sp:Sprite3D,e:Dictionary,cam:Vector3,reloj:float,suelo:float):
  if manifest.is_empty():sp.hide();return
  var ceniza=e.duplicate()
@@ -380,7 +392,14 @@ func avanzar_muertes(dt:float,cam:Vector3,reloj:float,nivel,solo_id:int=-1):
     cadaveres[i].hide();muertes[i]=null
    continue
   # Una pausa de nivel o un fotograma web lento no elimina la caída.
-  m.t=minf(DURACION_MUERTE,m.t+clampf(dt,0.,.12))
+  var paso=clampf(dt,0.,.12)
+  if m.has("remate"):
+   m.espera+=paso
+   var sobra:float=m.espera-float(m.remate.get("contacto",0.))
+   m.e.aguarda_golpe=sobra<0.
+   paso=clampf(sobra,0.,paso)
+   if sobra>=0.:m.erase("remate")
+  m.t=minf(DURACION_MUERTE,m.t+paso)
   var fase=clampf(m.t/DURACION_MUERTE,0.,1.)
   var e:Dictionary=m.e
   if not m.has("suelo"):m.suelo=nivel.surface(m.origen.x,m.origen.z,m.origen.y)

@@ -202,10 +202,10 @@ func agendar_remate(game,e=null)->bool:
 	if seq>remate_seq_visto:
 		remate_seq_visto=seq
 		var altura:float=float(e.get("brutal_altura",2.0)) if coincide else 2.0
-		# El fogonazo llega al gesto de impacto del remate, independientemente de
-		# que la cámara real pueda hacer su encuadre o no (el daño ya está hecho).
+		# Sangre y sonido llegan con el golpe. El momento se lee del propio evento:
+		# la cámara externa lo adelanta si consigue su encuadre.
 		if remates_pendientes.size()>=3:remates_pendientes.pop_front()
-		remates_pendientes.append({"evento":evento.duplicate(),"restante":.34,"alto":altura})
+		remates_pendientes.append({"evento":evento,"t":0.,"alto":altura})
 	return coincide
 
 func estallido_remate(game,pendiente:Dictionary):
@@ -229,6 +229,7 @@ func estallido_remate(game,pendiente:Dictionary):
 		fragmento(piezas[j%piezas.size()],at,Vector3(rand(-2.,2.),rand(1.,2.8),rand(-2.,2.)),base,rand(.34,.55),1.25,false,3,seq)
 	marca_roja(game,p,1.55 if movil_ligero else 1.9,3.0,3,seq)
 	remates_fx+=1
+	game.audio("impacto",-8.,rand(.83,1.2))
 
 func impacto_arcade(game,e,p:Vector3,hit:bool):
 	# La simulación y el director de demonios ya resuelven daño, derribo y
@@ -247,7 +248,7 @@ func impacto_arcade(game,e,p:Vector3,hit:bool):
 	seen[e.id]=true
 	var heavy=bool(e.get("jefe_arcade",false)) or e.death in [2,Arms.CUT_DEATH]
 	var remate=agendar_remate(game,e)
-	game.audio("impacto",-8. if heavy else -13.,rand(.83,1.2))
+	if not remate:game.audio("impacto",-8. if heavy else -13.,rand(.83,1.2))
 	if not fragmentos or remate:return
 	var piezas:Array=FAMILIAS_FRAGMENTO.get(str(e.get("brutal","")),[CUERNO,CADENA,ARMADURA])
 	var origen=p+UP*h*.52
@@ -362,8 +363,8 @@ func impact(game,e,p):
 func preparar_remates(dt,game):
 	agendar_remate(game)
 	for i in range(remates_pendientes.size()-1,-1,-1):
-		var r=remates_pendientes[i];r.restante-=dt
-		if r.restante<=0.:
+		var r=remates_pendientes[i];r.t+=dt
+		if r.t>=float(r.evento.get("contacto",0.)):
 			estallido_remate(game,r);remates_pendientes.remove_at(i)
 
 func avanzar_remate(dt,game):
@@ -377,7 +378,10 @@ func avanzar_remate(dt,game):
 
 func advance(dt,game):
 	if arcade_ligero:
-		preparar_remates(dt,game)
+		# Con la toma en marcha sólo cuenta su propio reloj (avanzar_remate): el
+		# fotograma que la inicia no debe adelantar la sangre al golpe.
+		var en_toma:bool=game.sim!=null and game.sim.players.has(1) and float(game.sim.players[1].get("arcade_remate_fx",0.))>0.
+		preparar_remates(0. if en_toma else dt,game)
 		limpieza_tiempo+=dt
 		if limpieza_tiempo>=1.:
 			limpieza_tiempo=0.
