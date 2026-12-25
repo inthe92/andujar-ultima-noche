@@ -115,7 +115,7 @@ void fragment() {
 		albedo += vec3(0.14, 0.10, 0.06) * (1.0 - smoothstep(0.0, 0.17, UV.y)) * (0.38 + mineral);
 	}
 
-	albedo=mix(albedo,vec3(dot(albedo,vec3(.2126,.7152,.0722))),paleta_arcade*.32);
+	albedo=mix(albedo,vec3(dot(albedo,vec3(.2126,.7152,.0722))),paleta_arcade*.14);
 	vec2 profile = (surface.rg - vec2(0.5)) * 2.0;
 	vec3 normal = surface_kind == 0 ? normalize(face + tangent * profile.x + down * profile.y) : face;
 	float lunar = 0.64 + 0.47 * max(0.0, dot(normal, normalize(vec3(0.54, 0.58, -0.61))));
@@ -124,15 +124,17 @@ void fragment() {
 	float flicker = 0.91 + 0.079 * sin(TIME * 9.0 + glow.y * 12.0) + 0.039 * cos(TIME * 21.0 + world.x * 0.72);
 	flicker=mix(flicker,1.,smoothstep(.98,1.,glow.y));
 	float fire = glow.x * flicker * max(0.26, 1.0 - max(0.0, world.y - 3.0) * 0.103);
-	fire*=mix(1.,.61,paleta_arcade);
+	fire*=mix(1.,.86,paleta_arcade);
 	float fire_response = 0.63 + 0.37 * max(0.0, dot(normal, normalize(face - vec3(0.0, 1.15, 0.0))));
 	float near_fill = (1.0 - smoothstep(0.9, 14.0, length(eye_ray))) * mix(0.31,0.09,noche_cine);
 	vec3 moon = albedo * (mix(vec3(0.30,0.39,0.55),vec3(0.33,0.40,0.50),noche_cine) * lunar + vec3(0.7, 0.79, 0.88) * near_fill);
-	vec3 ember = (albedo * 0.92 + vec3(0.025, 0.016, 0.012)) * mix(vec3(1.0, 0.45, 0.22),vec3(1.13,0.19,0.15),paleta_arcade*.62) * fire * fire_response;
+	// Arcade: las fachadas se leen de noche, sin pasar de la luz de los enemigos.
+	moon*=mix(1.,1.7,paleta_arcade);
+	vec3 ember = (albedo * 0.92 + vec3(0.025, 0.016, 0.012)) * mix(vec3(1.0, 0.45, 0.22),vec3(1.13,0.19,0.15),paleta_arcade*.30) * fire * fire_response;
 	float reflection = pow(max(0.0, dot(normal, normalize(eye_ray))), 4.0);
 	vec3 glass = (vec3(0.26, 0.105, 0.052) * fire * reflection
 		+ vec3(0.014, 0.021, 0.032) * (1.0 - reflection * 0.7)) * recess;
-	ALBEDO = (((moon + ember) * bevel + glass) * surface.b + vec3(0.006, 0.009, 0.018))*mix(vec3(1.),vec3(.82,.93,1.13),paleta_arcade);
+	ALBEDO = (((moon + ember) * bevel + glass) * surface.b + vec3(0.006, 0.009, 0.018))*mix(vec3(1.),vec3(.90,.94,1.06),paleta_arcade);
 
  // Identificación por hueco a resolución original del atlas. La tabla
  // conserva sus límites exactos aunque una ventana tenga varios cuarterones.
