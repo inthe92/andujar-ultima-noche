@@ -146,11 +146,12 @@ void fragment(){
    vec3 m=ojo+rayo*t-luz[i].xyz;
    float rr=r*0.34;
    float h=max(0.0,1.0-dot(m,m)/(rr*rr));
-   aire+=tono[i].rgb*h*h*h*tono[i].a;
+   // Dentro del propio halo no se ve el halo: sólo sería un velo delante de los ojos.
+   aire+=tono[i].rgb*h*h*h*tono[i].a*smoothstep(0.25,1.3,length(w)/rr);
   }
  }
  // Codo suave: tres fuegos juntos iluminan más que uno, pero no queman el suelo.
- suma/=1.0+0.42*max(suma.r,max(suma.g,suma.b));
+ suma/=1.0+0.80*max(suma.r,max(suma.g,suma.b));
  vec3 base=c*(1.0-ao);
  float lum=dot(c,vec3(0.2126,0.7152,0.0722));
  // Las zonas ya claras reciben menos: la luz abre la sombra, no quema la fachada.
@@ -189,6 +190,8 @@ void fragment(){
   float velo=(1.0-exp(-abs(hueco)*0.085*corre))*smoothstep(3.0,11.0,lejos)*niebla;
   fin=mix(fin,bruma+suma*0.10,min(velo,0.55));
  }
- fin+=aire;
+ // Se funde como una pantalla: aviva lo oscuro y no lava lo que ya tiene luz.
+ aire/=1.0+max(aire.r,max(aire.g,aire.b));
+ fin+=aire*(1.0-0.75*smoothstep(0.05,0.55,dot(fin,vec3(0.2126,0.7152,0.0722))));
  ALBEDO=mix(c,fin,entrada);
 }
