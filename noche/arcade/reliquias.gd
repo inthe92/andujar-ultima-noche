@@ -99,7 +99,7 @@ func montar(parent:Node3D):
  if parent.has_node("Reliquias"):parent.get_node("Reliquias").free()
  vista=Node3D.new();vista.name="Reliquias";parent.add_child(vista);nodos=[]
  var aro=CylinderMesh.new();aro.top_radius=.62;aro.bottom_radius=.62;aro.height=.03;aro.radial_segments=16
- var haz=CylinderMesh.new();haz.top_radius=.07;haz.bottom_radius=.16;haz.height=5.;haz.radial_segments=6;haz.cap_top=false;haz.cap_bottom=false
+ var haz=CylinderMesh.new();haz.top_radius=.07;haz.bottom_radius=.16;haz.height=3.4;haz.radial_segments=6;haz.cap_top=false;haz.cap_bottom=false
  var negrita=FontVariation.new();negrita.base_font=preload("res://noche/arcade/hud_metal.gd").TIPOGRAFIA
  negrita.variation_opentype={2003265652:700};negrita.variation_embolden=.6
  for i in MAX:
@@ -108,10 +108,10 @@ func montar(parent:Node3D):
   mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;mat.blend_mode=BaseMaterial3D.BLEND_MODE_ADD
   for m in [aro,haz]:
    var pieza=MeshInstance3D.new();pieza.mesh=m;pieza.material_override=mat;pieza.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-   raiz.add_child(pieza);pieza.position.y=.04 if m==aro else 2.5
+   raiz.add_child(pieza);pieza.position.y=.04 if m==aro else 4.1
   var s=Sprite3D.new();s.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y;s.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST;raiz.add_child(s)
   var l=Label3D.new();l.font=negrita;l.font_size=64;l.pixel_size=.0044;l.outline_size=12;l.outline_modulate=Color("#120b08");l.line_spacing=-14.;l.render_priority=2;l.outline_render_priority=1;l.vertical_alignment=VERTICAL_ALIGNMENT_BOTTOM;l.billboard=BaseMaterial3D.BILLBOARD_ENABLED;l.width=420.;l.autowrap_mode=TextServer.AUTOWRAP_WORD;raiz.add_child(l)
-  l.position.y=1.62
+  l.position.y=1.82
   nodos.append({"raiz":raiz,"mat":mat,"icono":s,"nombre":l})
 func render(b):
  if not is_instance_valid(vista):return
@@ -123,6 +123,6 @@ func render(b):
   n.raiz.position=r.p;n.raiz.show()
   n.mat.albedo_color=Color(col,.42 if elegida else .2)
   n.icono.texture=Arte.icono(ICONO_OTRAS if r.id==OTRAS else b.carta(r.id).icono)
-  n.icono.pixel_size=(1.15 if elegida else .95)/maxf(1.,n.icono.texture.get_height())
-  n.icono.position.y=.95+.09*sin(reloj*3.+i)
+  n.icono.pixel_size=(1.5 if elegida else 1.25)/maxf(1.,n.icono.texture.get_height())
+  n.icono.position.y=.98+.09*sin(reloj*3.+i)
   n.nombre.text="CAMBIAR" if r.id==OTRAS else b.carta(r.id).nombre;n.nombre.modulate=col

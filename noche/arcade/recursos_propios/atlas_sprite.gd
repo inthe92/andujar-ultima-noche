@@ -3,6 +3,10 @@ extends RefCounted
 ## Las instancias conservan el presupuesto anterior y una sola textura/lote.
 const OBJETOS="res://noche/arcade/recursos_propios/objetos_romeros.png"
 const BARRILES="res://noche/arcade/recursos_propios/barriles_romeros.png"
+const RELIQUIAS="res://noche/arcade/recursos_propios/reliquias.png"
+# Los iconos a partir de éste salen del atlas de reliquias, cuatro por fila.
+const RELIQUIA=100
+const C_RELIQUIA=144
 const C=192
 const COLS=6
 const FILAS=5
@@ -42,9 +46,15 @@ static func region(celda:int)->Rect2:
  return Rect2((celda%COLS)*C,floori(float(celda)/COLS)*C,C,C)
 static func icono(celda:int)->Texture2D:
  if iconos.has(celda):return iconos[celda]
- var t=textura(OBJETOS)
+ var reliquia:bool=celda>=RELIQUIA
+ var t=textura(RELIQUIAS if reliquia else OBJETOS)
  if not t:return null
- var r=AtlasTexture.new();r.atlas=t;r.region=region(celda);r.filter_clip=true
+ var r=AtlasTexture.new();r.atlas=t
+ if reliquia:
+  var n=celda-RELIQUIA
+  r.region=Rect2((n%4)*C_RELIQUIA,floori(n/4.)*C_RELIQUIA,C_RELIQUIA,C_RELIQUIA);r.filter_clip=true
+  iconos[celda]=r;return r
+ r.region=region(celda);r.filter_clip=true
  # Los iconos pequeños provienen de una franja original de ~128 píxeles.
  # Mostrar su región nativa sin reducir su tamaño visual en el nuevo atlas.
  if celda>=17 and celda<=26:r.region=Rect2(r.region.position+Vector2(24,24),Vector2(144,144))

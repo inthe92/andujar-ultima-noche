@@ -86,6 +86,12 @@ func run():
   g._physics_process(1./60.);siempre=siempre and g.state=="play";vistas=maxi(vistas,b.reliquias.puestas.size())
  check(d.superadas==3 and vistas>=3 and siempre,"El jefe suelta las reliquias y la partida no se para ni un paso")
  check(d.ronda==4 and d.vivos(sim)+d.pendientes>0 and b.reliquias.puestas.size()>=3,"La oleada siguiente empieza con las reliquias aún en el suelo")
+ var Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd");var nuevos=[]
+ for id in Ben.CARTAS:
+  var c=Ben.CARTAS[id]
+  if Arte.icono(c.icono)==null or not Rect2(Vector2.ZERO,Arte.icono(c.icono).atlas.get_size()).encloses(Arte.icono(c.icono).region):check(false,"Icono de "+id)
+  if c.get("arma",false) or c.get("evolucion",false):nuevos.append(c.icono)
+ check(nuevos.size()==12 and nuevos.all(func(n):return nuevos.count(n)==1 and n>=Arte.RELIQUIA),"Doce iconos propios, sin repetir")
  # Guardado con mejoras, y guardado antiguo sin ellas.
  b.niveles={"animas":2,"sangre":1};b.oferta=["rebote","ojo","r_vida"];b.nivel_jugador=7;b.bajas=5;b.extra=2;b.angel=true
  var s=b.guardar()

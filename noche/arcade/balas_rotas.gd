@@ -20,7 +20,7 @@ var rayos:Array=[]
 var reloj_brasa:=0.
 var contagios:Array=[]
 var lote:MultiMeshInstance3D
-var fuegos:MultiMeshInstance3D # la llama del atlas del juego, una por ánima
+var fuegos:MultiMeshInstance3D # la bala con calavera, una por ánima
 
 func limpiar():animas.clear();rayos.clear();contagios.clear()
 func estalla_ardiendo(b,e):
@@ -118,12 +118,22 @@ func montar(parent:Node3D):
  mm.instance_count=MAX_ANIMAS+MAX_RAYOS;mm.visible_instance_count=0
  lote=MultiMeshInstance3D.new();lote.name="BalasRotas";lote.multimesh=mm;lote.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  parent.add_child(lote)
- fuegos=Arte.lote(lote,Arte.OBJETOS,Arte.COLS,Arte.FILAS,MAX_ANIMAS)
+ fuegos=Arte.lote(lote,Arte.RELIQUIAS,4,3,MAX_ANIMAS)
 func trazo(i:int,a:Vector3,b:Vector3,grueso:float,col:Color):
  var dir=b-a;var largo=maxf(.01,dir.length());dir/=largo
  var arriba=Vector3.UP if absf(dir.y)<.95 else Vector3.RIGHT
  lote.multimesh.set_instance_transform(i,Transform3D(Basis.looking_at(dir,arriba).scaled_local(Vector3(grueso,grueso,largo)),(a+b)*.5))
  lote.multimesh.set_instance_color(i,col)
+# El dibujo apunta arriba a la derecha. Se gira hacia donde vuela en pantalla y
+# se refleja al ir a la izquierda, para que la calavera nunca quede boca abajo.
+func poner_anima(i:int,en:Vector3,v:Vector3,cam:Camera3D):
+ var hacia:Vector3=cam.global_position-en if is_instance_valid(cam) else Vector3.BACK
+ var cara=Basis(Vector3.UP,atan2(hacia.x,hacia.z))
+ var plano=Vector2(v.dot(cara.x),v.y);var reflejo=-1. if plano.x<0. else 1.
+ var giro=0. if plano.length()<VEL*.12 else atan2(plano.y,absf(plano.x))-PI*.25
+ var b=cara*Basis(Vector3.BACK,giro*reflejo)
+ fuegos.multimesh.set_instance_transform(i,Transform3D(b.scaled_local(Vector3(.6*reflejo,.6,1.)),en))
+ fuegos.multimesh.set_instance_custom_data(i,Color(0.,0.,0.,1.))
 func render():
  if not is_instance_valid(lote):return
  var i=0;var n=0;var cam=lote.get_viewport().get_camera_3d()
@@ -131,7 +141,7 @@ func render():
   var en=Suave.punto(a);var dir:Vector3=a.v.normalized();var col=ORO if a.gun>=0 else BRASA
   # La estela no pasa del sitio donde nació: nunca tapa la cámara.
   trazo(i,en-dir*minf(1.1,en.distance_to(a.desde)),en,.035,Color(col,.55));i+=1
-  if fuegos:Arte.poner(fuegos,n,Arte.FUEGO,en,Vector2(.42,.42),cam);n+=1
+  if fuegos:poner_anima(n,en,a.v,cam);n+=1
  for r in rayos:
   trazo(i,r.a,r.b,.07,Color(AZUL,clampf(r.t/.16,0.,1.)));i+=1
  lote.multimesh.visible_instance_count=i

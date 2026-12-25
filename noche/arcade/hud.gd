@@ -4,12 +4,14 @@ const Metal=preload("res://noche/arcade/hud_metal.gd")
 const ALMA=Metal.ALMA
 const ORO=Metal.ORO
 const PORTADA="res://noche/arcade/marca/logo.png"
+const TABERNA="res://noche/arcade/recursos_propios/taberna.webp"
 const CIELO="res://noche/arcade/recursos_propios/cielo_infernal.png"
 var decor=Metal.new()
 var indicador_remate=preload("res://noche/arcade/indicador_remate.gd").new()
 var mostrar_fps:=true
 # Sólo ocupan memoria mientras se ve la portada.
 var portada:Texture2D
+var taberna:Texture2D # sólo en memoria mientras se ve
 var cielo:Texture2D
 var records=preload("res://noche/arcade/records.gd").new()
 
@@ -75,6 +77,7 @@ func dibujar(g):
  var cx=w*.5
  decor.empezar(g)
  if g.state!="title" or g.menu_arcade.vista!="principal":portada=null;cielo=null
+ if g.menu_arcade.vista!="taberna" or g.state!="title":taberna=null
  var d=g.sim.arcade
  if d==null:return
  if g.touch and g.state=="play":dibujar_tactil(g,d,w,h);return
@@ -174,7 +177,12 @@ func losa_menu(g,w:float,h:float,arriba:float,abajo:float,margen:float):
 func dibujar_menu_arcade(g,w:float,h:float):
  var m=g.menu_arcade;var cx=w*.5
  fondo(g,w,h,Color("#080605d9") if m.vista!="taberna" else Color("#0b0908f2"))
- if m.vista=="taberna":Roge.taberna(self,g,w,h);return
+ if m.vista=="taberna":
+  if taberna==null:taberna=load(TABERNA)
+  # Cubre la pantalla entera; en vertical se ve el lado de la lumbre.
+  var tam:Vector2=taberna.get_size();var k=maxf(w/tam.x,h/tam.y);var trozo=Vector2(w,h)/k
+  decor.trozo(taberna,Rect2(0.,0.,w,h),Rect2((tam-trozo)*Vector2(.94 if h>w else .5,.5),trozo),Color(.62,.58,.58))
+  Roge.taberna(self,g,w,h);return
  if m.vista=="ajustes":
   var primera:Rect2=m.rectangulo(g,0)
   var cuerpo=clampi(int(h*.066),28,40);var y=maxf(primera.position.y-18.,cuerpo*.9)

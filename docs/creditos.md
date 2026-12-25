@@ -83,6 +83,9 @@ Diseño visual de Sebastián y su equipo para Andújar, a partir de las hojas de
 Diseños suministrados por Sebastián para munición, premios, medallas, iconos y barriles animados. En la edición distribuible únicamente se incluyen los recortes preparados para el motor; no las láminas de trabajo completas.
 La secuencia visual de incendio de naranjos y plátanos de sombra también parte de láminas propias suministradas por Sebastián.
 
+### Reliquias y La Taberna
+Doce iconos de mejoras, la bala perseguidora y el fondo de La Taberna, generados por Sebastián con Gemini para Andoomjar y recortados con `tools/preparar_reliquias.py`. Las láminas completas permanecen locales.
+
 ### Arsenal visual propio
 Ilustraciones de primera persona suministradas por Sebastián para pistola, escopeta, motosierra, fusil, escopeta doble, desbrozadora infernal y lanzacohetes de arcade; recortes y animaciones de presentación del videojuego. Las ocho perspectivas de las seis armas recogibles proceden también de la hoja de sprites suministrada por Sebastián. Los originales completos permanecen locales. Los demás sprites del arsenal publicado y los sonidos libres mantienen su atribución BSD Freedoom.
 
