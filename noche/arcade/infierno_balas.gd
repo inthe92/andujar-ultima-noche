@@ -11,7 +11,7 @@ const MORADA=1 # te sigue un momento
 const AZUL=2 # se rompe a tiros
 const ROJA=3 # va baja: se salta
 const TONOS=[Color("#ff8a2b"),Color("#c06bff"),Color("#4cc4ff"),Color("#ff3b2e")]
-const LECCION=["BOLAS NARANJAS · CUÉLATE ENTRE ELLAS","BOLAS MORADAS · TE SIGUEN, ESQUIVA TARDE","BOLAS AZULES · RÓMPELAS A TIROS","ONDA ROJA · ¡SALTA!"]
+const LECCION=["CALAVERAS · CUÉLATE ENTRE ELLAS","OJOS · TE SIGUEN, ESQUIVA TARDE","ALMAS DE HIELO · RÓMPELAS A TIROS","OLA DE LAVA · ¡SALTA!"]
 const ALTO=1.05
 const BAJO=.42
 const RADIO=.27 # de la bala
@@ -25,6 +25,11 @@ const REPASO=6 # cada cuántos pasos mira cada bala si topa con una pared
 const GIRO=1.15 # radianes por segundo que corrige una morada
 const PERSIGUE=1.5
 const ROCES_CAJA=10
+const ATLAS="res://noche/arcade/recursos_propios/balas_jefes.png"
+# Tamaño de la celda en metros; el cuerpo dibujado mide lo que hiere.
+const CELDA=[1.22,1.26,1.12,1.10]
+const CHISPAS=24
+const CHISPA=.30
 static var vistas:Dictionary={}
 var tactil:=false
 var n:=0
@@ -51,11 +56,12 @@ var racha_t:=0.
 var sonidos:Array=[]
 var lote:MultiMeshInstance3D
 var reloj:=0.
+var chispas:Array=[] # [sitio, tiempo, tipo]
 func _init():
  pos.resize(MAX);previa.resize(MAX);vel.resize(MAX);resta.resize(MAX);edad.resize(MAX);espera.resize(MAX)
  curva.resize(MAX);suelo.resize(MAX);dano.resize(MAX);tipo.resize(MAX);rozada.resize(MAX)
 func limpiar():
- callar();n=0;cuenta.clear();ultimo=-1;pausa=PRIMERA;racha=0;racha_t=0.;sonidos.clear()
+ callar();n=0;chispas.clear();cuenta.clear();ultimo=-1;pausa=PRIMERA;racha=0;racha_t=0.;sonidos.clear()
  if is_instance_valid(lote):lote.multimesh.visible_instance_count=0
 func callar():
  if not turno.is_empty():
@@ -186,6 +192,9 @@ func bala(sim,at:Vector3,rumbo:Vector3,v:float,k:int,sale:float,dobla:=0.,quieta
  var i=n;n+=1
  pos[i]=p;previa[i]=p;vel[i]=(llano+UP*rumbo.y)*v;resta[i]=VIDA;edad[i]=0.;espera[i]=quieta;curva[i]=dobla
  suelo[i]=p.y-(BAJO if k==ROJA else ALTO);dano[i]=turno.dano if not turno.is_empty() else 6;tipo[i]=k;rozada[i]=0
+func estallar(i:int):
+ if chispas.size()>=CHISPAS:chispas.pop_front()
+ chispas.append([pos[i],0.,tipo[i]])
 func quitar(i:int):
  n-=1
  if i==n:return
@@ -195,6 +204,8 @@ func quitar(i:int):
 # --- El vuelo -------------------------------------------------------------------
 func actualizar(sim,d,p,dt:float):
  reloj+=dt;racha_t=maxf(0.,racha_t-dt)
+ for c in chispas:c[1]+=dt
+ while not chispas.is_empty() and chispas[0][1]>=CHISPA:chispas.pop_front()
  if racha_t<=0.:racha=0
  if d.bomba.manda():
   if n>0 or not turno.is_empty():limpiar()
@@ -220,7 +231,8 @@ func actualizar(sim,d,p,dt:float):
   elif curva[i]!=0. and edad[i]<2.2:v=v.rotated(UP,curva[i]*dt);vel[i]=v
   if (pasos+i)%REPASO==0 or edad[i]<=dt*1.5:
    var luego:Vector3=q+v*dt*(REPASO+1)
-   if not sim.level.visible(q,luego):resta[i]=minf(resta[i],0.)
+   if not sim.level.visible(q,luego):
+    resta[i]=minf(resta[i],0.);estallar(i)
    else:suelo[i]=sim.level.surface(q.x,q.z,q.y)
   if resta[i]<=0. or q.y<suelo[i]+.12:quitar(i);i-=1;continue
   q+=v*dt;pos[i]=q
@@ -229,7 +241,7 @@ func actualizar(sim,d,p,dt:float):
    i-=1;continue
   var dy:float=q.y-clampf(q.y,pies,cara);var dist:float=sqrt(lejos+dy*dy)
   if dist<RADIO+CUERPO and not rueda and p.safe<=0.:
-   sim.wound(p,dano[i],-v);d.resaca.graficos.crear(q,d.resaca.graficos.IMPACTO,.9)
+   sim.wound(p,dano[i],-v);estallar(i)
    rozada[i]=2;quitar(i);i-=1;continue
   if rozada[i]==0:
    if dist<ROCE and (p.safe<=0. or rueda):rozada[i]=1
@@ -247,7 +259,7 @@ func roce(d,p,cuanto:int):
  if d.botin.recoger(p,{"k":d.botin.tipo(gun),"gun":gun,"amount":cuantas}):p.note=1.3;p.msg="POR LOS PELOS · %s +%d"%[d.botin.NOMBRES[d.botin.tipo(gun)],cuantas]
 func deshacer(d):
  d.puntuacion+=10*n
- for i in mini(n,7):d.resaca.graficos.crear(pos[i*maxi(1,n/7)],d.resaca.graficos.IMPACTO,.8)
+ for i in mini(n,CHISPAS):estallar(i*maxi(1,n/mini(n,CHISPAS)))
  n=0;callar();pausa=maxf(pausa,1.2)
 # Un tiro rompe lo azul que lleva delante sin gastarse: también llega al jefe.
 func disparar(sim,d,p,eye:Vector3,front:Vector3,rows:Array):
@@ -264,36 +276,38 @@ func romper(d,p,eye:Vector3,front:Vector3,tope:float,ancho:float,sube:float,sim)
   var margen:float=ancho+.02*avance
   if (delta-front*avance).slide(UP).length()>margen or (sube<INF and absf(delta.y-sube*avance)>margen+.1):continue
   if not sim.level.visible(eye,pos[i]):continue
-  d.resaca.graficos.crear(pos[i],d.resaca.graficos.IMPACTO,.9);quitar(i);rotas+=1
+  estallar(i);quitar(i);rotas+=1
   if rotas>=6:break
  if rotas>0:d.puntuacion+=10*rotas;roce(d,p,rotas)
 func explosion(at:Vector3,radio:float):
  for i in range(n-1,-1,-1):
-  if tipo[i]==AZUL and pos[i].distance_squared_to(at)<radio*radio:quitar(i)
+  if tipo[i]==AZUL and pos[i].distance_squared_to(at)<radio*radio:estallar(i);quitar(i)
 
 # --- Dibujo ---------------------------------------------------------------------
 func montar(parent:Node3D):
  limpiar()
  if parent.has_node("InfiernoBalas"):parent.get_node("InfiernoBalas").free()
  var quad=QuadMesh.new();quad.size=Vector2.ONE
- var mat=ShaderMaterial.new();mat.shader=preload("res://noche/arcade/infierno_balas.gdshader");quad.material=mat
+ var mat=ShaderMaterial.new();mat.shader=preload("res://noche/arcade/infierno_balas.gdshader");mat.set_shader_parameter("atlas",load(ATLAS));quad.material=mat
  var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_custom_data=true;mm.mesh=quad
- mm.instance_count=MAX*2+1;mm.visible_instance_count=0
+ mm.instance_count=MAX*2+1+CHISPAS;mm.visible_instance_count=0
  lote=MultiMeshInstance3D.new();lote.name="InfiernoBalas";lote.multimesh=mm;lote.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  lote.custom_aabb=AABB(Vector3(-400,-20,-400),Vector3(800,80,800))
  parent.add_child(lote)
 func render():
  if not is_instance_valid(lote):return
  var mm=lote.multimesh;var cam=lote.get_viewport().get_camera_3d()
- if (n==0 and turno.is_empty()) or not is_instance_valid(cam):mm.visible_instance_count=0;return
+ if (n==0 and turno.is_empty() and chispas.is_empty()) or not is_instance_valid(cam):mm.visible_instance_count=0;return
  var cara:Basis=lote.global_basis.orthonormalized().inverse()*cam.global_basis.orthonormalized()
  var tumbada=Basis(Vector3.RIGHT,-PI*.5);var ojo:Vector3=lote.to_local(cam.global_position)
  for i in n:
   var at:Vector3=Suave.entre(previa[i],pos[i]) if Suave.tramo<1. else pos[i]
-  var nace:float=minf(1.,.35+edad[i]*5.);var tam:float=.54*nace*clampf(at.distance_to(ojo)*.42,.45,1.)
+  var nace:float=minf(1.,.35+edad[i]*5.);var tam:float=CELDA[tipo[i]]*nace*clampf(at.distance_to(ojo)*.42,.45,1.)
   # Mientras espera late más pequeña: aún no hiere.
   if espera[i]>0.:tam*=.62+.12*sin(reloj*14.)
-  var dato=Color(float(tipo[i])/8.,fposmod(edad[i]*.9+i*.13,1.),0.,1.)
+  # La lava va pegada al suelo: al encoger baja, no flota.
+  if tipo[i]==ROJA:at.y-=(CELDA[ROJA]-tam)*.38
+  var dato=Color(float(tipo[i])/8.,fposmod(edad[i]*2.4+i*.13,1.),0.,1.)
   mm.set_instance_transform(i*2,Transform3D(cara.scaled_local(Vector3(tam,tam,1.)),at))
   mm.set_instance_custom_data(i*2,dato)
   # La mancha del suelo dice a qué distancia pasa de verdad.
@@ -302,11 +316,15 @@ func render():
   mm.set_instance_custom_data(i*2+1,dato)
  var total=n*2
  if not turno.is_empty() and turno.t<AVISO:
-  var e=turno.e;var u:float=turno.t/AVISO;var tam:float=lerpf(4.2,.7,u*u)
+  var e=turno.e;var u:float=turno.t/AVISO;var tam:float=lerpf(5.2,1.1,u*u)
   var pecho:Vector3=e.p+UP*e.brutal_altura*.6
   # Un aro que se cierra sobre el pecho: cuando llega, dispara.
   mm.set_instance_transform(total,Transform3D(cara.scaled_local(Vector3(tam,tam,1.)),pecho+(ojo-pecho).normalized()*(e.brutal_radio+.25)))
-  mm.set_instance_custom_data(total,Color(turno.tono/8.,fposmod(reloj*2.,1.),.5,1.));total+=1
+  mm.set_instance_custom_data(total,Color(turno.tono/8.,minf(.99,u),.5,1.));total+=1
+ for c in chispas:
+  var tam:float=1.15+.5*c[1]/CHISPA
+  mm.set_instance_transform(total,Transform3D(cara.scaled_local(Vector3(tam,tam,1.)),c[0]+(ojo-c[0]).normalized()*.15))
+  mm.set_instance_custom_data(total,Color(c[2]/8.,minf(.99,c[1]/CHISPA),.25,1.));total+=1
  mm.visible_instance_count=total
 # Lo que viene por la espalda se señala en el borde, del color de la bala.
 func avisos(p)->Array:

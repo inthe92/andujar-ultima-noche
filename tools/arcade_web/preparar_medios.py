@@ -49,6 +49,7 @@ if __name__=='__main__':
  print(json.dumps({a:tira(a) for a in JEFES}))
  logo=abrir(ROOT/'noche/arcade/marca/logo.png');logo=logo.crop(logo.getbbox());logo.thumbnail((1200,1200),Image.LANCZOS);guardar(logo,'logo.webp',quality=84)
  guardar(abrir(ARTE/'iconos_armas.png'),'armas.webp',quality=84)
+ guardar(abrir(ARTE/'balas_jefes.png').crop((0,0,512,512)),'balas.webp',lossless=True)
  guardar(abrir(ARTE/'hud_metal/cartela.png'),'marco.webp',quality=88)
  guardar(Image.open(ARTE/'leyendas.webp').convert('RGB'),'archivo.webp',quality=80)
  fuente()

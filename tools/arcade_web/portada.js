@@ -1,4 +1,4 @@
-// Portada: vídeos, archivo de jefes, balas y pestañas. Nada de esto queda en
+// Portada: vídeos, archivo de jefes, arsenal y pestañas. Nada de esto queda en
 // memoria al jugar: portadaCargando() la desmonta entera.
 (function(){
  const $=id=>document.getElementById(id)
@@ -81,24 +81,6 @@
  const cerca=new IntersectionObserver(([e])=>{if(e.isIntersecting){elegir(JEFES[Math.floor(Math.random()*8)].id);cerca.disconnect()}},{root:main,rootMargin:'600px'})
  cerca.observe($('leyendas'));vigias.push(cerca)
 
- // Las cuatro balas, con la silueta de cada una dentro del juego.
- const TONOS=[['#7a2a06','#ff9a1e','#fff3c0'],['#3c0a5e','#b32cf0','#f6e6ff'],['#063a66','#27a8ff','#e2f8ff'],['#5a0505','#ff3020','#ffd9c8']]
- const FORMA=[
-  (x,y)=>Math.hypot(x,y)+Math.cos(Math.atan2(y,x)*8)*.55,
-  (x,y)=>Math.hypot(x,y)+Math.cos(Math.atan2(y,x)*4+.8)*.8,
-  (x,y)=>(Math.abs(x)+Math.abs(y))*.88,
-  (x,y)=>Math.hypot(x*.92,y*1.75)
- ]
- for(const c of document.querySelectorAll('[data-bala]')){
-  const k=+c.dataset.bala,p=c.getContext('2d')
-  for(let y=-8;y<=8;y++)for(let x=-8;x<=8;x++){
-   const r=FORMA[k](x,y)
-   const tono=k===2?(r>7.2?null:r>5.6?0:r>3.9?1:r>2.2?0:2):r>7.7?null:r>6.2?0:r>3.5?1:2
-   if(tono===null)continue
-   p.fillStyle=TONOS[k][tono];p.fillRect(x+8,y+8,1,1)
-  }
- }
-
  ;['Pistola','Escopeta','Escopeta doble','Fusil','Motosierra','Desbrozadora','Lanzacohetes','Ballesta','Lanzallamas','Puños berserk','Granada','Bomba infernal'].forEach((nombre,i)=>{
   const li=document.createElement('li'),f=document.createElement('i')
   f.style.backgroundPosition=(i%4)*100/3+'% '+Math.floor(i/4)*50+'%';li.append(f,nombre);$('armas').append(li)
@@ -117,11 +99,11 @@
  if(tactil)pestana($('p-movil'))
 
  const CONSEJOS=[
-  'Las balas azules se rompen a tiros.',
+  'Las almas de hielo se rompen a tiros.',
   'Tumbar a un jefe borra todas sus balas.',
   'Diez balas que te pasan rozando son media caja de munición.',
   tactil?'Doble toque en la palanca y esquivas.':'Con la X esquivas hacia donde corres.',
-  'Las ondas rojas van por el suelo. Salta.'
+  'La lava va por el suelo. Salta.'
  ]
  window.portadaCargando=()=>{
   vigias.forEach(v=>v.disconnect());clearInterval(gesto)

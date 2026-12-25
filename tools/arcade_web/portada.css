@@ -71,7 +71,8 @@ figcaption{color:var(--ceniza);font-size:1.05rem;margin-top:8px}
 .caras .oculta img{filter:brightness(0) drop-shadow(0 0 3px #ff5a2b)}
 
 .balas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin:44px 0 30px}
-.balas canvas{display:block;width:102px;height:102px;image-rendering:pixelated;margin-bottom:14px}
+.balas i{display:block;width:192px;max-width:100%;aspect-ratio:1;background:url(medios/balas.webp) 0 calc(var(--fila)*100%/3)/400% 400%;image-rendering:pixelated;margin:0 0 4px -26px;animation:arde .48s steps(4) infinite}
+@keyframes arde{to{background-position-x:133.333%}}
 
 #arsenal{background:var(--piedra)}
 .armas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:34px 22px;margin-top:44px}
@@ -130,4 +131,4 @@ progress::-moz-progress-bar{background:linear-gradient(#ffb25a,#c93a17)}
  #controles dl{columns:1}
 }
 @media (max-height:560px){.barra nav{display:none}.cartel{min-height:330px}.titulo{top:3svh}.titulo img{max-height:52svh}.titulo p{display:none}.grande{font-size:1.7rem}#opciones-juego{bottom:2svh}#inicio .nota:not(#diagnostico){display:none}#loading img{max-height:38svh}#consejo{min-height:0}}
-@media (prefers-reduced-motion:reduce){#status{scroll-behavior:auto}*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){#status{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
