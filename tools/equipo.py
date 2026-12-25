@@ -178,6 +178,7 @@ def pruebas():
                              ("arcade_retrato", "ARCADE RETRATO · 0 fallos"),
                              ("arcade_cofrade_maza", "ARCADE COFRADE MAZA · 0 fallos"),
                              ("arcade_muertes", "ARCADE MUERTES · 0 fallos"),
+                             ("arcade_caida", "ARCADE CAIDA · 0 fallos"),
                              ("arcade_acciones", "ARCADE ACCIONES · 0 fallos"),
                              ("arcade_acciones_fpp", "ARCADE ACCIONES FPP HD · 0 fallos"),
                              ("fragmentos_demonios", "ARCADE FRAGMENTOS · 0 fallos"),

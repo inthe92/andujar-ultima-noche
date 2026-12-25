@@ -5,6 +5,7 @@ extends RefCounted
 # quedan fuera del elenco activo, también si se instaló un PK3 privado.
 const ROOT_PROPIO="res://noche/arcade/recursos_propios/"
 const Suave=preload("res://noche/arcade/suavizado.gd")
+const Caida=preload("res://noche/arcade/caida.gd")
 const Bordes=preload("res://noche/arcade/bordes.gd")
 const Clan=preload("res://noche/cofradia.gd")
 const Behavior=preload("res://noche/conducta.gd")
@@ -465,6 +466,9 @@ func registrar_muerte(e)->bool:
  e.arcade_muerte_registrada=true
  var copia:Dictionary=e.duplicate()
  copia.life=0
+ # Sin la posición del paso anterior: congelada en la copia, dejaba el cuerpo
+ # dibujado a media altura en pantallas que no van justas a 60.
+ copia.erase("previa")
  orden_muerte+=1
  muertes[indice]={"e":copia,"t":0.,"orden":orden_muerte,"terminada":false,"t_ceniza":0.,"propio":manifest.has(copia.get("brutal","")),"origen":copia.p}
  cadaveres[indice].hide()
@@ -508,13 +512,16 @@ func avanzar_muertes(dt:float,cam:Vector3,reloj:float,nivel,solo_id:int=-1):
   m.t=minf(DURACION_MUERTE,m.t+paso)
   var fase=clampf(m.t/DURACION_MUERTE,0.,1.)
   var e:Dictionary=m.e
-  if not m.has("suelo"):m.suelo=nivel.surface(m.origen.x,m.origen.z,m.origen.y)
-  var suelo:float=m.suelo
+  if not m.has("destino"):m.destino=Caida.sitio(nivel,m.origen)
+  var destino:Vector3=m.destino
+  var suelo:float=destino.y
   var sp=cadaveres[i]
   if m.propio:
    e.fase_muerte_visual=fase
-   e.p=m.origen
-   if m.origen.y>suelo+.05:e.p.y=lerpf(m.origen.y,suelo,smoothstep(0.,.38,fase))
+   e.p=destino
+   if m.origen.y>suelo+.05:
+    var u:float=clampf(m.t/Caida.segundos(m.origen.y-suelo),0.,1.)
+    e.p=m.origen.lerp(destino,u);e.p.y=lerpf(m.origen.y,suelo,u*u)
    sp.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y;sp.basis=Basis.IDENTITY;sp.modulate=Color.WHITE
    # Tras una ejecución el cuerpo ya vuela en trozos: no se dibuja también entero.
    if m.get("despiezado",false):sp.hide()
@@ -529,7 +536,7 @@ func avanzar_muertes(dt:float,cam:Vector3,reloj:float,nivel,solo_id:int=-1):
    var rumbo=cam-m.origen;rumbo.y=0.
    var yaw=atan2(rumbo.x,rumbo.z)
    sp.basis=Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-a)
-   sp.position=Vector3(m.origen.x,suelo+.045+h*.5*cos(a),m.origen.z)
+   sp.position=Vector3(destino.x,suelo+.045+h*.5*cos(a),destino.z)
    sp.modulate=Color.WHITE.lerp(Color(.38,.17,.10),smoothstep(.35,.60,fase))
    Bordes.sprite(sp)
    sp.show()

@@ -1,6 +1,7 @@
 extends RefCounted
 # Acciones ficticias inspiradas por los controles del mod, integradas en
 # la simulación arcade. Piscinas fijas: no se crean nodos por cada disparo.
+const Caida=preload("res://noche/arcade/caida.gd")
 const Suave=preload("res://noche/arcade/suavizado.gd")
 const Arms=preload("res://noche/armas.gd")
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
@@ -203,7 +204,7 @@ func actualizar(sim,d,p,dt):
    d.bendiciones.petardo(b.p)
    granadas.erase(b)
  for a in premios.duplicate():
-  a.t-=dt
+  a.t-=dt;Caida.avanzar(sim.level,a,dt)
   if a.t<=0.:premios.erase(a);continue
   if a.p.distance_squared_to(p.p)>2.25 or not sim.level.visible(p.p+Vector3.UP*.4,a.p+Vector3.UP*.4):continue
   otorgar(d,p,a.k)
@@ -232,7 +233,7 @@ func baja(d,p,e):
  soltar_premio(e.get("p",p.p),int(bajas/36)%4)
 func soltar_premio(at:Vector3,k:int):
  if premios.size()>=MAX_PREMIOS:premios.pop_front()
- premios.append({"p":at,"k":k,"t":45.})
+ premios.append({"p":at,"k":k,"t":45.,"suelto":true})
 func explotar(sim,d,p,at:Vector3,radio:float,dmg:float):
  d.resaca.pulso(sim,d,p,at,radio,dmg,Color("#ff9d38"))
  detonar_barriles(sim,d,p,at,radio)
@@ -321,7 +322,7 @@ func render(p):
  bonus.multimesh.visible_instance_count=premios.size()
  for i in premios.size():
   var a=premios[i]
-  var at:Vector3=a.p+Vector3.UP*(.40+.10*sin(reloj*3.))
+  var at:Vector3=a.p+Vector3.UP*(float(a.get("cae",0.))+.40+.10*sin(reloj*3.))
   if bonus.multimesh.use_custom_data:Arte.poner(bonus,i,ANTORCHA if a.k==Llamas.PREMIO else PREMIOS_ARTE[a.k],at+(Vector3.UP*.25 if a.k==Llamas.PREMIO else Vector3.ZERO),Vector2.ONE*(1.45 if a.k==Llamas.PREMIO else .86),raiz.get_viewport().get_camera_3d())
   else:
    bonus.multimesh.set_instance_transform(i,Transform3D(Basis(Vector3.UP,reloj*2.),at))

@@ -1,6 +1,7 @@
 extends RefCounted
 const Arms=preload("res://noche/armas.gd")
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
+const Caida=preload("res://noche/arcade/caida.gd")
 const MAX_CAJAS=36
 const CADA_ESPECIAL=7
 const CRANEOS=4 # Índice lógico, visual del atlas CALAVERA.
@@ -105,7 +106,7 @@ func baja(p,e,invita=false)->String:
 func caja(at:Vector3,k:int):
  if k<0 or k>=NOMBRES.size():return
  if cajas.size()>=MAX_CAJAS:cajas.pop_front()
- cajas.append({"p":at,"k":k,"t":70.})
+ cajas.append({"p":at,"k":k,"t":70.,"suelto":true})
 func reponer(p,k:int)->bool:
  var cambio=false
  match k:
@@ -131,6 +132,7 @@ func extra(p,gun:int,cuanto:int)->bool:
  return p.arcade_reserva[gun]>previo
 func actualizar(sim,p,dt):
  reloj+=dt;acumulado+=dt
+ for c in cajas:Caida.avanzar(sim.level,c,dt)
  if acumulado<.1:return
  var paso=acumulado;acumulado=0.
  for c in cajas.duplicate():
@@ -167,9 +169,9 @@ func render():
  for i in cajas.size():
   var c=cajas[i]
   if not is_instance_valid(cinta):
-   Arte.poner(cuerpo,i,Arte.CALAVERA if c.k==CRANEOS else c.k,c.p+Vector3.UP*(.27+.075*sin(reloj*2.+i)),Vector2(.76,.76),cam)
+   Arte.poner(cuerpo,i,Arte.CALAVERA if c.k==CRANEOS else c.k,c.p+Vector3.UP*(float(c.get("cae",0.))+.27+.075*sin(reloj*2.+i)),Vector2(.76,.76),cam)
   else:
-   var at:Vector3=c.p+Vector3.UP*(.20+.075*sin(reloj*2.+i))
+   var at:Vector3=c.p+Vector3.UP*(float(c.get("cae",0.))+.20+.075*sin(reloj*2.+i))
    var t=Transform3D(Basis(Vector3.UP,reloj*.85+i),at)
    cuerpo.multimesh.set_instance_transform(i,t);cuerpo.multimesh.set_instance_color(i,COLORES[c.k])
    cinta.multimesh.set_instance_transform(i,t)

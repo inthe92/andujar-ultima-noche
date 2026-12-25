@@ -1,5 +1,6 @@
 extends RefCounted
 ## Un único punto de control local de Arcade entre oleadas. Nunca serializa objetos.
+const Caida=preload("res://noche/arcade/caida.gd")
 const Arms=preload("res://noche/armas.gd")
 const Bendiciones=preload("res://noche/arcade/bendiciones.gd")
 const Leyendas=preload("res://noche/arcade/leyendas.gd")
@@ -212,6 +213,10 @@ func restaurar(sim)->bool:
    b.p=nuevos[i].p
   d.acciones.barriles.append(b)
  d.botin.cajas=datos.cajas.duplicate(true);d.acciones.premios=datos.premios.duplicate(true)
+ # Lo guardado a media caída, o en el aire por una versión anterior, termina de caer.
+ for fila in d.botin.cajas+d.acciones.premios:
+  for k in ["cae","vcae","suelto"]:fila.erase(k)
+  if absf(fila.p.y-Caida.sitio(sim.level,fila.p).y)>.05:fila.suelto=true
  for k in ACCIONES:d.acciones.set(k,datos.acciones[k])
  for k in BOTIN:d.botin.set(k,datos.botin[k])
  if coincidencias(d.naranjos.arboles,datos.arboles,["p"]):
