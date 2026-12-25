@@ -68,7 +68,8 @@ func weapon_offset(unit: float) -> Vector2:
 	var impulse=1.-smoothstep(0.,.24,age)
 	return (Vector2.DOWN*8.-last_direction*3.)*strength*impulse*(unit/540.)
 
-func veil(canvas: CanvasItem, size: Vector2, health: int, clock: float):
+# velo: cuánto pesa el lavado rojo. El Arcade lo baja porque ya dibuja su marco de sangre.
+func veil(canvas: CanvasItem, size: Vector2, health: int, clock: float, velo:=1.):
 	var pulse=1.-smoothstep(0.,FLASH_TIME,age)
 	var critical=0.
 	if health>0 and health<=25:
@@ -76,9 +77,9 @@ func veil(canvas: CanvasItem, size: Vector2, health: int, clock: float):
 	if pulse>0.:
 		var tint=Color("e32719").lerp(Color("f0a36d"),absorbed*.56)
 		if electric:tint=Color("69cfff")
-		tint.a=pulse*(.047+.137*strength)
+		tint.a=pulse*(.047+.137*strength)*velo
 		canvas.draw_rect(Rect2(Vector2.ZERO,size),tint)
-	var edge_opacity=pulse*(.20+.47*strength)+critical
+	var edge_opacity=(pulse*(.20+.47*strength)+critical)*velo
 	if edge_opacity>0.:
 		var edge=Color(.64,.032,.082,edge_opacity)
 		if electric and pulse>0.:edge=edge.lerp(Color(.05,.56,1.,edge_opacity),smoothstep(0.,.26,pulse))
