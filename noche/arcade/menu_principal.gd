@@ -28,6 +28,7 @@ func configurar(g,guardar:bool):
     g.deck.mandos.esquema=clampi(int(cfg.get_value("deck","mandos",0)),0,1)
   if g.grafica:
    g.grafica.efectos=clampi(int(cfg.get_value("imagen","efectos",g.grafica.efectos)),0,g.grafica.tope());g.grafica.escalado=clampi(int(cfg.get_value("imagen","escalado",g.grafica.escalado)),0,1);g.grafica.aplicar(g)
+   if g.grafica.pc:g.grafica.pantalla(g,bool(cfg.get_value("imagen","completa",OS.has_feature("template"))))
   aplicar_volumen(g)
  reiniciar(g)
 
@@ -51,7 +52,7 @@ func guardar_prefs(g):
  if not persistir:return
  var cfg=ConfigFile.new()
  cfg.set_value("audio","volumen",volumen)
- if g.grafica:cfg.set_value("imagen","efectos",g.grafica.efectos);cfg.set_value("imagen","escalado",g.grafica.escalado)
+ if g.grafica:cfg.set_value("imagen","efectos",g.grafica.efectos);cfg.set_value("imagen","escalado",g.grafica.escalado);cfg.set_value("imagen","completa",g.grafica.completa)
  if g.deck:
   for par in [["gyro",g.deck.gyro_activo],["vibracion",g.deck.vibracion.fuerza],["mandos",g.deck.mandos.esquema]]:cfg.set_value("deck",par[0],par[1])
  else:
@@ -96,6 +97,7 @@ func opciones(g)->Array:
   if g.grafica:
    a.append({"id":"efectos","txt":"EFECTOS · "+g.grafica.EFECTOS[g.grafica.efectos],"ajuste":true})
    if g.grafica.Luces.sirve():a.append({"id":"escalado","txt":"ESCALADO · "+g.grafica.ESCALADOS[g.grafica.escalado],"ajuste":true})
+  if g.grafica and g.grafica.pc:a.append({"id":"pantalla","txt":"PANTALLA · "+("COMPLETA" if g.grafica.completa else "VENTANA")})
   if g.perfil_deck and g.deck:
    a.append({"id":"vibracion","txt":"VIBRACIÓN · "+g.deck.vibracion.FUERZAS[g.deck.vibracion.fuerza],"ajuste":true})
    a.append({"id":"mandos","txt":"VER MANDOS"})
@@ -256,6 +258,7 @@ func activar(g,i:int,direccion:int=0):
   "assist":g.pad_input.ayuda_apuntado=not g.pad_input.ayuda_apuntado;guardar_prefs(g)
   "gyro":g.deck.gyro_activo=not g.deck.gyro_activo;guardar_prefs(g)
   "efectos":g.grafica.efectos=clampi(g.grafica.efectos+paso,0,g.grafica.tope());g.grafica.aplicar(g);guardar_prefs(g)
+  "pantalla":g.grafica.pantalla(g,not g.grafica.completa);guardar_prefs(g)
   "escalado":g.grafica.escalado=1-g.grafica.escalado;g.grafica.aplicar(g);guardar_prefs(g)
   "vibracion":
    var v=g.deck.vibracion;v.fuerza=clampi(v.fuerza+paso,0,3);v.golpe(.7,1.,.28);guardar_prefs(g)

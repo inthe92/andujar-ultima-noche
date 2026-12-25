@@ -77,6 +77,18 @@ func configurar_pc(g):
  aplicar(g);ultimo_ms=Time.get_ticks_msec()
  print("ARCADE PC · ",motor()," · ",RenderingServer.get_video_adapter_name()," · ",objetivo," FPS objetivo")
 
+var completa:=false
+func pantalla(g,entera:bool):
+ completa=entera
+ if "--ventana" in OS.get_cmdline_user_args():return
+ var modo=Window.MODE_FULLSCREEN if entera else Window.MODE_WINDOWED
+ var w:Window=g.get_window()
+ if w.mode==modo:return
+ w.mode=modo
+ if not entera:
+  var hueco:Rect2i=DisplayServer.screen_get_usable_rect(w.current_screen)
+  w.size=Vector2i(Vector2(hueco.size)*.75);w.position=hueco.position+(hueco.size-w.size)/2
+
 func tope()->int:return 5 if pc else 4
 
 func aplicar(g):
@@ -119,7 +131,7 @@ func resumen()->String:
 # Si algo impide usar la gráfica con Vulkan, que se vea: lo demás no importa.
 static func motor()->String:
  if RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_CPU:return "SIN GRÁFICA"
- return "Vulkan" if RenderingServer.get_current_rendering_driver_name()=="vulkan" else "OpenGL"
+ return {"vulkan":"Vulkan","metal":"Metal","d3d12":"Direct3D 12"}.get(RenderingServer.get_current_rendering_driver_name(),"OpenGL")
 
 # La API de sensores se comprobó en Godot 4.7.2. Sólo activar el
 # sensor físico; Steam Input virtual utiliza gyro como ratón, sin duplicarlo.

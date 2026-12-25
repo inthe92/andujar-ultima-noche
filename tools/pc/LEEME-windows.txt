@@ -1,0 +1,29 @@
+ANDOOMJAR · UNA ROMERÍA INFERNAL
+Edición Windows (64 bits) · beta
+
+ABRIR
+Descomprime la carpeta entera y abre Andoomjar.exe.
+El programa no está firmado: si Windows avisa, pulsa "Más información" y
+"Ejecutar de todas formas". Si el cortafuegos pregunta, permite redes privadas
+para poder jugar en cooperativo.
+
+JUGAR
+Sin conexión, sin cuenta y sin instalar nada. Empieza a pantalla completa;
+F11 (o Alt+Intro) cambia a ventana.
+
+TECLADO Y RATÓN
+WASD moverse · Espacio saltar · Mayús correr · Ratón apuntar y disparar
+Las demás teclas salen en Ajustes y en pantalla. También vale un mando.
+
+IMAGEN
+Efectos ULTRA de serie, con las texturas en alta. Si tu gráfica no llega a los
+FPS del monitor, el juego baja solo la nitidez y luego los efectos. En Ajustes
+puedes fijar un tope y elegir entre FSR 1 y FSR 2.
+
+COOPERATIVO (de dos a cuatro)
+Portada > COOPERATIVO > CREAR PARTIDA. Los demás, en la misma red, la ven en
+esa misma pantalla y entran; si no aparece, UNIRSE POR DIRECCIÓN con la que
+sale en la pausa de quien la creó.
+Por Internet, quien la crea tiene que abrir el puerto UDP 24589 en su router, o
+podéis usar todos la misma red privada (VPN).
+Todos necesitáis esta misma versión.

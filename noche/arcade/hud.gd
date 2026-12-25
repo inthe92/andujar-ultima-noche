@@ -234,7 +234,7 @@ func dibujar_menu_arcade(g,w:float,h:float):
   losa_menu(g,w,h,maxf(4.,y-cuerpo*1.15),16.,24.)
   decor.texto_fino(g,"AJUSTES",cx,y,w*.9,cuerpo,ORO)
   if g.touch and g.giroscopio.disponible:decor.texto_fino(g,"Giroscopio web: usa el botón superior del navegador.",cx,h*.975,w*.94,15,decor.TENUE)
-  elif g.perfil_deck:decor.texto_fino(g,g.deck.resumen(),cx,h*.965,w*.94,17,decor.TENUE)
+  elif g.grafica:decor.texto_fino(g,g.grafica.resumen(),cx,h*.965,w*.94,17,decor.TENUE)
   elif not g.touch:decor.texto_fino(g,"Flechas / D-pad · Aceptar / A · Atrás / B",cx,h*.965,w*.94,16,decor.TENUE)
  elif m.vista=="mandos":
   decor.texto_fino(g,"MANDOS",cx,h*.115,w*.9,44,ORO)

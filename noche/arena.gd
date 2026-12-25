@@ -1069,6 +1069,8 @@ func seguir_pulsaciones(event):
 		else:pad_input.press(event.index,event.position,false)
 
 func _input(event):
+	if grafica and grafica.pc and event is InputEventKey and event.pressed and not event.echo and (event.keycode==KEY_F11 or (event.keycode==KEY_ENTER and event.alt_pressed)):
+		grafica.pantalla(self,not grafica.completa);menu_arcade.guardar_prefs(self);return
 	if arcade_mode:
 		if event is InputEventJoypadButton and event.pressed or event is InputEventJoypadMotion and absf(event.axis_value)>.22:arcade_ultimo_mando=true
 		elif event is InputEventKey and event.pressed or event is InputEventMouseButton and event.pressed or event is InputEventMouseMotion and event.relative.length_squared()>4.:arcade_ultimo_mando=false

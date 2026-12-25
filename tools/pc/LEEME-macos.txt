@@ -1,0 +1,29 @@
+ANDOOMJAR · UNA ROMERÍA INFERNAL
+Edición macOS (Apple Silicon e Intel) · beta
+
+ABRIR
+Descomprime Andoomjar.zip y arrastra Andoomjar a Aplicaciones.
+La aplicación no está firmada con cuenta de Apple. La primera vez macOS la
+bloquea: Ajustes del Sistema > Privacidad y seguridad > "Abrir igualmente".
+Si pregunta por la red local, acéptalo para jugar en cooperativo.
+
+JUGAR
+Sin conexión, sin cuenta y sin instalar nada. Empieza a pantalla completa;
+F11 (o Alt+Intro) cambia a ventana.
+
+TECLADO Y RATÓN
+WASD moverse · Espacio saltar · Mayús correr · Ratón apuntar y disparar
+Las demás teclas salen en Ajustes y en pantalla. También vale un mando.
+
+IMAGEN
+Efectos ULTRA de serie, con las texturas en alta. Si tu gráfica no llega a los
+FPS del monitor, el juego baja solo la nitidez y luego los efectos. En Ajustes
+puedes fijar un tope y elegir entre FSR 1 y FSR 2.
+
+COOPERATIVO (de dos a cuatro)
+Portada > COOPERATIVO > CREAR PARTIDA. Los demás, en la misma red, la ven en
+esa misma pantalla y entran; si no aparece, UNIRSE POR DIRECCIÓN con la que
+sale en la pausa de quien la creó.
+Por Internet, quien la crea tiene que abrir el puerto UDP 24589 en su router, o
+podéis usar todos la misma red privada (VPN).
+Todos necesitáis esta misma versión.
