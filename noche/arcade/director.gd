@@ -449,12 +449,17 @@ func actualizar(sim,dt):
  if pendientes==1:siguiente=.65
  elif creados<cantidad or (not grupos.is_empty() and grupo_restante>0):siguiente=.9 if fallos_spawn>0 else .25
  else:terminar_grupo()
+# El aviso sólo promete lo que el arma en mano recibe de verdad.
+func aviso_caos(gun:int)->String:
+ if not Arms.firearm(gun):return "¡CAOS!  GOLPES RÁPIDOS · PUNTOS ×2"
+ return "¡CAOS!  PUNTOS ×2" if Arms.semiautomatica(gun) else "¡CAOS!  RÁFAGA GRATIS · PUNTOS ×2"
 func baja(p,e):
  demonios.registrar_muerte(e)
  var final_jefe:bool=e.get("jefe_arcade",false)
  var premio=500 if e.get("elite_arcade",false) else (250 if final_jefe else 0)
  zonas.creditos+=resaca.credito()+premio
- combo=mini(99,combo+1)
+ # Sin tope: el Caos salta cada ocho bajas y con un máximo dejaba de llegar.
+ combo+=1
  combo_tiempo=3.7
  mejor_combo=maxi(mejor_combo,combo)
  puntuacion+=(100*mini(6,1+int(combo/4))+(50 if e.k in [2,3,4,5,9,10,11] else 0))*(2 if caos_tiempo>0. else 1)
@@ -465,7 +470,7 @@ func baja(p,e):
   caos_activaciones+=1
   caos_tiempo=4.
   p.arcade_caos=true
-  anuncio="¡CAOS!  RÁFAGA GRATIS · PUNTOS ×2"
+  anuncio=aviso_caos(p.gun)
   aviso=2.8
  elif p.kills%7==0:
   anuncio="COMBO %d · RONDA INVITADA"%combo

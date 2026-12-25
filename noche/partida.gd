@@ -610,12 +610,12 @@ func enemy_attack(e,target,distance):
 	if arcade and e.has("brutal"):
 		if e.get("brutal","")=="borracha_infernal" and e.get("especial_alt",false):
 			if target!=null and distance<2.3 and level.visible(e.p+UP*.75,target.p+UP*.75):
-				if target.has("life"):arcade.resaca.dano(self,arcade,players[1],target,e.brutal_dmg)
+				if target.has("life"):arcade.resaca.dano(self,arcade,players[1],target,e.brutal_dmg,-1,false,true)
 				else:wound(target,e.brutal_dmg,e.p-target.p)
 			return
 		if e.brutal_bolt<0:
 			if target!=null and distance<2.1:
-				if target.has("life"):arcade.resaca.dano(self,arcade,players[1],target,e.brutal_dmg)
+				if target.has("life"):arcade.resaca.dano(self,arcade,players[1],target,e.brutal_dmg,-1,false,true)
 				else:wound(target,e.brutal_dmg,e.p-target.p)
 		elif bolts.size()<Clan.BOLT_CAP:
 			var at:Vector3=e.p+UP*e.brutal_altura*.60
@@ -643,7 +643,7 @@ func enemy_attack(e,target,distance):
 		return
 	if arcade and not e.get("lanzador_arcade",false):
 		if target!=null and distance<2.1:
-			if target.has("life"):arcade.resaca.dano(self,arcade,players[1],target,Clan.BITE[e.k])
+			if target.has("life"):arcade.resaca.dano(self,arcade,players[1],target,Clan.BITE[e.k],-1,false,true)
 			else:wound(target,Clan.BITE[e.k],e.p-target.p)
 		return
 	var kind=Clan.projectile(e.k)
@@ -780,7 +780,7 @@ func step_bolts(dt):
 			if otro!=null:
 				otro.arcade_rival=b.owner
 				arcade.acciones.infighting+=1
-				arcade.resaca.dano(self,arcade,players[1],otro,b.get("dmg",Clan.PROJECTILE_DAMAGE[b.kind]))
+				arcade.resaca.dano(self,arcade,players[1],otro,b.get("dmg",Clan.PROJECTILE_DAMAGE[b.kind]),-1,false,true)
 				if b.has("arte_proyectil"):arcade.resaca.proyectiles.impacto(impacto_en,b.arte_proyectil)
 				bolts.erase(b)
 				continue

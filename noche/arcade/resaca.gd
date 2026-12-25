@@ -75,13 +75,14 @@ func reducir_vida(e,cantidad:float,remate=false):
   e.jefe_stun_total=8.0 if e.jefe_fase==3 else 2.6
   e.jefe_stun=e.jefe_stun_total;e.charge=0.;e.release=0.;e.stride=0.
   e.delay=0.8
-func dano(sim,d,p,e,cantidad:float,gun=-1,ejecucion=false):
+# rival: el golpe es de otro demonio. Cuenta como baja, pero no marca acierto.
+func dano(sim,d,p,e,cantidad:float,gun=-1,ejecucion=false,rival=false):
  if e.life<=0:return
  reducir_vida(e,cantidad*multiplicador(e,gun),ejecucion)
  e.flash=.15
  e.golpes=int(e.get("golpes",0))+1
  e.impacto=e.p+Vector3.UP*e.get("brutal_altura",1.75)*.6
- preload("res://noche/arcade/feedback.gd").registrar(p,3 if e.life<=0 else 1)
+ if not rival:preload("res://noche/arcade/feedback.gd").registrar(p,3 if e.life<=0 else 1)
  e.awake=true
  if e.life>0:return
  e.dead=1.05 if e.has("brutal") else .66;e.death=0;e.cut=false

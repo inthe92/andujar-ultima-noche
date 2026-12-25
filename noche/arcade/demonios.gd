@@ -76,6 +76,12 @@ func hoja_direccional(raw)->bool:
 func nombre(alias:String)->String:
  return ESPECIES.get(alias,{}).get("nombre",alias)
 
+# Al continuar una partida, las especies de oleadas superadas ya se
+# presentaron: la siguiente vuelve a la mezcla normal y sólo estrena las suyas.
+func dar_por_vistas(ola:int):
+ for alias in ESPECIES:
+  if ESPECIES[alias].ola<=ola:vistos[alias]=true
+
 func elegir(ronda:int,pendientes:int,rng:RandomNumberGenerator,elite:bool,pesados=0)->String:
  if manifest.is_empty():return ""
  if elite:
@@ -168,7 +174,7 @@ func golpe_maza(sim,d,e,target):
  if barrido and delta.length_squared()>.01 and delta.normalized().dot(rumbo)<.25:return
  if not sim.level.visible(origen+Vector3.UP*.8,target.p+Vector3.UP*.7):return
  if target.has("life"):
-  if sim.players.has(1):d.resaca.dano(sim,d,sim.players[1],target,e.brutal_dmg)
+  if sim.players.has(1):d.resaca.dano(sim,d,sim.players[1],target,e.brutal_dmg,-1,false,true)
  else:sim.wound(target,e.brutal_dmg if not barrido else maxi(1,e.brutal_dmg-4),origen-target.p)
 
 func textura(alias:String,nombre:String)->Texture2D:

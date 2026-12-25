@@ -8,7 +8,7 @@ const LIMITE=128*1024
 # Sólo estado de juego durable; no IDs de enemigos ni animaciones o proyectiles.
 const ENTEROS={"hp":100,"armour":100,"owned":Arms.ARCADE_MASCARA,"gun":Arms.ARCADE_COUNT-1,"ammo":120,"tube":Arms.TUBE,"mag":Arms.PISTOL,"rifle":30,"reserve":360,"brush_left":Arms.BRUSH_LIFE,"brush_spares":Arms.MAX_HEADS,"brush_blood":4,"shaker_blood":4,"kills":10000000,"collect":10000000,"shots":10000000,"leaps":10000000,"arcade_granadas":5,"arcade_arma_preberserk":Arms.ARCADE_COUNT-1}
 const NUMEROS={"shaker_battery":100.,"shaker_recover":20.,"arcade_berserk":15.,"arcade_invul":15.}
-const DIR_ENTEROS={"puntuacion":2000000000,"combo":99,"mejor_combo":99,"caos_activaciones":10000000}
+const DIR_ENTEROS={"puntuacion":2000000000,"combo":10000000,"mejor_combo":10000000,"caos_activaciones":10000000}
 const ACCIONES=["bajas","patadas","remates","infighting"]
 const BOTIN=["bajas","normales","desbrozadas","recogidas"]
 var ruta:String
@@ -178,6 +178,7 @@ func restaurar(sim)->bool:
  p.arcade_caos=float(datos.director.caos_tiempo)>0.
  for k in datos.director:d.set(k,datos.director[k])
  d.zonas.creditos=datos.creditos
+ d.demonios.dar_por_vistas(datos.ola)
  d.ronda=datos.ola;d.superadas=datos.ola;d.jefe_derrotado=true;d.pendientes=0;d.pausa=1.2
  d.anuncio="PUNTO DE CONTROL · OLEADA %d"%siguiente();d.aviso=2.7
  sim.timer=datos.tiempo;sim.enemies.clear();sim.bolts.clear();sim.drops.clear()

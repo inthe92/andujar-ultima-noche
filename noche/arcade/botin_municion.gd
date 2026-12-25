@@ -16,6 +16,11 @@ var bajas:=0
 var normales:=0
 var desbrozadas:=0
 var recogidas:=0
+# Cajas soltadas por la horda, para el petardo de regalo. Las que tira el propio
+# jugador no cuentan: si no, tirar y recoger daría petardos sin fin.
+const CAJAS_POR_PETARDO=4
+const MAX_PETARDOS=5
+var para_petardo:=0
 var reloj:=0.
 var acumulado:=0.
 var vista:Node3D
@@ -124,7 +129,10 @@ func actualizar(sim,p,dt):
    cajas.erase(c);continue
   if c.p.distance_squared_to(p.p)<1.55*1.55 and sim.level.visible(p.p+Vector3.UP*.35,c.p+Vector3.UP*.35) and recoger(p,c):
    cajas.erase(c);recogidas+=1;p.collect+=1;p.note=1.6;p.msg=("SALUD +"+str(c.amount)) if c.k==Arte.BOTIQUIN else "MUNICIÓN · "+NOMBRES[c.k]
-   if recogidas%4==0 and not c.has("gun") and c.k!=Arte.BOTIQUIN:p.arcade_granadas=mini(5,p.get("arcade_granadas",0)+1)
+   if c.get("botin_adaptativo",false) and int(p.get("arcade_granadas",0))<MAX_PETARDOS:
+    para_petardo+=1
+    if para_petardo>=CAJAS_POR_PETARDO:
+     para_petardo=0;p.arcade_granadas=int(p.get("arcade_granadas",0))+1;p.msg+=" · PETARDO +1"
 func lote(parent:Node3D,size_:Vector3,col:Color,variar:bool)->MultiMeshInstance3D:
  var mesh=BoxMesh.new();mesh.size=size_
  var mat=StandardMaterial3D.new();mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;mat.albedo_color=col;mat.vertex_color_use_as_albedo=variar

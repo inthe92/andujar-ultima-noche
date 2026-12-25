@@ -189,10 +189,18 @@ func baja(p,e):
  premios.append({"p":e.get("p",p.p),"k":int(bajas/36)%4,"t":45.})
 func explotar(sim,d,p,at:Vector3,radio:float,dmg:float):
  d.resaca.pulso(sim,d,p,at,radio,dmg,Color("#ff9d38"))
- for b in barriles:
-  if b.vivo and b.p.distance_squared_to(at)<radio*radio and sim.level.visible(at+Vector3.UP*.5,b.p+Vector3.UP*.5):
+ detonar_barriles(sim,d,p,at,radio)
+# Cada barril alcanzado prende a los suyos. Hay ocho como mucho y ninguno
+# estalla dos veces, así que la cadena siempre termina.
+func detonar_barriles(sim,d,p,at:Vector3,radio:float):
+ var focos=[[at,radio]]
+ while not focos.is_empty():
+  var foco=focos.pop_front()
+  for b in barriles:
+   if not b.vivo or b.p.distance_squared_to(foco[0])>=foco[1]*foco[1] or not sim.level.visible(foco[0]+Vector3.UP*.5,b.p+Vector3.UP*.5):continue
    b.vivo=false
    d.resaca.pulso(sim,d,p,b.p,4.5,90.,Color("#ff6640"))
+   focos.append([b.p,4.5])
 func disparar_barril(sim,d,p,eye,front:Vector3,rows:Array)->bool:
  var primero=INF
  for row in rows:primero=minf(primero,row[0])
