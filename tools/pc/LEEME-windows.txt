@@ -27,3 +27,7 @@ sale en la pausa de quien la creó.
 Por Internet, quien la crea tiene que abrir el puerto UDP 24589 en su router, o
 podéis usar todos la misma red privada (VPN).
 Todos necesitáis esta misma versión.
+
+ACTUALIZACIONES
+Con conexión, el juego busca versiones nuevas, las baja solo y las estrena al
+reiniciar. Se cambia en Ajustes > ACTUALIZAR. No toca las partidas guardadas.

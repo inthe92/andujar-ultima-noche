@@ -55,3 +55,7 @@ Portada > COOPERATIVO > CREAR PARTIDA. Los demás, en la misma wifi y con
 esta misma versión, la ven en esa pantalla y entran. Si no aparece, UNIRSE
 POR DIRECCIÓN con la que sale en la pausa de quien la creó (para el teclado,
 botón Steam + X). Vale también con un PC o un Mac.
+
+ACTUALIZACIONES
+Con conexión, el juego busca versiones nuevas, las baja solo y las estrena al
+reiniciar. Se cambia en Ajustes > ACTUALIZAR. No toca las partidas guardadas.

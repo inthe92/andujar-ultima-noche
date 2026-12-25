@@ -29,6 +29,7 @@ func configurar(g,guardar:bool):
   if g.grafica:
    g.grafica.efectos=clampi(int(cfg.get_value("imagen","efectos",g.grafica.efectos)),0,g.grafica.tope());g.grafica.escalado=clampi(int(cfg.get_value("imagen","escalado",g.grafica.escalado)),0,1);g.grafica.aplicar(g)
    if g.grafica.pc:g.grafica.pantalla(g,bool(cfg.get_value("imagen","completa",OS.has_feature("template"))))
+  if "actualizador" in g and g.actualizador:g.actualizador.modo=clampi(int(cfg.get_value("juego","actualizar",g.actualizador.modo)),0,2)
   aplicar_volumen(g)
  reiniciar(g)
 
@@ -53,6 +54,7 @@ func guardar_prefs(g):
  var cfg=ConfigFile.new()
  cfg.set_value("audio","volumen",volumen)
  if g.grafica:cfg.set_value("imagen","efectos",g.grafica.efectos);cfg.set_value("imagen","escalado",g.grafica.escalado);cfg.set_value("imagen","completa",g.grafica.completa)
+ if "actualizador" in g and g.actualizador:cfg.set_value("juego","actualizar",g.actualizador.modo)
  if g.deck:
   for par in [["gyro",g.deck.gyro_activo],["vibracion",g.deck.vibracion.fuerza],["mandos",g.deck.mandos.esquema]]:cfg.set_value("deck",par[0],par[1])
  else:
@@ -98,14 +100,16 @@ func opciones(g)->Array:
    a.append({"id":"efectos","txt":"EFECTOS · "+g.grafica.EFECTOS[g.grafica.efectos],"ajuste":true})
    if g.grafica.Luces.sirve():a.append({"id":"escalado","txt":"ESCALADO · "+g.grafica.ESCALADOS[g.grafica.escalado],"ajuste":true})
   if g.grafica and g.grafica.pc:a.append({"id":"pantalla","txt":"PANTALLA · "+("COMPLETA" if g.grafica.completa else "VENTANA")})
+  if "actualizador" in g and g.actualizador:a.append({"id":"actualizaciones","txt":"ACTUALIZAR · "+g.actualizador.MODOS[g.actualizador.modo]})
   if g.perfil_deck and g.deck:
    a.append({"id":"vibracion","txt":"VIBRACIÓN · "+g.deck.vibracion.FUERZAS[g.deck.vibracion.fuerza],"ajuste":true})
    a.append({"id":"mandos","txt":"VER MANDOS"})
   a.append({"id":"volver","txt":"VOLVER"});return a
  if g.net and g.state!="title":return [{"id":"continuar","txt":"CONTINUAR"},{"id":"ajustes","txt":"AJUSTES"},{"id":"salir_menu","txt":"DEJAR LA PARTIDA"}]
- if g.state=="title":return [{"id":"nueva","txt":"NUEVA PARTIDA"},{"id":"continuar_guardado","txt":"CONTINUAR · OLA %d"%g.checkpoint_siguiente() if g.checkpoint_disponible() else "CONTINUAR · SIN GUARDADO","activo":g.checkpoint_disponible()},{"id":"taberna","txt":"TABERNA · %s CR"%preload("res://noche/arcade/hud_metal.gd").miles(g.taberna.cr)},{"id":"leyendas","txt":"LEYENDAS"},{"id":"ajustes","txt":"AJUSTES"},{"id":"salir","txt":"SALIR"}]+([{"id":"coop","txt":"COOPERATIVO"}] if con_coop(g) else [])
+ if g.state=="title":return [{"id":"nueva","txt":"NUEVA PARTIDA"},{"id":"continuar_guardado","txt":"CONTINUAR · OLA %d"%g.checkpoint_siguiente() if g.checkpoint_disponible() else "CONTINUAR · SIN GUARDADO","activo":g.checkpoint_disponible()},{"id":"taberna","txt":"TABERNA · %s CR"%preload("res://noche/arcade/hud_metal.gd").miles(g.taberna.cr)},{"id":"leyendas","txt":"LEYENDAS"},{"id":"ajustes","txt":"AJUSTES"},{"id":"salir","txt":"SALIR"}]+([{"id":"coop","txt":"COOPERATIVO"}] if con_coop(g) else [])+([{"id":"actualizar","txt":g.actualizador.texto()}] if con_nueva(g) else [])
  return [{"id":"continuar","txt":"CONTINUAR"},{"id":"guardar","txt":"GUARDAR"},{"id":"ajustes","txt":"AJUSTES"},{"id":"salir_menu","txt":"SALIR AL MENÚ"}]
 
+func con_nueva(g)->bool:return "actualizador" in g and g.actualizador!=null and g.actualizador.estado>=2
 func con_coop(g)->bool:return "coop" in g and g.Coop.puede()
 
 func rectangulo(g,i:int)->Rect2:
@@ -151,6 +155,8 @@ func rectangulo(g,i:int)->Rect2:
   var alto=clampf(h*.10,44.,62.)
   if w>=h:return Rect2(w*.5-ancho-6. if i==0 else w*.5+6.,h*.63,ancho,alto)
   return Rect2((w-ancho)*.5,h*.62+i*(alto+10.),ancho,alto)
+ if g.state=="title" and i==cant-1 and con_nueva(g):
+  var largo=minf(w*.86,350.);return Rect2(w-largo-10.,10.,largo,clampf(h*.075,36.,46.))
  if w>=h:
   var ancho=minf(w*.44,340.);var alto=minf(clampf(h*.09,34.,56.),(h*.22-7.)*.5)
   if g.state=="title" and i<2 and con_coop(g):ancho=(ancho*2.+12.-16.)/3.;return Rect2(w*.5-ancho*1.5-8.+i*(ancho+8.),h*.735,ancho,alto)
@@ -260,6 +266,10 @@ func activar(g,i:int,direccion:int=0):
   "efectos":g.grafica.efectos=clampi(g.grafica.efectos+paso,0,g.grafica.tope());g.grafica.aplicar(g);guardar_prefs(g)
   "pantalla":g.grafica.pantalla(g,not g.grafica.completa);guardar_prefs(g)
   "escalado":g.grafica.escalado=1-g.grafica.escalado;g.grafica.aplicar(g);guardar_prefs(g)
+  "actualizar":g.actualizador.pulsar()
+  "actualizaciones":
+   g.actualizador.modo=(g.actualizador.modo+1)%3;guardar_prefs(g)
+   if g.actualizador.modo!=2:g.actualizador.empezar()
   "vibracion":
    var v=g.deck.vibracion;v.fuerza=clampi(v.fuerza+paso,0,3);v.golpe(.7,1.,.28);guardar_prefs(g)
   "mandos":vista="mandos";seleccionado=1;aviso=""

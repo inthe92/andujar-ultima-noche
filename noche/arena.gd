@@ -64,6 +64,8 @@ var waiting=false
 # Cooperativo del Arcade: reglas, copias y salas de la red local.
 const Coop=preload("res://noche/arcade/coop.gd")
 var coop=Coop.new()
+const Actualizador=preload("res://noche/actualizar/actualizador.gd")
+var actualizador
 var guardado_aparte
 var cartas_vistas:Array=[]
 var snapshots=0
@@ -218,7 +220,10 @@ func _ready():
 		grafica=PerfilDeck.new();grafica.configurar_pc(self)
 	if perfil_deck:
 		Input.joy_connection_changed.connect(_deck_mando_conexion)
+	if arcade_mode and Actualizador.sirve() and has_node("/root/Carga"):
+		actualizador=Actualizador.new();add_child(actualizador);actualizador.preparar(self,get_node("/root/Carga"))
 	if arcade_mode:menu_arcade.configurar(self,checkpoint_arcade!=null)
+	if actualizador:actualizador.empezar()
 	if visitantes:visitantes.preparar(sprites[0][1].mesh)
 	if district and sim.empty_city and not tour:
 		inventory=preload("res://noche/inventario.gd").new()
