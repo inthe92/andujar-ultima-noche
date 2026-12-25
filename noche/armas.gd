@@ -326,7 +326,7 @@ static func death_kind(gun,hit):
 	return int(hit[2]*2>=hit[3])
 
 static func displayed(p,gun):
-	# Lámina provisional del lanzallamas hasta tener la suya.
+	# El lanzallamas se dibuja sobre el hueco del lanzacohetes: ver alias_para.
 	if p.get("arcade_llamas",0.)>0.:return LANZACOHETES
 	return p.swap_from if p.swap_time>.105 else gun
 

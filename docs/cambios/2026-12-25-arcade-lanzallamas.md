@@ -17,4 +17,4 @@ Una antorcha en el suelo da un lanzallamas durante 14 segundos. Es un subidón r
 `tools/prueba_arcade_lanzallamas.gd`.
 
 ## Al integrar
-En las manos se ve de forma **provisional** el lanzacohetes en reposo, hasta tener su lámina: `Arms.displayed` y `vista_brutal.gd`. El tiempo restante no se guarda en el punto de control.
+Tiene su propia lámina de ocho poses (`armas/lanzallamas`): sacarlo, reposo con llama piloto, encendido, dos llamaradas y apagado. Se dibuja sobre el hueco del lanzacohetes: `Arms.displayed` y `alias_para` en `vista_brutal.gd`. La llamarada venía cortada por el borde de la lámina y se funde hacia arriba, donde sigue el fuego de la calle. El tiempo restante no se guarda en el punto de control.

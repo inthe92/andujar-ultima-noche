@@ -24,8 +24,17 @@ var chorro:=false
 var tic:=0.
 var tic_quema:=0.
 var emision:=0.
+var boca:=.34 # bajo la mirada; en vertical el arma queda más abajo
 var reloj:=0.
 var rng=RandomNumberGenerator.new()
+# Qué dibujo de la lámina toca. Sacarlo, reposo con la llama piloto, chorro y apagado.
+static func pose(p,estados:Dictionary,ahora:float)->String:
+ var saca:Array=estados.select;var fuego:Array=estados.fire;var reposo:Array=estados.idle
+ var desde:float=DURACION-float(p.get("arcade_llamas",0.));var abierto:float=p.get("arcade_chorro",0.)
+ if abierto>0.:return str(fuego[0] if abierto<.07 else fuego[1+posmod(floori(abierto*13.),2)])
+ if float(p.get("arcade_apaga",0.))>0.:return str(fuego[3])
+ if desde<.24:return str(saca[0 if desde<.12 else 1])
+ return str(reposo[posmod(floori(ahora*6.),2)])
 var vista:Node3D
 var nubes:MultiMeshInstance3D
 var ardiendo:MultiMeshInstance3D
@@ -33,7 +42,7 @@ var enemigos:Array=[]
 static func activo(p)->bool:return float(p.get("arcade_llamas",0.))>0.
 func limpiar():bolas.clear();enemigos=[];chorro=false
 func dar(p):
- p.arcade_llamas=DURACION
+ p.arcade_llamas=DURACION;p.arcade_chorro=0.;p.arcade_apaga=0.
  # Los puños de Berserk y el chorro no caben en las mismas manos.
  if p.get("arcade_berserk",0.)>0.:
   p.arcade_berserk=0.;preload("res://noche/armas.gd").terminar_berserk(p)
@@ -53,14 +62,18 @@ func actualizar(sim,d,p,dt:float):
 # Sustituye al disparo del arma mientras quede combustible.
 func disparar(sim,d,p,dt:float,pulsado:bool):
  chorro=pulsado and activo(p) and p.hp>0
+ # Relojes de la lámina: cuánto lleva abierto el chorro y su última bocanada.
+ if chorro:p.arcade_chorro=float(p.get("arcade_chorro",0.))+dt;p.arcade_apaga=.22
+ else:p.arcade_chorro=0.;p.arcade_apaga=maxf(0.,float(p.get("arcade_apaga",0.))-dt)
  if not chorro:tic=0.;return
  var eye:Vector3=p.p+UP*p.get("arcade_eye",1.48)
  var front=Vector3(sin(p.dir.x),0,-cos(p.dir.x));var recto=(front+UP*tan(p.dir.y)).normalized();var right=Vector3(-front.z,0,front.x)
  emision-=dt
+ var salida:Vector3=eye+recto*.95+right*.05-UP*boca;var rumbo=(eye+recto*7.-salida).normalized()
  while emision<=0. and bolas.size()<MAX_BOLAS:
   emision+=.035
-  var hacia=recto.rotated(UP,rng.randf_range(-.2,.2))+UP*rng.randf_range(-.05,.10)
-  bolas.append({"p":eye+recto*.95+right*.10-UP*.34,"v":hacia*rng.randf_range(15.,20.),"t":0.,"vida":rng.randf_range(.5,.72),"giro":rng.randf()*TAU,"c":5 if rng.randf()<.75 else 4})
+  var hacia=rumbo.rotated(UP,rng.randf_range(-.2,.2))+UP*rng.randf_range(-.05,.10)
+  bolas.append({"p":salida,"v":hacia*rng.randf_range(15.,20.),"t":0.,"vida":rng.randf_range(.5,.72),"giro":rng.randf()*TAU,"c":5 if rng.randf()<.75 else 4})
  emision=maxf(emision,0.)
  tic-=dt
  if tic>0.:return
@@ -110,6 +123,7 @@ func montar(parent:Node3D):
 func render():
  if not is_instance_valid(vista):return
  var cam=vista.get_viewport().get_camera_3d();var i=0
+ var ventana:Vector2=vista.get_viewport().get_visible_rect().size;boca=.66 if ventana.y>ventana.x else .34
  for b in bolas:
   if i>=MAX_BOLAS or not is_instance_valid(cam):break
   var f=clampf(b.t/b.vida,0.,1.);var tam=lerpf(.35,3.1,f)

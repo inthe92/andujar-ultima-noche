@@ -55,6 +55,19 @@ func run():
  sim.enemies.clear();sim.add_enemy(p.p+f*5.,0);var j=sim.enemies[0];j.jefe_arcade=true;j.jefe_vida=2000.;j.life=2000.;j.delay=99.;j.jefe_fase=0
  for i in 30:ll.disparar(sim,d,p,.1,true)
  check(j.life>=2000.*.70 and j.life<2000. and j.jefe_fase<=1,"Un jefe no se salta fases: queda en %d"%j.life)
+ # Lámina propia: sacarlo, reposo, chorro y apagado.
+ var vb=g.vista_brutal;var pose=func():return vb.fotograma(p,Arms.displayed(p,p.gun),0.)
+ p.arcade_llamas=ll.DURACION;p.arcade_chorro=0.;p.arcade_apaga=0.
+ check(vb.disponible(Arms.LANZACOHETES) and vb.alias_para(p,Arms.LANZACOHETES)=="lanzallamas" and pose.call()=="saca1","Se saca con su propio dibujo")
+ p.arcade_llamas=10.;check(pose.call()=="reposo1","En reposo, llama piloto")
+ var vistas={}
+ for i in 20:ll.disparar(sim,d,p,.03,true);vistas[pose.call()]=true
+ check(vistas.keys().size()==3 and vistas.has("enciende") and vistas.has("fuego1") and vistas.has("fuego2"),"Enciende y alterna las dos llamaradas")
+ ll.disparar(sim,d,p,.03,false);check(pose.call()=="apaga","Al soltar, la última bocanada")
+ for i in 10:ll.disparar(sim,d,p,.03,false)
+ check(pose.call().begins_with("reposo"),"Y vuelve al reposo")
+ var todas=vb.manifest.sets.lanzallamas.frames.keys()
+ check(todas.size()==8 and todas.all(func(n):return vb._textura("lanzallamas",n)!=null and vb._textura("lanzallamas",n).get_size()==Vector2(300,338)),"Ocho poses del mismo tamaño")
  # Fin: arma anterior intacta.
  sim.enemies.clear();p.arcade_llamas=.05;paso.call(true,8)
  check(p.arcade_llamas==0. and not ll.chorro and p.gun==Arms.SIDEARM,"Al acabarse sigues con tu arma")

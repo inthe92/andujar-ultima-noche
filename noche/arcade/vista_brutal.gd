@@ -161,14 +161,13 @@ func mover_esquinas(pol:Array,gesto:Vector3,lado:float,eje:Vector2):
  for v in pol:v.p.y+=maxf(0.,antes-despues)
 
 ## Estado visual reproducible a partir de los datos ya existentes del arma.
-func alias_para(_p:Dictionary,kind:int)->String:
- return ALIAS[kind]
+func alias_para(p:Dictionary,kind:int)->String:
+ return "lanzallamas" if float(p.get("arcade_llamas",0.))>0. and grupos_propios.has("lanzallamas") else ALIAS[kind]
 func fotograma(p:Dictionary,kind:int,reloj:float)->String:
  if not disponible(kind):return ""
  var s:Dictionary=manifest.sets[alias_para(p,kind)].states
  var reposo:Array=s.get("idle",[])
- # El tubo no retrocede ni recarga mientras echa fuego.
- if p.get("arcade_llamas",0.)>0. and not reposo.is_empty():return str(reposo[0])
+ if alias_para(p,kind)=="lanzallamas":return preload("res://noche/arcade/lanzallamas.gd").pose(p,s,reloj)
  var estado="idle"
  var fase=0.
  var cambio=float(p.get("swap_time",0.))
@@ -274,7 +273,7 @@ func contorno_sierra(frame:Dictionary,tam:Vector2,origen:Vector2,escala:float,cl
  var logico=tam/maxf(1.,float(frame.get("density",1)))
  for uv in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]:
   var pos=Vector2(frame.x,frame.y)+uv*logico
-  var at=aplicar_encuadre_desbrozadora(pos,origen,escala) if grupo=="desbrozadora" else (aplicar_encuadre_lanzacohetes(pos,origen,escala) if grupo=="lanzacohetes" else aplicar_encuadre_sierra(pos,origen,escala))
+  var at=aplicar_encuadre_desbrozadora(pos,origen,escala) if grupo=="desbrozadora" else (aplicar_encuadre_lanzacohetes(pos,origen,escala) if grupo=="lanzacohetes" else origen+pos*escala if grupo=="lanzallamas" else aplicar_encuadre_sierra(pos,origen,escala))
   pol.append({"p":at,"uv":uv})
  if gesto!=Vector3.ZERO:mover_esquinas(pol,gesto,lado,Vector2(origen.x+160.*escala,clip.end.y))
  return recortar(pol,clip)
@@ -323,6 +322,7 @@ const PERFILES={
  "sierra":Vector3(1.04,.92,0.),
  "desbrozadora":Vector3(1.04,.94,0.),
  "lanzacohetes":Vector3(1.04,.93,0.),
+ "lanzallamas":Vector3(1.12,1.10,0.),
  "accion_patada":Vector3(1.22,1.30,6.),
  "accion_granada":Vector3(1.15,1.28,7.),
  "accion_remate":Vector3(1.35,1.43,8.)
@@ -338,7 +338,7 @@ const LADO_RECARGA={"pistola":1.,"escopeta":.45,"fusil":.45,"doble":-.30,"balles
 # y los tres encuadres girados. Mantiene escala constante a lo largo del
 # ciclo; la retícula no depende de la posición del arma. Reservar el 58%
 # superior en horizontal y mantener tamaño natural en vertical.
-const LIMITE_SUPERIOR={"pistola":0.,"escopeta":5.,"fusil":17.,"doble":16.,"ballesta":9.,"punos_berserk":17.,"sierra":-11.,"desbrozadora":-20.,"lanzacohetes":20.,"accion_patada":7.,"accion_granada":12.,"accion_remate":1.}
+const LIMITE_SUPERIOR={"pistola":0.,"escopeta":5.,"fusil":17.,"doble":16.,"ballesta":9.,"punos_berserk":17.,"sierra":-11.,"desbrozadora":-20.,"lanzacohetes":20.,"lanzallamas":65.,"accion_patada":7.,"accion_granada":12.,"accion_remate":1.}
 # Las armas largas en reposo son más pequeñas que sus poses de fogonazo o
 # recarga. Su escala base se calcula sobre la pose de partida, no sobre un
 # extremo transitorio. Sólo el fotograma alto baja un poco hacia el borde,
@@ -375,7 +375,7 @@ func fase_lateral(p:Dictionary)->float:
 func encuadre_pose(grupo:String,w:float,h:float,bottom:float,tactil:bool,p:Dictionary,frame:Dictionary,logico:Vector2)->Vector3:
  var ajuste=encuadre(grupo,w,h,bottom,tactil)
  var perfil:Vector3=PERFILES.get(grupo,Vector3(1.,.86,6.))
- var especial=grupo in ["sierra","desbrozadora","lanzacohetes"]
+ var especial=grupo in ["sierra","desbrozadora","lanzacohetes","lanzallamas"]
  var lateral=fase_lateral(p) if LADO_RECARGA.has(grupo) else 0.
  var centro=ajuste.x+LONA.x*ajuste.z*.5
  centro+=minf(w*.13,minf(w,h)*.22)*lateral*float(LADO_RECARGA.get(grupo,0.))
@@ -439,7 +439,7 @@ func asiento(grupo:String,nombre:String,disparo:bool,reloj:float)->float:
  if pose!=pose_vista:
   pose_vista=pose;pose_desde=reloj
   # Las máquinas y los golpes ya son un bucle rápido: no se les suma nada.
-  pose_fuerza=0. if grupo in ["sierra","desbrozadora","punos_berserk"] or grupo.begins_with("accion_") else (float(GOLPE.get(grupo,.02)) if disparo and nombre.begins_with("destello") else .012)
+  pose_fuerza=0. if grupo in ["sierra","desbrozadora","lanzallamas","punos_berserk"] or grupo.begins_with("accion_") else (float(GOLPE.get(grupo,.02)) if disparo and nombre.begins_with("destello") else .012)
  var t=clampf((reloj-pose_desde)/ASIENTO,0.,1.)
  return pose_fuerza*(1.-t)*(1.-t)
 
@@ -481,7 +481,7 @@ func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float
   var golpe=asiento(grupo,nombre,int(p.get("stage_r",0))==0,reloj)
   # Durante la recarga ya manda el gesto: no se suman dos golpes.
   if int(p.get("stage_r",0))==0 or not GESTO_PESO.has(grupo):y+=minf(w,h)*golpe
- if grupo in ["sierra","desbrozadora","lanzacohetes"] and grupos_propios.has(grupo):
+ if grupo in ["sierra","desbrozadora","lanzacohetes","lanzallamas"] and grupos_propios.has(grupo):
   dibujar_sierra(canvas,tex,frame,Vector2(x,y),escala,Rect2(0,0,w,minf(h,bottom+1.)),grupo,gesto,minf(w,h))
   return true
  var offset=Vector2(float(frame.x),float(frame.y))
