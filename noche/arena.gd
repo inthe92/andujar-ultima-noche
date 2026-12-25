@@ -102,6 +102,7 @@ func _ready():
 		if not Array(opts).any(func(arg):return arg in ["--solo","--bot","--review","--net-test"]) and "--script" not in OS.get_cmdline_args():
 			checkpoint_arcade=preload("res://noche/arcade/checkpoint.gd").new()
 			taberna=taberna.get_script().new(taberna.ARCHIVO)
+			preload("res://noche/arcade/leyendas.gd").recordar("user://arcade-leyendas.json")
 		clasico_arcade=preload("res://noche/arcade/clasico.gd").new(not Array(opts).any(func(arg):return arg in ["--solo","--bot","--review","--net-test"]))
 		pad_input.clasico=clasico_arcade.activo
 		clasico_arcade.cambiado.connect(_aplicar_clasico)
@@ -348,6 +349,7 @@ func prepare():
 			sim.arcade.pentagramas.montar(city)
 			sim.arcade.cohetes.montar(city)
 			sim.arcade.bendiciones.balas.montar(city);sim.arcade.bendiciones.reliquias.montar(city)
+			sim.arcade.leyendas.montar(city)
 			sim.arcade.botin.montar(city)
 			sim.arcade.pickups.montar(city)
 			sim.arcade.demonios.montar(city)
@@ -798,7 +800,7 @@ func entrar_iglesia_arcade()->bool:
 	d.resaca.efectos.clear()
 	d.resaca.graficos.limpiar()
 	d.pentagramas.limpiar()
-	d.cohetes.limpiar();d.bendiciones.balas.limpiar();d.bendiciones.reliquias.limpiar();d.bendiciones.cola.clear()
+	d.cohetes.limpiar();d.bendiciones.balas.limpiar();d.bendiciones.reliquias.limpiar();d.bendiciones.cola.clear();d.leyendas.limpiar()
 	d.demonios.montar(city)
 	d.naranjos.desmontar()
 	for offset in [Vector3(-8,0,9),Vector3(8,0,-9),Vector3(8,0,9),Vector3(-8,0,-9)]:
@@ -1498,7 +1500,7 @@ func _process(dt):
 		sim.arcade.resaca.render(sim.players[1])
 		sim.arcade.pentagramas.render()
 		sim.arcade.cohetes.render()
-		sim.arcade.bendiciones.balas.render();sim.arcade.bendiciones.reliquias.render(sim.arcade.bendiciones)
+		sim.arcade.bendiciones.balas.render();sim.arcade.bendiciones.reliquias.render(sim.arcade.bendiciones);sim.arcade.leyendas.render(self,dt)
 		sim.arcade.botin.render()
 		sim.arcade.pickups.render()
 		if sim.arcade.acciones.raiz:sim.arcade.acciones.render(sim.players[1])

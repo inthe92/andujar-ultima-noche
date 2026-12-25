@@ -4,6 +4,11 @@ extends RefCounted
 const NORMAL=Color(1.19,1.10,1.02)
 const SUMINISTRO=Color(.56,1.52,1.55)
 const JEFE=Color(1.29,1.03,.86)
+# Las leyendas visten de negro y pardo: sin esto se pierden en la calle de noche.
+const LEYENDA=Color(1.48,1.32,1.18)
+const LEYENDA_OSCURA=Color(1.92,1.72,1.60)
+const OSCURAS=["bruja","comediante","compania","serpiente","decapitado"]
+const FURIA=Color(1.62,.86,.62)
 const IMPACTO=Color(1.60,1.10,.91)
 var materiales:Array[ShaderMaterial]=[]
 var ambiente:Environment
@@ -61,6 +66,8 @@ func aplicar(on:bool):
 
 func enemigo(e)->Color:
  if e.flash>0. and e.life>0:return IMPACTO
+ if e.get("enfurecido",false):return FURIA
+ if e.has("ley"):return LEYENDA_OSCURA if e.get("brutal","") in OSCURAS else LEYENDA
  if e.get("jefe_arcade",false):return JEFE
  if e.get("municion_arcade",false) and e.life>0:return SUMINISTRO
  if (e.get("brutal","")=="cofrade" or e.get("brutal_maza",false)) and e.get("release",0.)>0.:return Color(1.48,1.22,.63)

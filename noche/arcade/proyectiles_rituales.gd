@@ -4,6 +4,9 @@ const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const TEXTURA="res://noche/arcade/recursos_propios/proyectiles_rituales.png"
 const CELDA=144
 const FILAS=12
+const Leyendas=preload("res://noche/arcade/leyendas.gd")
+# Los proyectiles de leyenda revientan con el impacto ritual que más se parece.
+const IMPACTO_LEYENDA=[7,2,10,0,2,2,0,7]
 const MAX_IMPACTOS=16
 # Cuatro poses de impacto: estallido inicial, apertura, fragmentos, humo.
 const DURACION=.55
@@ -24,6 +27,7 @@ static func cuadro_impacto(arte:int,edad:float)->int:
 
 static func vuelo(sp:Sprite3D,b:Dictionary,camera:Camera3D,clock:float)->bool:
  var a=int(b.get("arte_proyectil",-1))
+ if a>=FILAS and a<FILAS+IMPACTO_LEYENDA.size():return Leyendas.vuelo(sp,b,camera,clock)
  if a<0 or a>=FILAS:
   # El pool de sprites puede reutilizarse para una bala no ritual.
   # Restablecer sólo los atributos que esta presentación cambia.
@@ -68,6 +72,7 @@ func montar(parent:Node3D):
  lote=MultiMeshInstance3D.new();lote.name="Pool";lote.multimesh=mm;lote.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  raiz.add_child(lote)
 func impacto(at:Vector3,arte:int):
+ if arte>=FILAS and arte<FILAS+IMPACTO_LEYENDA.size():arte=IMPACTO_LEYENDA[arte-FILAS]
  if arte<0 or arte>=FILAS:return
  if impactos.size()>=MAX_IMPACTOS:impactos.pop_front()
  impactos.append({"p":at,"arte":arte,"edad":0.})

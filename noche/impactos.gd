@@ -28,7 +28,8 @@ const FAMILIAS_FRAGMENTO={
  "caballo":[PEZUNA,ARMADURA,CUERNO],"cofrade":[ARMADURA,CADENA,BACULO],"cofrade_maza":[ARMADURA,CUERNO,CADENA],
  "nazareno_fuego":[BACULO,CADENA,ARMADURA],"portador_trono":[ARMADURA,CADENA,CUERNO],"mayordomo_caos":[ARMADURA,CUERNO,BACULO],
  "virgen_noche":[ARMADURA,BACULO,CADENA],"herrero_yunque":[ARMADURA,CADENA,CUERNO],"puntero_cruz":[BACULO,CADENA,ARMADURA],
- "tamborilero_animas":[CADENA,CUERNO,ARMADURA],"romero":[CUERNO,CADENA],"romera":[CUERNO,CADENA],"borracha_infernal":[CADENA,CUERNO]
+ "tamborilero_animas":[CADENA,CUERNO,ARMADURA],"romero":[CUERNO,CADENA],"romera":[CUERNO,CADENA],"borracha_infernal":[CADENA,CUERNO],
+ "nodriza":[CADENA,BACULO],"egilona":[CADENA,BACULO],"serpiente":[GARRA,CADENA,CUERNO],"atlante":[ARMADURA,CUERNO],"decapitado":[ARMADURA,CADENA],"comediante":[BACULO,CADENA],"bruja":[BACULO,CADENA],"olivo":[BACULO,CUERNO],"compania":[BACULO,CADENA],"anima":[CADENA]
 }
 var arcade_ligero=false
 var movil_ligero=false

@@ -534,7 +534,7 @@ func monsters(dt):
 	if es_historia():parasitos.tick(self,dt)
 	preparar_vecinos(dt)
 	for e in enemies.duplicate():
-		if e.get("arcade_held",false) and e.life>0:continue
+		if e.get("arcade_held",false) and e.life>0 and not e.get("enterrado",false):continue
 		Behavior.tick(e,dt)
 		if e.life<=0:
 			if arcade and e.get("brutal_flota",0.)>0.:
@@ -558,6 +558,9 @@ func monsters(dt):
 				if e.get("jefe_fase",0)==3:
 					e.life=maxf(e.life,e.jefe_vida*.23)
 					e.jefe_fase=2
+			continue
+		if arcade and e.has("ley"):
+			arcade.leyendas.mover(self,arcade,e,dt)
 			continue
 		if e.has("mordisco") and e.mordisco.estado==e.mordisco.LEVANTAR:
 			e.mordisco.mover(self,e,players.get(1),INF,dt)

@@ -31,6 +31,7 @@ func run():
  # paloma y caballo ya alcanzan la resolución nativa del recorte de marcha.
  var min_ref={"romero":200,"romera":205,"cofrade":205,"caballo":155,"paloma":140,"cofrade_maza":244}
  var bytes_rgba=0
+ var bytes_leyenda={}
  for alias in dem.ESPECIES:
   var dato=dem.manifest[alias]
   var dimensiones=true
@@ -38,15 +39,18 @@ func run():
    var frame=dato.files[nombre]
    var t=dem.cache.get(dem.raiz_recursos+alias+"/"+nombre)
    dimensiones=dimensiones and t!=null and t.get_size()==Vector2(frame.w,frame.h)
-   bytes_rgba+=int(frame.w)*int(frame.h)*4
+   # Las leyendas se cargan por oleada y se sueltan después; se miden aparte.
+   if dem.ESPECIES[alias].ola>=99:bytes_leyenda[alias]=bytes_leyenda.get(alias,0)+int(frame.w)*int(frame.h)*4
+   else:bytes_rgba+=int(frame.w)*int(frame.h)*4
   check(dimensiones and dato.ref>=min_ref.get(alias,175),"Texturas HD importadas con dimensiones reales: "+alias)
  check(bytes_rgba<=66*1048576,"Presupuesto de imágenes RGBA del elenco ampliado: %.2f MiB"% (bytes_rgba/1048576.))
+ check(bytes_leyenda.size()==9 and bytes_leyenda.values().max()<=8*1048576,"Cada jefe de leyenda cabe en 8 MiB")
  var vistos:Dictionary={}
  for ola in range(1,21):
   for i in 45:
    var alias=dem.elegir(ola,45-i,d.rng,ola%5==0 and i==0)
    if not alias.is_empty():vistos[alias]=true
- check(vistos.size()==dem.ESPECIES.size() and vistos.has("cofrade_maza") and vistos.has("romero") and vistos.has("romera") and vistos.has("cofrade") and vistos.has("caballo") and vistos.has("paloma"),"Solo los demonios propios entran durante veinte olas")
+ check(vistos.size()==dem.ESPECIES.size()-bytes_leyenda.size() and vistos.has("cofrade_maza") and vistos.has("romero") and vistos.has("romera") and vistos.has("cofrade") and vistos.has("caballo") and vistos.has("paloma"),"Solo los demonios propios entran durante veinte olas")
  check(dem.elegir(15,45,d.rng,true)=="mayordomo_caos" and dem.elegir(20,45,d.rng,true)=="virgen_noche","Jefes élite propios del final")
  var vecinos=d.puntos.filter(func(q):return q.distance_to(p.p)<14. and q.distance_to(p.p)>4. and sim.level.visible(p.p+Vector3.UP,q+Vector3.UP))
  for alias in dem.ESPECIES:

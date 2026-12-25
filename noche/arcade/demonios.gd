@@ -22,9 +22,21 @@ const ESPECIES={
  "borracha_infernal":{"nombre":"BORRACHA INFERNAL","ola":5,"k":1,"hp":92,"alto":2.12,"radio":.45,"vel":3.35,"lanz":true,"alcance":12.,"hold":3.4,"cd":2.6,"bolt":4,"dmg":12,"especial":true,"rafaga":1,"windup":.74,"release":.46},
  "demonio_alada":{"nombre":"LA INCENSARIA ALADA","ola":9,"k":5,"hp":135,"alto":2.35,"radio":.62,"vel":3.05,"lanz":true,"alcance":18.,"hold":10.5,"cd":3.8,"bolt":5,"dmg":15,"flota":1.45,"especial":true,"rafaga":2,"windup":.98,"release":.56},
  "mayordomo_caos":{"nombre":"MAYORDOMO DEL CAOS","ola":9,"k":2,"hp":200,"alto":2.8,"radio":.65,"vel":1.8,"lanz":false,"alcance":3.5,"hold":1.45,"cd":3.3,"bolt":-1,"dmg":24,"especial":true,"maza":true,"radio_golpe":3.1,"radio_barrido":3.7,"windup":.95},
- "virgen_noche":{"nombre":"VIRGEN DE LA NOCHE OSCURA","ola":20,"k":2,"hp":450,"alto":3.8,"radio":.9,"vel":1.65,"lanz":true,"alcance":20.,"hold":10.,"cd":2.8,"bolt":5,"dmg":16,"especial":true,"boss_only":true,"rafaga":5,"windup":1.05,"release":.60},
+ "virgen_noche":{"nombre":"LA FALSA VIRGEN","ola":20,"k":2,"hp":450,"alto":3.8,"radio":.9,"vel":1.65,"lanz":true,"alcance":20.,"hold":10.,"cd":2.8,"bolt":5,"dmg":16,"especial":true,"boss_only":true,"rafaga":5,"windup":1.05,"release":.60},
  "herrero_yunque":{"nombre":"HERRERO DEL YUNQUE","ola":10,"k":2,"hp":175,"alto":2.7,"radio":.65,"vel":2.05,"lanz":false,"alcance":3.3,"hold":1.45,"cd":3.3,"bolt":-1,"dmg":23,"especial":true,"maza":true,"radio_golpe":3.1,"radio_barrido":3.7,"windup":.95},
- "puntero_cruz":{"nombre":"PUNTERO DE LA CRUZ","ola":11,"k":0,"hp":140,"alto":2.85,"radio":.5,"vel":2.75,"lanz":false,"alcance":3.5,"hold":1.5,"cd":2.9,"bolt":-1,"dmg":21,"especial":true,"maza":true,"radio_golpe":2.9,"radio_barrido":3.5,"windup":.85}
+ "puntero_cruz":{"nombre":"PUNTERO DE LA CRUZ","ola":11,"k":0,"hp":140,"alto":2.85,"radio":.5,"vel":2.75,"lanz":false,"alcance":3.5,"hold":1.5,"cd":2.9,"bolt":-1,"dmg":21,"especial":true,"maza":true,"radio_golpe":2.9,"radio_barrido":3.5,"windup":.85},
+ # Leyendas de Andújar: sólo jefes y con su propia conducta (leyendas.gd).
+ "nodriza":{"nombre":"NODRIZA DE LA CASA CUNA","ola":99,"k":2,"hp":300,"alto":3.5,"radio":.80,"vel":2.5,"lanz":true,"alcance":19.,"hold":8.,"cd":2.,"bolt":4,"dmg":11,"flota":.18,"especial":true,"boss_only":true,"leyenda":true},
+ "serpiente":{"nombre":"SERPIENTE DE LA JUDERÍA","ola":99,"k":3,"hp":300,"alto":3.6,"radio":1.05,"vel":3.1,"lanz":true,"alcance":18.,"hold":4.5,"cd":2.,"bolt":5,"dmg":13,"especial":true,"boss_only":true,"leyenda":true},
+ "comediante":{"nombre":"COMEDIANTE APESTADO","ola":99,"k":2,"hp":300,"alto":3.4,"radio":.80,"vel":3.0,"lanz":true,"alcance":18.,"hold":6.,"cd":2.,"bolt":4,"dmg":11,"especial":true,"boss_only":true,"leyenda":true},
+ "atlante":{"nombre":"ATLANTE DE DON GOME","ola":99,"k":2,"hp":300,"alto":4.0,"radio":.95,"vel":2.2,"lanz":true,"alcance":20.,"hold":2.4,"cd":2.,"bolt":4,"dmg":17,"especial":true,"boss_only":true,"leyenda":true},
+ "decapitado":{"nombre":"DECAPITADO DEL ALCÁZAR","ola":99,"k":2,"hp":300,"alto":3.75,"radio":.82,"vel":2.8,"lanz":true,"alcance":17.,"hold":2.8,"cd":2.,"bolt":4,"dmg":15,"especial":true,"boss_only":true,"leyenda":true},
+ "egilona":{"nombre":"EGILONA","ola":99,"k":2,"hp":200,"alto":3.35,"radio":.80,"vel":2.3,"lanz":true,"alcance":18.,"hold":10.,"cd":2.,"bolt":5,"dmg":11,"flota":.18,"especial":true,"boss_only":true,"leyenda":true},
+ "bruja":{"nombre":"BRUJA DE ANDÚJAR","ola":99,"k":2,"hp":300,"alto":3.3,"radio":.80,"vel":2.9,"lanz":true,"alcance":18.,"hold":7.5,"cd":2.,"bolt":5,"dmg":12,"especial":true,"boss_only":true,"leyenda":true},
+ "olivo":{"nombre":"BANDOLERO DEL OLIVO","ola":99,"k":2,"hp":300,"alto":4.5,"radio":1.05,"vel":2.1,"lanz":true,"alcance":18.,"hold":5.,"cd":2.,"bolt":4,"dmg":13,"especial":true,"boss_only":true,"leyenda":true},
+ "compania":{"nombre":"SANTA COMPAÑA DEL ALTOZANO","ola":99,"k":2,"hp":300,"alto":4.1,"radio":.85,"vel":2.4,"lanz":true,"alcance":19.,"hold":5.5,"cd":2.,"bolt":5,"dmg":12,"especial":true,"boss_only":true,"leyenda":true},
+ # La que la sigue también anda suelta por la romería.
+ "anima":{"nombre":"ÁNIMA EN PENA","ola":8,"k":0,"hp":60,"alto":2.45,"radio":.45,"vel":2.7,"lanz":true,"alcance":15.,"hold":6.5,"cd":2.9,"bolt":5,"dmg":10,"flota":.22,"especial":true,"windup":.80}
 }
 const ELITES={5:"nazareno_fuego",10:"portador_trono",15:"mayordomo_caos",20:"virgen_noche"}
 # Metros por ciclo completo de marcha en quienes tienen cuatro poses. Con los
@@ -41,9 +53,15 @@ const PORTE={
  "tamborilero_animas":[PIERNAS,.66,.14,.20],"puntero_cruz":[PIERNAS,.68,.15,.16],
  "herrero_yunque":[PIERNAS,.62,.12,.24],"portador_trono":[PIERNAS,.58,.13,.60],
  "nazareno_fuego":[TUNICA,.56,.055,.11],"mayordomo_caos":[TUNICA,.62,.05,.20],
- "virgen_noche":[PATAS,.80,.22,.60],"cantora_saetas":[ALAS,.60,.13,.45]}
+ "virgen_noche":[PATAS,.80,.22,.60],"cantora_saetas":[ALAS,.60,.13,.45],
+ "nodriza":[TUNICA,.60,.05,.18],"egilona":[TUNICA,.62,.05,.22],"serpiente":[TUNICA,.35,.03,.50],
+ "atlante":[PIERNAS,.62,.12,.24],"decapitado":[PIERNAS,.72,.12,.18],"comediante":[PIERNAS,.70,.12,.20],
+ "bruja":[TUNICA,.55,.05,.16],"olivo":[PIERNAS,.50,.10,.34],"compania":[TUNICA,.62,.05,.18],"anima":[TUNICA,.62,.05,.18]}
 # Cuánto se junta la zancada vista de perfil.
 const CIERRE=.75
+# Último fotograma de caída que se enseña a un jefe derribado: del siguiente ya
+# no se levantaría nadie.
+const DERRIBO={"nazareno_fuego":2,"tamborilero_animas":2,"virgen_noche":1,"portador_trono":1,"mayordomo_caos":1,"nodriza":1,"serpiente":4,"atlante":1,"decapitado":3,"egilona":1,"comediante":4,"bruja":0,"olivo":1,"compania":3}
 const ZANCADA={"romero":1.15,"romera":1.25,"cofrade":1.1,"caballo":2.0}
 # Láminas dibujadas a otra escala que la de marcha: el Mayordomo encogía un
 # cuarto cada vez que atacaba o recibía un golpe.
@@ -155,7 +173,7 @@ func configurar(e,alias:String,ronda:int):
  e.brutal_hold=row.hold
  e.brutal_cd=row.cd
  e.brutal_bolt=row.bolt
- e.brutal_proyectil={"romero":0,"romera":1,"cofrade":4,"caballo":7,"paloma":8,"tamborilero_animas":6,"cantora_saetas":2,"borracha_infernal":0,"demonio_alada":0,"virgen_noche":0}.get(alias,0)
+ e.brutal_proyectil={"romero":0,"romera":1,"cofrade":4,"caballo":7,"paloma":8,"tamborilero_animas":6,"cantora_saetas":2,"borracha_infernal":0,"demonio_alada":0,"virgen_noche":0,"anima":19}.get(alias,0)
  e.brutal_dmg=ceili(row.dmg*minf(1.50,1.10+.025*ronda))
  e.brutal_flota=row.get("flota",0.)
  e.brutal_rumbo=Vector3.BACK
@@ -168,6 +186,7 @@ func configurar(e,alias:String,ronda:int):
  e.brutal_windup=row.get("windup",.78)
  e.brutal_release=row.get("release",.23)
  e.especial_alt=false;e.especial_secuencia=0
+ e.erase("ley");e.erase("pose_ley")
  if e.brutal_maza:
   e.maza_tipo=0;e.maza_secuencia=0;e.maza_rumbo=Vector3.BACK
 
@@ -227,6 +246,7 @@ func preparar_cola_precarga():
  var orden=manifest.keys()
  orden.sort_custom(func(a,b):return int(ESPECIES[a].ola)<int(ESPECIES[b].ola))
  for alias in orden:
+  if ESPECIES[alias].ola>=99:continue # Las leyendas se encolan solas cuando les toca.
   for frame in manifest[alias].files:
    if not cache.has(ROOT_PROPIO+alias+"/"+frame):
     cola_precarga.append({"alias":alias,"frame":frame,"ola":ESPECIES[alias].ola})
@@ -250,6 +270,12 @@ func precargar_paso(ola:int,cap:=1,presupuesto_usec:=1400)->int:
   textura(row.alias,row.frame);hechas+=1
   if Time.get_ticks_usec()-inicio>=presupuesto_usec:break
  return hechas
+# Suelta las láminas de quien ya no va a salir. Si hay un cadáver a la vista,
+# conserva la suya hasta que se retire.
+func olvidar(alias:String):
+ if not manifest.has(alias):return
+ for frame in manifest[alias].files:cache.erase(ROOT_PROPIO+alias+"/"+frame)
+ fichas.erase(alias)
 func precargar():
  # Ruta explícita de auditoría de la integridad de todas las imágenes.
  for alias in manifest:
@@ -303,8 +329,9 @@ func ficha(e,cam:Vector3,reloj:float,final=false)->Dictionary:
   var tiempo:float=clampf(duracion-e.jefe_stun,0.,duracion)
   var tramo:float=smoothstep(0.,.65,tiempo)*(1.-smoothstep(duracion-.95,duracion,tiempo))
   # Sólo se usan los primeros fotogramas de caída; jamás los de ceniza.
-  var ultimo:int=mini(int(data.states.death.size())-1,2 if alias in ["nazareno_fuego","tamborilero_animas"] else (1 if alias in ["virgen_noche","portador_trono","mayordomo_caos"] else maxi(1,int(data.states.death.size())-4)))
+  var ultimo:int=mini(int(data.states.death.size())-1,DERRIBO.get(alias,maxi(1,int(data.states.death.size())-4)))
   fase=(float(roundi(tramo*ultimo))+.25)/float(data.states.death.size())
+ elif e.get("pose_ley","")!="":estado="ley"
  elif e.release>0. or (e.charge>0. and (e.flash<=0. or Behavior.firme(e))):
   estado="attack"
   # Cinco poses dibujadas: preparar, apuntar, fogonazo, retroceso, recuperar.
@@ -325,7 +352,7 @@ func ficha(e,cam:Vector3,reloj:float,final=false)->Dictionary:
  elif e.stride>.001:fase=fposmod(e.phase/(FASE_POR_METRO*float(ZANCADA.get(alias,.6435))),1.)
  elif data.states.has("idle"):estado="idle"
 
- var sec:Array=data.states.get(estado,[])
+ var sec:Array=data.states.get(estado,[]) if estado!="ley" else [e.pose_ley]
  if sec.is_empty():sec=data.states.walk
  var frame:String=sec[clampi(int(fase*sec.size()),0,sec.size()-1)]
  var ang=1

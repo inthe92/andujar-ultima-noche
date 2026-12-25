@@ -42,7 +42,31 @@ func multiplicador(e,gun:int)->float:
    if gun==Arms.BALLESTA:return 1.65 if apertura else 1.35
    if gun==Arms.RIFLE:return 1.35
    if corte:return .75
-  "caballo","portador_trono":
+  "nodriza","egilona":
+   if gun in [Arms.RIFLE,Arms.BALLESTA]:return 1.3
+   if corte:return .75
+  "serpiente":
+   if gun in [Arms.SHOTGUN,Arms.DOBLE]:return 1.4 if apertura else 1.15
+   if gun==Arms.SIDEARM:return .8
+  "comediante":
+   if gun==Arms.RIFLE:return 1.25
+   if corte and apertura:return 1.4
+  "decapitado":
+   if gun in [Arms.SHOTGUN,Arms.DOBLE]:return 1.3
+   if gun==Arms.SIDEARM:return .8
+  "bruja":
+   if gun==Arms.RIFLE:return 1.3
+   if gun in [Arms.SHOTGUN,Arms.DOBLE] and apertura:return 1.3
+  "olivo":
+   if gun==Arms.LANZACOHETES:return 1.35
+   if corte:return 1.4 if apertura else 1.2
+   if gun==Arms.SIDEARM:return .75
+  "compania":
+   if gun in [Arms.SHOTGUN,Arms.DOBLE]:return 1.3
+   if gun==Arms.SIDEARM:return .8
+  "anima":
+   if gun in [Arms.SIDEARM,Arms.RIFLE]:return 1.25
+  "atlante","caballo","portador_trono":
    if gun==Arms.LANZACOHETES:return 1.35
    if gun==Arms.SIDEARM:return .7
   "cofrade","cofrade_maza","mayordomo_caos","herrero_yunque","nazareno_fuego","puntero_cruz":
@@ -77,7 +101,7 @@ func reducir_vida(e,cantidad:float,remate=false):
   e.delay=0.8
 # rival: el golpe es de otro demonio. Cuenta como baja, pero no marca acierto.
 func dano(sim,d,p,e,cantidad:float,gun=-1,ejecucion=false,rival=false):
- if e.life<=0:return
+ if e.life<=0 or e.get("enterrado",false):return
  var efecto:int=0 if rival else d.debilidades.medir(self,e,gun)
  var m:float=multiplicador(e,gun)
  if gun>=0 and not rival:cantidad*=float(p.get("arcade_dano",1.))*d.bendiciones.golpe(m)

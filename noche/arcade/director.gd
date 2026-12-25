@@ -58,6 +58,7 @@ var cohetes=preload("res://noche/arcade/cohetes.gd").new()
 var resaca=preload("res://noche/arcade/resaca.gd").new()
 var debilidades=preload("res://noche/arcade/debilidades.gd").new()
 var bendiciones=preload("res://noche/arcade/bendiciones.gd").new()
+var leyendas=preload("res://noche/arcade/leyendas.gd").new()
 var zonas=preload("res://noche/arcade/zonas.gd").new()
 var naranjos=preload("res://noche/arcade/naranjos.gd").new()
 var natal:Vector3
@@ -69,6 +70,7 @@ var distancias_aparicion:Dictionary={}
 func preparar(sim):
  rng.randomize()
  demonios.cargar()
+ leyendas.limpiar();leyendas.barajar(rng)
  sim.enemies.clear()
  sim.bolts.clear()
  sim.drops.clear()
@@ -144,6 +146,7 @@ func empezar(p):
  pausa=0.
  elite_pendiente=ronda%5==0
  jefe_derrotado=false
+ leyendas.jefes.clear();leyendas.siervos=0;leyendas.precargar(demonios,ronda)
  if ronda>1:
   # Sin curación ni blindaje automáticos al iniciar una oleada.
   p.brush_spares=mini(2,p.brush_spares+1)
@@ -277,12 +280,35 @@ func sacar_jefe(sim,p)->bool:
  var at=punto_jefe(sim,p)
  if at==Vector3.INF:return false
  var alias=demonios.elegir(ronda,1,rng,true) if elite_pendiente else ""
+ var leyenda:String=leyendas.jefe_de(ronda)
+ if not demonios.manifest.has(leyenda):leyenda=""
+ if not leyenda.is_empty():return sacar_leyenda(sim,p,at,leyenda)
  if not elite_pendiente:
   var candidatos:Array[String]=[]
   for a in demonios.ESPECIES:
    if a not in ["paloma","cofrade_maza"] and demonios.manifest.has(a) and demonios.ESPECIES[a].ola<=ronda and not demonios.ESPECIES[a].get("especial",false):candidatos.append(a)
   if not candidatos.is_empty():alias=candidatos[(ronda-1)%candidatos.size()]
  if alias.is_empty():return false
+ var e=coronar(sim,p,at,alias)
+ pendientes=0;elite_pendiente=false
+ anuncio="¡JEFE DE OLEADA!";aviso=2.4
+ return true
+
+func sacar_leyenda(sim,p,at:Vector3,alias:String)->bool:
+ leyendas.jefes.clear();leyendas.presentar(alias)
+ var pareja:Array=leyendas.PAREJAS.get(alias,[])
+ var e=coronar(sim,p,at,alias,pareja[1] if not pareja.is_empty() else 1.)
+ e.jefe_nombre=demonios.nombre(alias);leyendas.preparar(e)
+ if not pareja.is_empty():
+  # Si no hubiera otro sitio libre, sale a su lado.
+  var otro=punto_jefe(sim,p)
+  var o=coronar(sim,p,otro if otro!=Vector3.INF else at,pareja[0],pareja[2])
+  o.jefe_nombre=demonios.nombre(pareja[0]);leyendas.preparar(o);o.delay=2.1
+ pendientes=0;elite_pendiente=false
+ anuncio="¡"+leyendas.ENTRADA[alias]+"!";aviso=3.2
+ return true
+
+func coronar(sim,p,at:Vector3,alias:String,parte:=1.):
  sim.add_enemy(at,demonios.ESPECIES[alias].k)
  var e=sim.enemies.back()
  e.arcade=true;e.jefe_arcade=true;e.elite_arcade=elite_pendiente
@@ -290,7 +316,7 @@ func sacar_jefe(sim,p)->bool:
  # Más resistencia que un enemigo corriente incluso ante armas avanzadas.
  var vida=550+mini(82*(ronda-1),2500)
  if elite_pendiente:vida=roundi(vida*1.35)
- vida=bendiciones.vida_jefe(vida)
+ vida=roundi(bendiciones.vida_jefe(vida)*parte)
  demonios.configurar(e,alias,ronda)
  e.brutal_altura=maxf(e.brutal_altura,altura)
  e.brutal_radio=maxf(e.brutal_radio,.80)
@@ -302,10 +328,21 @@ func sacar_jefe(sim,p)->bool:
  e.brutal_dmg=roundi(e.brutal_dmg*1.35)
  e.delay=1.15;e.last_seen=p.p;e.memory=60.;e.awake=true
  pentagramas.aparecer(Vector3(at.x,sim.level.surface(at.x,at.z,at.y),at.z),e.get("brutal_radio",.80))
- pendientes=0;elite_pendiente=false
- anuncio="¡JEFE DE OLEADA!";aviso=2.4
- return true
+ return e
 
+# Un demonio corriente ya listo para pelear.
+func nacer(sim,p,at:Vector3,alias:String):
+ sim.add_enemy(at,demonios.ESPECIES[alias].k)
+ var e=sim.enemies.back()
+ e.arcade=true
+ demonios.configurar(e,alias,ronda)
+ botin.marcar(e)
+ pentagramas.aparecer(Vector3(at.x,sim.level.surface(at.x,at.z,at.y),at.z),e.get("brutal_radio",.55))
+ e.delay=.6+rng.randf()*.7
+ e.last_seen=p.p
+ e.memory=60.
+ e.awake=true
+ return e
 
 # La horda puede quedarse detrás al correr entre barrios, especialmente
 # si su ruta está bloqueada por un coche. Vigilar sólo una vez por segundo.
@@ -319,6 +356,7 @@ func vigilar_rezagados(sim,p,dt):
  var sospechosos=[]
  for e in sim.enemies:
   if e.life<=0:continue
+  if e.get("enterrado",false):continue
   if e.get("arcade_held",false):
    if e.id==p.get("arcade_escudo",-1):continue
    e.arcade_held=false;e.delay=maxf(e.delay,.7)
@@ -383,6 +421,7 @@ func actualizar(sim,dt):
  botin.actualizar(sim,p,dt)
  pickups.actualizar(sim,p,botin,dt)
  resaca.actualizar(sim,self,p,dt)
+ leyendas.actualizar(sim,self,p,dt)
  cohetes.actualizar(sim,self,p,dt)
  bendiciones.actualizar(sim,self,p,dt)
  combo_tiempo=maxf(0.,combo_tiempo-dt)
@@ -440,23 +479,13 @@ func actualizar(sim,dt):
   var brutal=demonios.elegir(ronda,pendientes,rng,false,pesados)
   if brutal.is_empty():fallos_spawn+=1;break
   if brutal=="cofrade_maza":pesados+=1
-  var k:int=demonios.ESPECIES[brutal].k
-  sim.add_enemy(at,k)
-  var e=sim.enemies.back()
-  e.arcade=true
-  demonios.configurar(e,brutal,ronda)
+  var e=nacer(sim,p,at,brutal)
   # Preservar la mezcla de contacto y disparos, sin medallas ni ramos.
   if brutal!="cofrade_maza" and not e.arcade_especial:
    var lanzador=pendientes%9==0 or pendientes%7==0
    e.lanzador_arcade=lanzador or brutal=="paloma" or rng.randf()<.28
    if not e.lanzador_arcade:
     e.brutal_bolt=-1;e.brutal_hold=1.35;e.brutal_alcance=2.1
-  botin.marcar(e)
-  pentagramas.aparecer(Vector3(at.x,sim.level.surface(at.x,at.z,at.y),at.z),e.get("brutal_radio",.55))
-  e.delay=.6+rng.randf()*.7
-  e.last_seen=p.p
-  e.memory=60.
-  e.awake=true
   pendientes-=1;creados+=1
  if not grupos.is_empty():grupo_restante=maxi(0,grupo_restante-creados)
  if pendientes==1:siguiente=.65
@@ -492,10 +521,13 @@ func baja(p,e):
   anuncio="¡RONDA INVITADA!  "+(soltado if not soltado.is_empty() else convidar(p))
   aviso=1.9
  if final_jefe:
-  jefe_derrotado=true
   puntuacion+=300+ronda*40
   anuncio="¡JEFE ABATIDO! +%d CR"%premio
   aviso=2.7
+  # Con pareja, la oleada no acaba hasta que caen los dos.
+  if e.has("ley") and leyendas.baja(self,e):
+   anuncio="¡CAE %s! QUEDA %s"%[demonios.nombre(e.brutal),leyendas.pareja_viva(e).jefe_nombre]
+  else:jefe_derrotado=true
 # Si no te hace falta munición, la ronda se paga de otra forma.
 func convidar(p)->String:
  if int(p.get("arcade_granadas",0))<botin.MAX_PETARDOS:p.arcade_granadas=int(p.get("arcade_granadas",0))+1;return "PETARDO +1"
@@ -512,4 +544,5 @@ func tras_tick(sim):
   if sim.players.has(1):bendiciones.superada(self,sim.players[1])
   anuncio="¡JEFE ABATIDO · OLEADA LIMPIA!  +%d PTS"% (ronda*250)
   aviso=3.2
+  if not leyendas.huellas.is_empty():anuncio="LOS NIÑOS CALLAN · SIGUE LAS HUELLAS";aviso=4.
   for d in pickups.liberadas(superadas):anuncio="¡SELLO ROTO!  %s EN %s"%[Arms.ARCADE_NAMES[d.gun],str(sim.level.district(d.p)).to_upper()]

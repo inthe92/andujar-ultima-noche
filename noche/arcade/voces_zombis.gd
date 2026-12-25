@@ -16,7 +16,8 @@ const PERFILES={
  "romero":["humano",.82],"romera":["humano",1.06],"borracha_infernal":["humano",1.15],"puntero_cruz":["humano",.92],
  "cofrade":["ritual",.77],"nazareno_fuego":["ritual",.89],"tamborilero_animas":["ritual",.96],"virgen_noche":["ritual",.67],
  "cofrade_maza":["pesado",.67],"portador_trono":["pesado",.61],"mayordomo_caos":["pesado",.73],"herrero_yunque":["pesado",.81],
- "caballo":["bestia",.64],"paloma":["alada",1.32],"cantora_saetas":["alada",1.08],"demonio_alada":["alada",.90]
+ "caballo":["bestia",.64],"paloma":["alada",1.32],"cantora_saetas":["alada",1.08],"demonio_alada":["alada",.90],
+ "nodriza":["ritual",1.22],"egilona":["ritual",1.34],"serpiente":["bestia",.78],"atlante":["pesado",.55],"decapitado":["pesado",.84],"comediante":["humano",1.18],"bruja":["ritual",1.12],"olivo":["pesado",.50],"compania":["ritual",.60],"anima":["ritual",1.30]
 }
 # Cada familia tiene varios sonidos locales/CC0 según fase: reposo, ataque,
 # muerte. Los tonos son edición no destructiva de las grabaciones existentes.

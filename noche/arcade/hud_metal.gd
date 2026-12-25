@@ -87,6 +87,9 @@ func encajar(s:String,w:float,f:int)->Vector2:
 func texto_fino(_g,s:String,x:float,y:float,w:float,f:int,col:Color=ALMA):
  var medida=encajar(s,w,f)
  font.draw_string(capa,Vector2(roundf(x-medida.y*.5),roundf(y)),s,HORIZONTAL_ALIGNMENT_LEFT,-1,int(medida.x),col)
+# Texto corrido alineado a la izquierda, ya partido en líneas.
+func renglon(s:String,x:float,y:float,f:int,col:Color=ALMA):
+ font.draw_string(capa,Vector2(roundf(x),roundf(y)),s,HORIZONTAL_ALIGNMENT_LEFT,-1,f,col)
 # Sobre el mundo, sin panel detrás: el borde oscuro lo separa del escenario.
 func titulo(_g,s:String,x:float,y:float,w:float,f:int,col:Color=ALMA):
  var medida=encajar(s,w,f)
@@ -247,19 +250,32 @@ func superior(g,d,w:float,h:float,mostrar_fps:bool)->float:
  imagen(CALAVERA,Rect2(centro.get_center()-Vector2(ancho,skull)*.5,Vector2(ancho,skull)))
  return alto+5.
 # Nombre y vida del jefe. Devuelve dónde acaba, para apilar lo siguiente.
+# Con pareja, cada uno tiene su media barra.
 func jefe(g,boss,cx:float,y:float,ancho:float)->float:
+ var otro=g.sim.arcade.leyendas.pareja_viva(boss) if boss.has("ley") else null
  var r=Rect2(cx-ancho*.5,y,ancho,44.)
  panel(g,r)
  var d=hueco(r).grow_individual(-6.,0.,-6.,0.)
  var fila=Rect2(d.position,Vector2(d.size.x,d.size.y*.62))
  var aturdido=boss.get("jefe_stun",0.)>0.
+ var remate:float=boss.jefe_stun if aturdido and boss.get("jefe_fase",0)==3 else 0.
+ if otro!=null and otro.get("jefe_stun",0.)>0. and otro.get("jefe_fase",0)==3:remate=maxf(remate,otro.jefe_stun)
  var cifra=Rect2(fila.end.x-96.,fila.position.y,96.,fila.size.y)
+ if otro!=null:
+  var mitad:float=(d.size.x-8.)*.5
+  for i in 2:
+   var e=boss if i==0 else otro;var x:float=d.position.x+(mitad+8.)*i
+   rotulo(g,e.jefe_nombre,Rect2(x,fila.position.y,mitad,fila.size.y),14,ORO if e.get("jefe_stun",0.)>0. else ALMA,-1)
+   medidor(g,x,d.end.y-8.,mitad,6.,float(e.life)/float(e.jefe_vida),SANGRE)
+  y=r.end.y
+  if remate>0.:titulo(g,"ACÉRCATE Y EJECUTA · %d s"%ceili(remate),cx,y+20.,ancho*1.2,18,ORO);y+=24.
+  return y
  rotulo(g,boss.jefe_nombre,Rect2(fila.position,Vector2(fila.size.x-100.,fila.size.y)),17,ALMA,-1)
  rotulo(g,"ATURDIDO" if aturdido else "%d / %d"%[maxi(0,ceili(boss.life)),boss.jefe_vida],cifra,15,ORO if aturdido else TENUE,1)
  medidor(g,d.position.x,d.end.y-8.,d.size.x,6.,float(boss.life)/float(boss.jefe_vida),SANGRE)
  y=r.end.y
- if aturdido and boss.get("jefe_fase",0)==3:
-  titulo(g,"ACÉRCATE Y EJECUTA · %d s"%ceili(boss.jefe_stun),cx,y+20.,ancho*1.2,18,ORO);y+=24.
+ if remate>0.:
+  titulo(g,"ACÉRCATE Y EJECUTA · %d s"%ceili(remate),cx,y+20.,ancho*1.2,18,ORO);y+=24.
  return y
 func dibujar(g,_d,w:float,h:float,_y:float):
  # Dos islas en las esquinas. Ninguna franja cruza la zona central del arma.

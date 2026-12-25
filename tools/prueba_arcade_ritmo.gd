@@ -29,6 +29,7 @@ func run():
  var fin=0.;var last_wave=0;var comienzo=0.;var duraciones=[]
  # Simulación ideal acelerada: cada grupo cae inmediatamente para medir
  # el reloj mínimo sin inventar una partida humana.
+ var companeros=0
  for i in 6000:
   sim.timer+=.25;d.actualizar(sim,.25)
   if d.ronda!=last_wave:
@@ -37,19 +38,24 @@ func run():
    if d.iglesia:transicion=d.ronda
   cap=maxi(cap,d.vivos(sim))
   if d.anuncio.begins_with("RESPIRA"):respira+=1
+  var pareja=0
   for e in sim.enemies:
    if not d.demonios.manifest.has(e.get("brutal","")):errores+=1
    if e.get("jefe_arcade",false):
-    if d.vivos(sim)!=1 or d.pendientes!=0 or jefes.has(d.ronda):errores+=1
+    # Los de leyenda en pareja salen a la vez: sólo el primero abre la ola.
+    pareja+=1
+    var dobles:bool=e.has("ley") and d.leyendas.PAREJAS.has(d.leyendas.jefe_de(d.ronda))
+    if d.vivos(sim)!=(3-pareja if dobles else 1) or d.pendientes!=0 or (jefes.has(d.ronda) and pareja<2):errores+=1
     jefes[d.ronda]=e.jefe_nombre
+    if pareja==2:companeros+=1
    else:normales_vivos+=1
-   p.kills+=1;d.baja(p,e)
+   e.life=0.;p.kills+=1;d.baja(p,e)
   sim.enemies.clear();d.tras_tick(sim)
   if sim.finished:
    fin=sim.timer;duraciones.append(fin-comienzo);break
  print("Duraciones ideales de las olas: ",duraciones," · total ",fin)
  check(fin>=1100. and fin<=1250. and d.victoria and d.superadas==20,"Final ideal aproximadamente veinte minutos")
- check(jefes.size()==20 and transicion==20 and normales_vivos==total-20 and p.kills==total,"Un cierre jefe por ola; iglesia en 20; sin perder apariciones")
+ check(jefes.size()==20 and transicion==20 and normales_vivos==total-20 and p.kills==total+companeros,"Un cierre jefe por ola; iglesia en 20; sin perder apariciones")
  check(cap<=d.MAX_VIVOS and respira>0,"Cap intacto y aviso de respiro visible")
  sim.finished=false
  var previa=d.ronda

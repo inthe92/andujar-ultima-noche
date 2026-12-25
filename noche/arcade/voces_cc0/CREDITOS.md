@@ -13,3 +13,5 @@ Grabaciones de efectos sonoros de **qubodup**, Freesound, bajo [Creative Commons
 | `monster_attack.ogg` | [Monster Attack](https://freesound.org/people/qubodup/sounds/442957/) | [HQ](https://cdn.freesound.org/previews/442/442957_71257-hq.ogg) |
 
 Según las fichas del autor, las tres voces Goblin derivan del [sonido CC0 341090 de strongbot](https://freesound.org/people/strongbot/sounds/341090/); las tres Small Evil Creature editan grabaciones CC0 de petebuchwald (*Squirrel Angry (Stereo, iso booth)*) y RavenWolfProds (*Barking Squirrel in the City*); Monster Attack es un remix del [sonido CC0 437978 de craigsmith](https://freesound.org/people/craigsmith/sounds/437978/).
+
+`nana.ogg` no viene de Freesound: es una melodía de caja de música sintetizada para este proyecto.

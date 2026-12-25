@@ -86,6 +86,9 @@ La secuencia visual de incendio de naranjos y plátanos de sombra también parte
 ### Reliquias y La Taberna
 Doce iconos de mejoras, la bala perseguidora y el fondo de La Taberna, generados por Sebastián con Gemini para Andoomjar y recortados con `tools/preparar_reliquias.py`. Las láminas completas permanecen locales.
 
+### Jefes de leyenda y archivo
+Nodriza, Serpiente, Atlantes, Decapitado, Egilona, Comediante, Bruja, Bandolero del Olivo, Santa Compaña, Ánima, sus proyectiles y el fondo del archivo, generados por Sebastián con Gemini para Andoomjar y recortados con `tools/preparar_leyendas.py`. Las láminas completas permanecen locales. La nana de caja de música es una síntesis propia, sin grabaciones de terceros. Las historias y sus fuentes están en [leyendas.md](leyendas.md).
+
 ### Arsenal visual propio
 Ilustraciones de primera persona suministradas por Sebastián para pistola, escopeta, motosierra, fusil, escopeta doble, desbrozadora infernal y lanzacohetes de arcade; recortes y animaciones de presentación del videojuego. Las ocho perspectivas de las seis armas recogibles proceden también de la hoja de sprites suministrada por Sebastián. Los originales completos permanecen locales. Los demás sprites del arsenal publicado y los sonidos libres mantienen su atribución BSD Freedoom.
 

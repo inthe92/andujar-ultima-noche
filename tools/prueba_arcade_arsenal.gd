@@ -69,10 +69,12 @@ func run():
   d.actualizar(sim,.25)
   for e in sim.enemies:
    if e.get("jefe_arcade",false):
-    orden_jefes=orden_jefes and d.pendientes==0 and d.vivos(sim)==1 and not jefes.has(d.ronda)
+    # Los de leyenda que van en pareja salen juntos y caen de uno en uno.
+    var segundo:bool=jefes.has(d.ronda) and e.has("ley") and e.get("enfurecido",false)
+    orden_jefes=orden_jefes and d.pendientes==0 and (segundo or not jefes.has(d.ronda)) and d.vivos(sim)==(2 if e.has("ley") and d.leyendas.PAREJAS.has(e.brutal) and not segundo else 1)
     jefes_rango=jefes_rango and (e.lanzador_arcade or e.get("brutal_maza",false)) and e.brutal_altura>=3.0 and e.life==e.jefe_vida
     jefes[d.ronda]=e.jefe_nombre
-   p.kills+=1;d.baja(p,e)
+   e.life=0.;p.kills+=1;d.baja(p,e)
   sim.enemies.clear();d.tras_tick(sim)
   if sim.finished:break
  print("RITMO IDEAL: ",sim.timer," s / ",d.superadas," olas / ",p.kills ," bajas")
@@ -80,7 +82,7 @@ func run():
  check(d.zonas.final_abierto() and p.owned==Arms.ARCADE_MASCARA,"Ciudad abierta y arsenal desbloqueado")
  check(jefes.size()==20 and orden_jefes and jefes_rango,"Un jefe gigante, de ataque propio y al final de las veinte olas")
  check(jefes.get(5,"")=="NAZARENO DEL FUEGO" and jefes.get(10,"")=="PORTADOR DEL TRONO","Dos primeros grandes finales diferenciados")
- if d.demonios.manifest.size()>=2:check(jefes.get(15,"")=="MAYORDOMO DEL CAOS" and jefes.get(20,"")=="VIRGEN DE LA NOCHE OSCURA","Jefes propios en olas 15 y 20")
+ if d.demonios.manifest.size()>=2:check(jefes.get(15,"")=="MAYORDOMO DEL CAOS" and jefes.get(20,"")=="LA FALSA VIRGEN","Jefes propios en olas 15 y 20")
  print("JEFES: ",jefes)
  g.queue_free();await process_frame
  print("ARCADE ARSENAL · ",errores," fallos");quit(errores)
