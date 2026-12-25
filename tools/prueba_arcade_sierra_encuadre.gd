@@ -75,7 +75,7 @@ func run():
     var corte=g.vista_brutal.aplicar_encuadre_sierra(Vector2(109,120),anchor,scale)
     check(oculta and corte.y>=bottom+1.,"Ambos bordes de guante fuera del HUD: "+orientacion+" / "+nombre)
   for i in 6:
-   p.shot=ciclo*(1.-(i+.5)/6.)
+   p.shot=ciclo*.5;p.was_down=true;p.arcade_anim_sierra=.32*(i+.5)/6.
    vistos[g.vista_brutal.fotograma(p,Arms.BRUSH,0.)]=true
  check(vistos.size()>=6,"Se conservan las seis fases de ataque")
  g.queue_free();await process_frame
