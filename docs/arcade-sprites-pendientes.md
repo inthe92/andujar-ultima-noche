@@ -27,7 +27,7 @@ Dibujando cinco vistas y reflejando tres bajan a 15, pero el arma cambia de mano
 
 ## 4. Armas en primera persona
 
-La recarga completa dura 1,02 s. La pistola tiene 15 poses y es la referencia; las demás van a saltos.
+La recarga completa dura 1,02 s. La pistola tiene 15 poses y es la referencia; las demás disimulan los saltos moviendo el arma entera (`docs/cambios/2026-12-25-arcade-recarga.md`).
 
 | Arma | Poses de recarga | Faltan |
 | --- | ---: | --- |

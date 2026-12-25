@@ -83,6 +83,83 @@ func disparo_propio(lista:Array,tiempo:float,duracion:float)->String:
  var fase=clampf((tiempo-destello)/(duracion-destello),0.,.999)
  return str(lista[n+clampi(int(fase*(lista.size()-n)),0,lista.size()-n-1)])
 
+# La recarga es un gesto seguido: el arma baja con su pose de reposo, cambia de
+# dibujo en el punto más hundido, trabaja y vuelve a subir ya cargada. Reposo y
+# recarga están dibujados con distinta inclinación; el giro acerca una a la otra
+# justo en el cambio. No altera duración, munición ni ningún PNG.
+const RECARGA_INICIO=.13
+const RECARGA_FIN=.80
+# La ballesta ya está inclinada en reposo: entra antes en faena.
+const BALLESTA_INICIO=.09
+# La escopeta abre y cierra en 0,12 s: necesita un recorrido más corto.
+const GESTO_PESO={"escopeta":.68,"fusil":.9,"doble":1.1,"ballesta":1.05,"lanzacohetes":.8}
+const GESTO_BAJA=.13
+const GESTO_GIRO=.17
+const GESTO_PASO_BAJA=.05
+const GESTO_PASO_GIRO=.06
+# Poses de trabajo, sin la de reposo con la que acaban algunas listas.
+func trabajo(lista:Array)->Array:return lista.filter(func(n):return n!="lista" and n!="reposo")
+func pose_recarga(s:Dictionary,etapa:int,t:float)->String:
+ var reposo:Array=s.get("idle",[])
+ match etapa:
+  Arms.OPEN:return str(reposo[0]) if t<.5 else _elegir(trabajo(s.get("open",reposo)),(t-.5)*2.)
+  Arms.INSERT:return _elegir(s.get("insert",reposo),t)
+  Arms.CLOSE:
+   var cierre:Array=s.get("close",reposo)
+   return str(cierre[0] if t<.5 else cierre.back())
+ var lista:Array=s.get("reload",reposo)
+ if t<RECARGA_INICIO:return str(reposo[0])
+ if t>=RECARGA_FIN:return str(lista.back())
+ return _elegir(trabajo(lista),(t-RECARGA_INICIO)/(RECARGA_FIN-RECARGA_INICIO))
+# Cambios de dibujo de la etapa: [momento, entra, sale, tipo]. Tipo 0 es un paso
+# del trabajo; 1, de reposo a trabajo; 2, de trabajo a reposo.
+func cortes(grupo:String,etapa:int)->Array:
+ match etapa:
+  Arms.OPEN:return [[.5,.5,.5,1],[1.,.4,0.,0]]
+  # Cada cartucho: la mano baja a por él, sube y empuja.
+  Arms.INSERT:return [[0.,0.,.45,0],[1.,.35,0.,0]]
+  Arms.CLOSE:return [[0.,0.,.4,0],[.5,.4,.5,2]]
+  Arms.MAG:
+   if grupo=="ballesta":return [[BALLESTA_INICIO,BALLESTA_INICIO,.16,0],[.32,.12,.20,0],[.628,.14,.30,0]]
+   var n:int=trabajo(manifest.sets[grupo].states.get("reload",[])).size()
+   var salida=[[RECARGA_INICIO,RECARGA_INICIO,.26,1],[RECARGA_FIN,.15,1.-RECARGA_FIN,2]]
+   for i in range(1,n):salida.append([lerpf(RECARGA_INICIO,RECARGA_FIN,float(i)/n),.10,.18,0])
+   return salida
+ return []
+# x,y en fracción del lado corto; z, giro en radianes. Empieza y acaba en cero.
+func gesto_recarga(grupo:String,p:Dictionary)->Vector3:
+ var etapa=int(p.get("stage_r",0))
+ if not p.get("arcade",false) or not GESTO_PESO.has(grupo) or not grupos_propios.has(grupo) or etapa<=0 or etapa>=Arms.TIMES.size() or float(p.get("swap_time",0.))>0.:return Vector3.ZERO
+ var t=clampf(float(p.get("progress",0.))/float(Arms.TIMES[etapa]),0.,1.)
+ var suma=Vector3.ZERO
+ for c in cortes(grupo,etapa):
+  var antes:bool=t<c[0]
+  var ancho:float=c[1] if antes else c[2]
+  if ancho<=0.:
+   if t!=c[0]:continue
+   ancho=1.
+  var x:float=absf(t-c[0])/ancho
+  if x>=1.:continue
+  # Entra acelerando; sale con un rebote corto, como algo que pesa.
+  var f:float=cos(PI*.5*x)*cos(PI*.5*x) if antes else (1.-x)*(1.-x)*cos(3.2*x)
+  if c[3]==0:suma+=Vector3(.012,GESTO_PASO_BAJA,GESTO_PASO_GIRO)*f
+  else:suma+=Vector3(0.,GESTO_BAJA,GESTO_GIRO*(-1. if antes==(c[3]==1) else 1.))*f
+ # Vueltas de manivela de la ballesta.
+ if grupo=="ballesta" and etapa==Arms.MAG and t>BALLESTA_INICIO and t<.32:
+  var v=(t-BALLESTA_INICIO)/(.32-BALLESTA_INICIO);suma+=Vector3(.006*sin(v*TAU*2.),.008*(1.-cos(v*TAU*2.)),.022*sin(v*TAU*2.))*sin(v*PI)
+ return suma*float(GESTO_PESO[grupo])
+
+# Aplica el gesto a las cuatro esquinas ya colocadas. Tras girar baja lo justo
+# para que ninguna esquina inferior, donde se cortan los antebrazos, se asome.
+func mover_esquinas(pol:Array,gesto:Vector3,lado:float,eje:Vector2):
+ var antes=INF
+ var despues=INF
+ for i in 4:
+  if i>=2:antes=minf(antes,pol[i].p.y)
+  pol[i].p=eje+(pol[i].p-eje).rotated(gesto.z)+Vector2(gesto.x,gesto.y)*lado
+  if i>=2:despues=minf(despues,pol[i].p.y)
+ for v in pol:v.p.y+=maxf(0.,antes-despues)
+
 ## Estado visual reproducible a partir de los datos ya existentes del arma.
 func alias_para(_p:Dictionary,kind:int)->String:
  return ALIAS[kind]
@@ -103,6 +180,7 @@ func fotograma(p:Dictionary,kind:int,reloj:float)->String:
   var cargada=cargas.size()>kind and int(cargas[kind])>0
   if recarga>0 and recarga<Arms.TIMES.size():
    var progreso=float(p.get("progress",0.))/float(Arms.TIMES[recarga])
+   if progreso<BALLESTA_INICIO and p.get("arcade",false) and not cargada:return str(s.empty[0])
    var animacion:Array=s.get("reload",reposo)
    return str(animacion[0] if progreso<.32 else (animacion[1] if not cargada else animacion[2]))
   if cambio<=0. and cooldown>0. and int(p.get("shots",0))>0:
@@ -120,6 +198,8 @@ func fotograma(p:Dictionary,kind:int,reloj:float)->String:
  elif recarga>0 and recarga<Arms.TIMES.size():
   estado={Arms.OPEN:"open",Arms.INSERT:"insert",Arms.CLOSE:"close"}.get(recarga,"reload")
   fase=clampf(float(p.get("progress",0.))/float(Arms.TIMES[recarga]),0.,.999)
+  if p.get("arcade",false) and GESTO_PESO.has(alias_para(p,kind)) and grupos_propios.has(alias_para(p,kind)):
+   return pose_recarga(s,recarga,fase)
  elif kind==Arms.BRUSH and p.get("arcade",false) and grupos_propios.has("sierra") and shot>0.:
   # El daño sigue a su frecuencia real; seis poses de corte forman un
   # bucle independiente en vez de reiniciar la escena en cada contacto.
@@ -186,7 +266,7 @@ func aplicar_encuadre_sierra(logica:Vector2,origen:Vector2,escala:float)->Vector
 # Recorta el cuadrilátero ya girado contra la ventana y el borde superior
 # del HUD, con interpolación UV exacta. No recorta las texturas en disco ni
 # depende de que el color del HUD tape lo que queda por debajo.
-func contorno_sierra(frame:Dictionary,tam:Vector2,origen:Vector2,escala:float,clip:Rect2,grupo:String="sierra")->Array:
+func contorno_sierra(frame:Dictionary,tam:Vector2,origen:Vector2,escala:float,clip:Rect2,grupo:String="sierra",gesto:=Vector3.ZERO,lado:=0.)->Array:
  var pol:Array=[]
  # PNG de detalle 2x, posición y tamaño de la lona siguen en puntos lógicos.
  var logico=tam/maxf(1.,float(frame.get("density",1)))
@@ -194,6 +274,10 @@ func contorno_sierra(frame:Dictionary,tam:Vector2,origen:Vector2,escala:float,cl
   var pos=Vector2(frame.x,frame.y)+uv*logico
   var at=aplicar_encuadre_desbrozadora(pos,origen,escala) if grupo=="desbrozadora" else (aplicar_encuadre_lanzacohetes(pos,origen,escala) if grupo=="lanzacohetes" else aplicar_encuadre_sierra(pos,origen,escala))
   pol.append({"p":at,"uv":uv})
+ if gesto!=Vector3.ZERO:mover_esquinas(pol,gesto,lado,Vector2(origen.x+160.*escala,clip.end.y))
+ return recortar(pol,clip)
+
+func recortar(pol:Array,clip:Rect2)->Array:
  for borde in 4:
   var eje:int=borde/2
   var menor=borde%2==0
@@ -212,8 +296,10 @@ func contorno_sierra(frame:Dictionary,tam:Vector2,origen:Vector2,escala:float,cl
   pol=salida
  return pol
 
-func dibujar_sierra(canvas:CanvasItem,tex:Texture2D,frame:Dictionary,origen:Vector2,escala:float,clip:Rect2,grupo:String="sierra"):
- var pol=contorno_sierra(frame,Vector2(tex.get_size()),origen,escala,clip,grupo)
+func dibujar_sierra(canvas:CanvasItem,tex:Texture2D,frame:Dictionary,origen:Vector2,escala:float,clip:Rect2,grupo:String="sierra",gesto:=Vector3.ZERO,lado:=0.):
+ pintar(canvas,tex,contorno_sierra(frame,Vector2(tex.get_size()),origen,escala,clip,grupo,gesto,lado))
+
+func pintar(canvas:CanvasItem,tex:Texture2D,pol:Array):
  if pol.size()<3:return
  var puntos=PackedVector2Array()
  var uv=PackedVector2Array()
@@ -243,7 +329,9 @@ const PERFILES={
 # las armas de una mano a la derecha, ballesta algo a la izquierda,
 # doble y puños simétricos; máquinas largas conservan su propio giro.
 const LADO={"pistola":.10,"escopeta":.055,"fusil":.063,"doble":-.018,"ballesta":-.04,"punos_berserk":0.}
-const LADO_RECARGA={"pistola":1.,"escopeta":1.,"fusil":1.,"doble":-.85,"ballesta":-1.,"lanzacohetes":1.}
+# Cuánto se aparta al recargar: lo justo para no tapar la mira y sin meter las
+# manos detrás de los paneles de vida y munición.
+const LADO_RECARGA={"pistola":1.,"escopeta":.45,"fusil":.45,"doble":-.30,"ballesta":-.10,"lanzacohetes":.10}
 # Envolvente máxima real de cada hoja propia, incluyendo destellos, recarga
 # y los tres encuadres girados. Mantiene escala constante a lo largo del
 # ciclo; la retícula no depende de la posición del arma. Reservar el 58%
@@ -386,14 +474,24 @@ func dibujar(canvas:CanvasItem,p:Dictionary,gun:int,w:float,h:float,bottom:float
  if not accion_propia and cambio>0.:y+=sin(PI*clampf(cambio/.21,0.,1.))*minf(w,h)*.18
  if grupo=="accion_patada" and not accion_propia:y-=sin(PI*p.arcade_kick_fx/.3)*minf(w,h)*.125
  if not accion_propia and p.get("arcade_ads",false):y-=minf(w,h)*.015
- if p.get("arcade",false):y+=minf(w,h)*asiento(grupo,nombre,int(p.get("stage_r",0))==0,reloj)
+ var gesto=Vector3.ZERO if not accion.is_empty() else gesto_recarga(grupo,p)
+ if p.get("arcade",false):
+  var golpe=asiento(grupo,nombre,int(p.get("stage_r",0))==0,reloj)
+  # Durante la recarga ya manda el gesto: no se suman dos golpes.
+  if int(p.get("stage_r",0))==0 or not GESTO_PESO.has(grupo):y+=minf(w,h)*golpe
  if grupo in ["sierra","desbrozadora","lanzacohetes"] and grupos_propios.has(grupo):
-  dibujar_sierra(canvas,tex,frame,Vector2(x,y),escala,Rect2(0,0,w,minf(h,bottom+1.)),grupo)
+  dibujar_sierra(canvas,tex,frame,Vector2(x,y),escala,Rect2(0,0,w,minf(h,bottom+1.)),grupo,gesto,minf(w,h))
   return true
  var offset=Vector2(float(frame.x),float(frame.y))
  # Respeta los offsets originales grAb. Limita la parte que atravesaría la
  # barra inferior y conserva su alineación entre fotogramas de distinto tamaño.
  var dibujo=Rect2(Vector2(x,y)+offset*escala,logico*escala)
+ if gesto!=Vector3.ZERO:
+  var pol:Array=[]
+  for uv in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]:pol.append({"p":dibujo.position+uv*dibujo.size,"uv":uv})
+  mover_esquinas(pol,gesto,minf(w,h),Vector2(x+160.*escala,bottom))
+  pintar(canvas,tex,recortar(pol,Rect2(0,0,w,minf(h,bottom+1.))))
+  return true
  var clip=dibujo.intersection(Rect2(0,0,w,minf(h,bottom+1.)))
  if not clip.has_area():return true
  var pixels_por_punto=Vector2(tex.get_size())/dibujo.size

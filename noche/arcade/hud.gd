@@ -296,7 +296,11 @@ func dibujar_tactil(g,d,w:float,h:float):
  var p=g.pad_input
  p.layout(g.hud.size)
  var y=h-p.limite_hud
- g.draw_gun(w,h,h)
+ # En vertical el pie ocupa todo el ancho y tapaba las manos al recargar: el
+ # arma se apoya a media altura del pie, con fondo para que no asome el corte.
+ var apoyo:float=h-p.limite_hud*.52 if h>w else h
+ g.draw_gun(w,h,apoyo)
+ if h>w:decor.mancha(Rect2(0.,apoyo,w,h-apoyo),decor.NOCHE)
  g.screen_damage.veil(g.hud,Vector2(w,h),g.hp,g.clock)
  g.draw_reticle()
  avisos(g,d,w,cabecera_tactil(g,d,w))

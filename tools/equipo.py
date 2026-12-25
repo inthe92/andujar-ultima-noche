@@ -126,6 +126,7 @@ def pruebas():
                              ("arcade_armas_fluidas", "ARCADE ARMAS FLUIDAS · 0 fallos"),
                              ("arcade_fluidez", "ARCADE FLUIDEZ · 0 fallos"),
                              ("arcade_debilidades", "ARCADE DEBILIDADES · 0 fallos"),
+                             ("arcade_recarga_gesto", "ARCADE RECARGA GESTO · 0 fallos"),
                              ("arcade_remate_sincronia", "ARCADE REMATE SINCRONIA · 0 fallos"),
                              ("arcade_feedback", "ARCADE FEEDBACK · 0 fallos"),
                              ("arcade_haptica", "ARCADE HAPTICA · 0 fallos"),

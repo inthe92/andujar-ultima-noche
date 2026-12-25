@@ -49,7 +49,8 @@ func _initialize():
   if f.has("logical_size"):logico=Vector2(f.logical_size[0],f.logical_size[1])
   var a=vista.encuadre_pose(grupo,1280,590,522.,true,{"stage_r":0},f,logico)
   var b=vista.encuadre_pose(grupo,1280,590,522.,true,{"stage_r":Arms.MAG,"progress":.5},f,logico)
-  check(absf((a.x+160*a.z)-(b.x+160*b.z))>40.,"Recarga lateral visible "+grupo)
+  # Doble y ballesta se apartan poco: más allá, el panel de vida tapaba la mano.
+  check(absf((a.x+160*a.z)-(b.x+160*b.z))>(40. if grupo in ["pistola","escopeta","fusil"] else 5.),"Recarga lateral visible "+grupo)
   check(b.z<a.z,"Recarga no tapa tanto campo "+grupo)
  print("Poses y tamaños verificados: ",n)
  print("ARCADE HUD ARMAS · ",errores," fallos");quit(errores)
