@@ -46,14 +46,14 @@ func run():
  nada({"taladro":5});es=fila.call();dispara();check(es.all(func(e):return absf(4000.-e.life-base)<1.),"Taladro 5: toda la fila, sin perder fuerza")
  nada({"taladro":5});var solo_t=blanco(p.p+fr*4.);dispara();check(absf(4000.-solo_t.life-base*1.6)<1.,"Taladro sin nadie detrás: pega un 60 % más")
  # Plomo pesado y Bala única.
- nada({"plomo":1});p.mag=4;es=fila.call();dispara();var una:float=4000.-es[0].life;dispara();check(absf(una-base)<.5 and absf(4000.-es[0].life-una-base*2.)<1.,"Plomo: las tres últimas del cargador pegan el doble, las demás no")
+ nada({"plomo":1});p.mag=4;es=fila.call();dispara();var una:float=4000.-es[0].life;dispara();check(absf(una-base)<.5 and absf(4000.-es[0].life-una-base*2.5)<1.,"Plomo: las tres últimas del cargador pegan dos veces y media, las demás no")
  nada({"plomo":5,"ojo":1,"unica":1});p.mag=1;es=fila.call();dispara();check(4000.-es[0].life>=base*17.9 and es[3].life<4000.,"Bala única: veinte veces y atraviesa la fila")
  # Cuatro de Acero: el triple es para la primera bala, no para la segunda.
  nada({"abanico":1,"gatillo":1,"cargador":1,"ojo":1});b.fresca=true;es=fila.call();dispara();una=4000.-es[0].life;var dos:float=es[0].life;dispara();dos-=es[0].life;check(una>dos*2.5,"Tras recargar, el triple va en el primer disparo (%d y %d)"%[int(una),int(dos)])
  # Bala de sangre: cuesta, no mata, y La mala hora la vuelve gratis.
  nada({"bala_sangre":1});es=fila.call();p.gun=Arms.SIDEARM
  for i in 12:p.mag=15;dispara()
- check(p.hp<100 and absf((4000.-es[0].life)-base*1.4*12.)<4.,"Bala de sangre: pega un 40 %% más y cuesta vida (%d)"%p.hp)
+ check(p.hp<100 and absf((4000.-es[0].life)-base*1.5*12.)<4.,"Bala de sangre: pega un 50 %% más y cuesta vida (%d)"%p.hp)
  p.hp=2
  for i in 40:p.mag=15;dispara()
  check(p.hp==1,"Nunca mata")

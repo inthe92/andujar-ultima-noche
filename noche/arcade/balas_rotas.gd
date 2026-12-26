@@ -78,7 +78,7 @@ func esquirlas(sim,d,p,b,at:Vector3):
   vistos.append(e.id)
   if rayos.size()>=MAX_RAYOS:rayos.pop_front()
   rayos.append({"a":at+Vector3.UP*.7,"b":centro(e),"t":.16,"c":BRASA})
-  var dano:float=[24.,24.,38.,38.,40.][n-1]
+  var dano:float=[30.,30.,48.,48.,52.][n-1]
   d.resaca.dano(sim,d,p,e,dano,p.gun if DISPARO.has(p.gun) else Arms.SIDEARM)
   impacto(sim,d,p,b,e,dano,p.gun,false,true)
 # Con dos de Fuego, quien arde pega casi un tercio menos: el fuego mata despacio y hay que aguantar.
@@ -100,7 +100,7 @@ func quemar(sim,d,p,b):
    e.brasa=maxf(float(e.get("brasa",0.)),1.3);d.resaca.dano(sim,d,p,e,peor*x)
    if e.life<=0.:continue
   if float(e.get("brasa",0.))<=0.:continue
-  e.brasa-=TIC_FUEGO;d.resaca.chispa(centro(e));d.resaca.dano(sim,d,p,e,[7.,9.,14.,22.,34.,52.][b.nivel("brasas")]*x)
+  e.brasa-=TIC_FUEGO;d.resaca.chispa(centro(e));d.resaca.dano(sim,d,p,e,[9.,12.,18.,29.,45.,68.][b.nivel("brasas")]*x)
  for q in sim.players.values():
   if b.nivel("fuelle")>0:
    var n:=0
@@ -146,7 +146,7 @@ func impacto(sim,d,p,b,e,dano:float,gun:int,es_anima:=false,esquirla:=false):
  if b.nivel("aceite")>0 and float(e.get("brasa",0.))>0.:charco(b,sim,e.p,CHARCO[b.nivel("aceite")-1])
  if b.nivel("brasas")>0 and e.life>0.:e.brasa=dura(b)
  var x:int=b.nivel("explosivas")
- if x>0 and not esquirla:b.explotar(e.p,[1.8,1.8,2.2,2.7,3.3][x-1],[18.,27.,38.,50.,65.][x-1])
+ if x>0 and not esquirla:b.explotar(e.p,[1.8,1.8,2.2,2.7,3.3][x-1],[26.,36.4,46.,57.,70.][x-1])
  if b.nivel("sangria")>0 and e.life>0. and not esquirla:e.herida=float(e.get("herida",0.))+dano*[.3,.4,.5,.66,.8][b.nivel("sangria")-1]
  if b.nivel("rebato")>0:repicar(sim,d,p,b,e,dano,gun)
  var r:int=b.nivel("rebote")
@@ -191,7 +191,7 @@ func sangrar(sim,d,p,b):
  for e in sim.enemies.duplicate():
   var h:float=e.get("herida",0.)
   if h<=0. or e.life<=0.:continue
-  if b.nivel("hirviendo")>0 and h>=60. and float(e.get("brasa",0.))>0.:e.herida=0.;b.poner(e.p,.02,3.4,h*1.5,true);continue
+  if b.nivel("hirviendo")>0 and h>=60. and float(e.get("brasa",0.))>0.:e.herida=0.;b.poner(e.p,.02,3.8,h*2.5,true);continue
   var sale:float=minf(h,maxf(2.,h*.25));e.herida=h-sale;d.resaca.dano(sim,d,p,e,sale)
 # Vuelve a tu mano y carga el siguiente disparo.
 func volver(a,p,b,dt:float)->bool:
@@ -291,6 +291,8 @@ func trazo(i:int,a:Vector3,b:Vector3,grueso:float,col:Color):
 # se refleja al ir a la izquierda, para que la calavera nunca quede boca abajo.
 func poner_anima(i:int,en:Vector3,v:Vector3,cam:Camera3D,tam:=1.):
  var hacia:Vector3=cam.global_position-en if is_instance_valid(cam) else Vector3.BACK
+ # De cerca encogen: en pantalla nunca ocupan más que a seis metros.
+ tam*=clampf(hacia.length()/6.,.12,1.)
  var cara=Basis(Vector3.UP,atan2(hacia.x,hacia.z))
  var plano=Vector2(v.dot(cara.x),v.y);var reflejo=-1. if plano.x<0. else 1.
  var giro=0. if plano.length()<VEL*.12 else atan2(plano.y,absf(plano.x))-PI*.25

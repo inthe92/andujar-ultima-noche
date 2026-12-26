@@ -10,7 +10,7 @@ const Arms=preload("res://noche/armas.gd")
 const CARTAS={
  # Armas rotas: se acumulan y se alimentan unas a otras.
  "animas":{"nombre":"BALAS PERSEGUIDORAS","icono":100,"arma":true,"familia":"animas","texto":["Cada disparo suelta un ánima que persigue y atraviesa paredes","El ánima pega casi el doble","Cada disparo suelta dos ánimas","Las dos ánimas pegan un 40 % más","Cada disparo suelta tres ánimas"]},
- "explosivas":{"nombre":"BALAS EXPLOSIVAS","icono":101,"arma":true,"familia":"polvora","texto":["Cada impacto explota","Las explosiones pegan un 50 % más","Explosiones más grandes y más fuertes","Explosiones más grandes y más fuertes aún","Cada impacto es un cohete"]},
+ "explosivas":{"nombre":"BALAS EXPLOSIVAS","icono":101,"arma":true,"familia":"polvora","texto":["Cada impacto explota","Las explosiones pegan un 40 % más","Explosiones más grandes y más fuertes","Explosiones más grandes y más fuertes aún","Cada impacto es un cohete"]},
  "rebote":{"nombre":"BALA REBOTADA","icono":102,"arma":true,"familia":"campanas","texto":["El impacto salta a otro demonio. Si está solo, le da dos veces","El salto pega un 40 % más","El impacto salta a dos demonios","El impacto salta a tres demonios","El impacto salta a cuatro demonios"]},
  "abanico":{"nombre":"ABANICO","icono":103,"arma":true,"familia":"acero","texto":["Disparas una bala más por bala","Disparas dos balas más por bala","Disparas tres balas más por bala","Disparas cuatro balas más por bala","Disparas seis balas más por bala"]},
  "gatillo":{"nombre":"DEDO SUELTO","icono":104,"arma":true,"familia":"acero","texto":["Disparas un 15 % más rápido","Disparas un 30 % más rápido","Disparas un 45 % más rápido","Disparas un 70 % más rápido","Disparas el doble de rápido"]},
@@ -19,15 +19,15 @@ const CARTAS={
  "sinfin":{"nombre":"CARGADOR SIN FIN","icono":107,"arma":true,"familia":"acero","texto":["Una de cada cinco balas no se gasta","Una de cada tres balas no se gasta","Casi la mitad de las balas no se gasta","Más de la mitad de las balas no se gasta","Dos de cada tres balas no se gastan"]},
  "aceite":{"nombre":"CHARCO DE ACEITE","icono":112,"arma":true,"familia":"fuego","pide":3,"texto":["Dar a uno que arde deja un charco ardiendo","El charco quema la mitad más","Los charcos son más grandes","Los charcos duran el doble","El charco quema casi el triple"]},
  "fuelle":{"nombre":"AIRE DE FUELLE","icono":113,"arma":true,"familia":"fuego","pide":3,"texto":["Disparas un 3 % más rápido por cada demonio que arde cerca. Un jefe vale por diez","Cada demonio que arde cerca: disparas un 4 % más rápido","Cada demonio que arde cerca: disparas un 5 % más rápido","Cada demonio que arde cerca: disparas un 6 % más rápido","Cada demonio que arde cerca: disparas un 8 % más rápido"]},
- "mecha":{"nombre":"MECHA CORTA","icono":114,"arma":true,"familia":"polvora","pide":4,"texto":["Cada explosión seguida pega un 5 % más que la anterior","Cada explosión seguida pega un 7 % más que la anterior","Cada explosión seguida pega un 9 % más que la anterior","Cada explosión seguida pega un 12 % más que la anterior","Cada explosión seguida pega un 15 % más que la anterior"]},
+ "mecha":{"nombre":"MECHA CORTA","icono":114,"arma":true,"familia":"polvora","pide":4,"texto":["Cada explosión seguida pega un 8 % más que la anterior","Cada explosión seguida pega un 10 % más que la anterior","Cada explosión seguida pega un 13 % más que la anterior","Cada explosión seguida pega un 16 % más que la anterior","Cada explosión seguida pega un 20 % más que la anterior"]},
  "metralla":{"nombre":"METRALLA","icono":115,"arma":true,"familia":"polvora","pide":4,"texto":["Cada explosión clava dos esquirlas, que cuentan como balas","Cada explosión clava tres esquirlas","Las esquirlas pegan un 60 % más","Cada explosión clava cuatro esquirlas","Cada explosión clava seis esquirlas"]},
  "vela":{"nombre":"VELA DE VUELTA","icono":124,"arma":true,"familia":"animas","pide":5,"texto":["El ánima que acierta vuelve y carga tu siguiente disparo un 8 %. Caben diez","Cada ánima que vuelve carga un 12 %","Cada ánima que vuelve carga un 16 %","Cada ánima que vuelve carga un 22 %","Cada ánima que vuelve carga un 30 %"]},
  "procesion":{"nombre":"PROCESIÓN","icono":125,"arma":true,"familia":"animas","pide":5,"texto":["El ánima que mata se parte en dos, con media fuerza","Las ánimas partidas pegan un 40 % más","Las ánimas partidas también se parten","El ánima que mata se parte en tres","Las ánimas partidas no pierden fuerza"]},
  "badajo":{"nombre":"BADAJO","icono":129,"arma":true,"familia":"campanas","pide":6,"texto":["Cada salto pega un 15 % más que el anterior","Cada salto pega un 25 % más que el anterior","La bala da un salto más","Cada salto pega un 40 % más que el anterior","La bala da otro salto más"]},
  "rebato":{"nombre":"TOQUE A REBATO","icono":130,"arma":true,"familia":"campanas","texto":["Cada doce impactos, el golpe se repite en todos los de alrededor","Cada diez impactos","El golpe repetido pega un 50 % más","Cada ocho impactos","Cada seis impactos, y llega más lejos"]},
  "taladro":{"nombre":"TALADRO","icono":134,"arma":true,"familia":"acero","texto":["Las balas atraviesan a un demonio. Si no hay nadie detrás, pegan más","Las balas atraviesan a dos demonios","Las balas atraviesan a tres demonios","Las balas atraviesan a cuatro demonios sin perder fuerza","Las balas atraviesan todo lo que pillen en línea"]},
- "plomo":{"nombre":"PLOMO PESADO","icono":135,"arma":true,"familia":"acero","texto":["Las últimas balas del cargador, una de cada cinco, pegan el doble","Las últimas balas pegan dos veces y media","Las últimas balas pegan el triple","Las últimas balas pegan el cuádruple","Las últimas balas pegan cinco veces más"]},
- "bala_sangre":{"nombre":"BALA DE SANGRE","icono":121,"arma":true,"familia":"sangre","texto":["Disparar te cuesta vida y pega un 40 % más. Nunca te mata","Disparar pega un 55 % más","Disparar pega un 70 % más","Disparar pega un 90 % más","Disparar pega más del doble"]},
+ "plomo":{"nombre":"PLOMO PESADO","icono":135,"arma":true,"familia":"acero","texto":["Las últimas balas del cargador, una de cada cinco, pegan dos veces y media","Las últimas balas pegan el triple","Las últimas balas pegan el cuádruple","Las últimas balas pegan cinco veces más","Las últimas balas pegan seis veces más"]},
+ "bala_sangre":{"nombre":"BALA DE SANGRE","icono":121,"arma":true,"familia":"sangre","texto":["Disparar te cuesta vida y pega un 50 % más. Nunca te mata","Disparar pega un 65 % más","Disparar pega un 80 % más","Disparar pega el doble","Disparar pega más del doble"]},
  "sangria":{"nombre":"SANGRÍA","icono":122,"arma":true,"familia":"sangre","texto":["Tus balas dejan herida: sangra un 30 % del daño, y el remate la revienta","La herida sangra un 40 % del daño","La herida sangra la mitad del daño","La herida sangra dos tercios del daño","La herida sangra un 80 % del daño"]},
  # Evoluciones: salen seguro en cuanto tienes las dos mitades, y las funden en un solo hueco.
  "compana":{"nombre":"SANTA COMPAÑA","icono":108,"evolucion":true,"familia":"animas","receta":["animas","explosivas"],"texto":["Las ánimas no paran: atraviesan a cuatro demonios"]},
@@ -356,7 +356,7 @@ func poner(at:Vector3,t:float,radio:float,dano:float,prende:=false,hiere:=true):
  var x=(2. if b>1 and reventadas%5==0 else 1.)*(2. if nivel("estopin")>0 else 1.)
  var m=nivel("mecha")
  if m>0:
-  x*=1.+[.05,.07,.09,.12,.15][m-1]*mini(cadena,CADENA_MAX);cadena+=1;cadena_t=CADENA
+  x*=1.+[.08,.10,.13,.16,.20][m-1]*mini(cadena,CADENA_MAX);cadena+=1;cadena_t=CADENA
   if nivel("gran_traca")>0 and cadena%10==0 and traca_t<=0.:
    traca_t=GRAN_TRACA;cola.append({"p":at,"t":t+.18,"r":11.,"d":420.,"prende":false,"mia":true,"hiere":false})
  cola.append({"p":at,"t":t,"r":radio*(1.25 if b>0 else 1.),"d":dano*x,"prende":prende,"mia":true,"hiere":hiere})
@@ -387,10 +387,10 @@ func tiro(p):
  if nivel("silencio")>0:tiro_x*=.5
  tiro_pasa=[0,1,2,3,4,99][nivel("taladro")]
  if nivel("plomo")>0 and Arms.loaded(p)<ceili(cabida(p.gun)/5.):
-  tiro_x*=[2.,2.5,3.,4.,5.][nivel("plomo")-1]
+  tiro_x*=[2.5,3.,4.,5.,6.][nivel("plomo")-1]
   if nivel("unica")>0 and Arms.loaded(p)<=0:tiro_x*=4.;tiro_pasa=99
  if nivel("bala_sangre")>0:
-  tiro_x*=[1.4,1.55,1.7,1.9,2.2][nivel("bala_sangre")-1]
+  tiro_x*=[1.5,1.65,1.8,2.,2.3][nivel("bala_sangre")-1]
   if nivel("mala_hora")<1 or p.hp>=VIDA_BAJA:
    gasto+=GASTO_SANGRE*float(p.cool);var n:=int(gasto);gasto-=n;p.hp=maxi(1,p.hp-n)
  if campana>0:campana-=1;tiro_salta=true

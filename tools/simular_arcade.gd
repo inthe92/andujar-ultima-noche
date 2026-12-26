@@ -227,13 +227,6 @@ func mando(dt:float)->Dictionary:
     if a<8.:x-=(3.2 if e.get("jefe_arcade",false) else 1.2)*(8.-a)/(a+1.)
    if x>v:v=x;rumbo=u
  mueve=rumbo
- # En La Subida se conduce: a la carreta, adelante, y encima del jefe cuando cae.
- var c=d.carreta
- if c!=null and not c.rota:
-  if c.mando.activo:
-   mueve=c.dir+Vector3(-c.dir.z,0,c.dir.x)*lado*.5
-   if j!=null and d.acciones.es_rematable(j):mueve=(j.p-c.centro).normalized()
-  else:mueve=c.centro-yo;mueve.y=0.;mueve=mueve.normalized()
  if rueda!=0 and quema(yo+derecha*rueda*2.7):rueda=0
  var ejes=Vector2(mueve.dot(derecha),-mueve.dot(frente))
  var vacia:bool=(p.gun==Arms.SHOTGUN and p.tube<=0) or (p.gun==Arms.RIFLE and p.rifle<=0) or (p.gun==Arms.SIDEARM and p.mag<=0) or (p.gun>=Arms.COUNT and Arms.firearm(p.gun) and p.arcade_cargas[p.gun]<=0)

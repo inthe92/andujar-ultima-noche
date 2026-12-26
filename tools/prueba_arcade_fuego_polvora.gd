@@ -65,10 +65,10 @@ func run():
  sim.enemies.clear();tick(30);check(p.arcade_cadencia==1.,"Sin nadie ardiendo, lo normal")
  # Mecha: crece seguida y se corta.
  nada({"explosivas":1,"mecha":5});b.explotar(lejos,2.,100.);b.explotar(lejos,2.,100.);b.explotar(lejos,2.,100.)
- check(b.cola[0].d==100. and absf(b.cola[2].d-130.)<.01,"Mecha corta: la tercera pega un 30 %% más (%d)"%int(b.cola[2].d))
+ check(b.cola[0].d==100. and absf(b.cola[2].d-140.)<.01,"Mecha corta: la tercera pega un 40 %% más (%d)"%int(b.cola[2].d))
  tick(100);b.explotar(lejos,2.,100.);check(b.cola.back().d==100.,"Segundo y medio sin explotar nada: vuelta a empezar")
  for i in 60:b.poner(lejos,.01,2.,100.)
- check(b.cola.back().d<=401.,"Con tope: como mucho 4 veces (%d)"%int(b.cola.back().d))
+ check(b.cola.back().d<=501.,"Con tope: como mucho 5 veces (%d)"%int(b.cola.back().d))
  # La gran traca: a las diez, y no a cada momento.
  nada({"explosivas":1,"mecha":5,"traca":1,"gran_traca":1})
  for i in 30:b.poner(lejos,.01,2.,10.)

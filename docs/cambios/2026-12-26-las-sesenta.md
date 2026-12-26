@@ -52,5 +52,5 @@ Con estas 21 el catálogo queda completo: 20 de arma, 20 de apoyo, 8 pactos y 12
 
 ## Pendiente
 
-- La build de plomo con sangre no gana ninguna partida simulada: va en el ajuste final.
+- Plomo con sangre es la build más floja: ver [el ajuste final](2026-12-26-ajuste-final.md).
 - `arcade_puente` falla a veces: la Borracha roza el centro del tablero al caer (297,5; 8,1; 0,5). Pasaba igual antes de estas mejoras. La prueba ahora dice quién y dónde.
