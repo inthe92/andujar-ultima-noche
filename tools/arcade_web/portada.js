@@ -26,17 +26,44 @@
  pelicula.onended=()=>cine.close()
 
  // Descargas: las de ordenador salen de esta misma web; la de Android, de la
- // última publicación de GitHub si las hay. Lo que no exista no se enseña.
+ // última publicación de GitHub que la lleve. Lo que no exista no se enseña.
+ // El botón grande ofrece la del aparato que visita la página.
+ const APARATOS={
+  windows:{archivo:'Andoomjar-Windows.zip',nombre:'Windows',pasos:'Descomprime el ZIP entero y abre Andoomjar.exe. Si Windows avisa: «Más información» y «Ejecutar de todas formas».'},
+  linux:{archivo:'Andoomjar-Linux.zip',nombre:'Linux y Steam Deck',pasos:'Descomprime la carpeta y abre Andoomjar.x86_64. En Steam Deck, en modo Escritorio, ejecuta antes Instalar-en-Steam.sh.'},
+  mac:{archivo:'Andoomjar-macOS.zip',nombre:'Mac',pasos:'Lleva Andoomjar a Aplicaciones y ábrelo. Si macOS lo bloquea: Ajustes del Sistema, Privacidad y seguridad, «Abrir igualmente».'},
+  android:{archivo:'Andoomjar-Android.apk',nombre:'Android',pasos:'Abre el archivo descargado. Si Android lo pide, permite instalar aplicaciones desde tu navegador.'}}
+ function aparato(){
+  const ua=navigator.userAgent,s=navigator.userAgentData?.platform||'',dedos=navigator.maxTouchPoints>0
+  if(/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&dedos))return 'ios' // el iPad dice que es un Mac
+  if(/Android/.test(ua)||s==='Android')return 'android'
+  if(/Windows/.test(ua))return 'windows'
+  if(/Macintosh/.test(ua))return 'mac'
+  if(/CrOS|SmartTV|SMART-TV|Tizen|Web0S/.test(ua))return ''
+  // Un móvil Android en «vista de ordenador» dice que es Linux, pero sólo tiene dedos.
+  if(/Linux/.test(ua))return dedos&&!matchMedia('(any-pointer: fine)').matches?'android':'linux'
+  return ''
+ }
+ const mio=aparato(),suyo=APARATOS[mio],bajar=[...document.querySelectorAll('[data-bajar]')]
+ const megas=n=>Math.round(n/1e6)+' MB'
+ if(mio==='ios')$('gratis').textContent='En iPhone y iPad se juega aquí mismo, sin descargar nada. Gratis y sin registro.'
  const leer=(u,o)=>fetch(u,o).then(r=>r.ok?r.json():null).catch(()=>null)
- Promise.all([leer('descargas/indice.json',{cache:'no-store'}),leer('https://api.github.com/repos/inthe92/andujar-ultima-noche/releases?per_page=5',{headers:{Accept:'application/vnd.github+json'}})]).then(([web,lista])=>{
+ Promise.all([leer('descargas/indice.json',{cache:'no-store'}),leer('https://api.github.com/repos/inthe92/andujar-ultima-noche/releases?per_page=10',{headers:{Accept:'application/vnd.github+json'}})]).then(([web,lista])=>{
   if(!$('descargas'))return
-  const ultima=Array.isArray(lista)?lista.find(p=>!p.prerelease&&!p.draft):null
+  const subidos=(Array.isArray(lista)?lista:[]).filter(p=>!p.prerelease&&!p.draft).flatMap(p=>p.assets)
   let hay=0
   for(const a of document.querySelectorAll('[data-archivo]')){
-   const n=a.dataset.archivo,w=web?.archivos?.[n],f=ultima?.assets.find(x=>x.name===n&&x.browser_download_url.startsWith('https://github.com/inthe92/andujar-ultima-noche/releases/'))
-   if(!w&&!f){a.closest('li').remove();continue}
-   hay++;a.href=w?'descargas/'+n:f.browser_download_url;a.nextElementSibling.textContent+=', '+Math.round((w?w.bytes:f.size)/1e6)+' MB'
-   if(n.endsWith('.apk'))$('descargar-android').remove()
+   const n=a.dataset.archivo,w=web?.archivos?.[n],f=subidos.find(x=>x.name===n&&x.browser_download_url.startsWith('https://github.com/inthe92/andujar-ultima-noche/releases/'))
+   if(!w&&!f&&!a.href){a.closest('li').remove();continue}
+   const detalle=w||f?megas(w?w.bytes:f.size):'beta 7, sin los mapas nuevos'
+   hay++;if(w||f)a.href=w?'descargas/'+n:f.browser_download_url
+   a.nextElementSibling.textContent+=', '+detalle
+   if(suyo?.archivo!==n)continue
+   a.closest('li').classList.add('tuya')
+   for(const b of bajar){
+    b.href=a.href;b.firstElementChild.textContent='Descargar para '+suyo.nombre;b.lastElementChild.textContent=detalle;b.hidden=false
+    b.onclick=()=>{$('pasos').textContent=suyo.pasos;$('pasos').hidden=false;$('gratis').hidden=true}
+   }
   }
   if(hay){$('descargas').hidden=false;$('ir-descargas').hidden=false}
  })
