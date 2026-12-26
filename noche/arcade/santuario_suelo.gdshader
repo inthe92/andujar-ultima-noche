@@ -13,10 +13,11 @@ uniform sampler2D calzada:source_color,filter_nearest_mipmap_anisotropic,repeat_
 uniform float carril=0.; // ancho en metros de cada carril; 0, empedrado menudo
 uniform float grano_tierra=4.2;
 uniform sampler2D orilla:source_color,filter_nearest_mipmap_anisotropic,repeat_enable;
+uniform float flota=0.; // cuánto cabecea lo que levita; la fase va en UV2.x
 varying vec3 cara;
 float azar(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float nube(vec2 p){vec2 k=floor(p);vec2 w=fract(p);w=w*w*(3.-2.*w);return mix(mix(azar(k),azar(k+vec2(1,0)),w.x),mix(azar(k+vec2(0,1)),azar(k+vec2(1,1)),w.x),w.y);}
-void vertex(){world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;cara=NORMAL;}
+void vertex(){VERTEX.y+=flota*sin(TIME*.9+UV2.x*6.283);world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;cara=NORMAL;}
 void fragment(){
  vec3 n=normalize(cara);
  vec2 p=world.xz;

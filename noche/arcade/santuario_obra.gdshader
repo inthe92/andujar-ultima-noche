@@ -10,9 +10,10 @@ uniform sampler2D granito:source_color,filter_nearest_mipmap_anisotropic,repeat_
 uniform sampler2D zocalo:source_color,filter_nearest_mipmap_anisotropic,repeat_enable;
 uniform float lava=-99.; // cota del río de lava, si lo hay
 uniform vec4 cauce=vec4(0.); // sus dos brazos: centro y medio ancho
+uniform float flota=0.; // cuánto cabecea lo que levita; la fase va en UV2.x
 float azar(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float nube(vec2 p){vec2 k=floor(p);vec2 w=fract(p);w=w*w*(3.-2.*w);return mix(mix(azar(k),azar(k+vec2(1,0)),w.x),mix(azar(k+vec2(0,1)),azar(k+vec2(1,1)),w.x),w.y);}
-void vertex(){world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
+void vertex(){VERTEX.y+=flota*sin(TIME*.9+UV2.x*6.283);world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 void fragment(){
  vec3 n=normalize(cross(dFdx(world),dFdy(world)));
  n=dot(n,CAMERA_POSITION_WORLD-world)<0.?-n:n;

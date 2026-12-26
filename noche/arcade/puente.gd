@@ -28,6 +28,21 @@ const TAJAMARES=[1,2,3,4,5,6]
 const HUECOS=[[-1.,-30.4,-27.8],[1.,-4.4,5.4],[1.,33.,35.6]]
 const PONTON=Rect2(10.2,-28.7,17.6,3.4)
 const PONTON_ALTO=2.72
+# --- Piedras que levitan ----------------------------------------------------------
+# x, z, radio y cota de arriba. Cuatro escaleras, de salto en salto (de 1,3 a 1,5 m
+# cada escalón), y arriba del todo LA CORONA, a la que sólo se llega con los saltos azules.
+# No van sobre el tablero: en cada punto hay un segundo piso y nada más.
+const PIEDRAS=[
+ # Del pontón al tablero y, por encima, al alto del norte.
+ [19.,-21.4,2.2,4.1],[14.5,-17.4,2.2,5.4],[19.4,-13.9,2.2,6.7],[14.9,-10.,2.2,8.],[20.,-7.3,2.2,9.3],[26.2,-9.4,2.2,10.6],[24.8,-15.8,2.2,11.9],[28.6,-21.1,2.2,13.2],[31.4,-28.,3.1,14.5],
+ # Del azud al tablero y al alto del sur.
+ [15.,22.9,2.2,3.4],[20.6,20.2,2.2,4.85],[15.6,16.4,2.2,6.35],[20.9,12.5,2.2,7.85],[16.2,7.6,2.2,9.35],[22.5,7.3,2.2,10.65],[28.2,10.,2.2,11.95],[27.6,16.4,2.2,13.2],[29.6,23.4,3.1,14.5],
+ # Las dos de la alameda.
+ [-14.2,-12.6,2.2,3.8],[-19.4,-9.6,2.2,5.1],[-25.2,-11.8,2.2,6.4],[-30.4,-8.3,2.2,7.7],[-36.4,-7.,2.2,9.],[-42.,-10.2,2.2,10.3],
+ [-20.2,19.8,2.2,3.2],[-24.6,15.2,2.2,4.5],[-20.4,10.8,2.2,5.9],[-26.4,8.2,2.2,7.3],[-32.6,7.6,2.2,8.7],[-38.4,9.8,2.2,10.1],
+ [-3.,-12.6,3.6,17.],
+]
+const CORONA=30
 # --- Relieve ---------------------------------------------------------------------
 # Caminos: medio ancho, caída lateral, suelo y puntos (x,z,cota).
 const CAMINOS=[
@@ -77,7 +92,9 @@ const FAROLAS=[Vector2(-48.6,-5.6),Vector2(-48.6,5.6),Vector2(-56.6,-20),Vector2
 const PIRAS=[[-49.6,14.,2],[-49.5,-13,1],[54.,-2.2,2],[-31,1.6,0],[-10.,3.6,2],[-7.6,-27.,3],[11.,8.,5],[32.6,-23,1],[36.5,27.,0],[-13,17.5,5],[-35.4,-35,2]]
 const AJUSTICIADOS=[[-43.6,-5.2,2],[-43.6,5.2,1],[43.6,-5.2,0],[43.6,5.2,2],[-5.4,11.5,7],[6.2,-7.4,3],[-26.8,20.5,1],[29.,6.5,2],[-17.6,12.4,0],[53,-13,1]]
 # Saltos. Los azules cruzan medio mapa y siempre caen en el mismo sitio.
-const SUBIDAS=[[Vector2(-49.8,-17.5),Vector2(-9,-14.5),15.],[Vector2(-7,24),Vector2(-48.5,20.4),16.],[Vector2(-1,-22.5),Vector2(49,-17.5),17.],[Vector2(34.5,23.5),Vector2(-12,20.5),15.],[Vector2(-32.5,-14.8),Vector2(-20,0),15.],[Vector2(49,18.4),Vector2(18,1.4),15.]]
+const SUBIDAS=[[Vector2(-49.8,-17.5),Vector2(-9,-14.5),15.],[Vector2(-7,24),Vector2(-48.5,20.4),16.],[Vector2(-1,-22.5),Vector2(49,-17.5),17.],[Vector2(34.5,23.5),Vector2(-12,20.5),15.],[Vector2(-32.5,-14.8),Vector2(-20,0),15.],[Vector2(49,18.4),Vector2(18,1.4),15.],
+ # De piedra en piedra, por encima del puente.
+ [Vector3(31.4,-28.,14.5),Vector3(29.6,24.2,14.5),20.],[Vector3(29.6,22.6,14.5),Vector3(-2.,-12.,17.),21.],[Vector3(-42.,-10.2,10.3),Vector3(-4.,-12.6,17.),20.],[Vector3(-38.4,9.8,10.1),Vector3(-3.4,-11.6,17.),20.]]
 const IMPULSOS=[Vector2(-56,3),Vector2(-10,-1.6),Vector2(-13,-4.8),Vector2(34.,-17.5),Vector2(-33.5,25.)]
 # Recogidas: el orden es el de pickups.gd. (x,z,y): por el piso de abajo.
 const INICIO=Vector2(-56,-3)
@@ -86,12 +103,19 @@ const SUMINISTROS=[Vector2(-58,-6.6),Vector2(-51,9),Vector2(-34,-28),Vector2(-33
 const TESOROS=[Vector3(-9.8,0,2.5),Vector2(-59,26),Vector2(58,-20),Vector2(40,-1.6)]
 const SECRETOS=[Vector2(-15.5,38),Vector2(19,-27),Vector2(-39,-37),Vector2(40.5,36),Vector2(20,28)]
 const BARRILES=[Vector2(-45.4,2.8),Vector2(-21,-2.6),Vector2(20.5,2.6),Vector2(30,-2.4),Vector2(-10,-7.4),Vector2(-6,17),Vector2(32.6,4.8),Vector2(52,-17)]
-const COFRES=[Vector2(-58,20),Vector2(-57,-23.4),Vector2(-36.8,-2.6),Vector2(-38.6,24.6),Vector2(-14.4,-20),Vector2(-14,28),Vector3(-18.,4.8,2.3),Vector2(5.6,-30.6),Vector2(5.6,26.4),Vector2(29.5,-30),Vector2(37.2,-15),Vector2(56,6.6),Vector2(56,-6.6),Vector2(36,31)]
-const BOMBAS=[Vector2(56,0),Vector2(-1,-26),Vector2(-34,26),Vector2(37,-24),Vector2(-51,16)]
+const COFRES=[Vector2(-58,20),Vector2(-57,-23.4),Vector2(-36.8,-2.6),Vector2(-38.6,24.6),Vector2(-14.4,-20),Vector2(-14,28),Vector3(-18.,4.8,2.3),Vector2(5.6,-30.6),Vector2(5.6,26.4),Vector2(29.5,-30),Vector2(37.2,-15),Vector2(56,6.6),Vector2(56,-6.6),Vector2(36,31),Vector3(32.8,-29.6,14.5),Vector3(31.,24.8,14.5),Vector3(-3.,-14.8,17.)]
+const BOMBAS=[Vector2(56,0),Vector2(-1,-26),Vector2(-34,26),Vector2(37,-24),Vector2(-51,16),Vector3(-3.,-10.2,17.)]
 
 func _init():
  esquina=Vector2(-72,-57);nz=77;corte=-4.;mar=LAVA;doble=true;canto=1.
  tejados.de=weakref(self)
+ for i in PIEDRAS.size():
+  var r=PIEDRAS[i]
+  for ix in range(floori((r[0]-r[2])/4.),floori((r[0]+r[2])/4.)+1):
+   for iz in range(floori((r[1]-r[2])/4.),floori((r[1]+r[2])/4.)+1):
+    var q=Vector2i(ix,iz)
+    if not rejilla.has(q):rejilla[q]=[]
+    rejilla[q].append(i)
  arranque=Vector3(INICIO.x+ORIGEN.x,CIUDAD,INICIO.y);mirada=PI*.5;entrada_final=Vector3(-8.+ORIGEN.x,rasante(-8.),0)
  STARTS=[arranque];enemies=[]
  relieve()
@@ -135,7 +159,20 @@ func tablero(x:float,z:float)->float:
  if absf(z)<=MEDIO:
   if absf(x)>LARGO or BOQUETE.has_point(Vector2(x,z)):return -INF
   return rasante(x)
- return PONTON_ALTO if PONTON.has_point(Vector2(x,z)) else -INF
+ if PONTON.has_point(Vector2(x,z)):return PONTON_ALTO
+ var i=piedra(x,z);return PIEDRAS[i][3] if i>=0 else -INF
+# Qué piedra hay en ese punto (sin el desplazamiento del mapa); -1 si ninguna.
+var rejilla:Dictionary={}
+func piedra(x:float,z:float)->int:
+ for i in rejilla.get(Vector2i(floori(x/4.),floori(z/4.)),[]):
+  var r=PIEDRAS[i];var dx:float=x-r[0];var dz:float=z-r[1]
+  if dx*dx+dz*dz<=r[2]*r[2]:return i
+ return -1
+func isla(p:Vector3)->int:
+ var i=piedra(p.x-ORIGEN.x,p.z);return i if i>=0 and p.y>PIEDRAS[i][3]-.6 else -1
+# Lo que se coloca con (x,z) va al puente o al suelo, no encima de una piedra.
+func alto(x:float,z:float)->float:
+ return cota(x,z) if piedra(x-ORIGEN.x,z)>=0 else super(x,z)
 # El río quema a quien tenga los pies dentro.
 func arde(p:Vector3)->bool:return p.y<LAVA+.12 and cota(p.x,p.z)<LAVA-.02
 static func pilas()->Array:
@@ -167,8 +204,51 @@ func enlazar():
  for ix in range(11,28,2):lista.append(Vector3(ix+ORIGEN.x,PONTON_ALTO,-27.))
  for q in [[.5,2.4],[.5,.2],[-1.2,-.2],[2.2,-.2]]:lista.append(en(Vector2(q[0],q[1])))
  coser(lista,3.1)
+ # Copia sin brincos: la de quien no salta (los jefes).
+ for id in nodes.get_point_ids():a_pie.add_point(id,nodes.get_point_position(id))
+ for id in nodes.get_point_ids():
+  for j in nodes.get_point_connections(id):
+   if j>id:a_pie.connect_points(id,j)
+ enlazar_piedras()
+# La horda va de piedra en piedra a brincos: cada brinco es un tramo más de la red, y
+# quien llega a su pie salta (caldera.gd). Se prueba el arco en los dos sentidos.
+func enlazar_piedras():
+ var C=load("res://noche/arcade/caldera.gd");var abajo=bot_points.size();var centros=[]
+ for i in PIEDRAS.size():
+  var r=PIEDRAS[i];var c=Vector3(r[0]+ORIGEN.x,r[3],r[1]);var ids=[]
+  for k in 5:
+   var at=c if k==0 else c+Vector3(cos(TAU*k/4.),0,sin(TAU*k/4.))*(r[2]-.85)
+   var id=bot_points.size();bot_points.append(at);nodes.add_point(id,at);ids.append(id);de_piedra[id]=i
+   if k>0:nodes.connect_points(id,ids[0])
+  centros.append(ids[0]);nodos_piedra.append(ids)
+ var une=func(a:int,b:int)->bool:
+  var p:Vector3=bot_points[a];var q:Vector3=bot_points[b]
+  if not C.libre(self,p+UP*.8,q,C.BRINCO) or not C.libre(self,q+UP*.8,p,C.BRINCO):return false
+  nodes.connect_points(a,b);brincos[Vector2i(a,b)]=true;brincos[Vector2i(b,a)]=true;return true
+ for i in PIEDRAS.size():
+  for j in i:
+   if Vector2(PIEDRAS[i][0]-PIEDRAS[j][0],PIEDRAS[i][1]-PIEDRAS[j][1]).length()<8.4:une.call(centros[i],centros[j])
+  # Y desde abajo o desde el puente, por varios lados.
+  var c:Vector3=bot_points[centros[i]];var sectores={};var pies=[]
+  for id in abajo:
+   var d=Vector2(bot_points[id].x-c.x,bot_points[id].z-c.z).length()
+   if d>PIEDRAS[i][2]+1.3 and d<9.5:pies.append([d,id])
+  pies.sort_custom(func(a,b):return a[0]<b[0])
+  for par in pies:
+   var q:Vector3=bot_points[par[1]];var s=posmod(roundi(atan2(q.z-c.z,q.x-c.x)/(TAU/6.)),6)
+   if sectores.has(s):continue
+   if une.call(centros[i],par[1]):sectores[s]=true
+   if sectores.size()>=4:break
+var a_pie:=AStar3D.new()
+func waypoint(p:Vector3,q:Vector3)->Vector3:return paso(a_pie,p,q)
+func waypoint_brincos(p:Vector3,q:Vector3)->Vector3:return paso(nodes,p,q)
+var brincos:Dictionary={}
+var de_piedra:Dictionary={}
+var nodos_piedra:Array=[]
 func district(p:Vector3)->String:
  var x=p.x-ORIGEN.x;var z=p.z
+ var i=isla(p)
+ if i>=0:return "LA CORONA" if i==CORONA else "LAS PIEDRAS"
  if absf(z)<4.4 and absf(x)<43.:return "PUENTE ROMANO" if p.y>7.5 else "BAJO LOS ARCOS"
  if x<-42.:return "EJIDO DEL PUENTE"
  if x>43.:return "LA VEGA"
@@ -188,4 +268,8 @@ func plano():
  for c in CASAS:
   var q=Vector2(c[0],c[1])+CENTRO;var n=Vector2(sin(c[4]),cos(c[4]))*c[3]*.5;var u=Vector2(n.y,-n.x).normalized()*c[2]*.5
   rings.append(PackedVector2Array([q+n+u,q+n-u,q-n-u,q-n+u]))
+ for r in PIEDRAS:
+  var aro=PackedVector2Array()
+  for k in 9:aro.append(Vector2(r[0],r[1])+CENTRO+Vector2.from_angle(TAU*k/8.)*r[2])
+  rings.append(aro)
  for r in ARBOLES:trees.append([en(Vector2(r[0],r[1])),r[3]])

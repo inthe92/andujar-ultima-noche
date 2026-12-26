@@ -10,13 +10,13 @@ async function main(){
  const port=Number(process.env.PORT||8867)
  const dist=path.resolve(__dirname,'../../sitio/dist')
  const server=spawn('python3',['-m','http.server',String(port),'--bind','127.0.0.1','--directory',dist],{stdio:['ignore','ignore','pipe']})
- const issues=[]; let browser;let warnings=0;let started=false
+ const issues=[]; let browser;let warnings=0;let started=false;let cargado=0
  try{
   await sleep(900)
   const args=process.env.SOFTWARE_GL==='1'?['--use-angle=swiftshader','--enable-unsafe-swiftshader']:[]
   browser=await chromium.launch({executablePath:process.env.CHROME||undefined,headless:true,args})
   const page=await browser.newPage({viewport:{width:960,height:540}})
-  page.on('console',m=>{let t=m.text();if(m.type()==='warning'){warnings++;return}console.log('console',m.type(),t);if(t.includes('SCRIPT ERROR')||t.includes('Shader compilation failed'))issues.push(t);if(t.includes('CENTRO · romeros'))started=true})
+  page.on('console',m=>{let t=m.text();if(t.includes('ARCADE CARGA · plaza'))cargado=Date.now();if(m.type()==='warning'){warnings++;return}console.log('console',m.type(),t);if(t.includes('SCRIPT ERROR')||t.includes('Shader compilation failed'))issues.push(t);if(t.includes('CENTRO · romeros'))started=true})
   page.on('pageerror',e=>{issues.push(String(e));console.error('pageerror',e)})
   page.on('crash',()=>issues.push('page crash'))
   await page.goto('http://127.0.0.1:'+port+'/')
@@ -30,6 +30,15 @@ async function main(){
   await page.waitForTimeout(2500)
   await page.screenshot({path:path.join(os.tmpdir(),'arcade-web-mapas.png')})
   await page.locator('#canvas').click({position:{x:130,y:240}})
+  // Pantalla de carga: no se entra hasta que acaba, y entonces pide un clic.
+  const antes=Date.now();await page.waitForTimeout(1500)
+  await page.screenshot({path:path.join(os.tmpdir(),'arcade-web-carga.png')})
+  while(!cargado&&Date.now()-antes<240000)await page.waitForTimeout(500)
+  assert.ok(cargado,'La pantalla de carga termina')
+  console.log('carga',cargado-antes,'ms')
+  await page.waitForTimeout(1500)
+  await page.screenshot({path:path.join(os.tmpdir(),'arcade-web-listo.png')})
+  await page.locator('#canvas').click({position:{x:480,y:200}});await page.waitForTimeout(600)
   await page.keyboard.down('w');await page.waitForTimeout(1200);await page.keyboard.up('w')
   await page.waitForTimeout(5000)
   await page.screenshot({path:path.join(os.tmpdir(),'arcade-web-play.png')})

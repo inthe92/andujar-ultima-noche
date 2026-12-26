@@ -332,8 +332,9 @@ func coser(lista:Array,alcance:=2.5):
   var id=bot_points.size();bot_points.append(at);nodes.add_point(id,at)
   for j in id:
    if bot_points[j].distance_to(at)<alcance and recto(at,bot_points[j]) and recto(bot_points[j],at):nodes.connect_points(id,j)
-func waypoint(p:Vector3,q:Vector3)->Vector3:
- var ruta=nodes.get_point_path(nodes.get_closest_point(p),nodes.get_closest_point(q))
+func waypoint(p:Vector3,q:Vector3)->Vector3:return paso(nodes,p,q)
+func paso(red:AStar3D,p:Vector3,q:Vector3)->Vector3:
+ var ruta=red.get_point_path(red.get_closest_point(p),red.get_closest_point(q))
  if ruta.size()<=1:return q
  # Se salta los nodos que ya ve: sin zigzag de rejilla.
  for i in range(mini(4,ruta.size()-1),0,-1):

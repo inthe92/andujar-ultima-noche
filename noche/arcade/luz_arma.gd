@@ -60,7 +60,7 @@ func avanzar(g,dt:float):
  if not techo:
   for f in proximas:focos.poner_luz(f.p,f.r*1.25,f.c,f.k*(1.-f.tiembla*(.16+.13*sin(reloj*11.3+f.s)+.09*sin(reloj*23.7+f.s*2.3))),0.)
  var b=IGLESIA if techo else NOCHE
- if d.campo and d.campo.doble and d.campo.tablero(ojo.x,ojo.z)>ojo.y:b=ARCOS
+ if d.campo and d.campo.doble and d.campo.alto(ojo.x,ojo.z)>ojo.y:b=ARCOS
  var l=Color.BLACK;var rumbo=Vector2.ZERO
  for i in focos.n:
   var q=Vector3(focos.luz[i].x,focos.luz[i].y,focos.luz[i].z)-ojo;var u=clampf(1.-q.length()/focos.luz[i].w,0.,1.)

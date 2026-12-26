@@ -763,9 +763,11 @@ func seek(e,goal,dt):
 	# En cuesta la cota no dice si se llega: se pregunta al terreno, de tarde en tarde.
 	if arcade!=null and arcade.al_aire:
 		e.path-=dt
+		arcade.caldera.brincar(self,e)
+		if e.has("brote"):return Vector3.ZERO
 		if e.path<=0. or e.goal.distance_squared_to(goal)>6.25 or (e.way-e.p).slide(UP).length_squared()<.09:
 			e.goal=goal
-			e.way=goal if flat.length()<13. and level.recto(e.p,goal) else level.waypoint(e.p,goal)
+			e.way=goal if flat.length()<13. and level.recto(e.p,goal) else (level.waypoint_brincos(e.p,goal) if "brincos" in level and not e.get("jefe_arcade",false) else level.waypoint(e.p,goal))
 			e.path=.30+.025*(e.id%5)
 		var hacia:Vector3=(goal if e.way==e.goal else e.way)-e.p
 		hacia.y=0.
@@ -804,7 +806,13 @@ func move_enemy(e,direction,dt,speed=0.):
 	var base=level.surface(e.p.x,e.p.z,e.p.y)
 	e.p.y=maxf(base,e.p.y+e.vy*dt)
 	if e.p.y<=base:e.vy=0.
-	if e.get("brutal_flota",0.)>0.:e.p.y=base+e.brutal_flota+.12*sin(timer*2.5+e.id);e.vy=0.
+	if e.get("brutal_flota",0.)>0.:
+		e.p.y=base+e.brutal_flota+.12*sin(timer*2.5+e.id);e.vy=0.
+		# La orilla sube y el puente no: quien vuela baja para no meterse en la piedra.
+		if level.get("doble")==true and level.blocked(e.p,.1):
+			for k in [.6,.25,0.]:
+				var q=Vector3(e.p.x,base+e.brutal_flota*k,e.p.z)
+				if not level.blocked(q,.1):e.p.y=q.y;break
 
 func step_bolts(dt):
 	for b in bolts.duplicate():

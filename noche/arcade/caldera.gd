@@ -33,14 +33,15 @@ func preparar(d,l):
    var n=absf(r-(6. if alto else 4.))+azar.randf()
    if n<nota and libre(l,q,a):nota=n;mejor=q
   if mejor!=null:rio.append({"de":mejor,"a":a})
-static func arco(de:Vector3,a:Vector3)->Vector2: # velocidad vertical y tiempo de vuelo
- var cima=maxf(de.y,a.y)+(2.3 if a.y-de.y>3. else 1.5);var y=de.y-.8;var vy=sqrt(2.*G*(cima-y))
+const BRINCO=1.1 # lo que se alza de más quien salta desde tierra: libra pretiles
+static func arco(de:Vector3,a:Vector3,mas:=0.)->Vector2: # velocidad vertical y tiempo de vuelo
+ var cima=maxf(de.y,a.y)+(2.3 if a.y-de.y>3. else 1.5)+mas;var y=de.y-.8;var vy=sqrt(2.*G*(cima-y))
  return Vector2(vy,vy/G+sqrt(2.*(cima-a.y)/G))
 static func sitio(de:Vector3,a:Vector3,v:Vector2,u:float)->Vector3:
  var p=de.lerp(a,clampf(u/v.y,0.,1.));p.y=de.y-.8+v.x*u-.5*G*u*u;return p
 # Nada en el camino: ni pretil, ni arco, ni árbol.
-static func libre(l,de:Vector3,a:Vector3)->bool:
- var v=arco(de,a)
+static func libre(l,de:Vector3,a:Vector3,mas:=0.)->bool:
+ var v=arco(de,a,mas)
  for i in range(3,14):
   var q=sitio(de,a,v,v.y*i/14.)
   if (l.tapado(q,.42) if l.has_method("tapado") else l.blocked(Vector3(q.x,a.y,q.z),.42)):return false
@@ -74,13 +75,30 @@ func echar(sim,e,s:Dictionary):
  var v=arco(s.de,s.a)
  e.brote={"de":s.de,"a":s.a,"v":v,"t0":sim.timer};e.p=s.de-UP*(float(e.get("brutal_altura",1.9))+.4);e.vy=0.;e.stride=0.
 func mover(sim,e):
- var b=e.brote;var u:float=sim.timer-b.t0-BURBUJA
+ var b=e.brote;var u:float=sim.timer-b.t0-(AGACHA if b.has("seco") else BURBUJA)
  if u<0.:e.stride=0.;return
  if not e.get("brote_roto",false):
   e.brote_roto=true
+  if b.has("seco"):return
   if sim.players.values().any(func(q):return q.p.distance_to(b.de)<24.):sonidos.append(["siseo",-5.,.6]);sonidos.append(["descarga",-9.,.55])
  if u<b.v.y:e.p=sitio(b.de,b.a,b.v,u);return
  e.p=b.a+UP*float(e.get("brutal_flota",0.));soltar(e);e.home=b.a;e.way=b.a;e.goal=b.a;e.path=0.;e.delay=maxf(.3,e.delay-1.)
+# Brinco en seco: donde el mapa tiene piedras en el aire, quien persigue y llega al pie
+# de un tramo de salto se agacha y salta. Los jefes no: no caben.
+const AGACHA=.34
+func brincar(sim,e):
+ var l=sim.level
+ if not "brincos" in l or l.brincos.is_empty() or e.get("jefe_arcade",false) or e.get("charge",0.)>0. or sim.timer<float(e.get("brinco_t",0.)):return
+ e.brinco_t=sim.timer+.22+.02*(int(e.id)%5)
+ var red:AStar3D=l.nodes;var pie:int=red.get_closest_point(e.p)
+ if pie<0 or red.get_point_position(pie).distance_to(e.p)>1.4:return
+ var ruta=red.get_id_path(pie,red.get_closest_point(e.goal))
+ if ruta.size()<2 or not l.brincos.has(Vector2i(ruta[0],ruta[1])):return
+ # En la piedra se cae donde haya sitio.
+ for id in (l.nodos_piedra[l.de_piedra[ruta[1]]] if l.de_piedra.has(ruta[1]) else [ruta[1]]):
+  var a:Vector3=red.get_point_position(id);var de:Vector3=e.p+UP*.8
+  if sim.enemies.any(func(o):return o.id!=e.id and o.life>0. and (o.brote.a if o.has("brote") else o.p).distance_to(a)<1.) or not libre(l,de,a,BRINCO):continue
+  e.brote={"de":de,"a":a,"v":arco(de,a,BRINCO),"t0":sim.timer,"seco":true};e.brinco_t=sim.timer+3.;e.vy=0.;return
 func soltar(e):
  e.erase("brote");e.erase("brote_roto");e.vy=0.
 # Muerto en el aire: cae a plomo, a la lava si es lo que hay debajo.
@@ -101,7 +119,7 @@ func render(sim):
  var k=0
  for e in sim.enemies:
   if k>=sprites.size():break
-  if not e.has("brote"):continue
+  if not e.has("brote") or e.brote.has("seco"):continue
   var t:float=sim.timer-e.brote.t0
   if t<0. or t>BURBUJA+.62:continue
   var s=sprites[k];k+=1;s.visible=true

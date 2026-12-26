@@ -34,7 +34,7 @@ func run():
  var arriba=d.puntos.filter(func(q):return absf(q.z)<3.5 and absf(q.x-300.)<40. and q.y>8.5).size();var abajo=d.puntos.filter(func(q):return absf(q.z)<3.5 and absf(q.x-300.)<40. and q.y<4.).size()
  check(d.puntos.size()>1600 and arriba>90 and abajo>35,"Dos pisos en una sola red: %d nodos, %d en el tablero y %d bajo los arcos"%[d.puntos.size(),arriba,abajo])
  check(Arms.ARCADE_ACTIVAS.filter(func(a):return a!=Arms.SIDEARM and d.pickups.sellada(a,0)).all(func(a):return d.pickups.objetos.any(func(o):return o.gun==a)) and d.pickups.objetos.filter(func(o):return o.gun>=0).size()==7,"Las siete armas están en el mapa")
- check(d.pickups.objetos.filter(func(o):return o.has("secreto")).size()==5 and d.acciones.barriles.size()==8 and d.cofres.lista.size()>=12 and sim.impulsos.pads.size()==5 and d.tejados.subidas.size()==6,"Cinco secretos, ocho barriles, cofres y once propulsores (%d cofres)"%d.cofres.lista.size())
+ check(d.pickups.objetos.filter(func(o):return o.has("secreto")).size()==5 and d.acciones.barriles.size()==8 and d.cofres.lista.size()>=12 and sim.impulsos.pads.size()==5 and d.tejados.subidas.size()==10,"Cinco secretos, ocho barriles, cofres y quince propulsores (%d cofres)"%d.cofres.lista.size())
  check(d.pickups.objetos.all(func(o):return absf(o.p.y-l.pisa(o.p.x,o.p.z,o.p.y))<.05 and not l.blocked(o.p,.4) and not l.arde(o.p)),"Todo apoyado, al alcance y fuera de la lava")
  var mal=[];d.pausa=9999.;sim.enemies.clear()
  for s in d.tejados.subidas:
@@ -42,7 +42,7 @@ func run():
   sim.step({1:mandos()},1./60.);var t=0
   while p.impulso_aire and t<300:sim.step({1:mandos()},1./60.);t+=1;sim.enemies.clear();p.safe=9.
   if p.p.distance_to(s.meta)>1.6:mal.append([s.p,p.p,s.meta])
- check(mal.is_empty(),"Los seis saltos largos aterrizan en su sitio "+str(mal))
+ check(mal.is_empty(),"Los diez saltos largos aterrizan en su sitio "+str(mal))
  # A pie por los dos pisos, por la rampa del arco hundido, el pontón y el azud.
  p.p=l.arranque;p.vy=0.;p.v=Vector3.ZERO;p.impulso_aire=false
  for tramo in [[Vector2(56,2),30.,8.6,"se cruza por arriba"],[Vector3(34,0,3),20.,3.,"se baja a la Vega y se pasa bajo el arco"],[Vector2(17,-27),16.,2.7,"se cruza el pontón"],[Vector3(-10,-6,2.5),14.,2.4,"se llega al arenal"],[Vector3(-10,6,2.5),6.,2.4,"se pasa bajo un ojo"],[Vector2(.5,-1),16.,9.3,"la rampa del arco hundido sube al tablero"],[Vector2(18,28),20.,1.8,"se cruza el azud"]]:
@@ -77,7 +77,7 @@ func run():
  for i in 95:sim.step({1:mandos()},1./60.)
  var volando:float=caido.p.y;caido.life=0;caido.dead=3.;caido.death=1
  for i in 100:sim.step({1:mandos()},1./60.)
- check(volando>l.LAVA+.5 and not caido.has("brote") and absf(caido.p.y-l.cota(caido.p.x,caido.p.z))<.1,"Muerto en el aire cae a plomo (de %.1f a %.1f)"%[volando,caido.p.y])
+ check(volando>l.LAVA+.5 and not caido.has("brote") and absf(caido.p.y-l.pisa(caido.p.x,caido.p.z,volando))<.1,"Muerto en el aire cae a plomo (de %.1f a %.1f)"%[volando,caido.p.y])
  var de_lava=0;p.p=l.en(Vector3(4,-14,2.5));d.preparar_vecindad(sim,p);sim.enemies.clear()
  for i in 200:de_lava+=int(not c.elegir(sim,d,p).is_empty())
  check(de_lava>60 and de_lava<150,"Junto al río, %d de cada 200 salen de la lava"%de_lava)
@@ -101,7 +101,7 @@ func run():
  g._physics_process(1./60.)
  check(d.iglesia and d.ronda==20 and not d.bajo_techo() and g.iglesia_arcade==null and sim.level==l and sim.impulsos!=null and p.p.distance_to(l.entrada_final)<2.,"La oleada 20 empieza en mitad del puente")
  for i in 480:p.safe=9.;p.hp=100;sim.step({1:mandos()},1./60.)
- check(d.vivos(sim)>0 and sim.enemies.all(func(e):return (e.has("brote") or not l.blocked(e.p,.1)) and l.margen(e.p.x-300.,e.p.z)>0.),"La horda entra y nadie sale del mapa")
+ check(d.vivos(sim)>0 and sim.enemies.all(func(e):return (e.has("brote") or e.vy<-1. or not l.blocked(e.p,.1)) and l.margen(e.p.x-300.,e.p.z)>0.),"La horda entra y nadie sale del mapa")
  d.superadas=20;d.pendientes=0;d.jefe_derrotado=true;sim.enemies.clear();d.victoria=true;sim.finished=true;
  g.reflect();check(g.state=="won" and g.mapas.hechos.has("puente"),"Ganar deja el mapa completado")
  g.stop("title");g.iniciar_arcade(false,"plaza");check(g.mapa=="plaza" and g.sim.level==g.ciudad and g.sim.arcade.naranjos.arboles.size()>30,"De vuelta a la Plaza de España")

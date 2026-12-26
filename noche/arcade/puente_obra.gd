@@ -22,7 +22,8 @@ static func montar(l)->Node3D:
  piel.carril=M;B.poner(raiz,"Tablero",calzada(),B.material(preload("res://noche/arcade/santuario_suelo.gdshader"),calor,piel))
  var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
  puente(st);pretiles(st);ojos_de_buey(st);escombro(st,l);ponton(st);B.casas(st,l,1);B.penas(st,l,teja);B.banderines(st,l,TIRAS)
- B.poner(raiz,"Obra",st.commit(),B.material(preload("res://noche/arcade/santuario_obra.gdshader"),calor,{"lamina":preload("res://andujar/materiales/tejas.png"),"tablones":preload("res://andujar/materiales/tablones.png"),"sillares":load(MIO+"sillares.webp"),"zocalo":load(MIO+"zocalo.webp"),"granito":load(DIR+"granito.png"),"lava":Nivel.LAVA,"cauce":Nivel.CAUCE}))
+ var obra=B.material(preload("res://noche/arcade/santuario_obra.gdshader"),calor,{"lamina":preload("res://andujar/materiales/tejas.png"),"tablones":preload("res://andujar/materiales/tablones.png"),"sillares":load(MIO+"sillares.webp"),"zocalo":load(MIO+"zocalo.webp"),"granito":load(DIR+"granito.png"),"lava":Nivel.LAVA,"cauce":Nivel.CAUCE})
+ B.poner(raiz,"Obra",st.commit(),obra);piedras(raiz,l,B.material(preload("res://noche/arcade/santuario_suelo.gdshader"),calor,piel),obra.duplicate())
  B.fachadas(raiz,l,calor,MIO+"casas.webp")
  B.farolas(raiz,l)
  raiz.add_child(B.monte(l,calor,{"monte":load(MIO+"arboles.webp"),"carretas":load(MIO+"objetos.webp"),"tibio":Vector3(1.42,1.02,.66)},MEDIDAS,false))
@@ -35,6 +36,34 @@ static func intrados(o:Array,x:float)->float:
 static func corte(o:Array,i:int,n:=PASOS)->float:
  # Pasos por ángulo: más tupidos cerca de los arranques.
  return (o[0]+o[1])*.5-cos(PI*i/n)*(o[1]-o[0])*.5
+# Trozos de puente arrancados que levitan: calzada por arriba, roca y brasa por debajo
+# y cascotes alrededor. Cabecean unos centímetros, cada uno a su aire.
+static func piedras(raiz:Node3D,l,suelo:ShaderMaterial,obra:ShaderMaterial):
+ var rng=RandomNumberGenerator.new();rng.seed=1809
+ var tapa=SurfaceTool.new();tapa.begin(Mesh.PRIMITIVE_TRIANGLES);var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for r in Nivel.PIEDRAS:
+  var fase=Vector2(rng.randf(),0);tapa.set_uv2(fase);st.set_uv2(fase);tapa.set_color(Color(0,0,1))
+  var c=v(r[0],r[3],r[1]);var n=11;var borde=[];var hueco:float=r[3]-l.cota(c.x,c.z);var hondo:float=clampf(hueco*.45,.7,1.35*float(r[2]))
+  var giro=rng.randf()*TAU
+  for k in n:borde.append(Vector2.from_angle(giro+TAU*k/n)*float(r[2])*rng.randf_range(.99,1.07))
+  # Dos hiladas de sillares, junta encendida y la roca que se vino con ellos.
+  var anillos=[[1.05,.02],[1.05,-.24],[1.,-.26],[.99,-.82],[.93,-.90],[.86,-.95-hondo*.22],[.55,-.95-hondo*.60],[.0,-.95-hondo]]
+  for k in n:
+   var a:Vector2=borde[k];var b:Vector2=borde[(k+1)%n]
+   for q in [Vector2.ZERO,a,b]:tapa.set_normal(UP);tapa.add_vertex(c+Vector3(q.x,.01,q.y))
+   for j in anillos.size()-1:
+    var s:Array=anillos[j];var t:Array=anillos[j+1];var tono=rng.randf_range(.8,1.12)
+    var col=roja([1.75,1.1,1.35][j]*tono) if j<3 else (B.tinta(Color(1.,.42,.12)*rng.randf_range(.75,1.1),B.BRASA) if j==3 else B.tinta(Color(1.7,1.35,1.2)*tono,9))
+    B.plano(st,c+Vector3(a.x*s[0],s[1],a.y*s[0]),c+Vector3(b.x*s[0],s[1],b.y*s[0]),c+Vector3(b.x*t[0],t[1],b.y*t[0]),c+Vector3(a.x*t[0],t[1],a.y*t[0]),col)
+   # Venas encendidas que bajan por la roca.
+   if k%3==0:
+    var o=c+Vector3(a.x*.90,-.92,a.y*.90);var f=c+Vector3(a.x*.57,-.95-hondo*.60,a.y*.57);B.viga(st,o,f,.06,B.tinta(Color(1.,.36,.08),B.BRASA))
+  # Cascotes sueltos que la acompañan, por debajo del borde: no son suelo.
+  for k in 5:
+   var a=giro+k*TAU/5.+rng.randf()*.6;var d:float=r[2]*rng.randf_range(1.12,1.38);var y:float=r[3]-rng.randf_range(.7,1.2+hondo*.5);var g=rng.randf_range(.10,.26);st.set_uv2(Vector2(rng.randf(),0))
+   B.bloque(st,Vector2(r[0]+cos(a)*d,r[1]+sin(a)*d),Vector2(g,g*.8),rng.randf()*PI,y,y+g*1.4,roja(rng.randf_range(.7,1.05)))
+ suelo.set_shader_parameter("flota",.06);obra.set_shader_parameter("flota",.06)
+ B.poner(raiz,"Piedras",tapa.commit(),suelo);B.poner(raiz,"PiedrasRoca",st.commit(),obra)
 static func calzada()->ArrayMesh:
  var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES);var h:Rect2=Nivel.BOQUETE
  var x=-Nivel.LARGO-1.5

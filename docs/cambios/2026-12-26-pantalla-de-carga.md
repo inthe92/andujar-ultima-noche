@@ -22,6 +22,7 @@ En el equipo de pruebas, sin tarjeta gráfica, el primer fotograma de la partida
 - `noche/arcade/pantalla_carga.gd`: todo. `noche/arena.gd` (`tras_carga`) decide cuándo sale.
 - `noche/arcade/leyendas.gd`: `todas` evita soltar las láminas de los jefes en ordenador.
 - `noche/portada/inicio.gd`: barra del arranque.
+- `tools/arcade_web/prueba_navegador.cjs`: espera a la carga y hace el clic de entrada.
 
 ## Cómo comprobarlo
 
