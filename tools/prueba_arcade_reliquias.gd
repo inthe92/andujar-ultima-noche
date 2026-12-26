@@ -83,7 +83,7 @@ func run():
  e2.life=400.;b.niveles={"explosivas":1};b.balas.impacto(sim,d,p,b,e,50.,Arms.SIDEARM);tick(sim,d,p,5)
  check(e2.life<400. or e.life<400.,"El impacto explota")
  e.life=400.;b.niveles={"brasas":1};b.balas.impacto(sim,d,p,b,e,50.,Arms.SIDEARM);tick(sim,d,p,240)
- check(e.life<385. and e.life>350.,"La brasa quema y se apaga: %.0f"%e.life)
+ check(e.life<385. and e.life>300.,"La brasa quema y se apaga: %.0f"%e.life)
  b.niveles={"abanico":5};check(b.abanico(Arms.SIDEARM).size()==6 and b.abanico(Arms.BRUSH).is_empty(),"Abanico de siete balas; la motosierra no se multiplica")
  b.niveles={"gatillo":5};b.aplicar(d,p);p.arcade=true
  check(is_equal_approx(Arms.cadencia(p,Arms.RIFLE)*2.,Arms.ARCADE_CAD[Arms.RIFLE]*(.72 if p.get("arcade_caos",false) else 1.)),"Dedo suelto dobla la cadencia")

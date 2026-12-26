@@ -39,7 +39,10 @@ Sebastián pidió combos rotos a lo Vampire Survivors, CloverPit y Balatro: mejo
 
 1. `tools/prueba_arcade_builds.gd` cubre huecos, familias, desbloqueos y conversión.
 2. Una partida automática: `MAPA=plaza PLAN=familia MANOS=0.6 SEMILLAS=1,2,3 godot --headless --path . --script res://tools/simular_arcade.gd -- --centro --arcade --solo`. `PLAN` admite `azar`, `familia` y seis builds; `TABERNA=0 TODAS=0` es alguien que empieza.
-3. Falta probarlo en aparatos reales y con personas: el jugador automático no mira a otro lado ni se asusta.
+3. Medido en la Plaza con 48 partidas automáticas (manos 0,6 y media taberna): al azar se cae hacia la 11 o 12, por familias hacia la 18 y con una build a propósito se gana 16 de 36. Las ganadas duran de 18 a 30 minutos; una persona tarda más.
+4. El Santuario, con seis partidas: gana cinco. Son pocas para fiarse, pero puede quedarse corto.
+5. **El Puente está sin medir.** El jugador automático no sabe moverse entre dos alturas con lava: se quema o se atasca. Lleva la misma tabla que la Plaza con un 15 % más.
+6. La Subida tampoco se ha medido. Falta probar todo en aparatos reales y con personas.
 
 ## Al integrar
 

@@ -63,6 +63,11 @@ func partida(semilla:int,mapa:String,dt:float,hasta:int,tab:float):
   var vida:int=p.hp+p.armour
   ultimo=mando(dt);sim.step({1:ultimo},dt)
   recibido+=maxi(0,vida-p.hp-p.armour)
+  if OS.has_environment("GOLPES") and vida>p.hp+p.armour:
+   var x=null
+   for e in sim.enemies:
+    if e.life>0. and (x==null or e.p.distance_to(p.p)<x.p.distance_to(p.p)):x=e
+   print("GOLPE ola=%d menos=%d lava=%s cerca=%s jefe=%s a=%.0f vivos=%d en=%s y=%.1f vida=%d"%[d.ronda,vida-p.hp-p.armour,quema(p.p),x.brutal if x!=null else "-",x!=null and x.get("jefe_arcade",false),x.p.distance_to(p.p) if x!=null else 0.,d.vivos(sim),Vector2i(int(p.p.x),int(p.p.z)),p.p.y,p.hp])
   if OS.has_environment("TRAZA") and sim.tick%int(OS.get_environment("TRAZA"))==0:
    var x=null
    for e in sim.enemies:
@@ -180,13 +185,17 @@ func mando(dt:float)->Dictionary:
  perdido=maxf(0.,perdido-dt);t_rumbo-=dt
  if quema(yo):
   # A tierra firme por lo más corto, y saltando.
-  var cerca=INF
-  for q in d.puntos:
-   var a:float=q.distance_squared_to(yo)
-   if a<cerca and not quema(q):cerca=a;rumbo=(q-yo)
-  rumbo.y=0.;rumbo=rumbo.normalized();ruta.clear();t_ruta=.5
+  var pasos=99
+  for i in 16:
+   var u=Vector3.RIGHT.rotated(Vector3.UP,TAU*i/16.);var q=yo
+   for paso in mini(12,pasos):
+    q=l.slide(q,u*.6)
+    if not quema(q):
+     if paso<pasos:pasos=paso;rumbo=u
+     break
+  ruta.clear();t_ruta=.5;perdido=0.
  elif j!=null and d.acciones.es_rematable(j) and not quema(yo+mueve.normalized()*1.2):rumbo=mueve.normalized()
- elif perdido>0.:pass
+ elif perdido>0. and not quema(yo+rumbo*1.2):pass
  elif t_rumbo<=0.:
   t_rumbo=lerpf(.34,.10,manos);var v=-INF;var n=roundi(lerpf(7.,14.,manos));var gira=rng.randf()*TAU
   for i in n:
@@ -194,7 +203,7 @@ func mando(dt:float)->Dictionary:
    for paso in 3:q=l.slide(q,u*.6)
    var x:float=(q-yo).dot(mueve)*1.1+.25*(q-yo).dot(rumbo)
    # La lava quema: ni pisarla ni quedarse dentro.
-   if quema(q) or quema(yo.lerp(q,.5)):x-=14.
+   if quema(q) or quema(yo.lerp(q,.5)) or quema(yo+u*.7) or quema(yo+u*2.6):x-=14.
    for e in sim.enemies:
     if e.life<=0.:continue
     var a=Vector2(e.p.x-q.x,e.p.z-q.z).length()
