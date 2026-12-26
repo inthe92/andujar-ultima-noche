@@ -22,3 +22,6 @@ __pycache__/
 # Hojas creativas originales del usuario, conservadas localmente; solo se
 # distribuyen los fotogramas preparados para el juego.
 /noche/arcade/recursos_propios/fuentes/
+
+# Láminas completas de la biblioteca de Steam: sólo en local.
+tools/arcade_deck/steam/lamina-*

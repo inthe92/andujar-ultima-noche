@@ -11,7 +11,9 @@ STEAM DECK (una vez, en modo Escritorio)
 2. Abre Instalar-en-Steam.sh y elige Ejecutar.
    Si Steam no lo añade solo: Juegos > Añadir un juego que no es de
    Steam > Andoomjar. No fuerces Proton: es un programa de Linux.
-3. Vuelve al modo Juego. Está en la biblioteca, en "Ajenos a Steam".
+3. Vuelve al modo Juego. Está en la biblioteca, en "Ajenos a Steam",
+   con su portada. Si sale sin ella, abre una terminal en la carpeta y
+   ejecuta: ./Instalar-en-Steam.sh --imagenes
 No muevas la carpeta después; si lo haces, repite el paso 2.
 El juego reconoce la consola y pone sus botones y su imagen. Los botones
 salen en Ajustes > Ver mandos.

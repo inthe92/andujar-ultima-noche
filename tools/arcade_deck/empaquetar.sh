@@ -14,6 +14,8 @@ SALIDA="$DESTINO/$NOMBRE"
 "$GODOT" --headless --path "$REPO" --export-release "Steam Deck Arcade" "$SALIDA/AndujarArcade.x86_64" > "$DESTINO/exportar.log" 2>&1
 cp "$REPO/tools/arcade_deck/Instalar-en-Steam.sh" "$REPO/tools/arcade_deck/Jugar-Deck.sh" "$REPO/tools/arcade_deck/LEEME.txt" "$SALIDA/"
 cp "$REPO/noche/arcade/marca/icono_hd.png" "$SALIDA/icono.png"
+mkdir -p "$SALIDA/steam"
+for f in portada.jpg ancha.jpg heroe.jpg logo.png; do cp "$REPO/tools/arcade_deck/steam/$f" "$SALIDA/steam/"; done
 cp "$REPO/docs/creditos.md" "$SALIDA/CREDITOS.md"
 mkdir -p "$SALIDA/licencias"
 cp "$REPO/noche/tipos/"*.txt "$REPO/noche/arcade/recursos_freedoom/COPYING.txt" "$REPO/noche/arcade/recursos_freedoom/CREDITOS-FREEDOOM.txt" "$SALIDA/licencias/"

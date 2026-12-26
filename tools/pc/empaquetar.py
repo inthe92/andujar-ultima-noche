@@ -93,6 +93,9 @@ def acompanar(destino, plataforma):
         shutil.copy(RAIZ / "tools/arcade_deck/Instalar-en-Steam.sh", destino)
         (destino / "Instalar-en-Steam.sh").chmod(0o755)
         shutil.copy(RAIZ / "noche/arcade/marca/icono_hd.png", destino / "icono.png")
+        (destino / "steam").mkdir(exist_ok=True)
+        for f in ("portada.jpg", "ancha.jpg", "heroe.jpg", "logo.png"):
+            shutil.copy(RAIZ / "tools/arcade_deck/steam" / f, destino / "steam")
     lic = destino / "licencias"
     lic.mkdir(exist_ok=True)
     for f in [*(RAIZ / "noche/tipos").glob("*.txt"), RAIZ / "noche/arcade/recursos_freedoom/COPYING.txt",
