@@ -8,6 +8,10 @@ El usuario trabaja en español. Este repositorio contiene el FPS independiente e
 - El objetivo actual es escritorio nativo para Windows y Linux x86_64 y macOS con Apple Silicon. Consulta docs/escritorio.md. La publicación web ha quedado archivada por decisión del equipo.
 - El repositorio público es [inthe92/andujar-ultima-noche](https://github.com/inthe92/andujar-ultima-noche). Usa `Jugar.bat` en Windows y `Jugar.command` en macOS. La Historia es individual.
 
+## Andoomjar (Arcade)
+
+En la rama `arcade/ultima-resaca`, empieza por [el relevo](docs/memoria/RELEVO-ARCADE.md): estado, pendientes, decisiones y herramientas. Arcade sí se publica en la web.
+
 ## Registro de cambios para ambos equipos
 
 - Antes de editar, comprueba la rama, el estado de Git y las notas recientes de [docs/cambios](docs/cambios/). Lee las que afectan a tu tarea. Confirma en el código qué cambios están presentes en tu rama.

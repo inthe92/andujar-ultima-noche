@@ -4,6 +4,7 @@ Esta carpeta reúne lo que ambos desarrolladores necesitan al retomar el proyect
 
 | Para saber… | Consultar |
 |---|---|
+| Cómo está Andoomjar (Arcade) y qué falta | [Relevo](RELEVO-ARCADE.md) · [Prompts pendientes](PROMPTS-PENDIENTES.md) |
 | Qué versión arrancar y qué se ha probado | [Estado](ESTADO.md) |
 | Quién trabaja en cada zona y qué queda pendiente | [Tareas](TAREAS.md) · [Próximos pasos](ROADMAP.md) · [Incidencias](BUGS.md) |
 | Qué script controla cada sistema | [Arquitectura](ARQUITECTURA.md) |
