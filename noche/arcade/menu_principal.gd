@@ -1,5 +1,6 @@
 extends RefCounted
 ## Menú exclusivo de Arcade. Usa los mismos rectángulos para dibujo e input.
+const Idioma=preload("res://noche/idioma/idioma.gd")
 const Archivo=preload("res://noche/arcade/archivo_leyendas.gd")
 const PERFIL="user://arcade-ajustes.cfg"
 const Pc=preload("res://noche/arcade/ajustes_pc.gd")
@@ -18,6 +19,7 @@ var leyenda=0 # página abierta del archivo
 var cuadro=Rect2() # leyenda destacada de la portada; también se toca
 
 func configurar(g,guardar:bool):
+ Idioma.empezar()
  persistir=guardar
  if g.grafica and g.grafica.pc and pc==null:pc=Pc.new();pc.sonar()
  if persistir:
@@ -36,6 +38,7 @@ func configurar(g,guardar:bool):
     pc.leer(g,cfg);g.grafica.ritmo()
    g.grafica.efectos=clampi(int(cfg.get_value("imagen","efectos",g.grafica.efectos)),0,g.grafica.tope());g.grafica.escalado=clampi(int(cfg.get_value("imagen","escalado",g.grafica.escalado)),0,(2 if g.grafica.pc and g.grafica.Nvidia.dlss() else 1));g.grafica.aplicar(g)
    if g.grafica.pc:g.grafica.pantalla(g,bool(cfg.get_value("imagen","completa",OS.has_feature("template"))));g.grafica.dar_brillo(g)
+  if not Idioma.pedido():Idioma.elegir(int(cfg.get_value("juego","idioma",Idioma.modo)))
   if "actualizador" in g and g.actualizador:g.actualizador.modo=clampi(int(cfg.get_value("juego","actualizar",g.actualizador.modo)),0,2)
   aplicar_volumen(g)
  reiniciar(g)
@@ -63,6 +66,7 @@ func guardar_prefs(g):
  if g.grafica:cfg.set_value("imagen","efectos",g.grafica.efectos);cfg.set_value("imagen","escalado",g.grafica.escalado);cfg.set_value("imagen","completa",g.grafica.completa)
  if g.grafica and g.grafica.pc:
   pc.guardar(g,cfg)
+ cfg.set_value("juego","idioma",Idioma.modo)
  if "actualizador" in g and g.actualizador:cfg.set_value("juego","actualizar",g.actualizador.modo)
  if g.deck:
   for par in [["gyro",g.deck.gyro_activo],["vibracion",g.deck.vibracion.fuerza],["mandos",g.deck.mandos.esquema]]:cfg.set_value("deck",par[0],par[1])
@@ -103,7 +107,7 @@ func opciones(g)->Array:
  if vista=="confirmar":return [{"id":"si","txt":"CONFIRMAR"},{"id":"no","txt":"CANCELAR"}]
  if pc and g.grafica and g.grafica.pc and (vista=="ajustes" or Pc.es(vista)):return pc.filas(g,vista)
  if vista=="ajustes":
-  var a=[{"id":"vol","txt":"VOLUMEN · %d%%"%(volumen*10),"ajuste":true},
+  var a=[Idioma.fila(),{"id":"vol","txt":"VOLUMEN · %d%%"%(volumen*10),"ajuste":true},
    {"id":"h","txt":"SENSIBILIDAD H · %d%%"%roundi(100*g.pad_input.GAIN[g.pad_input.sensitivity[0]]),"ajuste":true},
    {"id":"v","txt":"SENSIBILIDAD V · %d%%"%roundi(100*g.pad_input.GAIN[g.pad_input.sensitivity[1]]),"ajuste":true},
    {"id":"invert","txt":"INVERTIR EJE V · "+("SÍ" if g.pad_input.invert else "NO")}]
@@ -300,6 +304,7 @@ func activar(g,i:int,direccion:int=0):
   "limite":g.grafica.limite_pc=posmod(g.grafica.limite_pc+paso,g.grafica.LIMITES.size());g.grafica.ritmo();guardar_prefs(g)
   "vsync":g.grafica.vsync=not g.grafica.vsync;g.grafica.ritmo();guardar_prefs(g)
   "actualizar":g.actualizador.pulsar()
+  "idioma":Idioma.elegir(Idioma.modo+paso);guardar_prefs(g)
   "actualizaciones":
    g.actualizador.modo=(g.actualizador.modo+1)%3;guardar_prefs(g)
    if g.actualizador.modo!=2:g.actualizador.empezar()

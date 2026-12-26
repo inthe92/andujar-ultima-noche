@@ -18,7 +18,7 @@ FUERA=(
  'noche/rusty_piano_drones.mp3','noche/romeria.ogg','noche/intro/narracion.mp3','noche/vigilia.wav',
  # Atlas de enemigos y fauna anteriores a los demonios propios.
  'noche/horda.png','noche/cofrades.png','noche/huida.png','noche/miliciano.png','noche/sanitario.png',
- 'noche/mauser.png','noche/zippo.png','noche/escopeta.png','noche/arcade/referencia_hud.jpg',
+ 'noche/arsenal.png','noche/mauser.png','noche/zippo.png','noche/escopeta.png','noche/arcade/referencia_hud.jpg',
 )
 VACIAS=(
  'noche/medalla/*.png','noche/intro/*.webp','noche/infectados/**/*.png',

@@ -19,7 +19,7 @@ for base in ('index.wasm','index.pck'):
  assert decoder.eof and not decoder.unused_data and size==manifest['sizes'][base],f'Tamaño inválido: {base}'
  assert digest.hexdigest()==hashlib.sha256((RAW/base).read_bytes()).hexdigest(),f'Binario distinto: {base}'
 assert total==manifest['total'],'Total manifest incorrecto'
-for name in ('index.html','index.js','arranque.js','gyro.js','creditos.txt'):assert (DIST/name).stat().st_size>0
+for name in ('index.html','index.js','arranque.js','idiomas.js','gyro.js','creditos.txt','creditos-historia.txt'):assert (DIST/name).stat().st_size>0
 for name,expected in assets.items():assert hashlib.sha256((DIST/name).read_bytes()).hexdigest()[:16]==expected,f'Huella incorrecta: {name}'
 # Comprobar todos los tamaños y rutas de los iconos que servirá Pages.
 app=json.loads((DIST/'manifest.webmanifest').read_text())

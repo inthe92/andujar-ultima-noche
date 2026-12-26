@@ -1,6 +1,7 @@
 extends RefCounted
 # El archivo de la portada: qué se cuenta en Andújar de cada jefe de leyenda y
 # qué hay de cierto. Textos propios a partir de las fuentes de docs/leyendas.md.
+const Idioma=preload("res://noche/idioma/idioma.gd")
 const Hud=preload("res://noche/arcade/hud_metal.gd")
 const Roge=preload("res://noche/arcade/pantallas_roge.gd")
 const FONDO="res://noche/arcade/recursos_propios/leyendas.webp"
@@ -86,13 +87,13 @@ func portada(g,decor,r:Rect2):
 
 # Letra más grande con la que caben la historia y lo que hay de cierto.
 func maquetar(decor,ficha:Dictionary,tam:Vector2)->Array:
- if not medido.is_empty() and medido[0]==ficha.id and medido[1]==tam:return medido
+ if not medido.is_empty() and medido[0]==ficha.id+Idioma.lengua() and medido[1]==tam:return medido
  var cuerpo=24
  while cuerpo>12:
   var historia=Roge.lineas(decor,ficha.texto,tam.x,cuerpo);var cierto=Roge.lineas(decor,ficha.cierto,tam.x,cuerpo-1)
   if (historia.size()+cierto.size()+2.1)*cuerpo*1.27<=tam.y:break
   cuerpo-=1
- medido=[ficha.id,tam,cuerpo,Roge.lineas(decor,ficha.texto,tam.x,cuerpo),Roge.lineas(decor,ficha.cierto,tam.x,cuerpo-1)]
+ medido=[ficha.id+Idioma.lengua(),tam,cuerpo,Roge.lineas(decor,ficha.texto,tam.x,cuerpo),Roge.lineas(decor,ficha.cierto,tam.x,cuerpo-1)]
  return medido
 func pagina(hud,g,w:float,h:float):
  var m=g.menu_arcade;var decor=hud.decor;var vertical=h>w

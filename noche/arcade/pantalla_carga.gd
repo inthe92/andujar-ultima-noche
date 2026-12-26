@@ -1,4 +1,5 @@
 extends CanvasLayer
+const Idioma=preload("res://noche/idioma/idioma.gd")
 # Entre el menú y la partida: lee láminas, armas y sonidos, levanta el mapa y dibuja
 # una vez, por detrás, cada sombreador. Así nada de eso da un tirón en plena horda.
 # La segunda vez en el mismo mapa no aparece: ya está todo.
@@ -186,6 +187,7 @@ func entrada(e:InputEvent):
 
 # --- Dibujo ---------------------------------------------------------------------
 func texto(s:String,x:float,y:float,ancho:float,cuerpo:int,col:Color):
+ s=Idioma.t(s)
  while cuerpo>11 and LETRA.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,cuerpo).x>ancho:cuerpo-=1
  var m=LETRA.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,cuerpo).x;var en=Vector2(roundf(x-m*.5),roundf(y))
  lienzo.draw_string_outline(LETRA,en,s,HORIZONTAL_ALIGNMENT_LEFT,-1,cuerpo,clampi(int(cuerpo*.28),4,9),NOCHE);lienzo.draw_string(LETRA,en,s,HORIZONTAL_ALIGNMENT_LEFT,-1,cuerpo,col)

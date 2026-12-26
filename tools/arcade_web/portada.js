@@ -46,7 +46,7 @@
  }
  const mio=aparato(),suyo=APARATOS[mio],bajar=[...document.querySelectorAll('[data-bajar]')]
  const megas=n=>Math.round(n/1e6)+' MB'
- if(mio==='ios')$('gratis').textContent='En iPhone y iPad se juega aquí mismo, sin descargar nada. Gratis y sin registro.'
+ if(mio==='ios')$('gratis').textContent=T('En iPhone y iPad se juega aquí mismo, sin descargar nada. Gratis y sin registro.')
  const leer=(u,o)=>fetch(u,o).then(r=>r.ok?r.json():null).catch(()=>null)
  Promise.all([leer('descargas/indice.json',{cache:'no-store'}),leer('https://api.github.com/repos/inthe92/andujar-ultima-noche/releases?per_page=10',{headers:{Accept:'application/vnd.github+json'}})]).then(([web,lista])=>{
   if(!$('descargas'))return
@@ -55,14 +55,14 @@
   for(const a of document.querySelectorAll('[data-archivo]')){
    const n=a.dataset.archivo,w=web?.archivos?.[n],f=subidos.find(x=>x.name===n&&x.browser_download_url.startsWith('https://github.com/inthe92/andujar-ultima-noche/releases/'))
    if(!w&&!f&&!a.href){a.closest('li').remove();continue}
-   const detalle=w||f?megas(w?w.bytes:f.size):'beta 7, sin los mapas nuevos'
+   const detalle=w||f?megas(w?w.bytes:f.size):T('beta 7, sin los mapas nuevos')
    hay++;if(w||f)a.href=w?'descargas/'+n:f.browser_download_url
    a.nextElementSibling.textContent+=', '+detalle
    if(suyo?.archivo!==n)continue
    a.closest('li').classList.add('tuya')
    for(const b of bajar){
-    b.href=a.href;b.firstElementChild.textContent='Descargar para '+suyo.nombre;b.lastElementChild.textContent=detalle;b.hidden=false
-    b.onclick=()=>{$('pasos').textContent=suyo.pasos;$('pasos').hidden=false;$('gratis').hidden=true}
+    b.href=a.href;b.firstElementChild.textContent=T('Descargar para')+' '+T(suyo.nombre);b.lastElementChild.textContent=detalle;b.hidden=false
+    b.onclick=()=>{$('pasos').textContent=T(suyo.pasos);$('pasos').hidden=false;$('gratis').hidden=true}
    }
   }
   if(hay){$('descargas').hidden=false;$('ir-descargas').hidden=false}
@@ -96,12 +96,12 @@
   jefe=JEFES.find(j=>j.id===id);vista=0;clearInterval(gesto)
   if(!hojas[id]){hojas[id]=new Image();hojas[id].onload=()=>{if(jefe.id===id)pintar()};hojas[id].src='medios/jefe-'+id+'.webp'}
   pincel.clearRect(0,0,lienzo.width,lienzo.height);pintar()
-  lienzo.className=jefe.oculta?'oculta':'';lienzo.setAttribute('aria-label',jefe.nombre)
-  for(const [sel,k] of [['.sitio','sitio'],['h3','nombre'],['.texto','texto'],['.cierto','cierto']]){const n=ficha.querySelector(sel);n.textContent=jefe[k]||'';n.hidden=!jefe[k]}
+  lienzo.className=jefe.oculta?'oculta':'';lienzo.setAttribute('aria-label',T(jefe.nombre))
+  for(const [sel,k] of [['.sitio','sitio'],['h3','nombre'],['.texto','texto'],['.cierto','cierto']]){const n=ficha.querySelector(sel);n.textContent=T(jefe[k]||'');n.hidden=!jefe[k]}
   for(const b of caras.children)b.setAttribute('aria-pressed',String(b.dataset.id===id))
  }
  for(const j of JEFES){
-  const b=document.createElement('button');b.type='button';b.dataset.id=j.id;b.title=j.nombre;b.setAttribute('aria-label',j.nombre)
+  const b=document.createElement('button');b.type='button';b.dataset.id=j.id;b.title=T(j.nombre);b.setAttribute('aria-label',b.title)
   if(j.oculta)b.className='oculta'
   const i=new Image(112,112);i.loading='lazy';i.alt='';i.src='medios/cara-'+j.id+'.webp';b.append(i)
   b.onclick=()=>elegir(j.id);caras.append(b)
@@ -126,7 +126,7 @@
 
  ;['Pistola','Escopeta','Escopeta doble','Fusil','Motosierra','Desbrozadora','Lanzacohetes','Ballesta','Lanzallamas','Puños berserk','Granada','Bomba infernal'].forEach((nombre,i)=>{
   const li=document.createElement('li'),f=document.createElement('i')
-  f.style.backgroundPosition=(i%4)*100/3+'% '+Math.floor(i/4)*50+'%';li.append(f,nombre);$('armas').append(li)
+  f.style.backgroundPosition=(i%4)*100/3+'% '+Math.floor(i/4)*50+'%';li.append(f,T(nombre));$('armas').append(li)
  })
 
  const pestanas=[...document.querySelectorAll('[role=tab]')]
@@ -155,7 +155,7 @@
   $('portada').remove();main.scrollTop=0
   for(const k in hojas)delete hojas[k]
   let n=Math.floor(Math.random()*CONSEJOS.length)
-  const decir=()=>{const c=$('consejo');if(!c)return clearInterval(reloj);c.textContent=CONSEJOS[n++%CONSEJOS.length]}
+  const decir=()=>{const c=$('consejo');if(!c)return clearInterval(reloj);c.textContent=T(CONSEJOS[n++%CONSEJOS.length])}
   const reloj=setInterval(decir,5000);decir()
  }
 })()

@@ -1,4 +1,5 @@
 extends Control
+const Idioma=preload("res://noche/idioma/idioma.gd")
 # Ocho posiciones fijas. El mundo sigue al 20%, pero el stick, el ratón, el dedo
 # y los botones se leen con tiempo real. No se generan objetos en combate.
 const Arms=preload("res://noche/armas.gd")
@@ -186,7 +187,7 @@ static func direccion(i:int)->Vector2:
  return Vector2.UP.rotated(TAU*float(i)/ORDEN.size())
 
 func texto(t:String,p:Vector2,ancho:float,letra:int,color:Color):
- var f=g.arcade_hud.decor.font;var cuerpo=letra
+ t=Idioma.t(t);var f=g.arcade_hud.decor.font;var cuerpo=letra
  while cuerpo>9 and f.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,cuerpo).x>ancho:cuerpo-=1
  var en=Vector2(roundf(p.x-f.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,cuerpo).x*.5),roundf(p.y))
  draw_string_outline(f,en,t,HORIZONTAL_ALIGNMENT_LEFT,-1,cuerpo,clampi(int(cuerpo*.28),3,8),Color("#0b0908"))

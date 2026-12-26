@@ -1,11 +1,12 @@
 extends RefCounted
+const Idioma=preload("res://noche/idioma/idioma.gd")
 # Taberna y resumen de mejoras. Sólo dibujo: qué hay y dónde lo decide menu_principal.
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const Hud=preload("res://noche/arcade/hud_metal.gd")
 
 # Parte un texto en líneas que quepan sin encoger la letra.
 static func lineas(decor,s:String,ancho:float,f:int)->Array:
- var filas=[];var actual=""
+ s=Idioma.t(s);var filas=[];var actual=""
  for palabra in s.split(" "):
   var prueba=palabra if actual.is_empty() else actual+" "+palabra
   if not actual.is_empty() and decor.font.get_string_size(prueba,HORIZONTAL_ALIGNMENT_LEFT,-1,f).x>ancho:filas.append(actual);actual=palabra

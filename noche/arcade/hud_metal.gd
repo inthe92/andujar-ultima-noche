@@ -1,4 +1,5 @@
 extends RefCounted
+const Idioma=preload("res://noche/idioma/idioma.gd")
 # Piezas de la interfaz Arcade: bronce, hierro y una sola tipografía.
 # Los marcos son independientes de las cifras y se adaptan al área segura.
 const Arms=preload("res://noche/armas.gd")
@@ -91,26 +92,27 @@ func encajar(s:String,w:float,f:int)->Vector2:
  return medida
 # Texto centrado en x, con y como línea base.
 func texto_fino(_g,s:String,x:float,y:float,w:float,f:int,col:Color=ALMA):
- var medida=encajar(s,w,f)
+ s=Idioma.t(s);var medida=encajar(s,w,f)
  font.draw_string(capa,Vector2(roundf(x-medida.y*.5),roundf(y)),s,HORIZONTAL_ALIGNMENT_LEFT,-1,int(medida.x),col)
 # Texto corrido alineado a la izquierda, ya partido en líneas.
 func renglon(s:String,x:float,y:float,f:int,col:Color=ALMA):
+ s=Idioma.t(s)
  font.draw_string(capa,Vector2(roundf(x),roundf(y)),s,HORIZONTAL_ALIGNMENT_LEFT,-1,f,col)
 # Sobre el mundo, sin panel detrás: el borde oscuro lo separa del escenario.
 func titulo(_g,s:String,x:float,y:float,w:float,f:int,col:Color=ALMA):
- var medida=encajar(s,w,f)
+ s=Idioma.t(s);var medida=encajar(s,w,f)
  var en=Vector2(roundf(x-medida.y*.5),roundf(y))
  font.draw_string_outline(capa,en,s,HORIZONTAL_ALIGNMENT_LEFT,-1,int(medida.x),clampi(int(medida.x*.28),4,9),NOCHE)
  font.draw_string(capa,en,s,HORIZONTAL_ALIGNMENT_LEFT,-1,int(medida.x),col)
 # Texto dentro de un hueco: centrado en vertical por la altura de sus letras.
 func rotulo(_g,s:String,r:Rect2,f:int,col:Color=ALMA,lado:int=0):
  if r.size.x<10.:return
- var medida=encajar(s,r.size.x+8.,f)
+ s=Idioma.t(s);var medida=encajar(s,r.size.x+8.,f)
  var x=r.position.x if lado<0 else (r.end.x-medida.y if lado>0 else r.get_center().x-medida.y*.5)
  font.draw_string(capa,Vector2(roundf(x),roundf(r.get_center().y+medida.x*MAYUSCULA*.5)),s,HORIZONTAL_ALIGNMENT_LEFT,-1,int(medida.x),col)
 static func miles(n:int)->String:
  var s=str(absi(n));var i=s.length()-3
- while i>0:s=s.insert(i,".");i-=3
+ while i>0:s=s.insert(i,"," if Idioma.ingles else ".");i-=3
  return ("-" if n<0 else "")+s
 
 # --- Marcos ----------------------------------------------------------------

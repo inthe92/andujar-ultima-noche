@@ -12,7 +12,8 @@ Para retomar el juego en una conversación nueva. Es la foto del **26 de diciemb
 | La Subida (mapa 3) | Tramo de prueba de cuatro oleadas, abierto a todos como «En pruebas». [Carreta](../cambios/2026-12-26-conducir-la-carreta.md) y [rivales](../cambios/2026-12-26-otras-carretas.md) |
 | El Santuario (mapa 4) | Se juega. Se abre al completar Plaza y Puente. Faltan el monumento y los muretes blancos |
 | Windows, Linux, Steam Deck y Mac | Se generan solos al publicar y las copias instaladas se actualizan al abrirse |
-| Android | [Beta 9 preparada](../cambios/2026-12-26-android-beta-9.md). Sólo puede firmarla Sebastián en su Mac. Hasta que la publique, la web ofrece la beta 7 y lo dice |
+| Idiomas | Español e inglés en el juego y la web ([nota](../cambios/2026-12-26-ingles.md)). Todo texto nuevo necesita su inglés en `noche/idioma/ingles.gd` o en `tools/arcade_web/idiomas.js`. Historia, sólo en español |
+| Android | [Beta 9 preparada](../cambios/2026-12-26-android-beta-9.md). Sólo puede firmarla Sebastián en su Mac. Hasta que la publique, la web ofrece la beta 7 y lo dice. La beta 9 no lleva el inglés: hará falta otra |
 
 ## Lo que falta, por orden
 
@@ -24,7 +25,7 @@ Para retomar el juego en una conversación nueva. Es la foto del **26 de diciemb
 6. **MalaSangre Estudios:** cuando llegue el logo, quitar el verde y ponerlo en el arranque, los créditos, la web y el icono.
 7. **DLSS en Windows:** Sebastián aceptó la licencia el 26/12/2026. Hay que montar el complemento (sólo escalado: generar fotogramas pide una RTX 40 y ellos tienen una 3070 y una 3090), mostrar la marca oficial de NVIDIA en arranque y créditos y avisarles antes de vender el juego. Los tres sistemas comparten el mismo `.pck`, así que va en archivos aparte. No subir el SDK al repositorio.
 8. **Sin probar en aparatos reales:** instalador e imágenes en una Steam Deck, trazado de rayos (calidad SUPREMA; pedir la línea que sale al pie de Ajustes) y Android en un móvil.
-9. **Más adelante:** estudio de dificultad, seta de la bomba, eclipse, resto de láminas del Santuario, tráiler nuevo y que alguien que lea hebreo revise los textos de la carreta.
+9. **Más adelante:** estudio de dificultad, seta de la bomba, eclipse, resto de láminas del Santuario, tráiler nuevo, que alguien que lea hebreo revise los textos de la carreta y que una persona nativa repase el inglés. Para poder quitar la licencia de Freedoom hay que sustituir los sonidos de armas y el gesto de provocar.
 
 Los encargos de imágenes pendientes están en [Prompts pendientes](PROMPTS-PENDIENTES.md).
 
@@ -35,6 +36,7 @@ Los encargos de imágenes pendientes están en [Prompts pendientes](PROMPTS-PEND
 - **Arte:** las texturas las genera él con Gemini (Nano Banana) a partir de nuestros prompts. No rediseñar su arte ni inventar fotogramas. Las láminas completas se quedan en local; al repositorio van los recortes.
 - **Protagonista:** un salvador demoníaco, «no el más santurrón», entre Constantine y el Doom Slayer. Hombre con capucha verde oliva, ojos encendidos y antebrazos tatuados.
 - **La Subida:** se conduce en tercera persona y a pie vuelve a primera. Espectral, no una carreta friki. Nadie se sube a la carreta: los rivales son otras carretas. Con calma, sin caos visual.
+- **Presentación:** se anuncia como roguelike de disparos.
 - **Contenido:** sólo de Andújar. Sin basura por el suelo ni niños como objetivo. Textos sagrados, con respeto.
 - **Técnica:** 90 FPS fijos en Steam Deck, los efectos en todos los sistemas y sin HDR.
 - **No:** música comercial de Doom, partidas simuladas con IA en el tráiler ni subir nada a YouTube. El himno se hizo con el plan gratuito de Suno, que no permite uso comercial.
@@ -53,10 +55,11 @@ Los encargos de imágenes pendientes están en [Prompts pendientes](PROMPTS-PEND
 
 ```sh
 python3 tools/taller/taller.py preparar            # una vez
-python3 tools/taller/taller.py pruebas             # las 108 suites, unos 6 minutos
+python3 tools/taller/taller.py pruebas             # las 109 suites, unos 6 minutos
 python3 tools/taller/taller.py pruebas arcade_subida
 python3 tools/taller/taller.py captura rivales     # carretas rivales en cada postura
 FOTOS=1 python3 tools/taller/taller.py captura conduce
+PARTE=menus python3 tools/taller/taller.py captura ingles   # o PARTE=pelea
 python3 tools/taller/taller.py web                 # exporta la web y entra en La Subida
 ```
 

@@ -68,11 +68,12 @@ def copy_project(dst):
 def empaquetar():
  if DIST.exists():shutil.rmtree(DIST)
  DIST.mkdir(parents=True)
- for file in ('index.html','portada.css','portada.js','arranque.js','gyro.js','manifest.webmanifest'):shutil.copyfile(SELF/file,DIST/file)
+ for file in ('index.html','portada.css','idiomas.js','portada.js','arranque.js','gyro.js','manifest.webmanifest'):shutil.copyfile(SELF/file,DIST/file)
  shutil.copytree(SELF/'iconos',DIST/'iconos')
  shutil.copytree(SELF/'medios',DIST/'medios')
  # La atribución de los recursos públicos se entrega junto con el juego.
  shutil.copyfile(ROOT/'docs/creditos.md',DIST/'creditos.txt')
+ shutil.copyfile(ROOT/'docs/creditos-historia.md',DIST/'creditos-historia.txt')
  for src,name in [('COPYING.txt','freedoom-licencia.txt'),('CREDITOS-FREEDOOM.txt','freedoom-creditos.txt')]:
   licencia=ROOT/'noche/arcade/recursos_freedoom'/src
   if licencia.exists():shutil.copyfile(licencia,DIST/name)
@@ -102,7 +103,7 @@ def empaquetar():
  assets={p.relative_to(DIST).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()[:16] for p in sorted(DIST.rglob('*')) if p.is_file()}
  manifest={'blocks':blocks,'total':total,'sizes':sizes,'assets':assets}
  (DIST/'version.json').write_text(json.dumps(manifest,separators=(',',':')))
- (DIST/'_headers').write_text('/version.json\n  Cache-Control: no-store\n/index.html\n  Cache-Control: no-cache\n/gyro.js\n  Cache-Control: no-cache\n/portada.css\n  Cache-Control: no-cache\n/portada.js\n  Cache-Control: no-cache\n/medios/*\n  Cache-Control: public, max-age=86400\n/\n  Cache-Control: no-cache\n')
+ (DIST/'_headers').write_text('/version.json\n  Cache-Control: no-store\n/index.html\n  Cache-Control: no-cache\n/gyro.js\n  Cache-Control: no-cache\n/portada.css\n  Cache-Control: no-cache\n/portada.js\n  Cache-Control: no-cache\n/idiomas.js\n  Cache-Control: no-cache\n/medios/*\n  Cache-Control: public, max-age=86400\n/\n  Cache-Control: no-cache\n')
  print(f'Arcade web: {total/1e6:.1f} MB comprimidos en {sum(blocks.values())} bloques; {sizes}')
 
 def main():

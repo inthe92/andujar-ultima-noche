@@ -1,4 +1,5 @@
 extends Node
+const Idioma=preload("res://noche/idioma/idioma.gd")
 @export var sin_npc := true
 const Suave=preload("res://noche/arcade/suavizado.gd")
 const Walk=preload("res://noche/marcha.gd")
@@ -1055,6 +1056,7 @@ const CYAN=Color("75e3d8")
 const HEAD_GREEN=Color("6be388")
 const INK=Color("130f19")
 func txt(t,x,y,size_,tint=IVORY):
+	t=Idioma.t(str(t))
 	var length=hud_font.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,size_).x
 	var base=Vector2(roundf(x-length*.5),roundf(y))
 	hud.draw_string_outline(hud_font,base,t,HORIZONTAL_ALIGNMENT_LEFT,-1,size_,4,Color("100c18"))

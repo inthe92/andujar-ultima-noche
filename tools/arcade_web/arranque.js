@@ -1,7 +1,7 @@
 const {blocks,total,assets,sizes}=window.release
 const statusNode=document.getElementById('status'),label=document.getElementById('label'),bar=document.getElementById('progress')
 let loaded=0,failed=false
-const stage=file=>file==='index.wasm'?'Motor':'Ciudad'
+const stage=file=>T(file==='index.wasm'?'Motor':'Ciudad')
 // Persistent, content-addressed blocks. A damaged or evicted entry is a
 // cache miss; never trust it without the same SHA-256 check as the network.
 let blockCache=null
@@ -21,19 +21,19 @@ async function verifiedBytes(response,hash){
  const bytes=new Uint8Array(await response.arrayBuffer())
  const digest=await crypto.subtle.digest('SHA-256',bytes)
  const actual=Array.from(new Uint8Array(digest,0,8),b=>b.toString(16).padStart(2,'0')).join('')
- if(actual!==hash)throw Error('bloque incompleto o de otra versión')
+ if(actual!==hash)throw Error(T('bloque incompleto o de otra versión'))
  return bytes
 }
 function countPart(file,bytes,local=false){
  if(failed)return
  loaded+=bytes.length
  bar.value=loaded/total
- label.textContent=stage(file)+(local?' · desde caché':' · descargando')+' · '+Math.floor(loaded*100/total)+' % de '+Math.ceil(total/1e6)+' MB'
+ label.textContent=stage(file)+' · '+T(local?'desde caché':'descargando')+' · '+Math.floor(loaded*100/total)+' % '+T('de')+' '+Math.ceil(total/1e6)+' MB'
  return bytes
 }
 async function downloadPart(file,i){
  const name=file+'.'+i+'.bin', hash=assets[name]
- const part=stage(file)+' · bloque '+(i+1)+'/'+blocks[file]
+ const part=stage(file)+' · '+T('bloque')+' '+(i+1)+'/'+blocks[file]
  const key=blockCache?blockURL(name,hash):null
  if(blockCache){
   try{
@@ -47,7 +47,7 @@ async function downloadPart(file,i){
  for(let attempt=0;attempt<4;attempt++){
   if(attempt){
    if(failed)return
-   label.textContent=part+' · reintentando '+attempt+'/3…'
+   label.textContent=part+' · '+T('reintentando')+' '+attempt+'/3…'
    await new Promise(resolve=>setTimeout(resolve,800*2**(attempt-1)))
   }
   if(failed)return
@@ -65,8 +65,8 @@ async function downloadPart(file,i){
    return countPart(file,bytes)
   }catch(err){
    if(attempt===3){
-    const reason=controller.signal.aborted?'tiempo agotado':err.message
-    throw Error('No se pudo descargar '+part+' ('+reason+').')
+    const reason=controller.signal.aborted?T('tiempo agotado'):err.message
+    throw Error(T('No se pudo descargar')+' '+part+' ('+reason+').')
    }
   }finally{clearTimeout(timer)}
  }
@@ -92,7 +92,7 @@ async function unpack(file){
   data.set(value,offset)
   offset+=value.length
  }
- if(offset!==data.length)throw Error('Datos incompletos al descomprimir '+stage(file))
+ if(offset!==data.length)throw Error(T('Datos incompletos al descomprimir')+' '+stage(file))
  return data.buffer
 }
 
@@ -102,18 +102,18 @@ async function loadWasm(){
 }
 
 async function startEngine(engine){
- label.textContent='Descargando el motor…'
+ label.textContent=T('Descargando el motor…')
  await Engine.load('index')
- label.textContent='Preparando el motor…'
+ label.textContent=T('Preparando el motor…')
  let timer
  try{
   await Promise.race([engine.init('index'),new Promise((_,reject)=>{
-   timer=setTimeout(()=>reject(Error('El motor no pudo iniciarse en este navegador.')),90000)
+   timer=setTimeout(()=>reject(Error(T('El motor no pudo iniciarse en este navegador.'))),90000)
   })])
  }finally{clearTimeout(timer)}
- label.textContent='Descargando la ciudad…'
+ label.textContent=T('Descargando la ciudad…')
  await engine.preloadFile(await unpack('index.pck'),'index.pck')
- label.textContent='Encendiendo las hogueras…'
+ label.textContent=T('Encendiendo las hogueras…')
  await engine.start()
 }
 // Presupuesto alto predeterminado y enlaces de prueba; no cambia escritorio.
@@ -210,7 +210,7 @@ function configureSurface(){
  return 0
 }
 async function boot(){
- if(!window.DecompressionStream||Engine.getMissingFeatures({threads:false}).length)throw Error('Abre el juego en un navegador reciente con WebGL 2.')
+ if(!window.DecompressionStream||Engine.getMissingFeatures({threads:false}).length)throw Error(T('Abre el juego en un navegador reciente con WebGL 2.'))
  // Sin argumentos de usuario: la escena nativa selecciona la edición Arcade y su aviso.
  const resizePolicy=configureSurface()
  await openBlockCache()
@@ -225,7 +225,7 @@ async function boot(){
 }
 boot().catch(err=>{
  failed=true
- label.textContent=err.message||'No se pudo iniciar el juego.'
+ label.textContent=err.message||T('No se pudo iniciar el juego.')
  bar.hidden=true
  document.getElementById('retry').hidden=false
 })

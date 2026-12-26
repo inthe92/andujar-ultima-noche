@@ -1,4 +1,5 @@
 extends RefCounted
+const Idioma=preload("res://noche/idioma/idioma.gd")
 # Qué hace cada botón de la Deck. La tabla manda en el juego, en los avisos de
 # pantalla y en la lámina de MANDOS: no pueden contar cosas distintas.
 const ESQUEMAS=["DOOM","CLÁSICOS"]
@@ -62,7 +63,7 @@ func glifo(g,cual:String,p:Vector2,alto:float,encendido:=false)->float:
 
 # Botón y explicación en una línea, centrados donde se pida.
 func aviso(g,cual:String,texto:String,c:Vector2,alto:float,encendido:=false):
- var letra=int(alto*.60);var f=g.arcade_hud.decor.font
+ texto=Idioma.t(texto);var letra=int(alto*.60);var f=g.arcade_hud.decor.font
  var tw=f.get_string_size(texto,HORIZONTAL_ALIGNMENT_LEFT,-1,letra).x
  var gw=alto if cual.begins_with("+") or cual.length()<2 or cual in ["L3","R3"] else maxf(alto*1.25,cual.length()*alto*.31+alto*.5)
  var x=c.x-(gw+alto*.34+tw)*.5

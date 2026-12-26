@@ -147,7 +147,7 @@ func draw_arena(town):
 	if district:preload("res://noche/objetos.gd").dress($Centro,town.heat)
 
 func _ready():
-	var opts=OS.get_cmdline_user_args()
+	var opts=PackedStringArray(Array(OS.get_cmdline_user_args()).filter(func(a):return not a.begins_with("--idioma=")))
 	arcade_mode=has_node("Centro") and (opts.is_empty() or "--arcade" in opts or (opts.size()==1 and "--tactil" in opts))
 	# Con posiciones interpoladas, el ajuste automático del motor sólo estorba.
 	if arcade_mode:Engine.physics_jitter_fix=0.
@@ -402,7 +402,7 @@ func prepare():
 		sim.arcade.abrir_iglesia=entrar_iglesia_arcade
 		if not is_instance_valid(puerta_arcade):
 			puerta_arcade=Label3D.new()
-			puerta_arcade.text="SAN MIGUEL · ENTRADA"
+			puerta_arcade.text=Idioma.t("SAN MIGUEL · ENTRADA")
 			puerta_arcade.font_size=42
 			puerta_arcade.pixel_size=.012
 			puerta_arcade.modulate=Color("#e7bd77")
@@ -903,7 +903,7 @@ func entrar_visita_arcade()->bool:
 	p.p=nivel.ENTRADA;p.v=Vector3.ZERO;p.vy=0.;p.dir=Vector2.ZERO
 	yaw=0.;pitch=0.
 	var salida=Label3D.new()
-	salida.text="SALIDA A LA CIUDAD"
+	salida.text=Idioma.t("SALIDA A LA CIUDAD")
 	salida.font_size=42;salida.pixel_size=.012
 	salida.modulate=Color("#e7bd77")
 	salida.billboard=BaseMaterial3D.BILLBOARD_ENABLED

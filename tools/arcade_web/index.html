@@ -1,24 +1,28 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0c090a"><title>Andoomjar · Una romería infernal</title>
-<meta name="description" content="Juego de disparos gratis en el navegador. Veinte oleadas de demonios y las leyendas de Andújar convertidas en jefes."><meta name="apple-mobile-web-app-title" content="Andoomjar">
-<meta property="og:type" content="website"><meta property="og:locale" content="es_ES"><meta property="og:url" content="https://andujar-ultima-noche.pages.dev/"><meta property="og:title" content="Andoomjar · Una romería infernal"><meta property="og:description" content="Veinte oleadas de demonios y las leyendas de Andújar convertidas en jefes. Gratis, en el navegador."><meta property="og:image" content="https://andujar-ultima-noche.pages.dev/medios/cartel.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Roguelike de disparos gratis en el navegador. Veinte oleadas de demonios y las leyendas de Andújar convertidas en jefes."><meta name="apple-mobile-web-app-title" content="Andoomjar">
+<meta property="og:type" content="website"><meta property="og:locale" content="es_ES"><meta property="og:url" content="https://andujar-ultima-noche.pages.dev/"><meta property="og:title" content="Andoomjar · Una romería infernal"><meta property="og:description" content="Roguelike de disparos: veinte oleadas de demonios y las leyendas de Andújar convertidas en jefes. Gratis, en el navegador."><meta property="og:image" content="https://andujar-ultima-noche.pages.dev/medios/cartel.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="16x16" href="iconos/icono-16.png"><link rel="icon" type="image/png" sizes="32x32" href="iconos/icono-32.png"><link rel="icon" type="image/png" sizes="48x48" href="iconos/icono-48.png"><link rel="apple-touch-icon" sizes="180x180" href="iconos/icono-180.png"><link rel="manifest" href="manifest.webmanifest"><link rel="preload" href="medios/cormorant.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="portada.css"></head><body>
 <button id="gyro-pause" hidden aria-pressed="false">Activar giroscopio</button><div id="surface"><canvas id="canvas" tabindex="0" aria-label="Andoomjar"></canvas></div>
 <main id="status">
 <div id="portada">
-<header class="barra"><a href="#inicio" class="marca"><img src="iconos/icono-48.png" width="32" height="32" alt="">Andoomjar</a><nav aria-label="Secciones"><a href="#juego">El juego</a><a href="#leyendas">Leyendas</a><a href="#arsenal">Arsenal</a><a href="#controles">Controles</a><a href="#descargas" id="ir-descargas" hidden>Descargas</a></nav><button type="button" class="metal mini" data-jugar>Jugar</button></header>
+<header class="barra"><a href="#inicio" class="marca"><img src="iconos/icono-48.png" width="32" height="32" alt="">Andoomjar</a><nav aria-label="Secciones"><a href="#juego">El juego</a><a href="#origen">Origen</a><a href="#leyendas">Leyendas</a><a href="#arsenal">Arsenal</a><a href="#controles">Controles</a><a href="#descargas" id="ir-descargas" hidden>Descargas</a></nav><div class="idiomas" role="group" aria-label="Idioma"><button type="button" data-idioma="es" lang="es" title="Español">ES</button><button type="button" data-idioma="en" lang="en" title="English">EN</button></div><button type="button" class="metal mini" data-jugar>Jugar</button></header>
 
 <section id="inicio" class="cartel">
 <video id="fondo" muted loop playsinline preload="none" poster="medios/portada.jpg" aria-hidden="true" tabindex="-1"></video>
-<div class="titulo"><h1><img src="medios/logo.webp" width="1200" height="625" alt="Andoomjar. Hell comes to Andújar" fetchpriority="high"></h1><p>Veinte oleadas de demonios en las calles de Andújar.</p></div>
+<div class="titulo"><h1><img src="medios/logo.webp" width="1200" height="625" alt="Andoomjar. Hell comes to Andújar" fetchpriority="high"></h1><p><strong>Roguelike de disparos</strong>Veinte oleadas de demonios en las calles de Andújar.</p></div>
 <div id="opciones-juego"><div class="botones"><button id="solo" type="button" class="metal grande">Jugar</button><a class="metal bajar" data-bajar hidden><b></b><small></small></a></div><p class="nota pasos" id="pasos" role="status" hidden></p><button id="ver-cinematica" type="button" class="enlace">Ver la cinemática</button><p class="nota" id="gratis">Gratis y sin registro. En el móvil, en vertical o en horizontal.</p><p id="diagnostico" class="nota" hidden></p></div>
 </section>
 
 <section id="juego" class="ancho partido">
 <figure class="marco"><video id="partida" muted loop playsinline preload="none" poster="medios/partida.jpg" aria-label="El juego en marcha contra varios jefes"></video><figcaption>Grabado dentro del juego.</figcaption></figure>
-<div><h2>Aguanta veinte oleadas</h2><p>Empiezas en la Plaza de España con una pistola. Vienen a por ti por Ollerías, por el Arco de Correos y por San Miguel.</p><p>Cada oleada termina con un jefe. Si lo tumbas, eliges una mejora y se suma a las que ya llevas: balas que persiguen, que explotan, que rebotan. Al final no reconoces ni tu escopeta.</p><p>¿Te matan? Gastas los créditos en la taberna y vuelves a salir, un poco más preparado.</p></div>
+<div><h2>Aguanta veinte oleadas</h2><p class="genero">Es un roguelike: ninguna partida sale igual.</p><p>Empiezas en la Plaza de España con una pistola. Vienen a por ti por Ollerías, por el Arco de Correos y por San Miguel.</p><p>Cada oleada termina con un jefe. Si lo tumbas, eliges una mejora entre las que te toquen y se suma a las que ya llevas: balas que persiguen, que explotan, que rebotan. Al final no reconoces ni tu escopeta.</p><p>¿Te matan? Pierdes las mejoras y empiezas de cero. Pero los créditos se gastan en la taberna, y eso ya no te lo quita nadie.</p></div>
 </section>
+
+<section id="origen" class="ancho"><div class="partido"><div><h2>De dónde sale todo esto</h2><p class="entrada">Andújar existe y su romería también. El infierno lo hemos puesto nosotros.</p></div><figure class="marco"><img src="medios/origen.webp" width="1600" height="900" alt="El Santuario de la Virgen de la Cabeza en el juego, rodeado de fuego" loading="lazy"></figure></div>
+<ul class="origenes"><li><h3>Una ciudad de verdad</h3><p>Andújar está en Jaén, a orillas del Guadalquivir. La Plaza de España, los tejados, el puente romano y la iglesia de San Miguel del juego parten de los suyos.</p></li><li><h3>Una romería de siglos</h3><p>Cada último fin de semana de abril, miles de romeros suben por Sierra Morena, a pie, a caballo y en carreta, hasta el Santuario de la Virgen de la Cabeza. La tradición la hace nacer en 1227, cuando la Virgen se apareció a un pastor.</p></li><li><h3>Leyendas que aún se cuentan</h3><p>Los jefes salen de las historias del pueblo: una bruja, una serpiente en un sótano, dos gigantes de piedra que guardan una puerta. Cada uno lleva apuntado qué hay de cierto.</p></li><li><h3>Un roguelike con alma de Doom</h3><p>Se juega como los de antes: rápido, sin cubrirte y con la escopeta por delante. Las mejoras salen al azar y se combinan entre ellas, así que cada partida acaba siendo otra.</p></li></ul>
+<p class="nota">Es ficción y humor negro. Ningún demonio del juego representa a la Virgen de la Cabeza ni a quienes van a verla.</p></section>
 
 <section id="leyendas"><div class="archivo"><div class="cabecera"><h2>Las leyendas de Andújar quieren matarte</h2><p class="entrada">Los jefes salen de historias que se cuentan aquí. Elige uno y arrástralo para verlo por todos lados.</p></div>
 <div class="escena"><canvas id="figura" width="302" height="336" tabindex="0" role="img" aria-label="El Bandolero del Olivo"></canvas><div class="mandos-figura"><button type="button" class="metal mini" id="girar-izq" aria-label="Girar a la izquierda">Girar</button><button type="button" class="metal mini" id="atacar">Que ataque</button></div></div>
@@ -43,25 +47,25 @@
 <section class="final"><h2>La romería sale ya</h2><div class="botones"><button type="button" class="metal grande" data-jugar>Jugar</button><a class="metal bajar" data-bajar hidden><b></b><small></small></a></div><p class="nota" id="peso">La primera partida descarga el juego completo. Mejor con wifi.</p>
 <div class="otras"><a href="?calidad=720">¿Va a tirones en el móvil?<small>Entra en modo estable, a 720p</small></a></div></section>
 
-<footer class="ancho"><p>Una idea de Sebastián Peinado y Alberto Peinado, hecha en Andújar. <a href="https://github.com/inthe92/andujar-ultima-noche" target="_blank" rel="noopener">Código en GitHub</a></p><p>Requiere WebGL 2. Doom y sus personajes y marcas pertenecen a sus titulares, incluido id Software. Proyecto fan independiente inspirado en Doom/Brutal Doom, sin afiliación ni respaldo oficial. La versión web utiliza monstruos originales de Andújar y nuevas armas propias, además de armas libres de Freedoom bajo licencia BSD; los recursos de monstruos de Doom, Brutal Doom y Freedoom no se incluyen. Gracias a los autores originales y de los recursos libres. <a href="creditos.txt" target="_blank" rel="noopener">Créditos</a> · <a href="freedoom-licencia.txt" target="_blank" rel="noopener">Licencia Freedoom</a> · <a href="freedoom-creditos.txt" target="_blank" rel="noopener">Autores Freedoom</a>.</p></footer>
+<footer class="ancho"><p>Una idea de Sebastián Peinado y Alberto Peinado, hecha en Andújar. <a href="https://github.com/inthe92/andujar-ultima-noche" target="_blank" rel="noopener">Código en GitHub</a></p><p>Requiere WebGL 2. Proyecto independiente inspirado en Doom, sin relación con id Software ni con los dueños de la marca. Parte de las armas y sus sonidos son de Freedoom, con licencia BSD.</p><p><a href="creditos.txt" target="_blank" rel="noopener">Créditos</a> · <a href="freedoom-licencia.txt" target="_blank" rel="noopener">Licencia de Freedoom</a> · <a href="freedoom-creditos.txt" target="_blank" rel="noopener">Autores de Freedoom</a></p></footer>
 <dialog id="cine" aria-label="Cinemática"><button type="button" class="metal mini" id="cerrar-cine">Cerrar</button><video id="cine-video" controls playsinline preload="none" poster="medios/cinematica.jpg"></video></dialog>
 </div>
 
 <div id="loading" hidden><img src="medios/logo.webp" width="1200" height="625" alt="Andoomjar" loading="lazy"><progress id="progress" value="0" max="1" aria-labelledby="label"></progress><p id="label" aria-live="polite">Cargando las calles de Andújar…</p><p id="consejo"></p><button id="gyro-start" class="metal mini" hidden aria-pressed="false">Activar giroscopio</button><button id="retry" class="metal" hidden onclick="location.reload()">Reintentar</button></div>
 </main>
-<script src="gyro.js"></script><script src="portada.js"></script>
+<script src="idiomas.js"></script><script src="gyro.js"></script><script src="portada.js"></script>
 <script>
 // Estado guardado localmente; no prueba por sí solo un cierre por memoria.
 try{
  const old=JSON.parse(localStorage.getItem('andujar.arcade.ultima-ejecucion')||'null')
  if(old&&Date.now()-old.time<3600000&&(['playing','webglcontextlost'].includes(old.state)||(old.state==='pagehide'&&old.runtime))){
   const el=document.getElementById('diagnostico')
-  el.textContent=(old.state==='webglcontextlost'?'WebGL perdió el contexto en la sesión anterior.':old.state==='pagehide'?'Última partida:':'La sesión anterior pudo interrumpirse.')+' Resolución '+old.width+'×'+old.height+'. '
+  el.textContent=T(old.state==='webglcontextlost'?'WebGL perdió el contexto en la sesión anterior.':old.state==='pagehide'?'Última partida:':'La sesión anterior pudo interrumpirse.')+' '+T('Resolución')+' '+old.width+'×'+old.height+'. '
   if(old.runtime&&Number.isFinite(old.runtime.wave)){
    const r=old.runtime
-   el.textContent+='Ola '+r.wave+', '+r.alive+' vivos / '+r.pending+' por salir, '+r.entities+' entidades, '+r.fps+' FPS, '+r.seconds+' s. '
+   el.textContent+=T('Ola')+' '+r.wave+', '+r.alive+' '+T('vivos')+' / '+r.pending+' '+T('por salir')+', '+r.entities+' '+T('entidades')+', '+r.fps+' FPS, '+r.seconds+' s. '
   }
-  if(old.state!=='pagehide'){const link=document.createElement('a');link.href='?calidad=720';link.textContent='Probar modo estable (720p)';el.append(link)}
+  if(old.state!=='pagehide'){const link=document.createElement('a');link.href='?calidad=720';link.textContent=T('Probar modo estable (720p)');el.append(link)}
   el.hidden=false
  }
 }catch(_){}
@@ -80,7 +84,7 @@ async function jugar(){
  window.portadaCargando?.()
  document.getElementById('loading').hidden=false
  try{window.release=await getRelease();for(const f of ['index.js','arranque.js'])await new Promise((ok,fail)=>{const s=document.createElement('script');s.src=f+'?v='+window.release.assets[f];s.onload=ok;s.onerror=fail;document.head.append(s)})}
- catch(e){document.getElementById('label').textContent='No se pudo cargar la versión actual. Comprueba tu conexión.';document.getElementById('progress').hidden=true;document.getElementById('retry').hidden=false}
+ catch(e){document.getElementById('label').textContent=T('No se pudo cargar la versión actual. Comprueba tu conexión.');document.getElementById('progress').hidden=true;document.getElementById('retry').hidden=false}
 }
 document.getElementById('solo').onclick=jugar
 for(const b of document.querySelectorAll('[data-jugar]'))b.onclick=jugar

@@ -101,6 +101,7 @@ def acompanar(destino, plataforma):
     for f in [*(RAIZ / "noche/tipos").glob("*.txt"), RAIZ / "noche/arcade/recursos_freedoom/COPYING.txt",
               RAIZ / "noche/arcade/recursos_freedoom/CREDITOS-FREEDOOM.txt"]:
         shutil.copy(f, lic)
+    shutil.copy(RAIZ / "docs/creditos-historia.md", lic / "creditos-historia.md")
     shutil.copy(RAIZ / "noche/arcade/voces_cc0/CREDITOS.md", lic / "voces-cc0.md")
     shutil.copy(RAIZ / "tools/arcade_deck/licencia-godot.txt", lic / "godot.txt")
 

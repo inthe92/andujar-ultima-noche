@@ -24,7 +24,7 @@
   for(const button of buttons){
    button.hidden=!supported||(button.id==='gyro-start'?state!=='landing':state!=='pause')
    button.disabled=requesting
-   button.textContent=requesting?'Esperando permiso…':enabled?'Giroscopio: ACTIVADO':(message||'Activar giroscopio')
+   button.textContent=T(requesting?'Esperando permiso…':enabled?'Giroscopio: ACTIVADO':(message||'Activar giroscopio'))
    button.setAttribute('aria-pressed',String(enabled))
   }
  }

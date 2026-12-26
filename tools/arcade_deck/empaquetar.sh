@@ -19,6 +19,7 @@ for f in portada.jpg ancha.jpg heroe.jpg logo.png; do cp "$REPO/tools/arcade_dec
 cp "$REPO/docs/creditos.md" "$SALIDA/CREDITOS.md"
 mkdir -p "$SALIDA/licencias"
 cp "$REPO/noche/tipos/"*.txt "$REPO/noche/arcade/recursos_freedoom/COPYING.txt" "$REPO/noche/arcade/recursos_freedoom/CREDITOS-FREEDOOM.txt" "$SALIDA/licencias/"
+cp "$REPO/docs/creditos-historia.md" "$SALIDA/licencias/"
 cp "$REPO/noche/arcade/voces_cc0/CREDITOS.md" "$SALIDA/licencias/voces-cc0.md"
 cp "$REPO/tools/arcade_deck/licencia-godot.txt" "$SALIDA/licencias/godot.txt"
 chmod +x "$SALIDA/AndujarArcade.x86_64" "$SALIDA/"*.sh

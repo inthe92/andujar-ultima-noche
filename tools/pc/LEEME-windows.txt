@@ -31,3 +31,35 @@ Todos necesitáis esta misma versión.
 ACTUALIZACIONES
 Con conexión, el juego busca versiones nuevas, las baja solo y las estrena al
 reiniciar. Se cambia en Ajustes > ACTUALIZAR. No toca las partidas guardadas.
+
+==== ENGLISH ====
+
+OPEN
+Unzip the whole folder and open Andoomjar.exe.
+The program is not signed: if Windows warns you, click "More info" and then
+"Run anyway". If the firewall asks, allow private networks to play co-op.
+
+PLAY
+No connection, no account, nothing to install. It starts in full screen;
+F11 (or Alt+Enter) switches to a window. The game follows your system language;
+change it in Settings > LANGUAGE.
+
+KEYBOARD AND MOUSE
+WASD move · Space jump · Shift run · Mouse aim and fire
+The other keys are in Settings and on screen. A gamepad works too.
+
+PICTURE
+Settings has display, graphics, sound, controls and game. The default is ULTRA.
+If your graphics card can't keep up with your monitor, the game lowers sharpness
+and effects by itself. SUPREME turns on ray tracing, if your card has it.
+
+CO-OP (two to four players)
+Title screen > CO-OP > HOST GAME. Anyone on the same network sees it on that
+same screen and joins; if it doesn't show up, use JOIN BY ADDRESS with the one
+in the host's pause menu.
+Over the Internet, the host has to open UDP port 24589 on their router, or you
+can all use the same private network (VPN). Everyone needs this same version.
+
+UPDATES
+When online, the game looks for new versions, downloads them and uses them the
+next time you start. Change it in Settings > UPDATES. Your saves are not touched.

@@ -1,4 +1,5 @@
 extends RefCounted
+const Idioma=preload("res://noche/idioma/idioma.gd")
 # Ajustes del ordenador por secciones. Aquí se decide qué filas hay y qué hace cada una;
 # dibujarlas y moverse por ellas es cosa de menu_principal y hud.
 const Teclas=preload("res://noche/arcade/teclas.gd")
@@ -23,6 +24,7 @@ func filas(g,vista:String)->Array:
  match vista:
   "ajustes":
    for s in SECCIONES:a.append({"id":s[0],"txt":s[1]})
+   a.append(Idioma.fila())
   "pantalla_pc":
    var pide:int=f.LIMITES[f.limite_pc];var dl:bool=f.usa_dlss()
    a=[{"id":"pantalla","txt":"PANTALLA · "+("COMPLETA" if f.completa else "VENTANA")},

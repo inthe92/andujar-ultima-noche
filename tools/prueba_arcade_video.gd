@@ -60,7 +60,7 @@ func run():
     if not bien:check(false,"%s cabe en %s (%s)"%[v,forma,tipo])
     g.hud.queue_redraw();await process_frame
   root.size=Vector2i(960,540);await process_frame
-  m.reiniciar(g);tap("ajustes");check(ids()==["pantalla_pc","graficos_pc","sonido_pc","controles_pc","juego_pc","volver"],"Ajustes por secciones (%s)"%tipo)
+  m.reiniciar(g);tap("ajustes");check(ids()==["pantalla_pc","graficos_pc","sonido_pc","controles_pc","juego_pc","idioma","volver"],"Ajustes por secciones (%s)"%tipo)
   tap("pantalla_pc");m.seleccionado=idx("nitidez");m.horizontal(g,1);m.horizontal(g,1);m.horizontal(g,1)
   check(f.nitidez==3 and is_equal_approx(f.escala,.77) and is_equal_approx(root.scaling_3d_scale,.77) and texto("nitidez").ends_with("77%"),"Nitidez a mano: "+texto("nitidez"))
   m.seleccionado=idx("limite");m.horizontal(g,1);m.horizontal(g,1)

@@ -1,4 +1,5 @@
 extends RefCounted
+const Idioma=preload("res://noche/idioma/idioma.gd")
 # El peso de un remate: la vista busca a la víctima y se le echa encima, el
 # golpe se clava un instante y el demonio sale en pedazos de su propio dibujo.
 # Sólo presentación. Daño, premio y fases ya los ha resuelto brutal_acciones.
@@ -79,7 +80,7 @@ func vigilar(g):
  g.audio("salto",-10.,.62)
 func titulo()->String:
  var lista:Array=TITULOS[tipo]
- return lista[int(visto/3.)%lista.size()]
+ return Idioma.t(lista[int(visto/3.)%lista.size()])
 # Se llama tras calcular la cámara normal: guarda la suya y se aparta de ella.
 func camara(g):
  if g.sim==null or not g.sim.players.has(1):return
