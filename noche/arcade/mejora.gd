@@ -34,7 +34,7 @@ func armada()->bool:return segundos()>=GUARDA
 func opciones(d)->Array:
  var b=d.bendiciones;var filas=b.oferta.map(func(id):return {"id":"mejora","txt":b.nombre(id)})
  var cuesta:int=b.precio_otras()
- filas.append({"id":"otras","txt":"CAMBIAR TODAS · "+("GRATIS" if cuesta==0 else Hud.miles(cuesta)+" CR"),"activo":d.zonas.creditos>=cuesta})
+ filas.append({"id":"otras","txt":"EL AVARO NO CAMBIA" if b.nivel("avaro")>0 else "CAMBIAR TODAS · "+("GRATIS" if cuesta==0 else Hud.miles(cuesta)+" CR"),"activo":d.zonas.creditos>=cuesta and b.nivel("avaro")<1})
  return filas
 # Apaisado, cartas en pie una al lado de otra; en vertical, apiladas y tumbadas.
 static func rectangulo(w:float,h:float,i:int,n:int)->Rect2:

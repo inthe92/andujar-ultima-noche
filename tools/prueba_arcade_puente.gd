@@ -101,7 +101,8 @@ func run():
  g._physics_process(1./60.)
  check(d.iglesia and d.ronda==20 and not d.bajo_techo() and g.iglesia_arcade==null and sim.level==l and sim.impulsos!=null and p.p.distance_to(l.entrada_final)<2.,"La oleada 20 empieza en mitad del puente")
  for i in 480:p.safe=9.;p.hp=100;sim.step({1:mandos()},1./60.)
- check(d.vivos(sim)>0 and sim.enemies.all(func(e):return (e.has("brote") or e.vy<-1. or not l.blocked(e.p,.1)) and l.margen(e.p.x-300.,e.p.z)>0.),"La horda entra y nadie sale del mapa")
+ var fuera:Array=sim.enemies.filter(func(e):return not ((e.has("brote") or e.vy<-1. or not l.blocked(e.p,.1)) and l.margen(e.p.x-300.,e.p.z)>0.))
+ check(d.vivos(sim)>0 and fuera.is_empty(),"La horda entra y nadie sale del mapa "+str(fuera.map(func(e):return [e.get("brutal",""),e.p,e.vy,e.life,snappedf(l.margen(e.p.x-300.,e.p.z),.01),l.blocked(e.p,.1)])))
  d.superadas=20;d.pendientes=0;d.jefe_derrotado=true;sim.enemies.clear();d.victoria=true;sim.finished=true;
  g.reflect();check(g.state=="won" and g.mapas.hechos.has("puente"),"Ganar deja el mapa completado")
  g.stop("title");g.iniciar_arcade(false,"plaza");check(g.mapa=="plaza" and g.sim.level==g.ciudad and g.sim.arcade.naranjos.arboles.size()>30,"De vuelta a la Plaza de España")

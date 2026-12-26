@@ -6,23 +6,26 @@ const Hud=preload("res://noche/arcade/hud_metal.gd")
 
 # Parte un texto en líneas que quepan sin encoger la letra.
 static func lineas(decor,s:String,ancho:float,f:int)->Array:
- s=Idioma.t(s);var filas=[];var actual=""
+ s=Idioma.t(s).replace(" %","\u00a0%");var filas=[];var actual=""
  for palabra in s.split(" "):
   var prueba=palabra if actual.is_empty() else actual+" "+palabra
-  if not actual.is_empty() and decor.font.get_string_size(prueba,HORIZONTAL_ALIGNMENT_LEFT,-1,f).x>ancho:filas.append(actual);actual=palabra
+  if not actual.is_empty() and decor.font.get_string_size(prueba,HORIZONTAL_ALIGNMENT_LEFT,-1,f).x>ancho:filas.append(actual.replace("\u00a0"," "));actual=palabra
   else:actual=prueba
- if not actual.is_empty():filas.append(actual)
+ if not actual.is_empty():filas.append(actual.replace("\u00a0"," "))
  return filas
 static func icono(decor,celda:int,r:Rect2,col:=Color.WHITE):
  var tex=Arte.icono(celda)
  if tex:decor.imagen(tex,r,col)
+# Con muchos niveles se juntan: al lado va el precio.
+static func separa(total:int)->float:return 15. if total<6 else 9.5
 # Un rombo por nivel: lleno si ya lo tienes.
 static func niveles(decor,x:float,y:float,tiene:int,total:int,nuevo:=-1):
  if total<2 and nuevo<0:return
+ var paso:=separa(total);var gordo:=5.5 if total<6 else 4.5
  for i in total:
-  var at=Vector2(x+(float(i)-float(total-1)*.5)*15.,y)
-  decor.rombo(at,5.5,Hud.BRONCE)
-  decor.rombo(at,3.5,Hud.SANGRE if i==nuevo else (Hud.ORO if i<tiene else Hud.NOCHE))
+  var at=Vector2(x+(float(i)-float(total-1)*.5)*paso,y)
+  decor.rombo(at,gordo,Hud.BRONCE)
+  decor.rombo(at,gordo-2.,Hud.SANGRE if i==nuevo else (Hud.ORO if i<tiene else Hud.NOCHE))
 
 static func taberna(hud,g,w:float,h:float):
  var m=g.menu_arcade;var decor=hud.decor;var t=g.taberna
@@ -39,7 +42,7 @@ static func taberna(hud,g,w:float,h:float):
   icono(decor,a.icono,Rect2(d.position+Vector2(1.,(d.size.y-lado)*.5),Vector2.ONE*lado),Color.WHITE if lleno or llega else Color(.62,.58,.56))
   var tx=d.position.x+lado+6.;var tw=d.end.x-tx-2.;var fila_alto=d.size.y*.5
   decor.rotulo(g,a.nombre,Rect2(tx,d.position.y,tw,fila_alto),clampi(int(fila_alto*.74),12,17),Hud.ORO if marcada else Hud.ALMA,-1)
-  var ancho=float(a.precios.size())*15.
+  var ancho=float(a.precios.size())*separa(a.precios.size())
   niveles(decor,tx+ancho*.5+2.,d.position.y+fila_alto*1.5,t.nivel(a.id),a.precios.size(),t.nivel(a.id) if a.precios.size()<2 and lleno else -1)
   decor.rotulo(g,"COMPLETO" if lleno else Hud.miles(t.precio(a.id)),Rect2(tx+ancho+4.,d.position.y+fila_alto,tw-ancho-4.,fila_alto),clampi(int(fila_alto*.72),12,17),Hud.TENUE if lleno else (Hud.ORO if llega else Hud.APAGADO),1)
  var pie=""

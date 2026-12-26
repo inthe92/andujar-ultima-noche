@@ -615,7 +615,7 @@ func abrir_mejoras(superada:bool):
 	if nuevas.is_empty():return
 	for id in nuevas:
 		if id not in d.bendiciones.abiertas:d.bendiciones.abiertas.append(id)
-	d.anuncio="¡MEJORA NUEVA!  "+d.bendiciones.CARTAS[nuevas[0]].nombre;d.aviso=3.4
+	d.anuncio=("¡MEJORA NUEVA!  " if nuevas.size()<2 else "¡MEJORAS NUEVAS!  ")+" · ".join(nuevas.map(func(id):return d.bendiciones.CARTAS[id].nombre));d.aviso=3.4
 func abrir_taberna():
 	if state!="title":volver_menu_arcade()
 	menu_arcade.abrir_taberna();hud.queue_redraw()

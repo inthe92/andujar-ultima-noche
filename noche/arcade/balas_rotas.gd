@@ -16,9 +16,10 @@ const AZUL=Color("#8fe3ff")
 const MAX_CHARCOS=40
 const TIC_FUEGO=.4
 const CHARCO=[[18.,1.7,3.],[27.,1.7,3.],[27.,2.3,3.],[27.,2.3,6.],[52.,2.5,6.]] # daño por tic, radio y segundos
-const RASTRO=[[14.,1.,2.5],[22.,1.,3.5],[36.,1.35,4.]]
+const RASTRO=[[14.,1.,2.5],[22.,1.,3.5],[36.,1.35,4.],[46.,1.5,4.5],[56.,1.6,5.],[66.,1.7,5.5]]
 const CERCA_FUELLE=12.
 const MAX_FUELLE=10
+const ESPERAN=24 # ánimas que pueden aguardar contigo
 const FUELLE_JEFE=10 # contra un jefe solo también tiene que servir
 # Daño de referencia de un disparo completo, para repartirlo entre las ánimas.
 const LEJOS_SALTO=[7.,11.,11.]
@@ -67,7 +68,7 @@ func pisar(b,sim):
   if antes==null:pisadas[id]=q.p;continue
   if q.p.distance_squared_to(antes)<1.7:continue
   pisadas[id]=q.p
-  if q.hp>0 and not q.get("impulso_aire",false):charco(b,sim,antes,RASTRO[n-1],true)
+  if q.hp>0 and not q.get("impulso_aire",false):charco(b,sim,antes,RASTRO[b.ef("pies")-1],true)
 # La metralla enciende y rebota una vez, pero no vuelve a explotar: la cadena siempre termina.
 func esquirlas(sim,d,p,b,at:Vector3):
  var n:int=b.nivel("metralla");var vistos=[]
@@ -113,11 +114,11 @@ func quemar(sim,d,p,b):
 func prender(b,sim,at:Vector3,radio:float):
  for e in sim.enemies:
   if e.life>0. and at.distance_squared_to(e.p)<radio*radio:e.brasa=maxf(float(e.get("brasa",0.)),dura(b))
-func anima(b,at:Vector3,dir:Vector3,dano:float,gun:int):
+func anima(b,at:Vector3,dir:Vector3,dano:float,gun:int,partida:=0):
  sueltas+=1;var gigante:bool=b.bono("animas")>1 and sueltas%10==0
  var pasa:int=(4 if b.nivel("compana")>0 else 1)+int(b.bono("animas")>0)+(3 if gigante else 0)
  if animas.size()>=MAX_ANIMAS:animas.pop_front()
- animas.append({"desde":at,"p":at,"v":dir.normalized()*VEL,"d":dano*(4. if gigante else 1.),"g":2.4 if gigante else 1.,"pasa":pasa,"gun":gun,"t":VIDA,"id":-1,"busca":0.,"vistos":[]})
+ animas.append({"desde":at,"p":at,"v":dir.normalized()*VEL,"d":dano*(4. if gigante else 1.),"g":2.4 if gigante else 1.,"pasa":pasa,"gun":gun,"t":VIDA,"id":-1,"busca":0.,"vistos":[],"partida":partida})
 func disparo(b,at:Vector3,dir:Vector3,gun:int):
  var nv:int=b.nivel("animas")
  if nv<1 or not DISPARO.has(gun):return
@@ -146,22 +147,66 @@ func impacto(sim,d,p,b,e,dano:float,gun:int,es_anima:=false,esquirla:=false):
  if b.nivel("brasas")>0 and e.life>0.:e.brasa=dura(b)
  var x:int=b.nivel("explosivas")
  if x>0 and not esquirla:b.explotar(e.p,[1.8,1.8,2.2,2.7,3.3][x-1],[18.,27.,38.,50.,65.][x-1])
+ if b.nivel("sangria")>0 and e.life>0. and not esquirla:e.herida=float(e.get("herida",0.))+dano*[.3,.4,.5,.66,.8][b.nivel("sangria")-1]
+ if b.nivel("rebato")>0:repicar(sim,d,p,b,e,dano,gun)
  var r:int=b.nivel("rebote")
- if r<1 or es_anima:return
+ var todos:bool=b.tiro_salta and not esquirla
+ if es_anima or r<1 and not todos:return
  var desde=e;var vistos=[e.id]
  var alcance:float=LEJOS_SALTO[b.bono("campanas")];var vuelve:bool=b.bono("campanas")>1
- for i in 1 if esquirla else [1,1,2,3,4][r-1]:
+ var bd:int=b.nivel("badajo");var sube:float=[0.,.15,.25,.25,.4,.4][bd];var k:=0
+ var saltos:int=1 if esquirla else mini(24,(12 if todos else [0,1,1,2,3,4][r]+[0,0,0,1,1,2][bd])*(2 if b.nivel("sordo")>0 else 1))
+ # Volteo general: al acabar, otra vuelta desde el último, y ya pueden repetir todos.
+ var otra:int=saltos if b.nivel("volteo")>0 and not esquirla else -1
+ for i in saltos*(2 if otra>0 else 1):
+  if i==otra:vistos=[desde.id]
   var otro=cercano(sim,desde.p,alcance,vistos)
   # Con cuatro de Campanas, cuando no queda nadie nuevo el salto vuelve al primero.
   if otro==null and vuelve and desde.id!=e.id and e.life>0.:otro=e;vuelve=false
-  if otro==null:break
-  vistos.append(otro.id)
+  # Un jefe a solas también oye la campana: el golpe vuelve a él una vez.
+  if otro==null and k==0 and i==0 and e.life>0. and not esquirla:d.resaca.dano(sim,d,p,e,dano*[.6,.6,.85,.8,.85,.9][r],gun);return
+  if otro==null:
+   if i>=otra:break
+   otra=i+1;continue
+  vistos.append(otro.id);k+=1
   if rayos.size()>=MAX_RAYOS:rayos.pop_front()
   rayos.append({"a":centro(desde),"b":centro(otro),"t":.16})
-  d.resaca.dano(sim,d,p,otro,dano*[.6,.85,.8,.85,.9][r-1],gun)
+  d.resaca.dano(sim,d,p,otro,dano*[.6,.6,.85,.8,.85,.9][r]*(1.+sube*k),gun)
+  if b.nivel("rebato")>0:repicar(sim,d,p,b,otro,dano,gun)
   if b.nivel("tormenta")>0 and not esquirla:b.explotar(otro.p,2.8,75.)
   desde=otro
 
+# Toque a rebato: cuentan las balas, las ánimas y los saltos. Lo que repite ya no vuelve a contar.
+func repicar(sim,d,p,b,e,dano:float,gun:int):
+ var n:int=b.nivel("rebato")-1;b.toques+=1
+ if b.toques<[12,10,10,8,6][n]:return
+ b.toques=0;var radio:float=5. if n<4 else 7.;var quedan:=14
+ d.resaca.fx(e.p,e.p,ORO,radio)
+ for o in sim.enemies.duplicate():
+  if o.life<=0. or o.get("arcade_held",false) or o.p.distance_squared_to(e.p)>radio*radio:continue
+  d.resaca.dano(sim,d,p,o,maxf(25.,dano)*(1. if n<2 else 1.5),gun);quedan-=1
+  if quedan<=0:return
+# La herida se vacía sola. Con Sangre hirviendo, la de quien arde revienta.
+func sangrar(sim,d,p,b):
+ for e in sim.enemies.duplicate():
+  var h:float=e.get("herida",0.)
+  if h<=0. or e.life<=0.:continue
+  if b.nivel("hirviendo")>0 and h>=60. and float(e.get("brasa",0.))>0.:e.herida=0.;b.poner(e.p,.02,3.4,h*1.5,true);continue
+  var sale:float=minf(h,maxf(2.,h*.25));e.herida=h-sale;d.resaca.dano(sim,d,p,e,sale)
+# Vuelve a tu mano y carga el siguiente disparo.
+func volver(a,p,b,dt:float)->bool:
+ var falta:Vector3=p.p+Vector3.UP*1.1-a.p
+ if falta.length()<VEL*dt*1.4+.5:b.velas=mini(b.VELAS,b.velas+1);return true
+ a.v=falta.normalized()*VEL*1.4;a.p+=a.v*dt;return false
+# Noche de ánimas: aguardan en corro por encima de tu cabeza hasta que hay a quién ir.
+func aguardar(sim,a,p,i:int,dt:float):
+ # Dos corros de doce, altos y abiertos: se ven sin tapar a quien viene.
+ var alto:int=int(i/12.)%2;var t:float=reloj*.7+(i%12+.5*alto)*TAU/12.;var r:float=4.2+.9*alto
+ a.p=a.p.lerp(p.p+Vector3(cos(t)*r,3.3+.8*alto+.2*sin(t*3.),sin(t)*r),clampf(dt*6.,0.,1.));a.v=Vector3(-sin(t),0.,cos(t))*VEL
+ a.busca-=dt
+ if a.busca>0.:return
+ a.busca=.2;var c=cercano(sim,p.p,ALCANCE,[])
+ if c!=null:a.espera=false;a.t=VIDA;a.id=c.id;a.vistos=[];a.v=(centro(c)-a.p).normalized()*VEL
 func actualizar(sim,d,p,b,dt:float):
  reloj+=dt
  for i in range(charcos.size()-1,-1,-1):
@@ -169,9 +214,17 @@ func actualizar(sim,d,p,b,dt:float):
  pisar(b,sim)
  for r in rayos:r.t-=dt
  while not rayos.is_empty() and rayos[0].t<=0.:rayos.pop_front()
+ var en_corro:=0;var esperan:int=animas.filter(func(a):return a.get("espera",false)).size()
  for a in animas.duplicate():
+  if a.get("espera",false):aguardar(sim,a,p,en_corro,dt);en_corro+=1;continue
+  if a.get("vuelve",false):
+   if volver(a,p,b,dt):animas.erase(a)
+   continue
   a.t-=dt;a.busca-=dt
-  if a.t<=0.:animas.erase(a);continue
+  if a.t<=0.:
+   if b.nivel("noche")>0 and esperan<ESPERAN:a.espera=true;esperan+=1
+   else:animas.erase(a)
+   continue
   if a.busca<=0.:
    var c=cercano(sim,a.p,ALCANCE,a.vistos);a.busca=.12
    a.id=c.id if c!=null else -1
@@ -187,14 +240,20 @@ func actualizar(sim,d,p,b,dt:float):
    a.v=a.v.lerp(falta.normalized()*VEL,giro).normalized()*VEL
    if falta.length()<=VEL*dt+.35+float(presa.get("brutal_radio",.5)):
     a.vistos.append(presa.id);a.id=-1;a.busca=0.
-    if a.vistos.size()>=a.pasa:animas.erase(a)
-    else:a.t=maxf(a.t,1.2)
+    if a.vistos.size()<a.pasa:a.t=maxf(a.t,1.2)
+    elif b.nivel("vela")>0 and b.velas<b.VELAS:a.vuelve=true
+    else:animas.erase(a)
     d.resaca.chispa(centro(presa))
-    d.resaca.dano(sim,d,p,presa,a.d,a.gun)
-    impacto(sim,d,p,b,presa,a.d,a.gun,true)
+    var pega:float=a.d*(2. if b.nivel("silencio")>0 else 1.)
+    d.resaca.dano(sim,d,p,presa,pega,a.gun)
+    var pr:int=b.nivel("procesion")
+    if pr>0 and presa.life<=0. and int(a.get("partida",0))<(1 if pr<3 else 2):
+     for i in 2 if pr<4 else 3:anima(b,centro(presa),a.v.rotated(Vector3.UP,(i*2-1)*1.1)+Vector3.UP*4.,a.d*[.5,.7,.7,.7,1.][pr-1]/float(a.get("g",1.)),a.gun,int(a.get("partida",0))+1)
+    impacto(sim,d,p,b,presa,pega,a.gun,true)
     continue
   a.p+=a.v*dt
- if not arde(b):return
+ var sangra:bool=b.nivel("sangria")>0
+ if not arde(b) and not sangra:return
  for f in contagios:prender(b,sim,f,4.)
  contagios.clear()
  for f in herencias:
@@ -204,7 +263,8 @@ func actualizar(sim,d,p,b,dt:float):
  reloj_brasa+=dt
  if reloj_brasa<TIC_FUEGO:return
  reloj_brasa=0.
- quemar(sim,d,p,b)
+ if arde(b):quemar(sim,d,p,b)
+ if sangra:sangrar(sim,d,p,b)
 
 func montar(parent:Node3D):
  if parent.has_node("BalasRotas"):parent.get_node("BalasRotas").free()
@@ -242,6 +302,9 @@ func render():
  var i=0;var n=0;var cam=lote.get_viewport().get_camera_3d()
  for a in animas:
   var en=Suave.punto(a);var dir:Vector3=a.v.normalized();var col=ORO if a.gun>=0 else BRASA
+  if a.get("espera",false):
+   if fuegos:poner_anima(n,en,a.v,cam,.45);n+=1
+   continue
   # La estela no pasa del sitio donde nació: nunca tapa la cámara.
   trazo(i,en-dir*minf(1.1,en.distance_to(a.desde)),en,.035,Color(col,.55));i+=1
   if fuegos:poner_anima(n,en,a.v,cam,float(a.get("g",1.)));n+=1

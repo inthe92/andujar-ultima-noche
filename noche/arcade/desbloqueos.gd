@@ -4,11 +4,11 @@ extends RefCounted
 const Bendiciones=preload("res://noche/arcade/bendiciones.gd")
 const ARCHIVO="user://arcade-mejoras.json"
 const MAPAS={
- "plaza":{10:"traca",15:"mecha"},
+ "plaza":{5:"badajo",10:"traca",15:"mecha",20:"campanero"},
  "puente":{5:"cera",10:"aceite",15:"fuelle",20:"pies"},
- "santuario":{5:"racimo"},
+ "santuario":{5:"racimo",10:"luto",15:"procesion",20:"espejo"},
 }
-const LEYENDAS={"olivo":"ojo","bruja":"pisoton","nodriza":"despensa","atlante":"empujon","comediante":"metralla"}
+const LEYENDAS={"olivo":"ojo","bruja":"pisoton","nodriza":"despensa","atlante":"empujon","comediante":"metralla","compania":"vela","serpiente":"sangria","decapitado":"bala_sangre"}
 var ruta:=""
 var olas:Dictionary={} # mapa: la oleada más alta que se ha superado
 var vencidas:Array=[]

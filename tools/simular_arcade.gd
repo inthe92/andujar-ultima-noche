@@ -10,6 +10,13 @@ const PLANES={
  "quema":["brasas","polvora","infierno","cera","explosivas","rebote","gatillo","manto","botas"],
  "quemaolivos":["brasas","aceite","pies","mar","fuelle","cera","polvora","gatillo","infierno"],
  "pirotecnico":["explosivas","mecha","traca","gran_traca","metralla","polvora","gatillo","cera","ojo"],
+ "procesion":["animas","racimo","procesion","luto","noche","vela","silencio","gatillo","agonia"],
+ "campanas":["rebote","badajo","campanero","volteo","rebato","gatillo","tormenta","ojo","cargador"],
+ "untiro":["plomo","ojo","unica","taladro","bala_sangre","agonia","mala_hora","cargador","despensa"],
+ "ultimas":["plomo","ojo","unica","taladro","gatillo","cargador","abanico","despensa","agonia"],
+ "hirviendo":["brasas","sangria","hirviendo","fuelle","polvora","infierno","gatillo","cera","manto"],
+ "avaro":["cuenta","locura","fiesta_mayor","avaro","fiesta","gatillo","rebote","explosivas","ojo"],
+ "espejo":["agonia","espejo","sangre","gatillo","abanico","bala_sangre","animas","vino","mala_hora"],
  "borde":["sangre","agonia","gatillo","vino","brasas","rebote","polvora","ojo","infierno"],
  "campanero":["rebote","gatillo","tormenta","explosivas","animas","polvora","ojo","agonia","fiesta"],
 }
@@ -48,7 +55,7 @@ func run():
  if env("BOMBA","0")!="0":g.taberna.niveles["bomba"]=int(env("BOMBA","0"))
  var hechos=int(env("MAPAS","-1"));if hechos<0:hechos={"plaza":0,"puente":1,"subida":2,"santuario":2}[mapa]
  for i in hechos:g.mapas.hechos[["plaza","puente","santuario"][i]]=true
- if env("TODAS","1")=="1":g.desbloqueos.regaladas=["cera","vino","ojo","racimo","traca","barril","empujon","despensa","sinfin","locura","pisoton","mecha","aceite","fuelle","pies","metralla"]
+ if env("TODAS","1")=="1":g.desbloqueos.regaladas=["cera","vino","ojo","racimo","traca","barril","empujon","despensa","sinfin","locura","pisoton","mecha","aceite","fuelle","pies","metralla","badajo","campanero","luto","procesion","espejo","vela","sangria","bala_sangre","rebato","taladro","cuenta","plomo"]
  for x in env("SEMILLAS",env("SEMILLA","1")).split(","):partida(int(x),mapa,dt,hasta,tab)
  quit()
 func partida(semilla:int,mapa:String,dt:float,hasta:int,tab:float):

@@ -62,9 +62,9 @@ func run():
  b.niveles={}
  # Desbloqueos: se ganan una vez y quedan guardados.
  var q=Desbloqueos.new(RUTA)
- check(q.ganadas().size()==12 and q.superar("plaza",9).is_empty() and q.superar("plaza",10)==["traca"] and q.superar("plaza",11).is_empty(),"La oleada 10 de la plaza abre TRACA FINAL, una vez")
+ check(q.ganadas().size()==12 and q.superar("plaza",4).is_empty() and q.superar("plaza",5)==["badajo"] and q.superar("plaza",10)==["traca"] and q.superar("plaza",11).is_empty(),"La oleada 10 de la plaza abre TRACA FINAL, una vez")
  check(q.vencer("olivo")==["ojo"] and q.vencer("olivo").is_empty() and q.vencer("romero").is_empty(),"Vencer al bandolero abre OJO CLÍNICO")
- q=Desbloqueos.new(RUTA);check("traca" in q.ganadas() and "ojo" in q.ganadas() and q.ganadas().size()==14,"Y se conserva al cerrar")
+ q=Desbloqueos.new(RUTA);check("traca" in q.ganadas() and "ojo" in q.ganadas() and q.ganadas().size()==15,"Y se conserva al cerrar")
  escribir(RUTA,"{roto");check(Desbloqueos.new(RUTA).ganadas().size()==12,"Archivo roto: las doce de salida, sin caerse")
  escribir(RUTA,'{"olas":{"plaza":"x","nada":7},"leyendas":[3],"regaladas":["trampa","cera"]}');check(Desbloqueos.new(RUTA).ganadas().size()==13,"Lo que no existe no cuenta")
  # En plena partida: se anuncia y ya puede salir.

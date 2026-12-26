@@ -379,6 +379,7 @@ func shoot(p,front,right):
 		oir_disparo(p)
 		retroceso_historia=minf(.17,retroceso_historia+(.095 if p.gun==Arms.SHOTGUN else .058))
 	var eye=p.p+UP*p.get("arcade_eye",1.48)
+	if arcade:arcade.bendiciones.tiro(p)
 	descarga(p,front,right,eye)
 	if arcade and arcade.bendiciones.activa:
 		var bajas:int=p.kills
@@ -435,6 +436,7 @@ func descarga(p,front,right,eye):
 	if arcade:arcade.cofres.disparar(self,arcade,p,eye,front,rows);arcade.infierno.disparar(self,arcade,p,eye,front,rows)
 	if arcade and arcade.acciones.disparar_barril(self,arcade,p,eye,front,rows):return
 	var impactos=Arms.trace(rows,p)
+	if arcade:impactos=arcade.bendiciones.atravesar(rows,impactos,p)
 	var prev_kills:int=p.kills
 	var critico=false
 	var efectos_golpe=[]
@@ -453,9 +455,9 @@ func descarga(p,front,right,eye):
 			efectos_golpe.append(efecto)
 			arcade.debilidades.golpe(arcade.resaca,arcade.demonios,p,e,p.gun,efecto)
 			var m:float=arcade.resaca.multiplicador(e,p.gun)
-			arcade.resaca.reducir_vida(e,dano*m*arcade.bendiciones.golpe(m))
+			arcade.resaca.reducir_vida(e,dano*m*arcade.bendiciones.golpe(m)*arcade.bendiciones.directo())
 			arcade.bendiciones.empujar(self,e,p.gun,front)
-			if arcade.bendiciones.activa:arcade.bendiciones.balas.impacto(self,arcade,p,arcade.bendiciones,e,h[1],p.gun)
+			if arcade.bendiciones.activa:arcade.bendiciones.balas.impacto(self,arcade,p,arcade.bendiciones,e,h[1]*arcade.bendiciones.tiro_x,p.gun)
 		else:e.life-=h[1] if es_historia() else (minf(h[1],e.mordisco.MAX_IMPACTO) if corredor else h[1])
 		if es_historia() and e.has("mordisco"):
 			var alto=e.mordisco.altura()

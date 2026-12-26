@@ -25,7 +25,7 @@ func run():
  var lejos:Vector3=libres[0]
  # Los dibujos nuevos salen de la segunda lámina.
  var hojas=["aceite","fuelle","mecha","metralla","pies","lumbre","estopin","mar","gran_traca"].map(func(id):return Arte.icono(Ben.CARTAS[id].icono))
- check(hojas.all(func(t):return t!=null and t.atlas==Arte.textura(Arte.RELIQUIAS_2)) and Arte.icono(100).atlas==Arte.textura(Arte.RELIQUIAS),"Nueve iconos de la segunda lámina")
+ check(hojas.all(func(t):return t!=null and t.atlas==Arte.textura(Arte.HOJAS[1])) and Arte.icono(100).atlas==Arte.textura(Arte.RELIQUIAS),"Nueve iconos de la segunda lámina")
  # Ninguna carta sale si no iba a servir de nada.
  nada({});b.abiertas=Ben.CARTAS.keys().filter(func(id):return not Ben.CARTAS[id].has("receta"))
  var hay=b.disponibles(p);check(["aceite","fuelle","lumbre","mecha","metralla","estopin"].all(func(id):return id not in hay) and "pies" in hay,"Sin fuego ni explosiones no salen las que los necesitan")

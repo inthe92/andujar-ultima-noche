@@ -688,7 +688,7 @@ func tras_tick(sim):
   if sim.players.has(1):
    var p=sim.players[1]
    for q in sim.players.values():
-    if not is_same(q,p) and bendiciones.nivel("despensa")>0:bendiciones.municion(q,[.34,.5,.8][bendiciones.nivel("despensa")-1])
+    if not is_same(q,p) and bendiciones.nivel("despensa")>0:bendiciones.municion(q,[.34,.5,.8,1.,1.,1.][bendiciones.ef("despensa")-1])
    bendiciones.superada(self,p)
    if not iglesia:acciones.acercar_barriles(sim,self,Coop.cerca(sim,p.p,p))
   anuncio="¡JEFE ABATIDO · OLEADA LIMPIA!  +%d PTS"% (ronda*250)

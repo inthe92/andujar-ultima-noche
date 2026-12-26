@@ -67,7 +67,7 @@ func valido(s)->bool:
    if not entero(p[k][i],0,Arms.ARCADE_CARGA[i] if k=="arcade_cargas" else Arms.ARCADE_RES_MAX[i]):return false
  for k in DIR_ENTEROS:
   if not entero(d.get(k),0,int(DIR_ENTEROS[k])):return false
- if not numero(d.get("combo_tiempo"),0.,16.) or not numero(d.get("caos_tiempo"),0.,15.) or not entero(s.get("creditos"),0,2000000000):return false
+ if not numero(d.get("combo_tiempo"),0.,24.) or not numero(d.get("caos_tiempo"),0.,15.) or not entero(s.get("creditos"),0,2000000000):return false
  for key in ["acciones","botin"]:
   if not s.get(key) is Dictionary:return false
   for k in (ACCIONES if key=="acciones" else BOTIN):

@@ -106,7 +106,7 @@ func run():
  check(pico<=b.balas.MAX_ANIMAS and b.cola.size()<=b.MAX_COLA+48,"Topes respetados")
  check(d.vivos(sim)<18,"Una partida rota vacía la calle")
  for i in 400:b.actualizar(sim,d,p,1./60.);b.oferta=[];b.extra=0;p.hp=60
- check(b.balas.animas.is_empty() and b.cola.is_empty(),"La cadena termina sola")
+ check(b.balas.animas.all(func(a):return a.get("espera",false)) and b.cola.is_empty(),"La cadena termina sola; con Noche de ánimas sólo quedan las que esperan")
  # Por el camino real: cae el jefe, se elige con la partida parada y el contador sigue donde estaba.
  b.niveles={};b.oferta=[];b.extra=0;b.ganadas=0;b.aplicar(d,p);sim.enemies.clear();pr.limpiar()
  d.ronda=3;d.superadas=2;d.pendientes=0;d.jefe_derrotado=true;d.pausa=0.;p.p=d.natal;p.hp=100;p.armour=100;p.safe=99.
@@ -128,7 +128,7 @@ func run():
   var c=Ben.CARTAS[id]
   if Arte.icono(c.icono)==null or not Rect2(Vector2.ZERO,Arte.icono(c.icono).atlas.get_size()).encloses(Arte.icono(c.icono).region):check(false,"Icono de "+id)
   if c.get("arma",false) or c.get("evolucion",false):nuevos.append(c.icono)
- check(nuevos.size()==18 and nuevos.all(func(n):return nuevos.count(n)==1 and n>=Arte.RELIQUIA),"Dieciocho iconos propios, sin repetir")
+ check(nuevos.size()==32 and nuevos.all(func(n):return nuevos.count(n)==1 and n>=Arte.RELIQUIA),"Treinta y dos iconos propios, sin repetir")
  # Guardado con mejoras, y guardado antiguo sin ellas.
  b.niveles={"animas":2,"sangre":1};b.oferta=["rebote","ojo","r_vida"];b.nivel_jugador=7;b.bajas=5;b.extra=2;b.empuje=3;b.angel=true
  var s=b.guardar()
