@@ -13,7 +13,7 @@ Publicada la **Beta 11** el 26 de diciembre de 2026 y anunciada en Reddit. La si
 | Plaza de España y Puente Romano | Terminados. Veinte oleadas cada uno |
 | La Subida (mapa 3) | Tramo de prueba de cuatro oleadas, abierto a todos como «En pruebas». [Carreta](../cambios/2026-12-26-conducir-la-carreta.md) y [rivales](../cambios/2026-12-26-otras-carretas.md) |
 | El Santuario (mapa 4) | Se juega. Se abre al completar Plaza y Puente. Faltan el monumento y los muretes blancos |
-| Windows, Linux, Steam Deck y Mac | Se generan solos al publicar y las copias instaladas se actualizan al abrirse |
+| Windows, Linux, Steam Deck y Mac | Se generan solos al publicar y las copias instaladas se actualizan al abrirse. Linux y Steam Deck son [la misma edición](../cambios/2026-12-26-una-edicion-linux-y-deck.md); las copias viejas de Deck se actualizarán con la Beta 12 |
 | Idiomas | Español e inglés en el juego y la web ([nota](../cambios/2026-12-26-ingles.md)). Todo texto nuevo necesita su inglés en `noche/idioma/ingles.gd` o en `tools/arcade_web/idiomas.js`. Historia, sólo en español |
 | Android | [Beta 9 preparada](../cambios/2026-12-26-android-beta-9.md). Sólo puede firmarla Sebastián en su Mac. Hasta que la suba, la web ofrece la beta 7 y lo dice; después hay que publicar la web para que salga. La beta 9 no lleva el inglés: hará falta otra |
 

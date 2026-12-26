@@ -8,14 +8,28 @@
 #   ./Instalar-en-Steam.sh --quitar   borra el acceso directo y esas imágenes
 set -eu
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-# Vale para la edición Linux y para la antigua de Steam Deck.
 JUEGO="$DIR/Andoomjar.x86_64"
 ORDEN="\"$JUEGO\" --fullscreen"
-if [ ! -f "$JUEGO" ]; then
-  JUEGO="$DIR/AndujarArcade.x86_64"
-  ORDEN="\"$DIR/Jugar-Deck.sh\""
-  chmod +x "$DIR/Jugar-Deck.sh"
-fi
+# Accesos de Steam llamados Andoomjar: "aqui" si ya abre esta carpeta, y la ruta de los que abren otra.
+accesos() {
+  command -v python3 >/dev/null 2>&1 || return 0
+  python3 -I - "$DIR" <<'PY'
+import re, sys
+from pathlib import Path
+aqui, casa, vistos = sys.argv[1], Path.home(), set()
+ACCESO = re.compile(rb"\x01appname\x00([^\x00]*)\x00\x01exe\x00([^\x00]*)\x00", re.I)
+for b in {(casa / b / "userdata").resolve() for b in (".local/share/Steam", ".steam/steam",
+          ".var/app/com.valvesoftware.Steam/.local/share/Steam")}:
+    for lista in b.glob("*/config/shortcuts.vdf"):
+        for m in ACCESO.finditer(lista.read_bytes()):
+            if m[1].decode("utf-8", "replace").strip().lower() != "andoomjar":
+                continue
+            ruta = m[2].decode("utf-8", "replace").strip().strip('"')
+            vistos.add("aqui" if ruta.startswith(aqui + "/") else ruta)
+print("\n".join(sorted(vistos)))
+PY
+}
+VIEJOS=$(accesos | grep -vx aqui || true)
 imagenes() { # poner|quitar, segundos de espera a que Steam apunte el juego
   command -v python3 >/dev/null 2>&1 || return 1
   python3 -I - "$1" "$2" "$DIR" <<'PY'
@@ -91,10 +105,22 @@ Terminal=false
 Categories=Game;
 FIN
 chmod +x "$FICHA"
-if command -v steamos-add-to-steam >/dev/null 2>&1 && steamos-add-to-steam "$FICHA"; then
+if accesos | grep -qx aqui; then
+  echo "Andoomjar ya estaba en tu biblioteca y abre esta carpeta."
+  avisar 0
+elif command -v steamos-add-to-steam >/dev/null 2>&1 && steamos-add-to-steam "$FICHA"; then
   echo "Listo: Andoomjar está en tu biblioteca, en juegos que no son de Steam."
   avisar 20
 else
   echo "Acceso directo creado. En Steam: Juegos > Añadir un juego que no es de Steam > Andoomjar."
   avisar 0
+fi
+# Dos entradas con el mismo nombre: sin esto se sigue abriendo la copia antigua.
+if [ -n "$VIEJOS" ]; then
+  AVISO="Steam tiene otro Andoomjar que abre una copia antigua:
+$VIEJOS
+
+Quítalo de la biblioteca (Administrar > Eliminar) y usa el nuevo. Tus partidas no se borran."
+  echo; echo "$AVISO"
+  if command -v kdialog >/dev/null 2>&1; then kdialog --title Andoomjar --msgbox "$AVISO" >/dev/null 2>&1 || true; fi
 fi

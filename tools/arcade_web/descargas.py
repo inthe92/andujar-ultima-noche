@@ -94,8 +94,9 @@ def main():
     # Más de 50 lecturas por petición no caben en el plan gratuito.
     assert all(len(a["trozos"]) < 45 for a in archivos.values())
     (destino / "indice.json").write_text(json.dumps({"nombre": nombre, "archivos": archivos}, separators=(",", ":")))
-    ficha = {"numero": numero, "nombre": nombre, "motor": MOTOR, "paquetes": {"pc": {
-        "bytes": len(juego), "sha256": hashlib.sha256(juego).hexdigest(), "trozos": comun}}}
+    pc = {"bytes": len(juego), "sha256": hashlib.sha256(juego).hexdigest(), "trozos": comun}
+    # "deck": las copias de la antigua edición aparte de Steam Deck. Es el mismo juego.
+    ficha = {"numero": numero, "nombre": nombre, "motor": MOTOR, "paquetes": {"pc": pc, "deck": pc}}
     (destino / "version.json").write_text(json.dumps(ficha, separators=(",", ":")))
     # Sólo estas direcciones pasan por el programa; el resto de la web sigue siendo estático.
     web = destino.parent

@@ -17,6 +17,11 @@ STEAM DECK (una vez, en modo Escritorio)
 No muevas la carpeta después; si lo haces, repite el paso 2.
 El juego reconoce la consola y pone sus botones y su imagen. Los botones
 salen en Ajustes > Ver mandos.
+Si ya tenías otro Andoomjar en Steam, quítalo de la biblioteca: abre la copia
+vieja. Las partidas guardadas son las mismas y no se borran.
+Botones de atrás: Steam > Ajustes del mando > Editar esquema. L4 = B
+(esquivar), R4 = A (saltar), L5 = Cruceta izquierda (sierra), R5 = Pulsar
+stick derecho (rematar).
 
 JUGAR
 Sin conexión, sin cuenta y sin instalar nada. Empieza a pantalla completa;

@@ -23,7 +23,7 @@ var revisando:=false # ya está entero: se comprueba antes de darlo por bueno
 var espera:=0.
 
 static func plataforma()->String:
- if OS.has_feature("arcade_deck"):return "deck"
+ if OS.has_feature("arcade_deck"):return "deck" # copias de la antigua edición aparte; hoy, el mismo paquete
  if OS.has_feature("arcade_pc"):return "pc"
  return "android" if OS.has_feature("android") else ""
 static func sirve()->bool:return OS.has_feature("template") and plataforma()!=""
