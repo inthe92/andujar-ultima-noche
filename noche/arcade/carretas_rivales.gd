@@ -1,39 +1,43 @@
 extends RefCounted
-## Las otras carretas de «La Subida»: salen de la lava, se te ponen al lado y embisten de
-## costado; las de delante disparan. Se tiran con el cañón, contra las peñas o al
-## barranco. Cada una es un enemigo más (el cochero), que además lleva "carro".
+## Las carretas del infierno de «La Subida»: saltan la barricada y cargan siempre cuesta
+## abajo, de cara a quien sube. La que pasa de largo se hunde en la lava y vuelve por arriba. Avisan con una franja en el suelo. Se rompen a tiros, se estrellan
+## contra peñas y muretes o, si las llamas al borde, se van al barranco. Cada una es un
+## enemigo más (el cochero), que además lleva "carro".
 const UP=Vector3.UP
-const CUPO=[3,4,5,6] # por oleada
-const TOPE=[1,2,3,3] # a la vez
-const PRIMERA=3.
-const CADA=5.
+const CUPO=[1,2,2,3] # por oleada
+const TOPE=[1,1,1,2] # a la vez
+const PRIMERA=9.
+const CADA=11.
 const PESCANTE=1.02 # alto del cochero
 const ASIENTO=1.25 # y cuánto va por delante del centro
 const MEDIO=1.05 # medio ancho, con ruedas
 const LARGO=1.6
-const SEPARA=4.7 # a cuánto se te pone
-const ROCE=2.0+MEDIO # aquí os tocáis
-const DELANTE=1.9
-const LEJOS=12.5 # las que disparan
-const PUNTA=9. # m/s
-const AVISO=.8 # lo que tarda en embestir desde que avisa
-const PEGADA=16
-const EMPUJE=1.5 # m/s de lado para que el golpe sea tuyo
-enum {LLEGA,MIDE,AMAGA,EMBISTE,SUELTA,ATURDIDA,CEDE}
-var c # tu carreta
+const MORRO=4.1 # hasta el pecho del corcel
+const PUNTA=11.5 # m/s
+const AVISO=1.25 # lo que tarda en arrancar desde que avisa
+const FIJA=.45 # con esto por delante ya no corrige: es cuando hay que apartarse
+const PEGADA=20
+const BORDE=3.4 # si te busca a menos de esto del barranco, se va detrás
+const VUELO=1.05
+const HONDO=5. # lo que baja en la lava
+const VUELTA=2.6 # lo que tarda en volver
+enum {SALTA,FRENA,MIDE,AMAGA,CARGA,ATURDIDA,HUNDE}
+var c # la cuesta
 var ola:=-1
 var quedan:=0
 var reloj:=PRIMERA
 var restos:Array=[]
 var turno:=0
 var visto:=false
-var tiradas:=0 # las que han acabado en el barranco o contra algo
+var tiradas:=0 # las que han acabado en el barranco
+var choques:=0
 var embestidas:=0 # golpes que te han dado
 
-func reiniciar():ola=-1;quedan=0;reloj=PRIMERA;restos.clear();turno=0;visto=false;tiradas=0;embestidas=0
+func reiniciar():ola=-1;quedan=0;reloj=PRIMERA;restos.clear();turno=0;visto=false;tiradas=0;choques=0;embestidas=0
 func vivas(sim)->Array:return sim.enemies.filter(func(e):return e.has("carro") and e.life>0)
 func suelo(s:float,d:float)->Vector3:
  var q:Vector2=c.l.sitio(s,d);var x:float=q.x+c.l.ORIGEN.x;return Vector3(x,c.l.cota(x,q.y),q.y)
+func filo(s:float)->float:return c.l.ancho(s)-2.35 # hasta dónde cabe sin tocar el pretil
 func actualizar(sim,d,p,dt:float):
  if ola!=d.ronda:ola=d.ronda;quedan=CUPO[clampi(ola-1,0,3)] if ola>0 else 0;reloj=PRIMERA
  for e in sim.enemies:
@@ -47,129 +51,127 @@ func actualizar(sim,d,p,dt:float):
  reloj-=dt
  if reloj>0. or vivas(sim).size()>=TOPE[clampi(ola-1,0,3)]:return
  if sacar(sim,d,p)!=null:quedan-=1;d.pendientes-=1;reloj=CADA
-# Sale de la lava, o de más atrás, por el lado que esté libre.
-func sacar(sim,d,p,tira=null):
- var otras=vivas(sim);turno+=1
- var lado:float=-otras[0].carro.lado if otras.size()==1 else (1. if turno%2 else -1.)
- var s:float=clampf(maxf(c.lava_s+1.2,c.s-19.),1.,c.s-7.) if c.s>8.5 else 1.
- if tira==null:tira=ola>1 and turno%3==0 and not otras.any(func(e):return e.carro.tira)
+func por_arriba(p)->Dictionary:
+ var alto:float=c.techo();var a:float=alto-6.5;var d0:float=clampf(c.l.de(p.p).y,-4.,4.)
+ # Que no caiga encima de una peña.
+ for z in [0.,2.,-2.,4.,-4.]:
+  if absf(d0+z)<=5. and despejado(a-3.,a+1.5,d0+z):d0+=z;break
+ return {"s":alto+3.4 if c.barrera<INF else alto-1.5,"a":a,"d":d0}
+func entrar(e,q:Dictionary):
+ var k=e.carro;k.s=q.s;k.s0=q.s;k.de=q.s;k.a=q.a;k.d=q.d;k.d0=q.d;k.meta=q.d;k.y=0.;k.y0=0.;k.g=PI;k.g0=PI;k.vd=0.;pasar(e,SALTA,VUELO)
+# Viene de arriba, de un salto por encima de la barricada.
+func sacar(sim,d,p):
+ turno+=1
  var alias:String=["romero","romera","cofrade"][turno%(2 if ola<3 else 3)]
- var e=d.nacer(sim,p,suelo(s,lado*3.4),alias);e.erase("carril")
- e.carro={"s":s,"d":lado*3.4,"s0":s,"d0":lado*3.4,"vs":3.,"vd":0.,"lado":lado,"modo":LLEGA,"t":0.,"tira":tira,"cede":0.,"terca":0.,"choque":0.,"fin":false,"vida":0.,"id":turno,"aviso":0.}
- e.life=roundi((260+65*maxi(1,ola))*d.dureza()*(.8 if tira else 1.));e.carro.vida=float(e.life)
+ var q=por_arriba(p);var e=d.nacer(sim,p,suelo(q.a,q.d),alias);e.erase("carril")
+ e.carro={"vs":0.,"vd":0.,"sent":-1.,"choque":0.,"fin":false,"vida":0.,"id":turno,"aviso":0.,"dado":false};entrar(e,q)
+ e.life=roundi((230+60*maxi(1,ola))*d.dureza());e.carro.vida=float(e.life)
  e.brutal_radio=1.2;e.brutal_flota=PESCANTE;e.firmeza=1e6;e.delay=2.2 # el cochero no duda
- e.brutal_bolt=4 if tira else -1;e.brutal_rafaga=1+int(ola>2)*2;e.lanzador_arcade=tira
+ # Desde la tercera oleada, el cochero además dispara entre carga y carga.
+ e.brutal_bolt=4 if ola>=3 else -1;e.brutal_rafaga=1;e.lanzador_arcade=ola>=3
  colocar(e)
- if not visto:visto=true;d.anuncio="¡OTRA CARRETA!  EMBÍSTELA DE LADO O TÍRALA AL BARRANCO";d.aviso=3.6
- c.sonidos.append(["descarga",-9.,.42]);return e
+ if not visto:visto=true;d.anuncio="¡CARRETA!  APÁRTATE DE LA FRANJA";d.aviso=3.4
+ c.sonidos.append(["descarga",-6.,.42]);return e
 func colocar(e):
- var k=e.carro;e.p=suelo(k.s+ASIENTO,k.d)+UP*PESCANTE;e.vy=0.;e.stride=0.
-# ¿Hay peñas, muretes o barriles entre a y b por ese lado?
+ var k=e.carro;e.p=suelo(k.s+cos(k.g)*ASIENTO,k.d+sin(k.g)*ASIENTO)+UP*(PESCANTE+k.y);e.vy=0.;e.stride=0.
+# ¿Hay peñas o muretes entre a y b por esa línea?
 func despejado(a:float,b:float,d:float)->bool:
- var s=a
- while s<=b:
+ var s=minf(a,b)
+ while s<=maxf(a,b):
   if c.l.blocked(suelo(s,d)+UP*.05,.95):return false
   s+=1.1
  return true
 func pasar(e,modo:int,t:float):e.carro.modo=modo;e.carro.t=t
 func mover(sim,e,dt:float):
- var k=e.carro;var d=sim.arcade;var m=c.mando;var p=sim.players.values()[0];var l=c.l
- k.s0=k.s;k.d0=k.d;k.t-=dt;k.choque=maxf(0.,k.choque-dt);k.terca=maxf(0.,k.terca-dt)
- var rel:float=k.s-c.s;var suya:float=m.vel if m.activo else (0. if c.s==c.s_previa else c.PASO)
- var lejos:float=LEJOS if k.tira else DELANTE
- var ps:float=minf(c.s+lejos,l.largo-4.);var pd:float=clampf(m.lado+k.lado*SEPARA,-7.,7.)
- if k.modo==ATURDIDA:
-  k.vd=move_toward(k.vd,0.,dt*6.5);k.vs=move_toward(k.vs,suya*.4,dt*5.)
-  if k.t<=0.:pasar(e,LLEGA,0.)
- else:
-  var giro:=3.6;var gira:=14.
-  # Por detrás van por el centro; al llegar a tu altura se abren y pasan.
-  if rel<-6.5:pd=k.lado*3.2
-  elif k.tira and rel>8.5:pd=clampf(m.lado*.6+2.4*sin(sim.timer*.8+k.id),-4.,4.)
-  elif k.modo!=EMBISTE and k.terca<=0. and k.modo!=CEDE and not despejado(maxf(k.s,c.s-5.),maxf(k.s,c.s)+3.6,pd):
-   # No cabe: frena y se queda detrás hasta que haya sitio por un lado.
-   pasar(e,CEDE,.7);k.cede=0.
-  match k.modo:
-   LLEGA:
-    if not k.tira and absf(k.s-ps)<1.1 and absf(k.d-pd)<.8:pasar(e,MIDE,.45+.25*(k.id%3))
-   MIDE:
-    if k.t<=0.:pasar(e,AMAGA,AVISO);c.sonidos.append(["descarga",-7.,.62])
-   AMAGA:
-    pd+=k.lado*.9
-    if k.t<=0.:pasar(e,EMBISTE,.62)
-   EMBISTE:
-    pd=m.lado;giro=9.5;gira=46.
-    if k.t<=0.:pasar(e,SUELTA,1.5)
-   SUELTA:
-    if k.t<=0.:pasar(e,MIDE,.6+.3*(k.id%3))
-   CEDE:
-    ps=maxf(c.s-10.5,c.lava_s+1.);pd=k.lado*2.4;k.cede+=dt
-    if k.t<=0. and rel<-6.:
-     k.t=.4
-     for z in [k.lado,-k.lado]:
-      if despejado(c.s-5.,c.s+4.5,clampf(m.lado+z*SEPARA,-7.,7.)):k.lado=z;pasar(e,LLEGA,0.);break
-     # Si no hay manera, se lleva por delante lo que pille.
-     if k.modo==CEDE and k.cede>4.:k.terca=7.;pasar(e,LLEGA,0.)
-  k.vs=move_toward(k.vs,clampf((ps-k.s)*1.5+suya,-2.,PUNTA),dt*12.);k.vd=move_toward(k.vd,clampf((pd-k.d)*2.6,-giro,giro),dt*gira)
- k.s=clampf(k.s+k.vs*dt,.5,l.largo-2.5);k.d+=k.vd*dt;k.aviso=move_toward(k.aviso,1. if k.modo in [AMAGA,EMBISTE] else 0.,dt*(5. if k.modo==AMAGA else 2.5))
- rozar(sim,d,p,e)
- if e.life>0:salirse(sim,d,p,e)
+ var k=e.carro;var d=sim.arcade;var p=sim.players.values()[0];var l=c.l;var yo:Vector2=l.de(p.p);var campo:Vector2=c.tramo()
+ k.s0=k.s;k.d0=k.d;k.y0=k.y;k.g0=k.g;k.t-=dt;k.choque=maxf(0.,k.choque-dt)
+ match k.modo:
+  SALTA:
+   var u=clampf(1.-k.t/VUELO,0.,1.);var antes:float=k.s;k.s=lerpf(k.de,k.a,u)
+   k.y=maxf(0.,l.rasante(k.de)-l.rasante(k.s))*(1.-u)+4.*3.3*u*(1.-u) if c.barrera<INF else 0.
+   k.vs=(k.s-antes)/dt
+   if k.t<=0.:
+    k.y=0.;pasar(e,FRENA,.5);c.sonidos.append(["impacto",-4.,.45])
+  FRENA:
+   k.vs=move_toward(k.vs,0.,dt*16.);k.vd=move_toward(k.vd,0.,dt*12.)
+   if k.t<=0. and absf(k.vs)<.5:pasar(e,MIDE,.9+.4*(k.id%3))
+  MIDE:
+   # Se pone en tu calle sin prisa, si por ahí cabe.
+   k.vs=move_toward(k.vs,0.,dt*16.);var quiere:float=clampf(yo.y,-filo(k.s),filo(k.s))
+   if despejado(k.s,k.s+k.sent*5.,quiere):k.meta=quiere
+   k.vd=move_toward(k.vd,clampf((k.meta-k.d)*2.,-2.6,2.6),dt*9.)
+   # Si ya la has dejado atrás, no da la vuelta: sigue cuesta abajo.
+   if yo.x>k.s+1.:k.meta=k.d;k.dado=true;pasar(e,CARGA,9.)
+   elif k.t<=0. and e.charge<=0.:pasar(e,AMAGA,AVISO);k.dado=false;c.sonidos.append(["descarga",-6.,.62])
+  AMAGA:
+   k.vs=move_toward(k.vs,0.,dt*16.)
+   if k.t>FIJA:k.meta=yo.y
+   var a:float=clampf(k.meta,-filo(k.s),filo(k.s));k.vd=move_toward(k.vd,clampf((a-k.d)*2.4,-2.2,2.2) if k.t>FIJA else 0.,dt*12.)
+   if k.t<=0.:pasar(e,CARGA,9.)
+  CARGA:
+   k.vs=move_toward(k.vs,k.sent*PUNTA,dt*26.);var rel:float=(yo.x-k.s)*k.sent
+   var a:float=clampf(k.meta,-filo(k.s),filo(k.s))
+   # Te buscaba al borde y ya no estás: no le da tiempo a girar.
+   if k.meta>l.ancho(k.s)-BORDE and rel<1. and rel>-6.:k.vd=move_toward(k.vd,9.,dt*60.)
+   else:k.vd=move_toward(k.vd,clampf((a-k.d)*3.,-3.5,3.5),dt*22.)
+   if k.s<maxf(c.lava_s,.5)+1.:pasar(e,HUNDE,VUELTA);c.sonidos.append(["siseo",-4.,.5])
+  ATURDIDA:
+   k.vs=move_toward(k.vs,0.,dt*9.);k.vd=move_toward(k.vd,0.,dt*7.)
+   if k.t<=0.:pasar(e,FRENA,.2)
+  HUNDE:
+   k.y=maxf(-HONDO,k.y-dt*HONDO*1.3);k.vs=move_toward(k.vs,-3.,dt*14.);k.vd=0.
+   if k.t<=0.:entrar(e,por_arriba(p))
+ if k.modo!=SALTA:k.s=clampf(k.s+k.vs*dt,.2,campo.y+.6)
+ k.d+=k.vd*dt;k.aviso=move_toward(k.aviso,1. if k.modo in [AMAGA,CARGA] else 0.,dt*(5. if k.modo==AMAGA else 2.5))
+ if not k.modo in [SALTA,HUNDE]:
+  tocar(sim,d,p,e,yo)
+  if e.life>0:salirse(sim,d,p,e)
  colocar(e)
  if e.life<=0:return
- apuntar(sim,d,p,e,dt)
+ apuntar(sim,p,e,dt)
+ if k.modo!=CARGA:return
  # A los suyos también se los lleva por delante.
  for o in sim.enemies:
   if o.life<=0 or o.has("carro") or o.has("brote") or o.get("jefe_arcade",false) or o.get("brutal_flota",0.)>0. or sim.timer<float(o.get("arrollado",0.)):continue
   var q:Vector2=l.de(o.p)
-  if absf(q.y-k.d)<MEDIO+.35 and q.x>k.s-LARGO and q.x<k.s+4.:o.arrollado=sim.timer+.6;d.resaca.dano(sim,d,p,o,40.,-1,false,true)
-# Costado contra costado: gana quien viene empujando.
-func rozar(sim,d,p,e):
- var k=e.carro;var m=c.mando;var rel:float=k.s-c.s;var sep:float=k.d-m.lado
- # De frente, los linces se la llevan.
- if rel>5. and rel<c.TIRO.x+c.LARGO and absf(sep)<3.:
-  if k.choque<=0. and m.activo and m.vel>1.:
-   k.choque=.8;k.vs=m.vel+5.;k.vd+=signf(sep+.01)*2.5;d.resaca.dano(sim,d,p,e,55.);c.sonidos.append(["impacto",-6.,.6])
-  k.vs=maxf(k.vs,m.vel+.5);return
- if absf(rel)>c.LARGO+LARGO-.4 or absf(sep)>=ROCE:return
- var z:float=signf(sep) if absf(sep)>.4 else k.lado
- var tuya:float=m.vel_lado*z;k.d=m.lado+z*ROCE;k.lado=z
- if m.activo and tuya>EMPUJE and k.choque<=0.:
-  # Si la pillas embistiendo, el golpe es doble.
-  var contra:bool=k.modo in [AMAGA,EMBISTE]
-  k.choque=.7;pasar(e,ATURDIDA,1.25);k.vd=z*(6.4+tuya*.9+(2. if contra else 0.));m.vel_lado=-z*1.6;c.golpe=maxf(c.golpe,.5)
-  d.resaca.dano(sim,d,p,e,(170. if contra else 85.)*(1.+.12*(maxi(1,ola)-1)));c.sonidos.append(["impacto",-2.,.5])
-  if contra:d.anuncio="¡A LA CUNETA!";d.aviso=1.
- elif k.modo==EMBISTE:
-  embestidas+=1;k.choque=.5;pasar(e,SUELTA,1.7);k.vd=z*4.4;m.vel_lado=-z*5.4
-  c.vida-=PEGADA+3*maxi(1,ola);c.golpe=1.;p.hurt=maxf(p.hurt,.2);c.sonidos.append(["impacto",-1.,.42])
- else:k.vd=z*maxf(z*k.vd,.6)
+  if absf(q.y-k.d)<MEDIO+.35 and (q.x-k.s)*k.sent>-LARGO and (q.x-k.s)*k.sent<MORRO:o.arrollado=sim.timer+.6;d.resaca.dano(sim,d,p,o,60.,-1,false,true)
+# Contigo: cargando, te arrolla; parada, no se atraviesa.
+func tocar(sim,_d,p,e,yo:Vector2):
+ var k=e.carro;var rel:float=(yo.x-k.s)*k.sent;var lado:float=yo.y-k.d
+ if p.hp<=0 or absf(lado)>MEDIO+.4 or rel<-LARGO-.3 or rel>MORRO or p.p.y>suelo(k.s,k.d).y+2.3:return
+ var z:float=signf(lado) if lado!=0. else 1.;var l=c.l
+ var fuera:Vector3=(suelo(k.s,k.d+z)-suelo(k.s,k.d))*Vector3(1,0,1)
+ if k.modo==CARGA and not k.dado and absf(k.vs)>4.:
+  k.dado=true;embestidas+=1
+  var de:Vector3=(suelo(k.s-k.sent,k.d)-suelo(k.s,k.d))*Vector3(1,0,1)
+  sim.wound(p,PEGADA+3*maxi(1,ola),de.normalized());c.sonidos.append(["impacto",-1.,.42])
+  p.v=fuera.normalized()*7.-de.normalized()*3.
+ p.p=l.slide(p.p,fuera.normalized()*minf(.16,MEDIO+.42-absf(lado)))
 # Lo que hay a los lados también pelea: barranco, monte, peñas y muretes.
 func salirse(sim,d,p,e):
- var k=e.carro;var l=c.l;var borde:float=l.ancho(k.s)-1.45
- if k.modo!=ATURDIDA:k.d=clampf(k.d,-borde,borde);return
- if k.d>borde-.65: # el murete del barranco no la aguanta
+ var k=e.carro;var l=c.l
+ if k.modo==CARGA and k.d>filo(k.s)+.35: # el murete del barranco no la aguanta
   k.cae=true;tiradas+=1;d.anuncio="¡AL BARRANCO!";d.aviso=1.5;d.resaca.dano(sim,d,p,e,e.life+1.);return
- if k.d<-borde or l.blocked(suelo(k.s+.6,k.d)+UP*.05,.7):
-  k.d=clampf(k.d,-borde,borde);tiradas+=1;k.vd*=-.35;k.vs*=.3;pasar(e,ATURDIDA,.9);k.choque=.5
-  d.resaca.dano(sim,d,p,e,190.*(1.+.12*(maxi(1,ola)-1)));c.sonidos.append(["descarga",-6.,.7])
-func apuntar(sim,_d,p,e,dt:float):
+ var tope:float=filo(k.s)
+ if k.modo!=CARGA:k.d=clampf(k.d,-tope,tope);return
+ k.d=maxf(k.d,-tope)
+ if absf(k.vs)<5. or not l.tapado(suelo(k.s+k.sent*2.2,k.d)+UP*.05,.62):return
+ choques+=1;k.vs*=-.28;k.vd*=.2;pasar(e,ATURDIDA,2.6);d.anuncio="¡SE HA ESTRELLADO!";d.aviso=1.2
+ d.resaca.dano(sim,d,p,e,150.*(1.+.12*(maxi(1,ola)-1)));c.sonidos.append(["descarga",-6.,.7])
+func apuntar(sim,p,e,dt:float):
  var k=e.carro;var v:Vector3=p.p-e.p;v.y=0.
  if v.length_squared()>.1:e.brutal_rumbo=v.normalized()
- if not k.tira:e.charge=.3 if k.modo==AMAGA else 0.;return
+ if not e.lanzador_arcade:e.charge=.3 if k.modo==AMAGA else 0.;return
  if e.charge>0.:
-  e.charge=maxf(0.,e.charge-dt);k.aviso=maxf(k.aviso,.7)
+  e.charge=maxf(0.,e.charge-dt)
   if e.charge<=0.:
-   e.release=.23;e.aim=p.p+UP*1.05;sim.enemy_attack(e,p,e.p.distance_to(p.p));e.delay=2.6
- elif e.delay<=0. and k.s>c.s+7. and k.modo!=ATURDIDA:e.charge=.75
-func romper(sim,d,e):
- var k=e.carro;k.fin=true;var cae:bool=k.get("cae",false)
- restos.append({"s":k.s,"d":k.d,"y":0.,"g":0.,"s0":k.s,"d0":k.d,"y0":0.,"g0":0.,"vs":k.vs*.8,"vd":maxf(k.vd,7.) if cae else k.vd*.6,"vy":4.4 if cae else 3.2,"vg":k.lado*(4.2 if cae else 3.4),"t":1.9 if cae else 1.6,"cae":cae,"id":k.id})
+   e.release=.23;e.aim=p.p+UP*1.05;sim.enemy_attack(e,p,e.p.distance_to(p.p));e.delay=4.
+ elif e.delay<=0. and k.modo==MIDE and v.length()>7.:e.charge=.75
+func romper(_sim,d,e):
+ var k=e.carro;k.fin=true;var cae:bool=k.get("cae",false);var z:float=1. if cae or k.vd>=0. else -1.
+ restos.append({"s":k.s,"d":k.d,"y":k.y,"g":0.,"s0":k.s,"d0":k.d,"y0":k.y,"g0":0.,"giro":k.g,"vs":k.vs*(.6 if cae else .5),"vd":maxf(k.vd,8.) if cae else k.vd*.6,"vy":4.4 if cae else 3.2,"vg":(4.2 if cae else 3.4)*z*(1. if k.sent>0. else -1.),"t":1.9 if cae else 1.6,"cae":cae,"id":k.id})
  if restos.size()>3:restos.pop_front()
  d.bendiciones.explotar(e.p,3.2,60.);d.resaca.graficos.crear(e.p,d.resaca.graficos.EXPLOSION,2.6);c.sonidos.append(["descarga",-2.,.5])
-# ¿Toca esta bola el carro, además de a su cochero?
-func alcanza(e,b:Vector3)->bool:
- var k=e.carro;var q:Vector2=c.l.de(b)
- return absf(q.y-k.d)<MEDIO+.2 and absf(q.x-k.s-.3)<LARGO+.7 and b.y<e.p.y+2.2
 
 # --- Dibujo -------------------------------------------------------------------------
 # La carreta de perfil de la lámina de Sebastián, puesta en volumen y quemada.
@@ -180,6 +182,13 @@ const B_=.80 # medio ancho de la caja
 const RUEDAS=[[Vector2(115,487),84.],[Vector2(355,500),71.]]
 const VISTAS_=5
 var vistas:Array=[]
+# Piezas que también usa la barricada.
+var caja:Mesh
+var discos:Array=[]
+var madera:ShaderMaterial
+var fuego:ShaderMaterial
+var franjas:MeshInstance3D
+var trazos:ImmediateMesh
 var demonios
 static func r_(x:float,y:float,w:float,h:float)->Rect2:return Rect2(Vector2(x,y)/HOJA,Vector2(w,h)/HOJA)
 static func px(x:float)->float:return (x-CENTRO.x)*M
@@ -217,7 +226,7 @@ func montar(raiz:Node3D,calor,quien):
    var x=lerpf(px(20.),largo_-.04,j/4.);capa.call(2);B.viga(st,Vector3(x,a.y-.03,a.x*.97),Vector3(x,b.y-.03,b.x*.97),.030,Color(1,1,1,2/16.))
  for z in [-1.,1.]:B.viga(st,Vector3(x0-.1,bajo-.02,z*.5),Vector3(x1+.15,bajo-.02,z*.5),.06,Color(1,1,1,2/16.))
  for f in RUEDAS:B.viga(st,Vector3(px(f[0].x),f[1]*M,-B_-.2),Vector3(px(f[0].x),f[1]*M,B_+.2),.05,Color(1,1,1,2/16.))
- var caja=st.commit();var discos=[]
+ caja=st.commit();discos=[]
  for f in RUEDAS:
   st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES);st.set_color(Color(1,1,1,0));var R:float=f[1]*M
   # Sólo el disco: dentro del cuadro se cuela la rueda del otro lado.
@@ -227,11 +236,14 @@ func montar(raiz:Node3D,calor,quien):
   for i in 24:
    var a=TAU*i/24.;var b=TAU*(i+1)/24.;var u=Vector3(cos(a),sin(a),0)*R*.98;var w=Vector3(cos(b),sin(b),0)*R*.98;var g=Vector3(0,0,.05);B.plano(st,u-g,w-g,w+g,u+g,Color(1,1,1,2/16.))
   discos.append([st.commit(),R])
- var fuego=c.espectral("carreta_llama.gdshader");var ll:Rect2=c.trozo(c.LLAMA);fuego.set_shader_parameter("lamina",load(c.DIR+"carreta.webp"));fuego.set_shader_parameter("sitio",Vector4(ll.position.x,ll.position.y,ll.size.x,ll.size.y));fuego.set_shader_parameter("brasa",1.)
+ fuego=ShaderMaterial.new();fuego.shader=preload("res://noche/arcade/carreta_llama.gdshader");fuego.set_shader_parameter("lamina",preload("res://noche/arcade/subida/llama.webp"))
+ madera=B.material(preload("res://noche/arcade/carretas_rivales.gdshader"),calor,{"lamina":load("res://noche/arcade/santuario/carretas.webp")})
  var cara=QuadMesh.new();cara.size=Vector2(.80,1.35);cara.center_offset=Vector3(0,.675,0)
+ trazos=ImmediateMesh.new();franjas=MeshInstance3D.new();franjas.name="Franjas";franjas.mesh=trazos;franjas.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;franjas.extra_cull_margin=60.;raiz.add_child(franjas)
+ var rojo=StandardMaterial3D.new();rojo.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;rojo.vertex_color_use_as_albedo=true;rojo.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;rojo.blend_mode=BaseMaterial3D.BLEND_MODE_ADD;rojo.cull_mode=BaseMaterial3D.CULL_DISABLED;franjas.material_override=rojo
  for i in VISTAS_:
   var o=Node3D.new();o.name="Rival%d"%i;raiz.add_child(o);o.hide()
-  var mat=B.material(preload("res://noche/arcade/carretas_rivales.gdshader"),calor,{"lamina":load("res://noche/arcade/santuario/carretas.webp")})
+  var mat=madera.duplicate()
   var ca=Node3D.new();ca.name="Caja";o.add_child(ca);B.poner(ca,"Carro",caja,mat)
   var rs=[]
   for j in 2:
@@ -244,32 +256,54 @@ func montar(raiz:Node3D,calor,quien):
   for nombre in demonios.manifest.caballo.files:
    if nombre.begins_with("MARCHA"):demonios.textura("caballo",nombre)
 func postura(s:float,d:float,giro:float,tumba:float,y:float)->Transform3D:
- var u:Vector3=c.l.tramo(s)[1];var f=Vector3(u.x,0,u.y).normalized();var at=suelo(s,d)
+ var u:Vector3=c.l.tramo(s)[1];var f=Vector3(u.x,0,u.y).normalized().rotated(UP,-giro);var at=suelo(s,d)
  var alza:float=(c.l.cota(at.x+f.x*1.2,at.z+f.z*1.2)-c.l.cota(at.x-f.x*1.2,at.z-f.z*1.2))/2.4
- var x=(f+UP*alza).normalized().rotated(UP,-giro);var z=x.cross(UP).normalized();var b=Basis(x,z.cross(x),z)
+ var x=(f+UP*alza).normalized();var z=x.cross(UP).normalized();var b=Basis(x,z.cross(x),z)
  if tumba!=0.:
   # Vuelca sobre las ruedas de su lado.
   var eje=Vector3(0,0,signf(tumba)*(B_+.1));b=b*Basis(Vector3.RIGHT,tumba);return Transform3D(b,at+UP*y+Basis(x,z.cross(x),z)*eje-b*eje)
  return Transform3D(b,at+UP*y)
 func render(g,tramo:float,luces_:Array):
- luces_.clear();if vistas.is_empty():return
+ if vistas.is_empty():return
  var i=0;var cam:Vector3=g.camera.global_position
  for e in g.sim.enemies:
   if not e.has("carro") or e.life<=0 or i>=vistas.size():continue
   var k=e.carro;var v=vistas[i];i+=1;v.o.show()
-  var s=lerpf(k.s0,k.s,tramo);var d=lerpf(k.d0,k.d,tramo);var marcha:float=k.vs;var ladea=clampf(k.vd*.055,-.42,.42)
+  var s=lerpf(k.s0,k.s,tramo);var d=lerpf(k.d0,k.d,tramo);var giro:float=lerp_angle(k.g0,k.g,tramo);var ladea=giro+clampf(k.vd*.05,-.42,.42)*(1. if cos(giro)>0. else -1.);var y=lerpf(k.y0,k.y,tramo)
   if k.modo==ATURDIDA:ladea+=.12*sin(g.clock*21.)
-  var t=postura(s,d,ladea,.05*sin(s*3.1)+(.10*k.lado if k.modo==AMAGA else 0.),.015*absf(sin(s*6.)));v.caja.transform=t
-  for r in v.ruedas:r.rotation.z=-s/float(r.get_meta("r"))
+  var t=postura(s,d,ladea,.05*sin(s*3.1)+(.05*sin(g.clock*31.) if k.modo==AMAGA else 0.),y+.015*absf(sin(s*6.)));v.caja.transform=t
+  for r in v.ruedas:r.rotation.z=-s*signf(cos(giro)+.001)/float(r.get_meta("r"))
   v.fuego.show();v.mat.set_shader_parameter("fuerza",.75+.2*sin(g.clock*5.+k.id)+1.3*k.aviso);v.mat.set_shader_parameter("quema",.62*(1.-clampf(e.life/k.vida,0.,1.)));v.mat.set_shader_parameter("golpe",clampf(e.flash/.15,0.,1.));v.mat.set_shader_parameter("fase",fmod(k.id*1.7,9.))
-  var j=v.jaca;j.p=suelo(s+3.05,d+ladea*2.6);j.stride=absf(marcha)/60.;j.phase=s*demonios.FASE_POR_METRO*.8+k.id;j.brutal_rumbo=t.basis.x;j.flash=e.flash
+  var j=v.jaca;j.p=suelo(s+cos(ladea)*3.05,d+sin(ladea)*3.05)+UP*y;j.stride=(absf(k.vs)+absf(k.vd))/60.;j.phase=s*demonios.FASE_POR_METRO*.8+k.id;j.brutal_rumbo=t.basis.x;j.flash=e.flash
   if not demonios.dibujar(v.corcel,j,cam,g.clock):v.corcel.hide()
   v.corcel.modulate=Color(1.5,1.02,.86) if e.flash>0. else Color(1.12,.92,.84)
   luces_.append([t.origin+t.basis.y*1.7,.9+1.5*k.aviso])
  for r in restos:
   if i>=vistas.size():break
   var v=vistas[i];i+=1;v.o.show();v.corcel.hide()
-  v.caja.transform=postura(lerpf(r.s0,r.s,tramo),lerpf(r.d0,r.d,tramo),0.,lerpf(r.g0,r.g,tramo),lerpf(r.y0,r.y,tramo))
+  v.caja.transform=postura(lerpf(r.s0,r.s,tramo),lerpf(r.d0,r.d,tramo),r.giro,lerpf(r.g0,r.g,tramo),lerpf(r.y0,r.y,tramo))
   v.fuego.visible=r.t>.5;v.mat.set_shader_parameter("fuerza",1.7);v.mat.set_shader_parameter("golpe",0.);v.mat.set_shader_parameter("quema",clampf(1.-(r.t-.05)*.35,.7,1.));v.mat.set_shader_parameter("fase",fmod(r.id*1.7,9.))
   luces_.append([v.caja.position+UP*1.2,1.8*clampf(r.t,0.,1.)])
  while i<vistas.size():vistas[i].o.hide();i+=1
+ avisar(g)
+# La franja por donde va a pasar: se llena según se acaba el tiempo y parpadea al fijarse.
+func avisar(g):
+ trazos.clear_surfaces();var abierto=false;var yo:float=c.s
+ for e in g.sim.enemies:
+  if not e.has("carro") or e.life<=0 or not e.carro.modo in [AMAGA,CARGA]:continue
+  var k=e.carro;var de:float=k.s+k.sent*2.;var campo:Vector2=c.tramo();var hasta:float=clampf(k.s+k.sent*maxf(16.,(yo-k.s)*k.sent+7.),campo.x,campo.y);var lleno:float=1.-clampf(k.t/AVISO,0.,1.) if k.modo==AMAGA else 1.
+  if (hasta-de)*k.sent<1.:continue
+  var a:float=clampf(k.meta,-filo(k.s),filo(k.s));var n=ceili(absf(hasta-de)/.8)
+  if not abierto:trazos.surface_begin(Mesh.PRIMITIVE_TRIANGLES);abierto=true
+  for i in n:
+   var u=float(i)/n;var w=float(i+1)/n;var fijo:bool=k.modo==CARGA or k.t<FIJA
+   var brillo:float=(.62 if fmod(g.clock,.16)<.08 or k.modo==CARGA else .30) if fijo else (.40 if u<lleno else .13)
+   # Flechas: cada cuarto trozo, más claro.
+   brillo*=(1.35 if (i-int(g.clock*14.))%4==0 else 1.)*(1.-.45*u)
+   var q=[]
+   for m in [u,w]:
+    var s=lerpf(de,hasta,m);var x:float=lerpf(k.d,a,minf(1.,m*2.5))
+    for z in [-1.25,0.,1.25]:q.append(suelo(s,x+z)+UP*.07)
+   for f in [0,1,3,1,4,3,1,2,4,2,5,4]:
+    trazos.surface_set_color(Color(1.,.16,.03,brillo*(1. if f%3!=1 else .45)));trazos.surface_add_vertex(q[f])
+ if abierto:trazos.surface_end()

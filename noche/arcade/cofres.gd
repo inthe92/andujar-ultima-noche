@@ -85,7 +85,7 @@ func cura_cerca(d,p)->Dictionary:
    if grupo==d.pickups.objetos and (c.k!=Arte.BOTIQUIN or c.has("secreto") or c.t!=0.):continue
    if grupo==d.botin.cajas and c.k!=Arte.BOTIQUIN:continue
    if grupo==lista and c.t>0.:continue
-   if absf(c.p.y-p.p.y)>5.:continue # en otro piso no es lo más cercano
+   if absf(c.p.y-p.p.y)>5. or not d.pickups.a_mano(c.p):continue # en otro piso no es lo más cercano
    var q:float=c.p.distance_to(p.p)
    if q<dist:dist=q;mejor=c.p
  return {"p":mejor,"dist":dist} if mejor!=Vector3.INF else {}

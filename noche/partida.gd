@@ -237,7 +237,6 @@ func step(inputs,dt):
 		for name_ in ["hurt","hit","safe","note"]:p[name_]=maxf(0,p[name_]-dt)
 		if input.is_empty():continue
 		if arcade:input=arcade.presentacion.entrada(p,arcade.bomba.entrada(self,arcade,p,input,dt),dt)
-		if arcade and arcade.carreta:input=arcade.carreta.mando.entrada(p,input,dt)
 		var dir_previa:Vector2=p.dir
 		p.dir=input.dir
 		var right=Vector3(cos(p.dir.x),0,sin(p.dir.x))
@@ -508,7 +507,6 @@ func wound(p,dmg,dir,shocked=false):
 	if rescue and rescue.chapter and p.p.y<0.:return
 	if empty_city and rescue and rescue.covered(p):return
 	if p.safe>0 or (not duel and p.hurt>.14) or p.hp<=0:return
-	if arcade and arcade.carreta and arcade.carreta.mando.encaja(p,dmg):p.hurt=.2;return
 	if arcade:
 		dmg=arcade.acciones.absorber(self,arcade,p,dmg)
 		if dmg<=0:return
@@ -572,7 +570,7 @@ func monsters(dt):
 			arcade.caldera.mover(self,e)
 			continue
 		if e.has("carro"):
-			arcade.carreta.rivales.mover(self,e,dt)
+			arcade.cuesta.rivales.mover(self,e,dt)
 			continue
 		if arcade and e.get("jefe_stun",0.)>0.:
 			e.jefe_stun=maxf(0.,e.jefe_stun-dt)
@@ -765,7 +763,7 @@ func desplazar_infectado(e,delta):
 	return level.slide(e.p,delta)
 
 func seek(e,goal,dt):
-	if arcade and arcade.carreta:goal=level.marcha(e,goal)
+	if arcade and arcade.cuesta:goal=level.marcha(e,goal)
 	var flat=goal-e.p
 	flat.y=0.
 	# En cuesta la cota no dice si se llega: se pregunta al terreno, de tarde en tarde.

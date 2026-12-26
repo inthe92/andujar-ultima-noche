@@ -91,9 +91,7 @@ Monumentos, tejas, tablones, suelos, piedra de San Miguel, llamas, piras, ajusti
 Las nueve láminas del encapuchado, generadas por Sebastián con Gemini para Andoomjar y preparadas con `tools/importar_laminas.py` y `tools/arcade_deck/montar_imagenes.py`. Las láminas completas permanecen en local.
 
 ### La Subida
-Ruedas, cañón, estelas, sudario, llamas, linces y texturas de la carreta, generados por Sebastián con Gemini para Andoomjar y preparados con `tools/importar_subida.py`. Las láminas completas permanecen en local.
-
-Escritura de la carreta: versos bíblicos, de dominio público, dibujados con Noto Sans Phoenician (The Noto Project Authors, SIL Open Font License 1.1). La tipografía no se distribuye con el juego.
+La llama con rostro de las carretas, generada por Sebastián con Gemini para Andoomjar y preparada con `tools/importar_subida.py`. La lámina completa permanece en local.
 
 ### Mapa del Santuario
 Fachada, casas de cofradías, arbolado, carretas, altar mayor, reja, retablos, murales, faroles, lámpara, candelabros, banco, escombros y paños, generados por Sebastián con Gemini para Andoomjar y preparados con `tools/importar_santuario.py`. Las láminas completas permanecen locales. Losas, hierba, tierra y granito se dibujan por fórmula con esa misma herramienta. Los carteles de elegir mapa son capturas del propio juego. El edificio y el cerro se modelaron de cero; las fotografías consultadas como referencia no se incluyen.

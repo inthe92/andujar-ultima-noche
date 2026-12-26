@@ -45,7 +45,6 @@ var armas:MultiMeshInstance3D
 var suministros:MultiMeshInstance3D
 var ballesta:Sprite3D
 var senales:MultiMeshInstance3D
-var desde_arriba:=false
 var encendidas:=0 # señales de armas que ya se pueden coger
 func libre(l,puntos:Array,at:Vector3,min_dist:float)->Vector3:
  var mejor=Vector3.INF;var score=INF
@@ -239,10 +238,12 @@ func montar(parent:Node3D):
  ballesta.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;vista.add_child(ballesta);ballesta.hide()
  montar_senales()
 # El arma más cercana que ya se puede coger y aún no llevas, para el indicador.
+var vale:=Callable() # la cuesta: ni tras la barricada ni bajo la lava
+func a_mano(at:Vector3)->bool:return not vale.is_valid() or vale.call(at)
 func proxima(p)->Dictionary:
  var mejor={};var dist=INF
  for d in objetos:
-  if d.gun<0 or d.t!=0. or sellada(d.gun,superadas) or p.owned&(1<<d.gun):continue
+  if d.gun<0 or d.t!=0. or sellada(d.gun,superadas) or p.owned&(1<<d.gun) or not a_mano(d.p):continue
   var q:float=d.p.distance_to(p.p)
   if q<dist:dist=q;mejor=d
  return {"p":mejor.p,"gun":mejor.gun,"dist":dist} if not mejor.is_empty() and dist>LEJOS_MARCA else {}
@@ -274,7 +275,6 @@ func render():
    if d.k==Arte.BOTIQUIN and int(absf(d.p.x))%2==0:celda=Arte.CALIZ
    var tam:=.95 if d.has("secreto") else .75
    Arte.poner(suministros,si,celda,at,Vector2(tam,tam),cam);si+=1
- # Desde la carreta se ven por arriba y tapan el camino.
- if is_instance_valid(senales):senales.visible=not desde_arriba;senales.multimesh.visible_instance_count=mi
+ if is_instance_valid(senales):senales.multimesh.visible_instance_count=mi
  if armas:armas.multimesh.visible_instance_count=ai
  if suministros:suministros.multimesh.visible_instance_count=si

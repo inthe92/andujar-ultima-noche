@@ -8,11 +8,11 @@ const NOMBRE="LA SUBIDA"
 const ULTIMA="LA ÚLTIMA CUESTA"
 const SITIO="LA CARRETERA"
 const AVISOS=["¡ARRIBA!","¡ABAJO!"]
-const LAVA=.3 # al empezar; luego sube (carreta.gd)
+const LAVA=.3 # al empezar; luego sube (cuesta.gd)
 const Armas=preload("res://noche/armas.gd")
 const REQUISITO={Armas.SHOTGUN:0,Armas.RIFLE:1,Armas.BRUSH:1,Armas.DOBLE:2,Armas.BALLESTA:3,Armas.LANZACOHETES:3,Armas.DESBROZADORA:3}
 const OLAS=4 # lo que dura la prueba
-const GENTIO=.95 # menos a pie: el peligro son las otras carretas
+const GENTIO=.95 # las carretas ya hacen lo suyo
 const MAX_VIVOS=14 # a la vez: que se vea quién viene
 const VENTANA=42. # segundos en los que baja la horda de una oleada
 const FILA=3 # demonios por fila, de más a más
@@ -23,7 +23,7 @@ var via:PackedVector3Array # puntos (x, z, cota) cada metro y medio
 var andado:PackedFloat32Array
 var largo:=0.
 var sd:PackedVector2Array # por vértice del relieve
-var carreta=null # la pone el director
+var barrera:=INF # metro de carretera donde se corta el paso (cuesta.gd)
 # Tablas que piden los demás módulos, en (x,z).
 var CASAS:Array=[]
 var CARRETAS:Array=[]
@@ -129,7 +129,8 @@ func colocar():
  for r in [[95.,9.6],[46.,7.4],[78.,-7.8],[128.,-7.8],[170.,8.6]]:SECRETOS.append(pon.call(r[0],r[1]))
  for r in [[32.,3.6],[54.,-4.],[69.,-4.],[90.,3.8],[113.,-4.4],[129.,3.8],[148.,3.8],[167.,-4.4]]:BARRILES.append(pon.call(r[0],r[1]))
  for r in [[22.,-5.4],[49.,3.8],[64.,-4.4],[83.,5.8],[103.,4.4],[124.,-4.],[141.,-4.6],[163.,3.8]]:COFRES.append(pon.call(r[0],r[1]))
-func tablero(x:float,z:float)->float:return carreta.cubierta(x,z) if carreta!=null else -INF
+func dentro(x:float,z:float,r:float)->bool:
+ var q=carril(x-ORIGEN.x,z);return ancho(q.x)-absf(q.y)>r and q.x<barrera-r-.9
 func arde(p:Vector3)->bool:return p.y<mar+.12 and cota(p.x,p.z)<mar-.02
 func district(p:Vector3)->String:
  var s=de(p).x
@@ -138,11 +139,12 @@ func district(p:Vector3)->String:
 const CALLES=[0.,-2.,2.,-4.,4.,-6.,6.]
 var turno:=0
 func aparecer(d,sim,p,radio:float,jefe:bool,excluir:int)->Vector3:
- var yo_s=de(p.p).x;var s=clampf(maxf(carreta.s+15.,yo_s+(14. if jefe else 21.)),4.,largo-3.)
- # Arriba del todo ya no hay por dónde venir: entran por el fondo y por los lados.
+ # Por delante si queda cuesta; pegado a la barricada, por detrás.
+ var campo:Vector2=d.cuesta.tramo();var yo_s=de(p.p).x;var lejos:=14. if jefe else 20.
+ var arriba:bool=campo.y-yo_s>9. or yo_s-campo.x<9.;var s=clampf(yo_s+(lejos if arriba else -lejos),campo.x,campo.y)
  for intento in 24:
   var lado:float=0. if jefe and intento==0 else CALLES[(turno+intento)%CALLES.size()]
-  var q=en(sitio(s-1.7*floorf(intento/float(CALLES.size())),lado))
+  var q=en(sitio(clampf(s-(1.7 if arriba else -1.7)*floorf(intento/float(CALLES.size())),campo.x,campo.y),lado))
   if q.distance_to(p.p)<6. or arde(q) or blocked(q,radio):continue
   if sim.enemies.any(func(e):return e.life>0 and e.id!=excluir and Vector2(e.p.x-q.x,e.p.z-q.z).length()<1.5):continue
   turno=(turno+intento+1)%CALLES.size();return q
@@ -154,25 +156,6 @@ func marcha(e,meta:Vector3)->Vector3:
  var q=de(e.p);var r=de(meta)
  if q.x-r.x<7.5 or e.p.distance_to(meta)<8.:e.erase("carril");return meta
  return en(sitio(maxf(r.x,q.x-6.),e.carril))
-# --- Rebotes ---------------------------------------------------------------------------
-# Normal de lo que toca una bola en p; cero si no toca nada.
-func choque(p:Vector3,r:float)->Vector3:
- var x=p.x-ORIGEN.x
- if margen(x,p.z)*48.<r+.15:
-  var g=Vector2(margen(x+.4,p.z)-margen(x-.4,p.z),margen(x,p.z+.4)-margen(x,p.z-.4)).normalized()
-  return Vector3(g.x,0,g.y)
- for k in celdas.get(Vector2i(floori(p.x/4.),floori(p.z/4.)),[]):
-  var b=cajas[k]
-  if p.y>=b[7] or p.y<=b[6]:continue
-  var dx=p.x-b[0];var dz=p.z-b[1]
-  if b[8]>0.:
-   if dx*dx+dz*dz<(r+b[8])*(r+b[8]):return Vector3(dx,0,dz).normalized()
-   continue
-  var lu=dx*b[2]+dz*b[3];var lv=dz*b[2]-dx*b[3];var u=absf(lu)-b[4];var v=absf(lv)-b[5]
-  if u>=r or v>=r:continue
-  if u>v:return Vector3(b[2],0,b[3])*signf(lu)
-  return Vector3(-b[3],0,b[2])*signf(lv)
- return Vector3.ZERO
 func plano():
  var borde=PackedVector2Array();var otro=PackedVector2Array();var s=0.
  while s<=largo:borde.append(sitio(s,-ancho(s))+CENTRO);otro.append(sitio(s,ancho(s))+CENTRO);s+=4.

@@ -17,7 +17,6 @@ const ICONOS=preload("res://noche/arcade/recursos_propios/iconos_armas.png")
 const ALMA=Color("#f4dbad")
 const TENUE=Color("#a8957a")
 const APAGADO=Color("#6f665a")
-const ALMA_FRIA=Color("#8fffe5")
 const ORO=Color("#ffd079")
 const SANGRE=Color("#ff715b")
 const BRONCE=Color("#8c6844")
@@ -196,10 +195,6 @@ func retrato(g,r:Rect2):
 func icono(g,i:int)->Texture2D:
  return iconos.get(i,g.vista_brutal.icono(i) if g.vista_brutal else null)
 func icono_en(g,arma:int,r:Rect2):
- # Conduciendo, el arma es la bola que lleva el cañón.
- if g.conduciendo() and arma==g.gun:
-  var c=g.sim.arcade.carreta;var o=r.get_center();var a=minf(r.size.x,r.size.y)*.34;var col:Color=c.TIPOS[c.tipo][1]
-  disco(o,a+2.,Color("#0b0706"));disco(o,a,col.darkened(.45));disco(o-Vector2(a,a)*.18,a*.68,col);disco(o-Vector2(a,a)*.36,a*.2,Color("#fff4dc"));return
  if arma==g.gun and g.weapon.get("arcade_llamas",0.)>0.:arma=LLAMAS
  var tex=icono(g,arma)
  if tex==null:return
@@ -208,10 +203,8 @@ func icono_en(g,arma:int,r:Rect2):
 func altura(w:float,h:float)->float:
  return clampf(minf(w,h)*.148,64.,102.)
 func nombre_arma(g)->String:
- if g.conduciendo():return g.sim.arcade.carreta.TIPOS[g.sim.arcade.carreta.tipo][0]
  return "LANZALLAMAS" if g.weapon.get("arcade_llamas",0.)>0. else Arms.ARCADE_NAMES[g.gun]
 func ammo_text(g)->String:
- if g.conduciendo():return "∞"
  var p=g.weapon
  if p.get("arcade_llamas",0.)>0.:return "%d s"%ceili(p.arcade_llamas)
  if not Arms.firearm(g.gun):return "∞"
@@ -221,10 +214,8 @@ func ammo_text(g)->String:
  return "%d / %d"%[Arms.loaded(p),p.arcade_reserva[g.gun]]
 # Medallón, cifra y barra en una línea. El medallón ya dice qué es cada una.
 func estado(g,r:Rect2,hp:bool):
- # Conduciendo, tu blindaje es la carreta.
- var carreta:bool=not hp and g.conduciendo()
- var v:int=g.hp if hp else (ceili(g.sim.arcade.carreta.vida/g.sim.arcade.carreta.VIDA*100.) if carreta else g.armour)
- var col=SANGRE if hp else (ALMA_FRIA if carreta else ORO)
+ var v:int=g.hp if hp else g.armour
+ var col=SANGRE if hp else ORO
  panel(g,r)
  var d=hueco(r);var lado=minf(d.size.y+2.,34.)
  imagen(CORAZON if hp else ESCUDO,Rect2(d.position.x+1.,d.get_center().y-lado*.5,lado,lado))

@@ -19,7 +19,7 @@ var sprites:Array[Sprite3D]=[]
 # Se calcula una vez por mapa: a qué sitio pisable se llega de un salto desde el río.
 func preparar(d,l):
  rio.clear();sonidos.clear();azar.seed=1809
- if d.campo==null or not d.campo.doble or d.carreta!=null:return
+ if d.campo==null or not d.campo.doble or d.cuesta!=null:return # la cuesta pone los suyos
  var lava:Array=[]
  for z in range(-36,37,2):
   for x in range(-30,31,2):
@@ -67,13 +67,14 @@ func elegir(sim,d,p)->Dictionary:
  for intento in 10:
   var s:Dictionary=lista[azar.randi()%lista.size()]
   if intento<6 and frente.dot((s.a-p.p).normalized())<.2:continue
-  if sim.level.blocked(s.a,.54) or not libre(sim.level,s.de,s.a):continue
+  if sim.level.blocked(s.a,.54) or not libre(sim.level,s.de,s.a,s.get("mas",0.)):continue
   if sim.enemies.any(func(e):return e.life>0 and (e.p.distance_to(s.a)<1.5 or e.has("brote") and e.brote.de.distance_to(s.de)<1.6)):continue
   return s
  return {}
 func echar(sim,e,s:Dictionary):
- var v=arco(s.de,s.a)
+ var v=arco(s.de,s.a,s.get("mas",0.))
  e.brote={"de":s.de,"a":s.a,"v":v,"t0":sim.timer};e.p=s.de-UP*(float(e.get("brutal_altura",1.9))+.4);e.vy=0.;e.stride=0.
+ if s.has("seco"):e.brote.seco=true;e.p=s.de-UP*.8
 func mover(sim,e):
  var b=e.brote;var u:float=sim.timer-b.t0-(AGACHA if b.has("seco") else BURBUJA)
  if u<0.:e.stride=0.;return

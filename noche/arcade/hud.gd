@@ -51,7 +51,7 @@ func ruta(g,d)->String:
 func avisos(g,d,w:float,y:float,extra:String=""):
  var cx=w*.5;var vertical=w<g.hud.size.y
  if d.bendiciones.activa and not g.sim.visita_iglesia:y=Roge.nivel(self,g,w,y)
- if d.carreta:d.carreta.marcador(g,decor,w,y+9.,w*.80 if vertical else minf(w*.40,430.));y+=42.
+ if d.cuesta:d.cuesta.marcador(g,decor,w,y+9.,w*.80 if vertical else minf(w*.40,430.));y+=42.
  var boss=null if g.sim.visita_iglesia else d.jefe(g.sim)
  if boss!=null:y=decor.jefe(g,boss,cx,y+4.,w*.86 if vertical else minf(w*.44,460.))
  if d.aviso>0. and not g.sim.visita_iglesia:
@@ -130,7 +130,7 @@ func dibujar(g):
 # delante, y pegado al borde con una flecha si te queda de lado o a la espalda.
 # Con la vida en las últimas, lleva a lo más cercano que cure.
 func guia_arma(g,d,w:float,h:float):
- if g.map or g.sim.visita_iglesia or g.conduciendo():return
+ if g.map or g.sim.visita_iglesia:return
  var jugador=g.sim.players[1];var apuro:bool=jugador.hp<=d.cofres.APURO
  var o:Dictionary=d.cofres.cura_cerca(d,jugador) if apuro else {}
  apuro=not o.is_empty()

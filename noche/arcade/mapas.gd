@@ -4,7 +4,7 @@ extends RefCounted
 const ARCHIVO="user://arcade-mapas.json"
 # La cuesta hacia el Santuario, a medio hacer: la puede jugar cualquiera, pero no se
 # guarda, no cuenta como completada ni entra en cooperativo.
-const PRUEBA={"id":"subida","nombre":"LA SUBIDA","lema":"En pruebas · Conduce la carreta","prueba":true,"final":"¡TRAMO SUPERADO!"}
+const PRUEBA={"id":"subida","nombre":"LA SUBIDA","lema":"En pruebas · A pie, con la lava detrás","prueba":true,"final":"¡TRAMO SUPERADO!"}
 # Los huecos sin "id" son mapas anunciados que aún no se pueden jugar.
 static var ORDEN=[
  {"id":"plaza","nombre":"PLAZA DE ESPAÑA","lema":"Calles, tejados y San Miguel","final":"¡ANDÚJAR CONQUISTADA!"},

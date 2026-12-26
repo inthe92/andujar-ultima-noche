@@ -92,8 +92,7 @@ var san_miguel_music_paused=false
 var san_miguel_process_mode=0
 
 func remate_tercera_activo()->bool:
-	return arcade_mode and (remate_tercera.activo() or conduciendo())
-func conduciendo()->bool:return arcade_mode and sim!=null and sim.arcade!=null and sim.arcade.carreta!=null and sim.arcade.carreta.mando.vista>.12
+	return arcade_mode and remate_tercera.activo()
 
 # La congelación de una ejecución no depende de poder mostrar cámara externa.
 func remate_congelado()->bool:
@@ -131,8 +130,8 @@ func vestir_mapa():
 		if city.has_node(CAMPO[id][2]):city.get_node(CAMPO[id][2]).visible=mapa==id
 		if city.has_node("Subidas_"+id):city.get_node("Subidas_"+id).visible=mapa==id
 	preload("res://noche/arcade/mar_lava.gd").nivelar(city,district if fuera else null)
-	if city.has_node("Carreta") and sim.arcade.carreta==null:city.get_node("Carreta").free()
-	if sim.arcade.carreta:sim.arcade.carreta.montar(city,city.get_node(CAMPO[mapa][2]).get_meta("calor"),sim.arcade.demonios)
+	if city.has_node("Cuesta") and sim.arcade.cuesta==null:city.get_node("Cuesta").free()
+	if sim.arcade.cuesta:sim.arcade.cuesta.montar(city,city.get_node(CAMPO[mapa][2]).get_meta("calor"),sim.arcade.demonios)
 	if carnage.sangre:carnage.sangre.iluminar(city.get_node(CAMPO[mapa][2]).get_meta("calor") if fuera else city.heat)
 	if fuera==ciudad_oculta:return
 	ciudad_oculta=fuera
@@ -1477,7 +1476,7 @@ func _physics_process(dt):
 	if client and arcade_mode:
 		if linked and coop.completo and multiplayer.multiplayer_peer.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED:
 			pos_previa=pos;alto_previo=weapon.get("arcade_eye",1.48)+rise
-			for lista in [sim.enemies,sim.bolts,sim.arcade.cohetes.bolas,sim.arcade.acciones.granadas,sim.arcade.bendiciones.balas.animas]+([sim.arcade.carreta.bolas] if sim.arcade.carreta else []):Suave.recordar(lista)
+			for lista in [sim.enemies,sim.bolts,sim.arcade.cohetes.bolas,sim.arcade.acciones.granadas,sim.arcade.bendiciones.balas.animas]:Suave.recordar(lista)
 			coop.enviar(self,control)
 			coop.adelantar(self,control,dt)
 			pos=sim.players[1].p;speed=sim.players[1].v
@@ -1489,7 +1488,7 @@ func _physics_process(dt):
 			if id!=1 and sim.tick-inputs[id].tick>14:inputs.erase(id)
 		if arcade_mode:
 			pos_previa=pos;alto_previo=weapon.get("arcade_eye",1.48)+rise
-			for lista in [sim.enemies,sim.bolts,sim.arcade.cohetes.bolas,sim.arcade.acciones.granadas,sim.arcade.bendiciones.balas.animas]+([sim.arcade.carreta.bolas] if sim.arcade.carreta else []):Suave.recordar(lista)
+			for lista in [sim.enemies,sim.bolts,sim.arcade.cohetes.bolas,sim.arcade.acciones.granadas,sim.arcade.bendiciones.balas.animas]:Suave.recordar(lista)
 		var checkpoint_antes:int=sim.arcade.superadas if arcade_mode else 0
 		sim.step(inputs,dt)
 		if arcade_mode:
@@ -1844,16 +1843,15 @@ func _process(dt):
 		sim.arcade.pentagramas.render()
 		sim.arcade.cohetes.render()
 		sim.arcade.bendiciones.balas.render();sim.arcade.leyendas.render(self,dt);sim.arcade.infierno.render();sim.arcade.grietas.render();sim.arcade.caldera.render(sim)
-		if sim.arcade.carreta:sim.arcade.carreta.render(self)
+		if sim.arcade.cuesta:sim.arcade.cuesta.render(self)
 		sim.arcade.botin.render()
-		sim.arcade.pickups.desde_arriba=conduciendo()
 		sim.arcade.pickups.render();sim.arcade.cofres.render();sim.arcade.lanzallamas.render();sim.arcade.bomba.render(sim.arcade)
 		if sim.arcade.acciones.raiz:sim.arcade.acciones.render(sim.players[1])
 	if musica_arcade:musica_arcade.avanzar(self,dt)
 	else:update_music(dt,fiesta,story_view and sim.rescue.reading)
 	update_tool_motors(dt)
 	if arcade_mode:
-		for de in [sim.arcade.bomba,sim.arcade.presentacion,sim.arcade.infierno,sim.arcade.grietas,sim.arcade.caldera]+([sim.arcade.carreta] if sim.arcade.carreta else []):
+		for de in [sim.arcade.bomba,sim.arcade.presentacion,sim.arcade.infierno,sim.arcade.grietas,sim.arcade.caldera]+([sim.arcade.cuesta] if sim.arcade.cuesta else []):
 			for s in de.sonidos:audio(s[0],s[1],s[2])
 			if net and not client:coop.oidos.append_array(de.sonidos)
 			de.sonidos.clear()
@@ -1926,7 +1924,6 @@ func update_view():
 	if Suave.tramo<1.:
 		camera.position+=Suave.entre(pos_previa,pos)-pos
 		camera.position.y+=(alto_previo-weapon.get("arcade_eye",1.48)-rise)*(1.-Suave.tramo)
-	if arcade_mode and sim.arcade.carreta:sim.arcade.carreta.mando.camara(self)
 	if arcade_mode:remate_tercera.actualizar(self);ejecucion.camara(self);sim.arcade.bomba.camara(self);sim.arcade.presentacion.camara(self)
 	if not (beacon or story_view) or not sim.rescue or state!="play" or sim.rescue.entrance<=0.:return
 	in_reveal=true

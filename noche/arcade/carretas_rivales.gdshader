@@ -2,7 +2,8 @@ shader_type spatial;
 render_mode unshaded,cull_disabled;
 #include "res://noche/luz.gdshaderinc"
 vec3 luz_fria(vec3 c,vec3 p,vec3 desde){vec3 s=vec3(0.,max(0.,p.y-2.3),0.);return luz(c,p-s,desde-s,false);}
-#include "res://noche/arcade/glifos.gdshaderinc"
+float azarg(vec2 p){return fract(sin(dot(p,vec2(41.31,289.17)))*24634.6345);}
+float nubeg(vec2 p){vec2 k=floor(p);vec2 w=fract(p);w=w*w*(3.-2.*w);return mix(mix(azarg(k),azarg(k+vec2(1,0)),w.x),mix(azarg(k+vec2(0,1)),azarg(k+vec2(1,1)),w.x),w.y);}
 // Las otras carretas: la de la romería, quemada. COLOR.a*16: 0 madera, 1 toldo, 2 aros
 // y hierros, 3 brasas del suelo. El toldo se quema según pierden vida.
 uniform sampler2D lamina:source_color,filter_linear_mipmap,repeat_disable;

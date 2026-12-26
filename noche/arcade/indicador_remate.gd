@@ -32,7 +32,6 @@ func candidatos(g,d)->Dictionary:
  resultado.marcas=posibles
  return resultado
 func dibujar(g,d,w:float,y:float):
- if g.conduciendo():return
  if g.remate_tercera_activo():
   if g.perfil_deck:g.deck.mandos.aviso(g,g.deck.mandos.rotulo("rematar"),"OMITIR",Vector2(w*.5,y-24.),24.);return
   var tecla="B" if g.arcade_ultimo_mando else g.rotulo_tecla(KEY_Q)
