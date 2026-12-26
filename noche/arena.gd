@@ -156,9 +156,10 @@ func _ready():
 			checkpoint_arcade=preload("res://noche/arcade/checkpoint.gd").new()
 			taberna=taberna.get_script().new(taberna.ARCHIVO)
 			mapas=Mapas.new(Mapas.ARCHIVO)
-			mapas.todo_abierto="--mapas-abiertos" in OS.get_cmdline_args()
-			# El tramo en pruebas se pide a propósito: ?pruebas en la web, --pruebas en PC.
-			if mapas.todo_abierto or "--pruebas" in OS.get_cmdline_args() or (OS.has_feature("web") and str(JavaScriptBridge.eval("location.search",true)).contains("pruebas")):Mapas.abrir_pruebas()
+			var probar:bool="--pruebas" in OS.get_cmdline_args() or (OS.has_feature("web") and str(JavaScriptBridge.eval("location.search",true)).contains("pruebas"))
+			mapas.todo_abierto=probar or "--mapas-abiertos" in OS.get_cmdline_args()
+			# Lo que está en pruebas se pide a propósito y abre todos los mapas.
+			if mapas.todo_abierto:Mapas.abrir_pruebas()
 			preload("res://noche/arcade/leyendas.gd").recordar("user://arcade-leyendas.json")
 		clasico_arcade=preload("res://noche/arcade/clasico.gd").new(not Array(opts).any(func(arg):return arg in ["--solo","--bot","--review","--net-test"]))
 		pad_input.clasico=clasico_arcade.activo

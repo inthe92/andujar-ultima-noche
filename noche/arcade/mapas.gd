@@ -1,6 +1,6 @@
 extends RefCounted
 ## Mapas del Arcade, en orden, y cuáles se han completado en este aparato. Cada
-## mapa trae sus veinte oleadas; el último se abre al completar los tres primeros.
+## mapa trae sus veinte oleadas; el último se abre al completar los anteriores.
 const ARCHIVO="user://arcade-mapas.json"
 # Los huecos sin "id" son mapas anunciados que aún no se pueden jugar.
 static var ORDEN=[
@@ -16,7 +16,7 @@ static func abrir_pruebas():ORDEN[2]=PRUEBA
 static func de_prueba(id:String)->bool:return id==PRUEBA.id
 var hechos:Dictionary={}
 var ruta:String
-var todo_abierto:=false # sólo para probar: --mapas-abiertos
+var todo_abierto:=false # sólo para probar: --mapas-abiertos, --pruebas o ?pruebas
 
 func _init(path:=""):
  ruta=path
@@ -33,13 +33,17 @@ static func existe(id:String)->bool:return not id.is_empty() and ORDEN.any(func(
 # Cuántos de los anteriores exigidos están completados.
 func llevas(i:int)->int:
  return ORDEN.slice(0,i).filter(func(f):return hechos.has(f.id)).size()
+# Los que se exigen, sin contar los que aún no se pueden completar: si no, el candado
+# no tendría llave. Al llegar el tercer mapa vuelve a pedir los tres.
+func piden(i:int)->int:
+ return mini(int(ORDEN[i].get("previos",0)),ORDEN.slice(0,i).filter(func(f):return not f.id.is_empty() and not f.has("prueba")).size())
 func abierto(i:int)->bool:
  var fila=ORDEN[i]
- return not fila.id.is_empty() and (todo_abierto or llevas(i)>=int(fila.get("previos",0)))
+ return not fila.id.is_empty() and (todo_abierto or llevas(i)>=piden(i))
 func abiertos()->Array:return range(ORDEN.size()).filter(func(i):return abierto(i) and not ORDEN[i].has("prueba")).map(func(i):return ORDEN[i].id)
 func motivo(i:int)->String:
  if ORDEN[i].id.is_empty():return "Este mapa todavía no está listo."
- return "Bloqueado: completa los %d mapas anteriores. Llevas %d."%[ORDEN[i].previos,llevas(i)]
+ return "Bloqueado: completa los %d mapas anteriores. Llevas %d."%[piden(i),llevas(i)]
 func completar(id:String):
  if not existe(id) or hechos.has(id) or de_prueba(id):return
  hechos[id]=true

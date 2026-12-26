@@ -229,10 +229,10 @@ func cartel_mapa(g,r:Rect2,fila:Dictionary,marcado:bool):
  if fila.cerrado:
   var c=Vector2(d.get_center().x,d.position.y+(d.size.y-faldon)*.5)
   if espera:decor.titulo(g,"?",c.x,c.y+cuerpo*.9,d.size.x*.5,int(cuerpo*2.4),decor.APAGADO)
-  else:candado(g,c-Vector2(0,minf(cuerpo*1.25,(d.size.y-faldon)*.22)*.62),minf(cuerpo*1.25,(d.size.y-faldon)*.22),g.mapas.llevas(fila.n),ficha.previos)
+  else:candado(g,c-Vector2(0,minf(cuerpo*1.25,(d.size.y-faldon)*.22)*.62),minf(cuerpo*1.25,(d.size.y-faldon)*.22),g.mapas.llevas(fila.n),g.mapas.piden(fila.n))
  decor.mancha(Rect2(d.position.x,d.end.y-faldon,d.size.x,faldon),Color("#0b0706d9"))
  decor.titulo(g,fila.txt,d.get_center().x,d.end.y-faldon+cuerpo*1.12,d.size.x*.96,cuerpo,decor.TENUE if fila.cerrado else (ORO if marcado else ALMA))
- var lema:String="COMPLETADO" if g.mapas.hechos.has(fila.mapa) else ("Completa los %d anteriores"%ficha.previos if fila.cerrado and not espera else ficha.lema)
+ var lema:String="COMPLETADO" if g.mapas.hechos.has(fila.mapa) else ("Completa los %d anteriores"%g.mapas.piden(fila.n) if fila.cerrado and not espera else ficha.lema)
  decor.texto_fino(g,lema,d.get_center().x,d.end.y-cuerpo*.44,d.size.x*.95,clampi(int(cuerpo*.64),13,19),ALMA if marcado else decor.TENUE)
 # Candado de hierro y, debajo, un rombo por cada mapa que hay que completar.
 func candado(_g,c:Vector2,r:float,llevas:int,total:int):

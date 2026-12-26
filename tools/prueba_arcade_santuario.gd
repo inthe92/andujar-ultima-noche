@@ -23,14 +23,15 @@ func anda(p,meta:Vector3,seg:float)->float:
   if Vector2(p.p.x-meta.x,p.p.z-meta.z).length()<1.:break
  return Vector2(p.p.x-meta.x,p.p.z-meta.z).length()
 func run():
- # Progreso: sólo se abre con los tres anteriores y no se pierde.
+ # Progreso: sólo se abre con los anteriores que ya se pueden completar y no se pierde.
  var ruta=OS.get_temp_dir().path_join("andoomjar-mapas-%d.json"%Time.get_ticks_usec())
  var m=Mapas.new(ruta)
  check(m.abierto(0) and m.abierto(1) and not m.abierto(2) and not m.abierto(3) and Mapas.ORDEN.size()==4 and Mapas.ORDEN[3].id=="santuario","El Santuario es el cuarto mapa y empieza bloqueado")
  m.completar("plaza");m.completar("no-existe");var otra=Mapas.new(ruta)
  check(otra.hechos.has("plaza") and otra.hechos.size()==1 and otra.llevas(3)==1 and not otra.abierto(3),"Completar la plaza se guarda y no basta para abrirlo")
- otra.completar("puente");check(otra.llevas(3)==2 and not otra.abierto(3) and Mapas.new(ruta).llevas(3)==2,"Con dos sigue cerrado")
- otra.hechos[""]=true;check(otra.llevas(3)==3 and otra.abierto(3),"Con los tres anteriores se abre")
+ otra.completar("puente");check(otra.piden(3)==2 and otra.abierto(3) and Mapas.new(ruta).abierto(3),"Mientras falta el tercer mapa bastan la plaza y el puente")
+ var hueco=Mapas.ORDEN[2];Mapas.ORDEN[2]=Mapas.PRUEBA;check(otra.piden(3)==2 and otra.abierto(3),"El tramo de prueba no se exige")
+ Mapas.ORDEN[2]={"id":"tercero","nombre":"","lema":""};var pide=otra.piden(3)==3 and not otra.abierto(3);otra.hechos["tercero"]=true;check(pide and otra.abierto(3),"Con el tercero terminado vuelve a pedir los tres");Mapas.ORDEN[2]=hueco
  DirAccess.remove_absolute(ruta)
  root.size=Vector2i(1053,486)
  g=load("res://noche/centro.tscn").instantiate();root.add_child(g);g.set_process(false);g.set_physics_process(false);g.set_process_input(false);g.muted=true
@@ -43,7 +44,7 @@ func run():
    bien=bien and Rect2(Vector2.ZERO,g.hud.size).encloses(r[i]) and minf(r[i].size.x,r[i].size.y)>=38.
    for j in i:bien=bien and not r[i].intersects(r[j])
   check(bien,"Carteles de mapa dentro de pantalla y sin solapes "+str(tam))
- tap(idx("mapa","santuario"));check(g.state=="title" and g.menu_arcade.aviso.contains("3 mapas") and g.mapa=="plaza","Tocar el mapa cerrado explica por qué y no arranca")
+ tap(idx("mapa","santuario"));check(g.state=="title" and g.menu_arcade.aviso.contains("2 mapas") and g.mapa=="plaza","Tocar el mapa cerrado explica por qué y no arranca")
  g.menu_arcade.seleccionado=0
  for i in 4:g.menu_arcade.horizontal(g,1)
  check(g.menu_arcade.seleccionado==0,"Izquierda y derecha recorren los cuatro mapas")
