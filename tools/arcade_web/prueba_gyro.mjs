@@ -16,7 +16,7 @@ function harness({touch=true,permission='granted'}={}){
  const document=target({hidden:false,getElementById:id=>id==='gyro-start'?start:pause})
  const window=target({isSecureContext:true,screen:{orientation:target({angle:0})},matchMedia:()=>({matches:touch}),performance:{now:()=>time},
   DeviceOrientationEvent:{async requestPermission(){assert(active,'Must call permission inside click');asked++;return permission}}})
- runInNewContext(code,{window,document})
+ runInNewContext(code,{T:s=>s,window,document})
  return {window,document,start,pause,
   get asked(){return asked},click:async b=>{active=true;const p=b.dispatch('click');active=false;await p},sample(a,b,c,delta=16){
    time+=delta;window.dispatch('deviceorientation',{alpha:a,beta:b,gamma:c})

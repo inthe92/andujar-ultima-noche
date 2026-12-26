@@ -46,6 +46,7 @@ Los encargos de imágenes pendientes están en [Prompts pendientes](PROMPTS-PEND
 - En español, claro y corto. Suele seguirlo desde el móvil: enseñarle capturas.
 - **Publicar la web pide su permiso cada vez.** Se publica con un commit cuyo mensaje lleve `[publicar arcade]`; tarda unos diez minutos.
 - **Al publicar, subir `config/version` y `andoomjar/numero` en `project.godot`.** Sin eso las copias instaladas no se enteran.
+- **Antes de publicar, pasar también** `node --test tools/arcade_web/prueba_carga.mjs tools/arcade_web/prueba_gyro.mjs`. La publicación las exige y `taller.py` no las incluye.
 - No tocar `main`. No pedir ni mostrar claves o contraseñas: la firma de Android la hace él.
 - Pidió el repositorio privado. Tiene que cambiarlo él en GitHub, y antes hay que resolver lo que se rompería: la descarga de Android sale de las publicaciones de GitHub y la web enlaza al código.
 

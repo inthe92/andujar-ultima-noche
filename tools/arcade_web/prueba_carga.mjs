@@ -57,7 +57,7 @@ function run(fault,{expireFirst=false,touch=false,safe=false,dpr=3,quality="",bl
    return await (fault(name,n,signal)??new Response(read(name)))
   }finally{concurrent--}
  }
- const context={window,Engine,fetch,crypto,URL,URLSearchParams,Response,ReadableStream,requestAnimationFrame:setImmediate,ResizeObserver:class {constructor(fn){observador=fn}observe(){}},
+ const context={T:s=>s,window,Engine,fetch,crypto,URL,URLSearchParams,Response,ReadableStream,requestAnimationFrame:setImmediate,ResizeObserver:class {constructor(fn){observador=fn}observe(){}},
   DecompressionStream,AbortController,document:{getElementById:id=>elements[id]},
   location:{href:'https://arcade.test/',search:quality?'?calidad='+quality:''},clearTimeout,setTimeout(fn,ms){
    if(expireFirst&&ms===45000){
