@@ -44,6 +44,7 @@ func run():
  # Taladro.
  nada({"taladro":2});es=fila.call();dispara();check(es[2].life<4000. and es[3].life==4000. and absf((4000.-es[1].life)-base*.8)<1.,"Taladro 2: atraviesa a dos, con algo menos de fuerza")
  nada({"taladro":5});es=fila.call();dispara();check(es.all(func(e):return absf(4000.-e.life-base)<1.),"Taladro 5: toda la fila, sin perder fuerza")
+ nada({"taladro":5});var solo_t=blanco(p.p+fr*4.);dispara();check(absf(4000.-solo_t.life-base*1.6)<1.,"Taladro sin nadie detrás: pega un 60 % más")
  # Plomo pesado y Bala única.
  nada({"plomo":1});p.mag=4;es=fila.call();dispara();var una:float=4000.-es[0].life;dispara();check(absf(una-base)<.5 and absf(4000.-es[0].life-una-base*2.)<1.,"Plomo: las tres últimas del cargador pegan el doble, las demás no")
  nada({"plomo":5,"ojo":1,"unica":1});p.mag=1;es=fila.call();dispara();check(4000.-es[0].life>=base*17.9 and es[3].life<4000.,"Bala única: veinte veces y atraviesa la fila")

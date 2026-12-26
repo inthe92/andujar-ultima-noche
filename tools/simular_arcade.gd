@@ -40,6 +40,7 @@ var quieto:=0.
 var ancla:=Vector3.ZERO
 var perdido:=0.
 var ultimo:Dictionary={}
+var lejos:Dictionary={} # sitios a los que no se llega andando
 func _initialize():run.call_deferred()
 func env(k:String,v:String)->String:
  var x=OS.get_environment(k);return x if not x.is_empty() else v
@@ -59,7 +60,7 @@ func run():
  for x in env("SEMILLAS",env("SEMILLA","1")).split(","):partida(int(x),mapa,dt,hasta,tab)
  quit()
 func partida(semilla:int,mapa:String,dt:float,hasta:int,tab:float):
- rng.seed=semilla*7919+hash(plan);seed(semilla)
+ lejos.clear();rng.seed=semilla*7919+hash(plan);seed(semilla)
  ruido=Vector2.ZERO;t_ruido=0.;lado=1.;t_lado=0.;ruta=PackedVector3Array();t_ruta=0.;fuego_antes=false;recibido=0;rumbo=Vector3.ZERO;t_rumbo=0.;quieto=0.;perdido=0.
  if g.state!="title":g.state="dead"
  g.sim.arcade.semilla=semilla;g.iniciar_arcade(false,mapa)
@@ -208,7 +209,7 @@ func mando(dt:float)->Dictionary:
      break
   ruta.clear();t_ruta=.5;perdido=0.
  elif j!=null and d.acciones.es_rematable(j) and not quema(yo+mueve.normalized()*1.2):rumbo=mueve.normalized()
- elif perdido>0. and not quema(yo+rumbo*1.2):pass
+ elif perdido>0. and not quema(yo+rumbo*1.2) and not quema(yo+rumbo*2.4):pass
  elif t_rumbo<=0.:
   t_rumbo=lerpf(.34,.10,manos);var v=-INF;var n=roundi(lerpf(7.,14.,manos));var gira=rng.randf()*TAU
   for i in n:
@@ -216,13 +217,23 @@ func mando(dt:float)->Dictionary:
    for paso in 3:q=l.slide(q,u*.6)
    var x:float=(q-yo).dot(mueve)*1.1+.25*(q-yo).dot(rumbo)
    # La lava quema: ni pisarla ni quedarse dentro.
-   if quema(q) or quema(yo.lerp(q,.5)) or quema(yo+u*.7) or quema(yo+u*2.6):x-=14.
+   if quema(q) or quema(yo.lerp(q,.5)) or quema(yo+u*.7):x-=40.
+   # La orilla resbala: cuanto más cerca, peor.
+   for m in [1.4,2.1,2.8]:
+    if quema(yo+u*m):x-=12.
    for e in sim.enemies:
     if e.life<=0.:continue
     var a=Vector2(e.p.x-q.x,e.p.z-q.z).length()
     if a<8.:x-=(3.2 if e.get("jefe_arcade",false) else 1.2)*(8.-a)/(a+1.)
    if x>v:v=x;rumbo=u
  mueve=rumbo
+ # En La Subida se conduce: a la carreta, adelante, y encima del jefe cuando cae.
+ var c=d.carreta
+ if c!=null and not c.rota:
+  if c.mando.activo:
+   mueve=c.dir+Vector3(-c.dir.z,0,c.dir.x)*lado*.5
+   if j!=null and d.acciones.es_rematable(j):mueve=(j.p-c.centro).normalized()
+  else:mueve=c.centro-yo;mueve.y=0.;mueve=mueve.normalized()
  if rueda!=0 and quema(yo+derecha*rueda*2.7):rueda=0
  var ejes=Vector2(mueve.dot(derecha),-mueve.dot(frente))
  var vacia:bool=(p.gun==Arms.SHOTGUN and p.tube<=0) or (p.gun==Arms.RIFLE and p.rifle<=0) or (p.gun==Arms.SIDEARM and p.mag<=0) or (p.gun>=Arms.COUNT and Arms.firearm(p.gun) and p.arcade_cargas[p.gun]<=0)
@@ -235,6 +246,31 @@ func mando(dt:float)->Dictionary:
 func quema(at:Vector3)->bool:
  if d.campo==null:return false
  return d.campo.arde(Vector3(at.x,l.surface(at.x,at.z,at.y),at.z))
+# Sin brincos: el robot no salta de piedra en piedra.
+func red():return l.a_pie if "a_pie" in l and l.a_pie!=null and l.a_pie.get_point_count()>0 else l.nodes
+# El punto de la red más cercano con su altura: en el Puente hay un piso encima de otro.
+func cercano(at:Vector3)->int:
+ var mejor=INF;var r=-1
+ for id in red().get_point_ids():
+  var q:Vector3=red().get_point_position(id);var x=Vector2(q.x-at.x,q.z-at.z).length()+4.*maxf(0.,absf(q.y-at.y)-.8)
+  if x<mejor:mejor=x;r=id
+ return r
+# Y además que se llegue andando en línea recta, sin río ni muro por medio.
+func andando(at:Vector3)->int:
+ var todos:=[]
+ for id in red().get_point_ids():
+  var q:Vector3=red().get_point_position(id)
+  if absf(q.y-at.y)<4. and Vector2(q.x-at.x,q.z-at.z).length()<16.:todos.append([Vector2(q.x-at.x,q.z-at.z).length()+2.*absf(q.y-at.y),id,q])
+ todos.sort_custom(func(x,y):return x[0]<y[0])
+ for t in todos.slice(0,14):
+  var q=at;var falta=INF
+  for i in 30:
+   var v:Vector3=t[2]-q;v.y=0.;falta=v.length()
+   if falta<.8:break
+   q=l.slide(q,v.normalized()*.6)
+   if quema(q):falta=INF;break
+  if falta<.8:return t[1]
+ return cercano(at)
 func buscar(encima:int):
  ruta.clear()
  var falta_vida:bool=p.hp<60;var mejor=INF;var meta=Vector3.INF
@@ -255,6 +291,7 @@ func buscar(encima:int):
    gana=12. if p.ammo<20 or p.reserve<60 else 2.
   var q:float=o.p.distance_to(p.p)
   if (q>70. and gana<100.) or (encima>3 and q>18.):continue
+  if lejos.has(o.p):continue
   if q-gana<mejor:mejor=q-gana;meta=o.p
  for lista in [d.botin.cajas,d.acciones.premios]:
   for c in lista:
@@ -269,9 +306,13 @@ func buscar(encima:int):
   if q<cerca:cerca=q;caza=e
  if caza!=null:
   if d.acciones.es_rematable(caza) and caza.get("jefe_arcade",false):meta=caza.p
-  elif meta==Vector3.INF and (not ve(caza) or cerca>22.):meta=caza.p
+  elif meta==Vector3.INF and (not ve(caza) or cerca>(9. if d.vivos(sim)<3 else 22.)):meta=caza.p
  if meta==Vector3.INF:return
- var a=l.nodes.get_closest_point(p.p);var b=l.nodes.get_closest_point(meta)
+ var a=andando(p.p);var b=cercano(meta)
  if a>=0 and b>=0:
-  ruta=l.nodes.get_point_path(a,b);ruta.append(meta)
+  ruta=red().get_point_path(a,b)
+  if ruta.is_empty():
+   if caza==null or meta!=caza.p:lejos[meta]=true
+   return
+  ruta.append(meta)
   if ruta.size()>1 and ruta[0].distance_to(p.p)<2.5:ruta.remove_at(0)

@@ -25,7 +25,7 @@ const CARTAS={
  "procesion":{"nombre":"PROCESIÓN","icono":125,"arma":true,"familia":"animas","pide":5,"texto":["El ánima que mata se parte en dos, con media fuerza","Las ánimas partidas pegan un 40 % más","Las ánimas partidas también se parten","El ánima que mata se parte en tres","Las ánimas partidas no pierden fuerza"]},
  "badajo":{"nombre":"BADAJO","icono":129,"arma":true,"familia":"campanas","pide":6,"texto":["Cada salto pega un 15 % más que el anterior","Cada salto pega un 25 % más que el anterior","La bala da un salto más","Cada salto pega un 40 % más que el anterior","La bala da otro salto más"]},
  "rebato":{"nombre":"TOQUE A REBATO","icono":130,"arma":true,"familia":"campanas","texto":["Cada doce impactos, el golpe se repite en todos los de alrededor","Cada diez impactos","El golpe repetido pega un 50 % más","Cada ocho impactos","Cada seis impactos, y llega más lejos"]},
- "taladro":{"nombre":"TALADRO","icono":134,"arma":true,"familia":"acero","texto":["Las balas atraviesan a un demonio","Las balas atraviesan a dos demonios","Las balas atraviesan a tres demonios","Las balas atraviesan a cuatro demonios sin perder fuerza","Las balas atraviesan todo lo que pillen en línea"]},
+ "taladro":{"nombre":"TALADRO","icono":134,"arma":true,"familia":"acero","texto":["Las balas atraviesan a un demonio. Si no hay nadie detrás, pegan más","Las balas atraviesan a dos demonios","Las balas atraviesan a tres demonios","Las balas atraviesan a cuatro demonios sin perder fuerza","Las balas atraviesan todo lo que pillen en línea"]},
  "plomo":{"nombre":"PLOMO PESADO","icono":135,"arma":true,"familia":"acero","texto":["Las últimas balas del cargador, una de cada cinco, pegan el doble","Las últimas balas pegan dos veces y media","Las últimas balas pegan el triple","Las últimas balas pegan el cuádruple","Las últimas balas pegan cinco veces más"]},
  "bala_sangre":{"nombre":"BALA DE SANGRE","icono":121,"arma":true,"familia":"sangre","texto":["Disparar te cuesta vida y pega un 40 % más. Nunca te mata","Disparar pega un 55 % más","Disparar pega un 70 % más","Disparar pega un 90 % más","Disparar pega más del doble"]},
  "sangria":{"nombre":"SANGRÍA","icono":122,"arma":true,"familia":"sangre","texto":["Tus balas dejan herida: sangra un 30 % del daño, y el remate la revienta","La herida sangra un 40 % del daño","La herida sangra la mitad del daño","La herida sangra dos tercios del daño","La herida sangra un 80 % del daño"]},
@@ -402,6 +402,8 @@ func atravesar(rows:Array,impactos:Array,p)->Array:
   if queda<=0:break
   if row[0]<=primero[4] or absf(row[1])>row[3]+.1 or row[2]<0. or row[2]>row[4] or impactos.any(func(h):return h[0].id==row[5].id):continue
   impactos.append([row[5],primero[1]*fuerza,0,1,row[0]]);queda-=1
+ # Nadie detrás: la fuerza se queda en el primero.
+ if queda==tiro_pasa and impactos.size()==1:primero[1]*=1.+.12*maxi(1,nivel("taladro"))
  return impactos
 func empujar(sim,e,gun:int,front:Vector3):
  if nivel("empujon")<1 or gun not in [Arms.SHOTGUN,Arms.DOBLE] or e.life<=0. or e.get("jefe_arcade",false):return
