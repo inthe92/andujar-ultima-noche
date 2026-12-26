@@ -67,7 +67,7 @@ func partida(semilla:int,mapa:String,dt:float,hasta:int,tab:float):
    var x=null
    for e in sim.enemies:
     if e.life>0. and (x==null or e.p.distance_to(p.p)<x.p.distance_to(p.p)):x=e
-   if x!=null:print("TRAZA %.1f gun=%d mag=%d ammo=%d est=%d vida=%d tiros=%s | %s d=%.1f ve=%s v=%s fase=%s yaw=%.2f quiere=%.2f pitch=%.2f vel=%.1f ruta=%d pend=%d"%[sim.timer,p.gun,p.mag,p.ammo,p.stage_r,p.hp,ultimo.fire,x.brutal,x.p.distance_to(p.p),ve(x),x.life,x.get("jefe_fase",-1),p.dir.x,atan2(x.p.x-p.p.x,-(x.p.z-p.p.z)),p.dir.y,Vector2(p.v.x,p.v.z).length(),ruta.size(),d.pendientes])
+   if x!=null:print("TRAZA %.1f gun=%d mag=%d ammo=%d est=%d vida=%d tiros=%s | %s d=%.1f ve=%s v=%s fase=%s yaw=%.2f quiere=%.2f pitch=%.2f vel=%.1f ruta=%d pend=%d arde=%s y=%.1f en=%s"%[sim.timer,p.gun,p.mag,p.ammo,p.stage_r,p.hp,ultimo.fire,x.brutal,x.p.distance_to(p.p),ve(x),x.life,x.get("jefe_fase",-1),p.dir.x,atan2(x.p.x-p.p.x,-(x.p.z-p.p.z)),p.dir.y,Vector2(p.v.x,p.v.z).length(),ruta.size(),d.pendientes,d.campo!=null and d.campo.arde(p.p),p.p.y,Vector2i(int(p.p.x),int(p.p.z))])
   if d.ronda>antes and d.superadas>antes:pass
   if d.superadas>antes:
    antes=d.superadas;olas.append({"ola":antes,"seg":snappedf(sim.timer-marca,.1),"vida":p.hp+p.armour,"dano":recibido,"nv":b.niveles.values().reduce(func(a,x):return a+x,0),"cr":d.zonas.creditos,"bajas":p.kills});marca=sim.timer;recibido=0
@@ -178,7 +178,14 @@ func mando(dt:float)->Dictionary:
  if yo.distance_to(ancla)>2.5:ancla=yo;quieto=0.
  if quieto>5.:quieto=0.;perdido=1.8;rumbo=Vector3.RIGHT.rotated(Vector3.UP,rng.randf()*TAU)
  perdido=maxf(0.,perdido-dt);t_rumbo-=dt
- if j!=null and d.acciones.es_rematable(j):rumbo=mueve.normalized()
+ if quema(yo):
+  # A tierra firme por lo más corto, y saltando.
+  var cerca=INF
+  for q in d.puntos:
+   var a:float=q.distance_squared_to(yo)
+   if a<cerca and not quema(q):cerca=a;rumbo=(q-yo)
+  rumbo.y=0.;rumbo=rumbo.normalized();ruta.clear();t_ruta=.5
+ elif j!=null and d.acciones.es_rematable(j) and not quema(yo+mueve.normalized()*1.2):rumbo=mueve.normalized()
  elif perdido>0.:pass
  elif t_rumbo<=0.:
   t_rumbo=lerpf(.34,.10,manos);var v=-INF;var n=roundi(lerpf(7.,14.,manos));var gira=rng.randf()*TAU
@@ -186,20 +193,26 @@ func mando(dt:float)->Dictionary:
    var u=Vector3.RIGHT.rotated(Vector3.UP,gira+TAU*i/n);var q=yo
    for paso in 3:q=l.slide(q,u*.6)
    var x:float=(q-yo).dot(mueve)*1.1+.25*(q-yo).dot(rumbo)
+   # La lava quema: ni pisarla ni quedarse dentro.
+   if quema(q) or quema(yo.lerp(q,.5)):x-=14.
    for e in sim.enemies:
     if e.life<=0.:continue
     var a=Vector2(e.p.x-q.x,e.p.z-q.z).length()
     if a<8.:x-=(3.2 if e.get("jefe_arcade",false) else 1.2)*(8.-a)/(a+1.)
    if x>v:v=x;rumbo=u
  mueve=rumbo
+ if rueda!=0 and quema(yo+derecha*rueda*2.7):rueda=0
  var ejes=Vector2(mueve.dot(derecha),-mueve.dot(frente))
  var vacia:bool=(p.gun==Arms.SHOTGUN and p.tube<=0) or (p.gun==Arms.RIFLE and p.rifle<=0) or (p.gun==Arms.SIDEARM and p.mag<=0) or (p.gun>=Arms.COUNT and Arms.firearm(p.gun) and p.arcade_cargas[p.gun]<=0)
  var pide:bool=(presa==null or vacia) and p.stage_r==Arms.IDLE and Arms.can_load(p)
  var semi:bool=Arms.semiautomatica(p.gun)
  if semi and fuego_antes:dispara=false
  fuego_antes=dispara
- return {"axes":ejes,"dir":dir,"fire":dispara,"jump":false,"fast":false,"gun":gun,"reload":pide,"kick":patada,"roll":rueda,"sprint":encima>2 and not dispara,
+ return {"axes":ejes,"dir":dir,"fire":dispara,"jump":quema(yo),"fast":false,"gun":gun,"reload":pide,"kick":patada,"roll":rueda,"sprint":encima>2 and not dispara,
   "grenade":encima>=4 and p.arcade_granadas>0 and rng.randf()<.02+.03*manos,"clasico":true}
+func quema(at:Vector3)->bool:
+ if d.campo==null:return false
+ return d.campo.arde(Vector3(at.x,l.surface(at.x,at.z,at.y),at.z))
 func buscar(encima:int):
  ruta.clear()
  var falta_vida:bool=p.hp<60;var mejor=INF;var meta=Vector3.INF
