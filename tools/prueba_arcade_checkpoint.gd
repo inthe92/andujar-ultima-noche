@@ -41,7 +41,7 @@ func run():
  var s=g.checkpoint_arcade.datos
  check(g.checkpoint_disponible() and g.checkpoint_arcade.persistido and FileAccess.file_exists(ruta),"Fin real de oleada escribe checkpoint")
  if s.is_empty():quit(1);return
- check(d.superadas==2 and s.ola==2 and d.puntuacion==7750 and s.director.puntuacion==7750 and d.zonas.creditos==2100,"Premio otorgado una sola vez antes de guardar")
+ check(d.superadas==2 and s.ola==2 and d.puntuacion==7750 and s.director.puntuacion==7750 and d.zonas.creditos==1850+d.PAGA_OLEADA,"Premio otorgado una sola vez antes de guardar")
  check(s.jugador.hp==71 and s.jugador.armour==39 and s.jugador.mag==9 and s.jugador.tube==5 and s.jugador.arcade_reserva[Arms.BALLESTA]==4,"Vida, blindaje y cargadores guardados")
  check(s.jugador.gun==Arms.SHOTGUN and s.jugador.arcade_granadas==2 and s.jugador.kills==30 and s.jugador.collect==6 and s.tiempo>=120.,"Arma, granadas, bajas y tiempo guardados")
  check(s.objetos[0].t==-1. and s.objetos[7].t>0. and s.cajas.size()==1 and s.premios.size()==1,"Recogidas, espera y botín pendiente guardados")
@@ -55,7 +55,7 @@ func run():
  tap(g.checkpoint_rect(0).get_center())
  sim=g.sim;d=sim.arcade;p=sim.players[1]
  check(g.state=="play" and p.hp==71 and p.armour==39 and d.superadas==2 and d.ronda==2 and d.restantes(sim)==0,"Toque desde muerte reanuda descanso")
- check(d.puntuacion==7750 and d.zonas.creditos==2100 and d.pickups.objetos[0].t==-1. and not d.acciones.barriles[0].vivo and d.botin.cajas.size()==1,"No duplica premio, arma ni barril")
+ check(d.puntuacion==7750 and d.zonas.creditos==1850+d.PAGA_OLEADA and d.pickups.objetos[0].t==-1. and not d.acciones.barriles[0].vivo and d.botin.cajas.size()==1,"No duplica premio, arma ni barril")
  check(p.gun==Arms.SHOTGUN and p.tube==5 and p.ammo==41 and p.arcade_cargas[Arms.BALLESTA]==1 and g.next_gun==p.gun and p.p.distance_to(s.pos)<.5,"Equipo y posición correctos")
  d.actualizar(sim,1.3)
  check(d.ronda==3 and d.superadas==2 and d.pendientes>0 and not d.jefe_derrotado,"Empieza siguiente oleada, no revive jefe")

@@ -14,10 +14,10 @@ func escribir(s:String):
 func run():
  if FileAccess.file_exists(RUTA):DirAccess.remove_absolute(RUTA)
  var t=Taberna.new(RUTA)
- check(t.cobrar(5000)==5000 and t.cobrar(5000)==0 and t.cobrar(6200)==1200 and t.cr==6200,"Cada crédito se cobra una vez")
- check(not t.comprar("angel") and not t.comprar("nada") and t.comprar("chaleco") and t.cr==3200,"Sólo se compra lo que llega")
- var u=Taberna.new(RUTA);check(u.cr==3200 and u.nivel("chaleco")==1 and u.cobrado==6200,"Se conserva al cerrar")
- u.devolver();check(u.cr==6200 and u.niveles.is_empty(),"Devolver todo no pierde nada")
+ check(t.cobrar(200)==200 and t.cobrar(200)==0 and t.cobrar(248)==48 and t.cr==248,"Cada crédito se cobra una vez")
+ check(not t.comprar("angel") and not t.comprar("nada") and t.comprar("chaleco") and t.cr==148,"Sólo se compra lo que llega")
+ var u=Taberna.new(RUTA);check(u.cr==148 and u.nivel("chaleco")==1 and u.cobrado==248,"Se conserva al cerrar")
+ u.devolver();check(u.cr==248 and u.niveles.is_empty(),"Devolver todo no pierde nada")
  u.cr=Taberna.TOPE
  for a in Taberna.ARTICULOS:
   for i in 9:u.comprar(a.id)

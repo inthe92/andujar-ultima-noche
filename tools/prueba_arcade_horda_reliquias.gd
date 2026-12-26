@@ -1,6 +1,7 @@
 extends SceneTree
-# La horda y los jefes crecen con las reliquias; sin reliquias todo queda como estaba.
+# La horda y los jefes crecen con la oleada y el mapa, nunca con lo que lleves.
 const Arms=preload("res://noche/armas.gd")
+const Actos=preload("res://noche/arcade/actos.gd")
 var errores:=0
 func _initialize():run.call_deferred()
 func check(ok:bool,desc:String):
@@ -13,14 +14,18 @@ func run():
  var at:Vector3=p.p+Vector3(4,0,0)
  var nace=func():
   d.nacer(sim,p,at,"romero");return sim.enemies.back()
- d.ronda=8;b.activa=false;b.niveles={"animas":3,"explosivas":3}
- var antes=nace.call();var grupo_antes:int=b.grupo(6)
- b.activa=true;b.niveles={};var limpio=nace.call()
- check(limpio.life==antes.life and limpio.brutal_dmg==antes.brutal_dmg and grupo_antes==6,"Sin reliquias de arma, vida, daño y grupos de siempre")
- b.niveles={"botas":2};check(b.dureza()==1.,"Una reliquia que no es de arma no endurece la horda")
- b.niveles={"animas":3,"explosivas":3};var duro=nace.call()
- check(duro.life==roundi(antes.life*1.9) and duro.brutal_dmg>antes.brutal_dmg,"Seis niveles de arma: %d → %d de vida"%[antes.life,duro.life])
- d.planificar_grupos(60,b.grupo(6));check(d.grupos.max()>6 and d.grupos.max()<=14 and d.grupos.reduce(func(a,q):return a+q,0)==60,"Grupos hasta %d sin cambiar el total"%d.grupos.max())
+ d.ronda=8;b.activa=true;b.niveles={};var limpio=nace.call()
+ b.niveles={"animas":5,"explosivas":5,"gatillo":5};var duro=nace.call()
+ check(duro.life==limpio.life and duro.brutal_dmg==limpio.brutal_dmg,"Lo que llevas no endurece la horda: %d de vida"%duro.life)
+ check(is_equal_approx(d.dureza(),Actos.vida(8,d.mapa)) and Actos.vida(1,"plaza")==1.,"La dureza sale de la tabla de la noche")
+ var sube=true;var jefes=true
+ for n in range(2,41):
+  sube=sube and Actos.vida(n,"plaza")>=Actos.vida(n-1,"plaza") and Actos.golpe(n,"plaza")>=Actos.golpe(n-1,"plaza")
+  # Cada quinto jefe es grande (un 35 % más): por eso el de la 5 parte de menos.
+  jefes=jefes and (585+115*n)*Actos.jefe(n,"plaza")*(1.35 if n%5==0 else 1.)>=(470+115*n)*Actos.jefe(n-1,"plaza") and Actos.golpe_jefe(n,"plaza")>=Actos.golpe_jefe(n-1,"plaza")
+ check(sube and jefes and Actos.vida(30,"plaza")>Actos.vida(20,"plaza"),"Ninguna oleada es más floja que la anterior, tampoco en el infinito")
+ check(Actos.vida(5,"santuario")>Actos.vida(5,"puente") and Actos.vida(5,"puente")>Actos.vida(5,"plaza"),"Cada mapa aguanta más que el anterior")
+ d.planificar_grupos(60,Actos.grupo(16));check(d.grupos.max()>6 and d.grupos.max()<=14 and d.grupos.reduce(func(a,q):return a+q,0)==60,"Grupos hasta %d sin cambiar el total"%d.grupos.max())
  # Jefe: el tope no depende de cuánto pegues ni en cuántos golpes.
  var jefe=func(ronda:int,activa:bool):
   sim.enemies.clear();d.ronda=ronda;b.activa=activa;return d.coronar(sim,p,at,"romero")

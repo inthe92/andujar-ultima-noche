@@ -28,10 +28,10 @@ func run():
  check(d.tejados.subidas.any(func(s):return d.tejados.zona_de(s.meta)==zona),"A ese tejado se llega con un propulsor")
  var at:Vector3=b.objeto.p;p.p=at;paso()
  check(b.lleva(p) and b.objeto.is_empty() and b.fase=="","Se guarda al cogerla, sin detonar")
- for r in range(b.PRIMERA+1,b.proxima):
+ for r in range(b.PRIMERA+1,20):
   d.ronda=r;b.empieza_ola(sim,d,p)
  p.arcade_bomba=0;b.empieza_ola(sim,d,p)
- check(b.objeto.is_empty() and b.proxima==b.PRIMERA+b.CADA,"La siguiente tarda %d oleadas"%b.CADA)
+ check(b.objeto.is_empty() and b.proxima==b.NUNCA,"No hay otra esa noche")
  # Guardado: la lleva y no la pierde; los guardados viejos siguen valiendo.
  p.arcade_bomba=1;d.ronda=8;d.superadas=8;d.jefe_derrotado=true;d.pendientes=0;p.p=d.natal
  var ck=preload("res://noche/arcade/checkpoint.gd").new("user://prueba_bomba_%d.save"%Time.get_ticks_usec())
@@ -39,7 +39,7 @@ func run():
  var viejo=ck.datos.duplicate(true);viejo.jugador.erase("arcade_bomba");viejo.director.erase("bomba_proxima")
  check(ck.valido(viejo),"Un guardado anterior a la bomba sigue valiendo")
  var raro=ck.datos.duplicate(true);raro.jugador.arcade_bomba=7;check(not ck.valido(raro),"Y uno manipulado no")
- p.arcade_bomba=0;b.proxima=1;check(ck.restaurar(sim) and b.lleva(p) and b.proxima==b.PRIMERA+b.CADA,"Al continuar la sigues llevando")
+ p.arcade_bomba=0;b.proxima=1;check(ck.restaurar(sim) and b.lleva(p) and b.proxima==b.NUNCA,"Al continuar la sigues llevando")
  ck.borrar()
  # Detonar con la calle llena, un jefe de leyenda enterrado y uno aturdido.
  d.pausa=9999.;d.ronda=10;d.superadas=9;d.jefe_derrotado=false;p.p=d.natal;horda(60)

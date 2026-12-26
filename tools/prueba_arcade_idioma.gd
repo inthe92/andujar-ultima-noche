@@ -85,6 +85,22 @@ func run():
   m.vista=v;m.seleccionado=0;m.aviso="";await pinta("Pantalla "+v)
  for i in m.Archivo.FICHAS.size():
   m.abrir_leyendas();m.leyenda=i;await pinta("Leyenda "+str(i+1))
+ # Las cartas, sus familias y la taberna, texto a texto: en pantalla sólo salen unas pocas.
+ Idioma.elegir(2);Idioma.faltan.clear();Idioma.memoria.clear();Idioma.vigilar=true
+ var b=g.sim.arcade.bendiciones
+ for grupo in [b.CARTAS,b.RACIONES]:
+  for id in grupo:
+   Idioma.t(grupo[id].nombre)
+   for x in grupo[id].texto:Idioma.t(x)
+ for f in b.FAMILIAS:
+  Idioma.t(b.FAMILIAS[f].nombre+" · APOYO")
+  if b.FAMILIAS[f].has("dos"):Idioma.t("2 DE %s: %s"%[b.FAMILIAS[f].nombre,b.FAMILIAS[f].dos]);Idioma.t("4 DE %s: %s"%[b.FAMILIAS[f].nombre,b.FAMILIAS[f].cuatro])
+ for x in g.taberna.ARTICULOS:
+  Idioma.t(x.nombre)
+  for y in x.get("textos",[x.get("texto","")]):Idioma.t(y)
+ for x in ["Arma 2 de 4 · Apoyo 1 de 4 · la partida espera","¡VIENEN MÁS!","¡MEJORA NUEVA!  BALA REBOTADA"]:Idioma.t(x)
+ for x in Idioma.faltan:print("SIN INGLÉS ",x)
+ check(Idioma.faltan.is_empty(),"Mejoras, familias y taberna: todo en inglés");Idioma.vigilar=false
  # La fila de Ajustes cambia el idioma y se guarda.
  m.vista="ajustes";var fila=m.opciones(g).map(func(o):return o.id).find("idioma");check(fila>=0,"Ajustes tiene la fila de idioma")
  m.persistir=true;m.prefs_ruta=OS.get_temp_dir().path_join("andoomjar-idioma-"+str(Time.get_ticks_usec())+".cfg")

@@ -82,11 +82,10 @@ func disparar(sim,d,p,dt:float,pulsado:bool):
  p.arcade_tic=float(p.get("arcade_tic",0.))-dt
  if p.arcade_tic>0.:return
  p.arcade_tic+=TIC
- var fuerza:float=DANO*float(p.get("arcade_dano",1.))
  for e in sim.enemies.duplicate():
   if e.life<=0. or e.get("arcade_held",false) or not alcanza(sim,eye,recto,e.p+UP*.9):continue
   if not e.get("enterrado",false):e.llamas=QUEMA
-  d.resaca.dano(sim,d,p,e,fuerza*(JEFE if e.get("jefe_arcade",false) else 1.))
+  d.resaca.dano(sim,d,p,e,DANO*(JEFE if e.get("jefe_arcade",false) else 1.))
  for b in d.acciones.barriles:
   if b.vivo and alcanza(sim,eye,recto,b.p+UP*.5):d.acciones.detonar_barriles(sim,d,p,b.p,.6)
  for c in d.cofres.lista:
@@ -108,7 +107,7 @@ func quemar(sim,d,p,dt:float):
    enemigos.append(e)
    if pasa:
     e.llamas-=.25
-    d.resaca.dano(sim,d,p,e,DANO_QUEMA*float(p.get("arcade_dano",1.))*(JEFE if e.get("jefe_arcade",false) else 1.))
+    d.resaca.dano(sim,d,p,e,DANO_QUEMA*(JEFE if e.get("jefe_arcade",false) else 1.))
   if e.life<=0.:
    # Quien cae ardiendo prende a los que tenga cerca, una vez.
    e.llamas=0.

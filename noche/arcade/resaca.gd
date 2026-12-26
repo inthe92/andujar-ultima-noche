@@ -13,7 +13,7 @@ var graficos=preload("res://noche/arcade/efectos_graficos.gd").new()
 var area=preload("res://noche/arcade/area_ritual.gd").new()
 var proyectiles=preload("res://noche/arcade/proyectiles_rituales.gd").new()
 
-func credito()->int:return 100
+func credito()->int:return 1
 func poder()->float:return 1.
 func chispa(at:Vector3):
  graficos.crear(at,graficos.IMPACTO,.66)
@@ -113,7 +113,9 @@ func dano(sim,d,p,e,cantidad:float,gun=-1,ejecucion=false,rival=false):
  if e.life<=0 or e.get("enterrado",false):return
  var efecto:int=0 if rival else d.debilidades.medir(self,e,gun)
  var m:float=multiplicador(e,gun)
- if gun>=0 and not rival:cantidad*=float(p.get("arcade_dano",1.))*d.bendiciones.golpe(m)
+ # El fuego, las ánimas y las explosiones también ganan con lo que sube tu daño: así se alimentan.
+ if not rival and not ejecucion:cantidad*=float(p.get("arcade_dano",1.))
+ if gun>=0 and not rival:cantidad*=d.bendiciones.golpe(m)
  reducir_vida(e,cantidad*m,ejecucion)
  e.flash=.15
  e.golpes=int(e.get("golpes",0))+1

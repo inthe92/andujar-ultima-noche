@@ -169,7 +169,9 @@ func pareja_viva(e):
   if o.id!=e.id and o.life>0.:return o
  return null
 # Devuelve true si aún queda otro jefe en pie.
+var caidas:Array=[] # las que acaban de caer, para abrir su mejora
 func baja(d,e)->bool:
+ caidas.append(e.brutal)
  var o=pareja_viva(e)
  if o!=null:
   o.enfurecido=true;o.brutal_velocidad*=1.35;o.jefe_nombre=FURIA.get(o.brutal,o.jefe_nombre)

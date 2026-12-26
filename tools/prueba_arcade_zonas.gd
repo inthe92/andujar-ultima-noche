@@ -15,7 +15,7 @@ func run():
  check(g.district.alcorques_urbanos.get("alcorques",0)>=30,"Se conserva el atrezzo de toda la ciudad")
  var score=d.puntuacion
  d.baja(p,{"k":0})
- check(z.creditos==100 and d.puntuacion>score and not z.comprar(d,p),"Créditos sólo estadística; no se pueden comprar puertas")
+ check(z.creditos==1 and d.puntuacion>score and not z.comprar(d,p),"Créditos sólo estadística; no se pueden comprar puertas")
  var barrios=["OLLERÍAS","JUEGO PELOTAS","CALDEREROS","HOYO","VALENCIANA","TRUCO","PLAZA DE LA CONSTITUCIÓN","ARCO DE CORREOS","PLAZA DE ESPAÑA","JARDINES DE SAN MIGUEL"]
  for i in barrios.size():
   var candidatos=d.puntos.filter(func(q):return sim.level.district(q)==barrios[i])

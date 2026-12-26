@@ -4,16 +4,15 @@ extends RefCounted
 # por delante la ciudad entera, jefes incluidos. El mundo no se detiene en ningún
 # momento: la horda sigue abajo mientras vuelas.
 # La mejora «Bomba Infernal» de La Taberna decide cuántas salen y lo que arrasan:
-# sin ella, una por noche; nivel 1, una cada seis oleadas; nivel 2, dos hongos y
-# tres oleadas de golpe; nivel 3, ocho hongos y diez oleadas. San Miguel no se salta.
+# siempre una por partida, y se lleva una oleada. Con cada nivel, una más: el 2 trae dos
+# hongos y el 3, ocho y cuatro oleadas. San Miguel no se salta.
 const Lava=preload("res://noche/arcade/mar_lava.gd")
 const Atomica=preload("res://noche/arcade/bomba_atomica.gd")
 const UP=Vector3.UP
 const DIBUJO=preload("res://noche/arcade/recursos_propios/bomba_infernal.png")
 const PRIMERA=7 # oleada en la que aparece la primera, siempre en un tejado
-const CADA=6 # oleadas hasta la siguiente, contando desde que la coges
-const NUNCA=1000 # sin la mejora no hay segunda
-const OLEADAS=[1,1,3,10] # las que se lleva cada nivel
+const NUNCA=1000 # no hay segunda
+const OLEADAS=[1,2,3,4] # las que se lleva cada nivel
 const ALTURAS=[74.,74.,96.,138.]
 # Vista desde el aire: cuánto dura, hasta dónde se aleja, cuánto sube y a qué altura mira.
 const AEREAS=[[2.1,58.,43.,20.],[2.1,58.,43.,20.],[3.9,84.,44.,30.],[6.4,190.,58.,92.]]
@@ -84,7 +83,7 @@ func empieza_ola(sim,d,p):
  objeto={"p":sitios[d.rng.randi()%mini(4,sitios.size())]}
  d.anuncio="¡BOMBA INFERNAL EN %s!  SIGUE LA LUZ"%("LOS TEJADOS" if d.campo==null else d.campo.SITIO);d.aviso=4.
 func recoger(d,p):
- objeto={};p.arcade_bomba=1;proxima=(maxi(proxima,d.ronda)+CADA) if mejora(d)>0 else NUNCA;p.collect+=1
+ objeto={};p.arcade_bomba=1;proxima=NUNCA;p.collect+=1
  d.anuncio="¡BOMBA INFERNAL!  DETÓNALA CUANDO QUIERAS";d.aviso=3.;sonidos.append(["grito",-6.,.5])
 
 # --- Usarla ------------------------------------------------------------------
@@ -115,7 +114,7 @@ func entrada(sim,d,p,input:Dictionary,dt:float)->Dictionary:
 func detonar(sim,d,p,dir:Vector2):
  for q in sim.players.values():q.arcade_pilota=is_same(q,p)
  suelto=false;p.arcade_bomba=0;fase="plantar";t=0.;origen=p.p;mira=p.p;meta=p.p;rumbo=dir.x;inclinacion=dir.y;previo=dir
- nivel=maxi(1,mejora(d));pedidas=OLEADAS[nivel];saltadas=[];caidos=0
+ nivel=maxi(1,mejora(d));pedidas=OLEADAS[mejora(d)];saltadas=[];caidos=0
  aerea=0. if d.bajo_techo() else AEREAS[nivel][0]+T_VUELTA
  altura=ALTURA_NAVE if d.bajo_techo() else maxf(ALTURAS[nivel],p.p.y+55.);radio_onda=0.;barridos=0;pasos=0
  p.arcade_roll=0.;p.arcade_ads=false
@@ -239,7 +238,7 @@ func arrasar(sim,d,p):
  if d.iglesia:d.pendientes=mini(d.pendientes,1);return
  var desde:int=d.superadas+1
  caidos+=d.arrasar(sim,p,mini(d.superadas+pedidas,d.FINAL_OLA-1))
- saltadas=range(desde,d.superadas+1);proxima=mini(NUNCA,maxi(proxima,d.superadas+CADA))
+ saltadas=range(desde,d.superadas+1);proxima=NUNCA
  # La cuenta atrás espera a que vuelvas a tener el mando.
  d.pausa+=maxf(0.,aerea-t);p.safe=maxf(p.safe,aerea-t+1.5)
 func barrer(sim,d,p,e):

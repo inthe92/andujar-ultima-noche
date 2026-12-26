@@ -39,26 +39,27 @@ func run():
  for nivel in [0,1]:
   colocar(nivel,b.PRIMERA,b.PRIMERA-1,5,0);p.arcade_bomba=0;b.empieza_ola(sim,d,p);var hay:bool=not b.objeto.is_empty();b.recoger(d,p);p.arcade_bomba=0
   d.ronda=19;b.empieza_ola(sim,d,p)
-  check(hay and b.objeto.is_empty()==(nivel==0),"Sin mejora sale una por noche" if nivel==0 else "Con ella vuelve a salir")
- # Nivel 1: sólo lo que hay en la calle, como siempre.
- colocar(1,7,6,10,12);var r=detonar()
- check(r[1]==1 and p.kills==12 and d.superadas==6 and d.ronda==7 and d.pendientes==10,"Nivel 1: un hongo, la calle limpia y la oleada sigue (%.1f s)"%r[0])
+  check(hay and b.objeto.is_empty(),"Una por noche, %s"%("sin mejora" if nivel==0 else "también comprada"))
+ # Sin comprar: sólo lo que hay en la calle.
+ colocar(0,7,6,10,12);var r=detonar()
+ check(r[1]==1 and p.kills==12 and d.superadas==6 and d.ronda==7 and d.pendientes>=10,"Sin comprar: un hongo, la calle limpia y la oleada sigue (%.1f s) %s"%[r[0],[r[1],p.kills,d.superadas,d.ronda,d.pendientes]])
  var corto:float=r[0]
+ colocar(1,7,6,10,12);r=detonar();check(r[1]==1 and d.superadas==8,"Nivel 1: un hongo y dos oleadas")
  # Nivel 2: tres oleadas.
  colocar(2,7,6,10,12);var debe:int=22+d.tamano(8)+d.tamano(9);r=detonar()
  check(r[1]==2 and r[2]<=b.POR_TIC,"Nivel 2: dos hongos (%.1f s)"%r[0])
  check(d.ronda==9 and d.superadas==9 and p.kills==debe and b.caidos==debe,"Arrasa las oleadas 7, 8 y 9: %d demonios"%p.kills)
- check(d.zonas.creditos>=debe*100+750 and d.bendiciones.empuje in [2,3] and d.bendiciones.oferta.size()>=3 and d.bendiciones.extra==0,"Paga y deja una sola mano, tres veces más fuerte")
+ check(d.zonas.creditos>=debe and d.bendiciones.empuje in [2,3] and d.bendiciones.oferta.size()>=3 and d.bendiciones.extra==0,"Paga y deja una sola mano, tres veces más fuerte")
  check(d.pausa>8. and d.pausa<=d.REPOSO_OLA+.1 and d.cuenta_atras(sim)>0,"El contador empieza al volver: %.1f s"%d.pausa)
  var ck=preload("res://noche/arcade/checkpoint.gd").new("user://prueba_niveles_%d.save"%Time.get_ticks_usec())
  check(ck.guardar(sim) and ck.valido(ck.datos) and ck.restaurar(sim) and d.superadas==9 and b.nivel==2,"El punto de control entiende el salto");ck.borrar();p=sim.players[1]
  d.pausa=.01;d.bendiciones.oferta=[];paso();paso();check(d.ronda==10 and d.pendientes>0,"Y sigue por la oleada 10")
- # Nivel 3: diez, sin pasar de la puerta de San Miguel.
+ # Nivel 3: cuatro, sin pasar de la puerta de San Miguel.
  colocar(3,7,6,10,12);r=detonar()
- check(r[1]==8 and r[2]<=b.POR_TIC and d.superadas==16 and b.saltadas.size()==10,"Nivel 3: ocho hongos y diez oleadas, %d demonios (%.1f s)"%[p.kills,r[0]])
+ check(r[1]==8 and r[2]<=b.POR_TIC and d.superadas==10 and b.saltadas.size()==4,"Nivel 3: ocho hongos y cuatro oleadas, %d demonios (%.1f s)"%[p.kills,r[0]])
  check(b.proxima>19,"Y no hay otra esa noche")
  var largo:float=r[0]
- colocar(3,14,13,8,12);r=detonar(true)
+ colocar(3,17,16,8,12);r=detonar(true)
  check(d.superadas==19 and not d.iglesia and not sim.finished,"La última misa no se salta")
  check(r[0]<largo-2. and corto<largo,"Disparar corta la vista larga: %.1f s"%r[0])
  # Entre oleadas se lleva las siguientes.

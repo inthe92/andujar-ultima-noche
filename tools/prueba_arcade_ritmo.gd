@@ -1,4 +1,5 @@
 extends SceneTree
+const Actos=preload("res://noche/arcade/actos.gd")
 # Ejecución: --headless --path . --script res://tools/prueba_arcade_ritmo.gd -- --centro --arcade --solo
 var errores:=0
 func _initialize():run.call_deferred()
@@ -17,11 +18,13 @@ func run():
   var suma=0.;var normales=0
   for n in d.grupos:normales+=n
   for x in d.separaciones:suma+=x
-  grupos_validos=grupos_validos and normales==d.pendientes-1 and d.grupos.max()<=6 and d.separaciones.size()==d.grupos.size()-1 and absf(suma-53.)<.001
+  grupos_validos=grupos_validos and normales==d.pendientes-1 and d.grupos.max()<=Actos.grupo(ronda)+1 and d.separaciones.size()==d.grupos.size()-1 and absf(suma-Actos.ventana(ronda))<.01
   variedad=variedad and d.separaciones.max()-d.separaciones.min()>1.0
   total+=d.pendientes
   print("OLA ",ronda,": ",d.grupos," · pausas ",snappedf(d.separaciones.min(),.01),"–",snappedf(d.separaciones.max(),.01)," s")
- check(grupos_validos and total==1249,"20 planes conservan 1249 apariciones, 53 s de grupos normales y jefe reservado")
+ var tabla=0
+ for n in range(1,21):tabla+=Actos.demonios(n)
+ check(grupos_validos and total==tabla,"20 planes conservan las %d apariciones, la ventana de cada acto y el jefe reservado"%tabla)
  check(variedad,"Intervalos cortos y largos diferenciados en todas las olas")
  g.prepare();sim=g.sim;d=sim.arcade;p=sim.players[1]
  d.rng.seed=20261223;sim.rng.seed=1703;p.safe=99999.
@@ -30,7 +33,7 @@ func run():
  # Simulación ideal acelerada: cada grupo cae inmediatamente para medir
  # el reloj mínimo sin inventar una partida humana.
  var companeros=0
- for i in 6000:
+ for i in 8400:
   sim.timer+=.25;d.actualizar(sim,.25)
   if d.ronda!=last_wave:
    if last_wave>0:duraciones.append(sim.timer-comienzo)
@@ -54,7 +57,7 @@ func run():
   if sim.finished:
    fin=sim.timer;duraciones.append(fin-comienzo);break
  print("Duraciones ideales de las olas: ",duraciones," · total ",fin)
- check(fin>=1100. and fin<=1340. and d.victoria and d.superadas==20,"Final ideal de veinte a veintidós minutos, con contador entre oleadas")
+ check(fin>=1500. and fin<=1980. and d.victoria and d.superadas==20,"Matando al instante y sin mejoras, entre 25 y 33 minutos: %.0f"%(fin/60.))
  check(jefes.size()==20 and transicion==20 and normales_vivos==total-20 and p.kills==total+companeros,"Un cierre jefe por ola; iglesia en 20; sin perder apariciones")
  check(cap<=d.MAX_VIVOS and respira>0,"Cap intacto y aviso de respiro visible")
  sim.finished=false

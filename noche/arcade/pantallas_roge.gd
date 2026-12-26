@@ -63,12 +63,21 @@ static func nivel(hud,g,w:float,y:float)->float:
  g.bar(x+77.,y+7.,(ancho-78.)*b.progreso(),5.,Hud.SANGRE if b.oferta.is_empty() else Hud.ORO)
  return y+16.
 
-# Lo que llevas, en la pausa.
+# Lo que llevas, en la pausa: los huecos de arma, los de apoyo y el pacto. Las dos mitades de una
+# evolución ya no ocupan sitio.
 static func resumen(hud,g,w:float,y:float):
  var b=g.sim.arcade.bendiciones
- if not b.activa or b.niveles.is_empty():return
- var ids:Array=b.niveles.keys();var lado=minf(38. if w<g.hud.size.y else 33.,(w*(.9 if w<g.hud.size.y else .72))/ids.size());var x=w*.5-lado*ids.size()*.5
+ if not b.activa:return
+ var ids:Array=[]
+ for que in ["arma","apoyo","pacto"]:
+  var hay:Array=b.puestas(que);ids.append_array(hay)
+  if que!="pacto":
+   for i in b.huecos(que)-hay.size():ids.append("")
+ var lado=minf(38. if w<g.hud.size.y else 33.,(w*(.9 if w<g.hud.size.y else .72))/ids.size());var x=w*.5-lado*ids.size()*.5
  for i in ids.size():
+  var r=Rect2(x+i*lado,y,lado-2.,lado-2.)
+  if ids[i].is_empty():
+   hud.decor.mancha(r.grow(-3.),Color(Hud.BRONCE,.35));hud.decor.mancha(r.grow(-4.5),Color(Hud.NOCHE,.9));continue
   var c:Dictionary=b.carta(ids[i])
-  icono(hud.decor,c.icono,Rect2(x+i*lado,y,lado-2.,lado-2.))
+  icono(hud.decor,c.icono,r)
   if c.texto.size()>1:hud.decor.rotulo(g,str(b.nivel(ids[i])),Rect2(x+i*lado+lado*.5,y+lado*.55,lado*.5,lado*.45),14,Hud.ORO)

@@ -8,7 +8,7 @@ const Roge=preload("res://noche/arcade/pantallas_roge.gd")
 const ESPERA=.9 # se ve caer al jefe antes de abrir
 const GUARDA=.5 # el dedo que venía disparando no elige sin querer
 const COLORES={"arma":Color("#ffb03a"),"evolucion":Color("#8fe3ff"),"pacto":Color("#ff5a48"),"bendicion":Color("#fff0c8")}
-const CLASES={"arma":"ARMA","evolucion":"EVOLUCIÓN","pacto":"PACTO","bendicion":"BENDICIÓN"}
+const CLASES={"arma":"ARMA","evolucion":"EVOLUCIÓN","pacto":"PACTO","bendicion":"APOYO"}
 var espera:=0.
 var abierta:=0 # milisegundos en que salió esta mano
 var tanda:=1
@@ -51,7 +51,7 @@ func dibujar(hud,g,w:float,h:float):
  var n:int=b.oferta.size();var pasa:=segundos()
  hud.fondo(g,w,h,Color("#080605d2"))
  decor.texto_fino(g,"ELIGE TU MEJORA",w*.5,h*(.062 if vertical else .088),w*.9,clampi(int(minf(w,h)*.072),28,44),Hud.ORO)
- var nota="Sin prisa: la partida espera"
+ var nota="Arma %d de %d · Apoyo %d de %d · la partida espera"%[b.puestas("arma").size(),b.huecos("arma"),b.puestas("apoyo").size(),b.huecos("apoyo")]
  if g.net:nota="La primera que elija cualquiera vale para todos"
  elif tandas>1:nota="Mejora %d de %d · la partida espera"%[tanda,tandas]
  elif b.empuje>0:nota="Subiste de nivel: vale por %d"%(1+b.empuje)
@@ -75,7 +75,9 @@ func carta(g,decor,b,id:String,r:Rect2,marcada:bool,vertical:bool):
  var q:Rect2=decor.hueco(r).grow(-4.);var tiene:int=b.nivel(id);var total:int=c.texto.size();var sube:int=b.saltos(id)
  var etiqueta:String=CLASES[tipo] if tiene<1 else "NIVEL %d → %d"%[tiene,tiene+sube]
  if tiene<1 and sube>1:etiqueta+=" · NIVEL %d"%sube
+ if c.has("familia") and c.familia!="comodin":etiqueta=b.FAMILIAS[c.familia].nombre+" · "+etiqueta
  var nombre:String=c.nombre;var pista:String=b.pista(id)
+ if pista.is_empty():pista=b.aviso_familia(id)
  if c.has("receta"):pista=b.carta(c.receta[0]).nombre+" + "+b.carta(c.receta[1]).nombre
  if vertical:
   var lado:=minf(q.size.y*.80,q.size.x*.24);var tx:=q.position.x+lado+12.;var tw:=q.end.x-tx-2.

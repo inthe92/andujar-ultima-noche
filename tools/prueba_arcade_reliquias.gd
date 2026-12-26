@@ -45,7 +45,7 @@ func run():
  m.activar(g,0);check(g.state=="play","Se continúa");g._process(1./60.);check(g.state=="pause" and m.vista=="mejora" and b.oferta.size()==3,"Y la mejora sigue esperando")
  # Cambiar cuesta; sin créditos no se puede y se dice.
  pr.abierta=-9999;d.zonas.creditos=0;b.tiradas=0;m.activar(g,3);check(m.aviso.begins_with("Te faltan") and b.tiradas==0,"Sin créditos no se cambian")
- d.zonas.creditos=2000;m.activar(g,3);check(b.tiradas==1 and b.oferta.size()==3 and d.zonas.creditos==500 and m.vista=="mejora","Con créditos salen otras tres")
+ d.zonas.creditos=2000;m.activar(g,3);check(b.tiradas==1 and b.oferta.size()==3 and d.zonas.creditos==2000-b.OTRAS_CR and m.vista=="mejora","Con créditos salen otras tres")
  var elegida:String=b.oferta[1];pr.abierta=-9999
  var e_=InputEventKey.new();e_.keycode=KEY_2;e_.pressed=true;m.entrada(g,e_)
  check(b.nivel(elegida)>=1 and b.empuje==0 and b.oferta.is_empty() and b.cambio and g.state=="play" and m.vista=="principal","Elegir una la da y sigue la partida")
@@ -56,8 +56,8 @@ func run():
  # Ni en plena cinemática de la bomba ni volando.
  b.mano(d,p);p.impulso_aire=true;tick(sim,d,p,120);check(not pr.lista(b),"Volando no se abre");p.impulso_aire=false;b.oferta=[];b.niveles={}
  # Niveles que no caben: van a otra que ya lleves, y nunca regalan un pacto.
- b.niveles={"explosivas":1};b.empuje=9;b.oferta=["animas","ojo","r_vida"];b.elegir(d,p,0)
- check(b.niveles.animas==3 and b.niveles.explosivas==3 and b.niveles.values().reduce(func(x,y):return x+y,0)==11,"No se pierde ningún nivel")
+ b.niveles={"explosivas":1};b.empuje=7;b.oferta=["animas","ojo","r_vida"];b.elegir(d,p,0)
+ check(b.niveles.animas==5 and b.niveles.values().reduce(func(x,y):return x+y,0)==9,"No se pierde ningún nivel")
  check(b.niveles.keys().all(func(id):return not b.carta(id).get("pacto",false) and b.niveles[id]<=b.carta(id).texto.size()),"Sin pactos de regalo ni niveles imposibles")
  # Manos por oleada: una, y dos en los jefes grandes.
  for ola in [1,2,4,5,10]:
@@ -73,7 +73,7 @@ func run():
  var base=d.natal;p.p=base;p.hp=100
  var cerca=d.puntos.filter(func(s):return s.distance_to(base)>5. and s.distance_to(base)<9. and sim.level.visible(base+Vector3.UP,s+Vector3.UP))
  var e=blanco(sim,cerca[0])
- b.niveles={"animas":3};b.balas.disparo(b,base+Vector3.UP*1.4,Vector3(-(cerca[0]-base).x,0,-(cerca[0]-base).z).normalized(),Arms.SIDEARM)
+ b.niveles={"animas":5};b.balas.disparo(b,base+Vector3.UP*1.4,Vector3(-(cerca[0]-base).x,0,-(cerca[0]-base).z).normalized(),Arms.SIDEARM)
  check(b.balas.animas.size()==3,"Tres ánimas por disparo")
  tick(sim,d,p,150)
  check(e.life<400. and b.balas.animas.is_empty(),"Disparando de espaldas, las ánimas dan la vuelta y pegan: %.0f"%e.life)
@@ -84,12 +84,12 @@ func run():
  check(e2.life<400. or e.life<400.,"El impacto explota")
  e.life=400.;b.niveles={"brasas":1};b.balas.impacto(sim,d,p,b,e,50.,Arms.SIDEARM);tick(sim,d,p,240)
  check(e.life<385. and e.life>350.,"La brasa quema y se apaga: %.0f"%e.life)
- b.niveles={"abanico":3};check(b.abanico(Arms.SIDEARM).size()==6 and b.abanico(Arms.BRUSH).is_empty(),"Abanico de siete balas; la motosierra no se multiplica")
- b.niveles={"gatillo":3};b.aplicar(d,p);p.arcade=true
+ b.niveles={"abanico":5};check(b.abanico(Arms.SIDEARM).size()==6 and b.abanico(Arms.BRUSH).is_empty(),"Abanico de siete balas; la motosierra no se multiplica")
+ b.niveles={"gatillo":5};b.aplicar(d,p);p.arcade=true
  check(is_equal_approx(Arms.cadencia(p,Arms.RIFLE)*2.,Arms.ARCADE_CAD[Arms.RIFLE]*(.72 if p.get("arcade_caos",false) else 1.)),"Dedo suelto dobla la cadencia")
  # Evolución: garantizada con las dos mitades, nunca antes.
- b.niveles={"animas":3};check(not b.evolucion_lista("compana") and b.pista("explosivas")=="ENCAJA CON "+Ben.CARTAS.animas.nombre,"La mitad que falta lo dice")
- b.niveles={"animas":3,"explosivas":1};b.ofrecer(d,p);check("compana" in b.oferta,"Santa Compaña sale seguro")
+ b.niveles={"animas":5};check(not b.evolucion_lista("compana") and b.pista("explosivas")=="ENCAJA CON "+Ben.CARTAS.animas.nombre,"La mitad que falta lo dice")
+ b.niveles={"animas":5,"explosivas":1};b.ofrecer(d,p);check("compana" in b.oferta,"Santa Compaña sale seguro")
  # Todo a la vez, con la calle llena: topes y final de la cadena.
  for id in Ben.CARTAS:b.niveles[id]=Ben.CARTAS[id].texto.size()
  b.oferta=[];sim.enemies.clear()
@@ -136,7 +136,7 @@ func run():
  var roto=s.duplicate(true);roto.niveles={"animas":9};var raro=s.duplicate(true);raro.oferta=["nada"]
  check(not Ben.valido(roto) and not Ben.valido(raro),"Nivel imposible o reliquia inventada se rechazan")
  var otra=Ben.new();otra.restaurar(d,p,s)
- check(otra.niveles==b.niveles and otra.oferta==b.oferta and otra.nivel_jugador==7 and otra.extra==2 and otra.empuje==3 and otra.angel and not otra.antigua and p.arcade_vida_max==60,"Continuar devuelve mejoras, nivel y manos pendientes")
+ check(otra.niveles==b.niveles and otra.oferta==b.oferta and otra.nivel_jugador==7 and otra.extra==2 and otra.empuje==3 and otra.angel and not otra.antigua and p.arcade_vida_max==Ben.VIDA_PACTO,"Continuar devuelve mejoras, nivel y manos pendientes")
  var previo=s.duplicate(true);previo.erase("empuje");check(Ben.valido(previo),"Los guardados de antes siguen valiendo")
  otra.restaurar(d,p,{});check(otra.activa and otra.antigua and otra.niveles.is_empty() and p.arcade_vida_max==100,"Un guardado antiguo sigue y no se borra al morir")
  # Ángel: una sola vez.

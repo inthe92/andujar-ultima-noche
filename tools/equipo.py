@@ -130,6 +130,7 @@ def pruebas():
                              ("arcade_sellos", "ARCADE SELLOS · 0 fallos"),
                              ("arcade_reliquias", "ARCADE RELIQUIAS · 0 fallos"),
                              ("arcade_taberna", "ARCADE TABERNA · 0 fallos"),
+                             ("arcade_builds", "ARCADE BUILDS · 0 fallos"),
                              ("arcade_leyendas", "ARCADE LEYENDAS · 0 fallos"),
                              ("arcade_cofres", "ARCADE COFRES · 0 fallos"),
                              ("arcade_lanzallamas", "ARCADE LANZALLAMAS · 0 fallos"),

@@ -26,7 +26,7 @@ func run():
  # Pasa a la iglesia desde cualquier calle: no hay paseo obligatorio.
  p.p=d.natal
  g._physics_process(1./60.)
- check(d.iglesia and d.ronda==20 and d.pendientes==90 and not sim.finished,"Ola 20 comienza sólo dentro de San Miguel")
+ check(d.iglesia and d.ronda==20 and d.pendientes==d.tamano(20) and not sim.finished,"Ola 20 comienza sólo dentro de San Miguel")
  if not d.iglesia:quit(1);return
  var l=sim.level
  check(g.iglesia_arcade==l and l.escena.has_node("BancosLateralesArcade") and not l.escena.has_node("BancosDeLaNave") and not l.escena.has_node("Visitante") and g.city.cam.current,"Escena real de San Miguel, cámara y controles de Arcade")

@@ -94,7 +94,7 @@ func es_rematable(e)->bool:
  if e==null or e.life<=0. or e.get("arcade_held",false):return false
  if e.get("jefe_arcade",false):
   return e.get("jefe_fase",0)==3 and e.get("jefe_stun",0.)>0. and e.jefe_stun<=e.jefe_stun_total-.45
- return e.life<=VIDA_REMATE
+ return e.life<=VIDA_REMATE*float(e.get("remate_de",1.))
 func objetivo_remate(sim,p,front:Vector3):
  if p.get("arcade_kick",0.)>0. or p.get("arcade_remate_fx",0.)>0.:return null
  return objetivo(sim,p,front,DISTANCIA_REMATE,true)

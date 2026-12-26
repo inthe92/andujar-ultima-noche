@@ -73,7 +73,7 @@ func run():
  var g=escena()
  for i in 4:await process_frame
  check(Coop.direccion("192.168.1.34") and Coop.direccion("mi-pc.local") and not Coop.direccion("a b") and not Coop.direccion("http://x/"),"La dirección se comprueba antes de conectar")
- check(is_equal_approx(Coop.horda(g.sim),1.) and is_equal_approx(Coop.jefe(g.sim),1.) and g.sim.arcade.tamano(1)==g.sim.arcade.bendiciones.horda(17),"En solitario la horda no cambia")
+ check(is_equal_approx(Coop.horda(g.sim),1.) and is_equal_approx(Coop.jefe(g.sim),1.) and g.sim.arcade.tamano(1)==preload("res://noche/arcade/actos.gd").demonios(1),"En solitario la horda no cambia")
  check(g.crear_coop() and g.state=="play" and g.net and not g.client,"Se crea la partida y se empieza a jugar sin esperar a nadie")
  var args=["--headless","--log-file",ProjectSettings.globalize_path("user://invitado.log"),"--path",ProjectSettings.globalize_path("res://"),"--script","tools/prueba_arcade_coop.gd","--","--arcade","--invitado"]
  hijo=OS.create_process(OS.get_executable_path(),args)
@@ -94,7 +94,7 @@ func run():
  for e in g.sim.enemies:
   if v.ene.has(e.id) and v.ene[e.id][0]==e.k:iguales+=1
  check(iguales>0 and iguales>=g.sim.enemies.size()-6,"Ven los mismos demonios (%d de %d)"%[iguales,g.sim.enemies.size()])
- check(d.gentio>1.5 and d.tamano(1)>g.sim.arcade.bendiciones.horda(17),"Con dos, la horda crece")
+ check(d.gentio>1.5 and d.tamano(1)>preload("res://noche/arcade/actos.gd").demonios(1),"Con dos, la horda crece")
  # Moverse.
  var de:Vector3=q.p
  escribir(ORDEN,{"andar":Vector2(0,-1)})

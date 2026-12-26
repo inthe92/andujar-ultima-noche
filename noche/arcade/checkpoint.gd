@@ -67,7 +67,7 @@ func valido(s)->bool:
    if not entero(p[k][i],0,Arms.ARCADE_CARGA[i] if k=="arcade_cargas" else Arms.ARCADE_RES_MAX[i]):return false
  for k in DIR_ENTEROS:
   if not entero(d.get(k),0,int(DIR_ENTEROS[k])):return false
- if not numero(d.get("combo_tiempo"),0.,4.) or not numero(d.get("caos_tiempo"),0.,15.) or not entero(s.get("creditos"),0,2000000000):return false
+ if not numero(d.get("combo_tiempo"),0.,16.) or not numero(d.get("caos_tiempo"),0.,15.) or not entero(s.get("creditos"),0,2000000000):return false
  for key in ["acciones","botin"]:
   if not s.get(key) is Dictionary:return false
   for k in (ACCIONES if key=="acciones" else BOTIN):
@@ -134,7 +134,7 @@ func guardar(sim)->bool:
  var acciones={};var botin={}
  for k in ACCIONES:acciones[k]=d.acciones.get(k)
  for k in BOTIN:botin[k]=d.botin.get(k)
- var s={"version":VERSION,"ola":d.superadas,"tiempo":sim.timer,"pos":punto_seguro(sim,p.p),"dir":Vector2(wrapf(p.dir.x,-PI,PI),p.dir.y),"jugador":jugador,"director":director,"creditos":d.zonas.creditos,
+ var s={"version":VERSION,"ola":d.superadas,"tiempo":sim.timer,"pos":punto_seguro(sim,p.p),"dir":Vector2(wrapf(p.dir.x,-PI,PI),p.dir.y),"jugador":jugador,"director":director,"creditos":d.zonas.creditos,"moneda":2,
   "objetos":d.pickups.objetos.map(func(row):return {"p":row.p,"gun":row.gun,"k":row.k,"secreto":row.get("secreto",-1),"t":row.t}),"items":sim.items.duplicate(true),"barriles":d.acciones.barriles.duplicate(true),"cajas":d.botin.cajas.duplicate(true),"premios":d.acciones.premios.duplicate(true),"arboles":d.naranjos.arboles.map(func(row):return {"p":row.p,"estado":row.estado,"t":row.t}),"acciones":acciones,"botin":botin}
  if d.al_aire:s.mapa=d.mapa
  if Leyendas.valido(d.leyendas.orden):s.leyendas=d.leyendas.orden.duplicate()
@@ -208,7 +208,8 @@ func restaurar(sim)->bool:
  for k in datos.director:
   if k!="bomba_proxima":d.set(k,datos.director[k])
  d.bomba.limpiar();d.bomba.proxima=int(datos.director.get("bomba_proxima",d.bomba.PRIMERA))
- d.zonas.creditos=datos.creditos
+ # Los guardados de antes contaban cien créditos por demonio.
+ d.zonas.creditos=datos.creditos if datos.get("moneda") is int else ceili(float(datos.creditos)/25.)
  d.bendiciones.restaurar(d,p,datos.get("bendiciones",{}))
  d.demonios.dar_por_vistas(datos.ola)
  d.leyendas.limpiar();d.infierno.limpiar();d.grietas.limpiar()

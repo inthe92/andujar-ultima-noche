@@ -56,7 +56,7 @@ func sacar(sim,d,p,tira=null):
  var alias:String=["romero","romera","cofrade"][turno%(2 if ola<3 else 3)]
  var e=d.nacer(sim,p,suelo(s,lado*3.4),alias);e.erase("carril")
  e.carro={"s":s,"d":lado*3.4,"s0":s,"d0":lado*3.4,"vs":3.,"vd":0.,"lado":lado,"modo":LLEGA,"t":0.,"tira":tira,"cede":0.,"terca":0.,"choque":0.,"fin":false,"vida":0.,"id":turno,"aviso":0.}
- e.life=roundi((260+65*maxi(1,ola))*d.bendiciones.dureza()*(.8 if tira else 1.));e.carro.vida=float(e.life)
+ e.life=roundi((260+65*maxi(1,ola))*d.dureza()*(.8 if tira else 1.));e.carro.vida=float(e.life)
  e.brutal_radio=1.2;e.brutal_flota=PESCANTE;e.firmeza=1e6;e.delay=2.2 # el cochero no duda
  e.brutal_bolt=4 if tira else -1;e.brutal_rafaga=1+int(ola>2)*2;e.lanzador_arcade=tira
  colocar(e)

@@ -22,7 +22,7 @@ func run():
  for i in 240:
   p.safe=20.
   sim.step({1:inp},1./60.)
- check(d.ronda==1 and d.restantes(sim)==17 and d.vivos(sim)>=1 and d.vivos(sim)<=3,"Primera oleada de 17, aparición gradual")
+ check(d.ronda==1 and d.restantes(sim)==d.tamano(1) and d.vivos(sim)>=1 and d.vivos(sim)<=3,"Primera oleada de %d, aparición gradual"%d.tamano(1))
  check(sim.enemies.all(func(e):return not sim.level.blocked(e.p,.12)), "Enemigos en espacio navegable")
  # La primera oleada se gana con la pistola; después se recoge la escopeta.
  var escopeta=d.pickups.objetos.filter(func(q):return q.gun==preload("res://noche/armas.gd").SHOTGUN)[0]
@@ -67,7 +67,7 @@ func run():
   peak=maxi(peak,d.vivos(sim))
   if d.ronda>=3:break
  print("OLAS ",d.ronda," BAJAS ",p.kills," PUNTOS ",d.puntuacion," RACHAS ",d.mejor_combo," TIROS ",p.shots," ACTORES ",peak)
- check(d.ronda>=3 and p.kills>=35 and d.puntuacion>3500,"Dos oleadas superadas mediante disparos y remates de la simulación")
+ check(d.ronda>=3 and p.kills>=d.tamano(1)+d.tamano(2)-2 and d.puntuacion>3500,"Dos oleadas superadas mediante disparos y remates de la simulación")
  check(bool(p.owned&2),"Escopeta recogida del mapa")
  check(peak<=d.MAX_VIVOS and d.mejor_combo>=1,"Actores acotados, rachas y puntuación")
  check(not sim.finished and sim.bells==0,"No acaba al activar campanas")
@@ -80,7 +80,7 @@ func run():
  var previo=p.rifle
  check(a.consume(p) and p.rifle==previo,"Caos mantiene cargador y dispara")
  d.ronda=4;d.empezar(p)
- check(d.ronda==5 and d.pendientes==45,"Quinta oleada de locura reforzada")
+ check(d.ronda==5 and d.pendientes==d.tamano(5) and d.tamano(5)>d.tamano(4)*1.3,"Quinta oleada de locura reforzada")
  if g.vista_brutal and g.vista_brutal.cargar():
   check(g.vista_brutal.disponible(0) and g.vista_brutal.disponible(4),"Sprites locales de Brutal Doom funcionales")
  else:check(is_instance_valid(g.vista_armas),"Fallback original si no hay recursos locales")

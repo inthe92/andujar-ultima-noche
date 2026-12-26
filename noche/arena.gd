@@ -104,6 +104,8 @@ func remate_congelado()->bool:
 # siempre está cargada; el otro mapa se levanta la primera vez que se pide.
 const Mapas=preload("res://noche/arcade/mapas.gd")
 var mapas=Mapas.new() # en memoria mientras no se indique archivo
+const Desbloqueos=preload("res://noche/arcade/desbloqueos.gd")
+var desbloqueos=Desbloqueos.new() # igual
 const DE_CIUDAD=["TejadosArcade","SubidasArcade","NaranjosIncendioArcade","CiudadMalditaArcade","DecoradoInfernal"]
 # Cada mapa: su partida, lo que se dibuja y cómo se llama ese nodo.
 const CAMPO={"santuario":["res://noche/arcade/santuario.gd","res://noche/arcade/santuario_obra.gd","Santuario"],"puente":["res://noche/arcade/puente.gd","res://noche/arcade/puente_obra.gd","Puente"],"subida":["res://noche/arcade/subida.gd","res://noche/arcade/subida_obra.gd","Subida"]}
@@ -157,6 +159,8 @@ func _ready():
 			checkpoint_arcade=preload("res://noche/arcade/checkpoint.gd").new()
 			taberna=taberna.get_script().new(taberna.ARCHIVO)
 			mapas=Mapas.new(Mapas.ARCHIVO)
+			desbloqueos=Desbloqueos.new(Desbloqueos.ARCHIVO)
+			if not taberna.viejas.is_empty():desbloqueos.regalar(taberna.viejas)
 			var probar:bool="--pruebas" in OS.get_cmdline_args() or (OS.has_feature("web") and str(JavaScriptBridge.eval("location.search",true)).contains("pruebas"))
 			mapas.todo_abierto=probar or "--mapas-abiertos" in OS.get_cmdline_args()
 			preload("res://noche/arcade/leyendas.gd").recordar("user://arcade-leyendas.json")
@@ -572,8 +576,9 @@ func iniciar_arcade(continuar:bool,donde:=""):
 	else:
 		if checkpoint_arcade:checkpoint_arcade.quieto=Mapas.de_prueba(mapa);checkpoint_arcade.borrar()
 		taberna.nueva_partida()
-		sim.arcade.bendiciones.empezar(sim.arcade,sim.players[1],taberna.niveles)
+		repartir_mejoras();sim.arcade.bendiciones.empezar(sim.arcade,sim.players[1],ventajas())
 	if recuperado:
+		repartir_mejoras()
 		var p=sim.players[1]
 		facing=p.dir.x;yaw=p.dir.x;pitch=p.dir.y
 		next_gun=p.gun;arsenal=p.owned
@@ -592,6 +597,25 @@ func checkpoint_rect(index:int)->Rect2:
 	if w>=h:return Rect2(w*.5-ancho-7. if index==0 else w*.5+7.,h*.73,ancho,alto)
 	return Rect2((w-ancho)*.5,h*.71+float(index)*(alto+8.),ancho,alto)
 
+# Lo comprado y los mapas completados, que dan los huecos quintos.
+func ventajas()->Dictionary:
+	var v:Dictionary=taberna.niveles.duplicate()
+	v["mapas"]=mini(9,mapas.hechos.keys().filter(func(m):return not Mapas.de_prueba(m)).size())
+	return v
+func repartir_mejoras():
+	for m in mapas.hechos:desbloqueos.superar(m,sim.arcade.FINAL_OLA)
+	sim.arcade.bendiciones.abiertas=desbloqueos.ganadas()
+# Tras cada paso: oleada superada o leyenda vencida pueden abrir una mejora, y ya sale en esta partida.
+func abrir_mejoras(superada:bool):
+	var d=sim.arcade
+	if not superada and d.leyendas.caidas.is_empty():return
+	var nuevas:Array=desbloqueos.superar(mapa,d.superadas) if superada else []
+	for a in d.leyendas.caidas:nuevas.append_array(desbloqueos.vencer(a))
+	d.leyendas.caidas.clear()
+	if nuevas.is_empty():return
+	for id in nuevas:
+		if id not in d.bendiciones.abiertas:d.bendiciones.abiertas.append(id)
+	d.anuncio="¡MEJORA NUEVA!  "+d.bendiciones.CARTAS[nuevas[0]].nombre;d.aviso=3.4
 func abrir_taberna():
 	if state!="title":volver_menu_arcade()
 	menu_arcade.abrir_taberna();hud.queue_redraw()
@@ -716,7 +740,7 @@ func crear_coop(donde:="")->bool:
 	empezar_coop()
 	return true
 func empezar_coop():
-	sim.arcade.bendiciones.empezar(sim.arcade,sim.players[1],taberna.niveles)
+	repartir_mejoras();sim.arcade.bendiciones.empezar(sim.arcade,sim.players[1],ventajas())
 	for id in sim.players:
 		if id!=1:sim.players[id].p=Coop.hueco(sim,sim.players[1].p)
 	coop.empezar_partida(self)
@@ -1476,6 +1500,7 @@ func _physics_process(dt):
 				sim.arcade.bendiciones.cambio=false
 				if checkpoint_arcade:checkpoint_arcade.guardar(sim)
 			if sim.arcade.superadas>checkpoint_antes and sim.arcade.bendiciones.activa:taberna.cobrar(sim.arcade.zonas.creditos)
+			if sim.arcade.bendiciones.activa:abrir_mejoras(sim.arcade.superadas>checkpoint_antes)
 			actualizar_puerta_arcade()
 		if portada and not previewing():portada.archivo.registrar(sim)
 		if net and arcade_mode:

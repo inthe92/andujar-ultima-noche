@@ -35,7 +35,7 @@ func run():
  for seed_ in [23,731,20261223]:
   g.prepare();sim=g.sim;d=sim.arcade;p=sim.players[1];p.safe=99999.
   d.rng.seed=seed_;sim.rng.seed=seed_
-  d.ronda=6;d.empezar(p)
+  d.ronda=13;d.empezar(p) # con gente de sobra para los diez barrios, sin llegar al jefe
   for i in sitios.size():
    p.p=sitios[i];p.dir=Vector2(PI if i%2==0 else 0.,0.)
    d.siguiente=0.

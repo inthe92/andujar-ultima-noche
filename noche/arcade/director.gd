@@ -9,7 +9,11 @@ const FINAL_OLA=20
 func total_olas()->int:return FINAL_OLA if carreta==null else campo.OLAS
 # Bajas seguidas, sin perder la racha, para cada ronda invitada.
 const RONDA_CADA=7
-const VENTANA_GRUPOS=53.
+const Actos=preload("res://noche/arcade/actos.gd")
+# Lo que se paga: un demonio, un crédito.
+const PAGA_JEFE=5
+const PAGA_GRANDE=10
+const PAGA_OLEADA=2
 const REPOSO_OLA=10. # contador a la vista, para coger munición y moverse
 const VIGILAR_CADA=.65
 const LEJOS=27.
@@ -50,6 +54,9 @@ var separaciones:Array[float]=[]
 var grupo_indice:=0
 var grupo_restante:=0
 var respiro_anunciado:=false
+var adelanto:=0. # segundos que has ahorrado limpiando deprisa
+var refuerzos:=0
+var picos:=0.
 var reloj_vigilancia:=0.
 var espera_reubicar:=0.
 var recuperados:=0
@@ -185,7 +192,11 @@ func jefe(sim):
  for e in sim.enemies:
   if e.get("jefe_arcade",false) and e.life>0:return e
  return null
-func tamano(n:int)->int:return roundi(bendiciones.horda(mini(12+5*n+(8 if n%5==0 else 0),90))*gentio*(1. if carreta==null else campo.GENTIO))
+func tamano(n:int)->int:return roundi((float(Actos.demonios(n)) if carreta==null else mini(12+5*n+(8 if n%5==0 else 0),90)*campo.GENTIO)*gentio)
+func ventana(n:int)->float:return Actos.ventana(n) if carreta==null else campo.VENTANA
+# Fijas por oleada y mapa: las mejoras no hacen más duros a los demonios.
+func dureza()->float:return Actos.vida(ronda,mapa)
+func pegada()->float:return Actos.golpe(ronda,mapa)
 # Da por limpias las oleadas hasta la indicada, con sus jefes, y paga lo mismo que
 # matándolos sin racha. Una sola mano al final: cada oleada saltada sube la reliquia.
 func arrasar(sim,p,hasta:int)->int:
@@ -194,8 +205,8 @@ func arrasar(sim,p,hasta:int)->int:
  for n in range(ronda+1,hasta+1):total+=tamano(n)
  var premio=0
  for n in range(superadas+1,hasta+1):
-  if n>ronda or not jefe_derrotado:premio+=500 if n%5==0 else 250
-  if n<hasta:puntuacion+=n*250;zonas.creditos+=250
+  if n>ronda or not jefe_derrotado:premio+=PAGA_GRANDE if n%5==0 else PAGA_JEFE
+  if n<hasta:puntuacion+=n*250;zonas.creditos+=PAGA_OLEADA
  zonas.creditos+=roundi((total*resaca.credito()+premio)*bendiciones.factor_credito())
  puntuacion+=total*100;p.kills+=total
  bendiciones.empuje=mini(9,bendiciones.empuje+hasta-superadas-1)
@@ -207,9 +218,10 @@ func empezar(p):
  botin.ronda=ronda
  bendiciones.empieza_ola(p)
  pendientes=tamano(ronda)
- lote=bendiciones.grupo(1+int(ronda/3)) if carreta==null else campo.FILA+ronda/3
- # Pulsos de oleada: grupos cortos, separados por treguas variables, pero
- # la ventana de aparecimiento conserva 53 s para no inflar la duración.
+ lote=Actos.grupo(ronda) if carreta==null else campo.FILA+ronda/3
+ adelanto=0.;refuerzos=0
+ # Pulsos de oleada: grupos cortos, separados por treguas variables, dentro
+ # de la ventana que marca cada acto.
  planificar_grupos(pendientes-1,lote)
  siguiente=.01
  pausa=0.
@@ -231,7 +243,7 @@ func planificar_grupos(normales:int,base:int):
  var restantes_=normales
  var i=0
  while restantes_>0:
-  var tam=mini(restantes_,mini(bendiciones.tope_grupo() if carreta==null else 8,base+(1 if i%3==1 else 0)))
+  var tam=mini(restantes_,mini(14 if carreta==null else 8,base+(1 if i%3==1 else 0)))
   grupos.append(tam);restantes_-=tam;i+=1
  var patrones=[[.60,1.40,.72,1.28],[.72,.72,1.56,1.0],[1.40,.60,.8,1.20]]
  var patron:Array=patrones[(ronda-1)%patrones.size()]
@@ -240,8 +252,8 @@ func planificar_grupos(normales:int,base:int):
   var peso:float=patron[j%patron.size()]
   separaciones.append(peso);suma+=peso
  if suma>0.:
-  for j in separaciones.size():separaciones[j]=(VENTANA_GRUPOS if carreta==null else campo.VENTANA)*separaciones[j]/suma
- intervalo=VENTANA_GRUPOS/maxi(1,grupos.size()-1)
+  for j in separaciones.size():separaciones[j]=ventana(ronda)*separaciones[j]/suma
+ intervalo=ventana(ronda)/maxi(1,grupos.size()-1)
  grupo_restante=grupos[0] if not grupos.is_empty() else 0
 
 func terminar_grupo():
@@ -395,7 +407,7 @@ func coronar(sim,p,at:Vector3,alias:String,parte:=1.):
  # Más resistencia que un enemigo corriente incluso ante armas avanzadas.
  var vida=700+mini(115*(ronda-1),3600)
  if elite_pendiente:vida=roundi(vida*1.35)
- vida=roundi(bendiciones.vida_jefe(vida)*parte*aguante_jefe)
+ vida=roundi(vida*Actos.jefe(ronda,mapa)*parte*aguante_jefe)
  demonios.configurar(e,alias,ronda)
  e.brutal_altura=maxf(e.brutal_altura,altura)
  e.brutal_radio=maxf(e.brutal_radio,.80)
@@ -405,7 +417,7 @@ func coronar(sim,p,at:Vector3,alias:String,parte:=1.):
  else:e.jefe_nombre=demonios.nombre(alias)+" ALFA"
  e.life=vida;e.jefe_vida=vida
  if bendiciones.activa and ronda>=resaca.TOPE_DESDE:e.jefe_aguante=vida*resaca.TOPE_JEFE*.5
- e.brutal_dmg=roundi(e.brutal_dmg*1.35)
+ e.brutal_dmg=roundi(e.brutal_dmg*1.35*Actos.golpe_jefe(ronda,mapa))
  e.delay=1.15;e.last_seen=p.p;e.memory=60.;e.awake=true
  pentagramas.aparecer(Vector3(at.x,sim.level.surface(at.x,at.z,at.y),at.z),e.get("brutal_radio",.80))
  return e
@@ -416,7 +428,7 @@ func nacer(sim,p,at:Vector3,alias:String,brote:={}):
  var e=sim.enemies.back()
  e.arcade=true
  demonios.configurar(e,alias,ronda)
- e.life=roundi(e.life*bendiciones.dureza());e.brutal_dmg=ceili(e.brutal_dmg*bendiciones.pegada())
+ e.life=roundi(e.life*dureza());e.brutal_dmg=ceili(e.brutal_dmg*pegada());e.remate_de=dureza()*bendiciones.vida_remate()
  botin.marcar(e)
  if brote.is_empty():pentagramas.aparecer(Vector3(at.x,sim.level.surface(at.x,at.z,at.y),at.z),e.get("brutal_radio",.55))
  else:caldera.echar(sim,e,brote)
@@ -563,8 +575,15 @@ func actualizar(sim,dt):
 
   return
  siguiente-=dt
- # Con las armas rotas la calle se vacía antes: no se espera al siguiente grupo.
- if bendiciones.activa and siguiente>.5 and vivos(sim)<=2 and carreta==null:siguiente=.5
+ # Con las armas rotas la calle se vacía antes: el siguiente grupo no espera, y el
+ # tiempo que te has ahorrado se llena con más gente, que también paga.
+ if bendiciones.activa and siguiente>.5 and vivos(sim)<=2 and carreta==null and pendientes>1:
+  adelanto+=siguiente-.5;siguiente=.5
+  var base:int=tamano(ronda);var mas=mini(int(adelanto*base/ventana(ronda)*Actos.REFUERZO),int(base*Actos.REFUERZO_TOPE)-refuerzos)
+  if mas>=lote/2:
+   adelanto=0.;refuerzos+=mas;pendientes+=mas
+   for i in ceili(float(mas)/lote):grupos.append(mini(lote,mas-i*lote));separaciones.append(2.4)
+   if aviso<=0.:anuncio="¡VIENEN MÁS!";aviso=1.4
  # La última plaza de cada oleada siempre pertenece al jefe; no aparece
  # hasta que hayan caído todos los demás. Un escudo retenido tampoco
  # puede impedir que se alcance este cierre.
@@ -616,11 +635,14 @@ func actualizar(sim,dt):
 func aviso_caos(gun:int)->String:
  if not Arms.firearm(gun):return "¡CAOS!  GOLPES RÁPIDOS · PUNTOS ×2"
  return "¡CAOS!  PUNTOS ×2" if Arms.semiautomatica(gun) else "¡CAOS!  RÁFAGA GRATIS · PUNTOS ×2"
+# Los picos del Cepillo no se pierden: se guardan hasta sumar un crédito.
+func cobrar_bajas(cuanto:float):
+ picos+=cuanto;var n=int(picos+.0001);picos-=n;zonas.creditos+=n
 func baja(p,e):
  demonios.registrar_muerte(e)
  var final_jefe:bool=e.get("jefe_arcade",false)
- var premio=500 if e.get("elite_arcade",false) else (250 if final_jefe else 0)
- zonas.creditos+=roundi((resaca.credito()+premio)*bendiciones.factor_credito())
+ var premio=PAGA_GRANDE if e.get("elite_arcade",false) else (PAGA_JEFE if final_jefe else 0)
+ cobrar_bajas((resaca.credito()+premio)*bendiciones.factor_credito())
  bendiciones.baja(self,p,e)
  # Sin tope: el Caos salta cada ocho bajas y con un máximo dejaba de llegar.
  combo+=1
@@ -631,7 +653,7 @@ func baja(p,e):
  var invita=combo%RONDA_CADA==0
  var soltado:String=botin.baja(p,e,invita)
  acciones.baja(self,p,e)
- if combo%8==0 and caos_tiempo<=0.:
+ if combo%bendiciones.cada_caos()==0 and caos_tiempo<=0.:
   caos_activaciones+=1
   caos_tiempo=4.
   p.arcade_caos=true
@@ -661,12 +683,12 @@ func tras_tick(sim):
  if ronda>0 and superadas<ronda and restantes(sim)==0 and pausa<=0. and jefe_derrotado:
   pausa=REPOSO_OLA
   puntuacion+=ronda*250
-  zonas.creditos+=250
+  zonas.creditos+=PAGA_OLEADA
   superadas=maxi(superadas,ronda)
   if sim.players.has(1):
    var p=sim.players[1]
    for q in sim.players.values():
-    if not is_same(q,p) and bendiciones.nivel("despensa")>0:bendiciones.municion(q,.5)
+    if not is_same(q,p) and bendiciones.nivel("despensa")>0:bendiciones.municion(q,[.34,.5,.8][bendiciones.nivel("despensa")-1])
    bendiciones.superada(self,p)
    if not iglesia:acciones.acercar_barriles(sim,self,Coop.cerca(sim,p.p,p))
   anuncio="¡JEFE ABATIDO · OLEADA LIMPIA!  +%d PTS"% (ronda*250)

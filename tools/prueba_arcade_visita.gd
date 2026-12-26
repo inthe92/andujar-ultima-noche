@@ -67,7 +67,7 @@ func run():
  sim.enemies.clear();d.ronda=19;d.superadas=19;d.pendientes=0;d.pausa=0.;d.jefe_derrotado=true
  p.p=puerta;g.actualizar_puerta_arcade()
  g._physics_process(1./60.)
- check(d.iglesia and not sim.visita_iglesia and d.ronda==20 and d.pendientes==90,"Ola 20 desde puerta: combate final, no visita")
+ check(d.iglesia and not sim.visita_iglesia and d.ronda==20 and d.pendientes==d.tamano(20),"Ola 20 desde puerta: combate final, no visita")
  check(g.iglesia_arcade!=null and sim.level==g.iglesia_arcade,"Final comparte el mismo interior")
  g.prepare()
  check(not sim.visita_iglesia and not g.sim.visita_iglesia and g.iglesia_arcade==null and g.sim.level==exterior,"Reinicio limpia interior y conserva ciudad")
