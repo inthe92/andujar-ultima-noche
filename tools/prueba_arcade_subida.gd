@@ -49,6 +49,10 @@ func run():
  check(victima.life<=0,"Embestir atropella")
  sim.enemies.clear();sim.add_enemy(l.en(l.sitio(c.s+3.,c.mando.lado+4.)),0);var gordo=sim.enemies.back();gordo.jefe_arcade=true;gordo.jefe_vida=500.;gordo.life=50.;gordo.jefe_fase=3;gordo.jefe_stun_total=8.;gordo.jefe_stun=6.;p.safe=9.
  pasos(2,mandos());var sigue:bool=gordo.life>0 and c.mando.remate;pasos(2,mandos(Vector2(0,-1)));check(sigue and gordo.life<=0,"Un jefe aturdido se remata embistiendo")
+ # Los linces: dos, por delante y a los lados; de frente no hay dibujo y se deshacen.
+ g.camera.global_position=c.centro-c.dir*8.+Vector3.UP*4.;c.render(g);var queda=func():return c.linces.map(func(m):return float(m.material_override.get_shader_parameter("queda")))
+ var detras:Array=queda.call();g.camera.global_position=c.centro+c.dir*16.+Vector3.UP*2.;c.render(g);var delante:Array=queda.call()
+ check(c.linces.size()==2 and detras.min()>.95 and delante.max()<.05 and c.linces.all(func(m):return c.local(m.global_position.x,m.global_position.z).x>c.LARGO+2.),"Dos linces tiran por delante y se deshacen vistos de frente")
  var salto=mandos(Vector2(1,0));salto.jump=true;sim.enemies.clear();p.safe=9.;pasos(1,salto)
  for i in 70:p.safe=9.;sim.enemies.clear();pasos(1,mandos())
  check(not c.mando.activo and not c.montado(p.p) and absf(p.p.y-l.surface(p.p.x,p.p.z,p.p.y))<.05,"Saltando se baja al suelo")

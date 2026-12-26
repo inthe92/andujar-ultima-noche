@@ -3,7 +3,7 @@ extends RefCounted
 ## apunta el cañón con la mirada. La carreta encaja los golpes. Se baja saltando.
 const UP=Vector3.UP
 const Suave=preload("res://noche/arcade/suavizado.gd")
-const PUESTO=Vector2(.85,0.) # dónde va de pie: (adelante, al lado)
+const PUESTO=Vector2(.75,-.72) # dónde va de pie: (adelante, al lado)
 const CORRE=3.4 # m/s cuesta arriba
 const ATRAS=-2.4
 const DE_LADO=3.6
@@ -30,6 +30,7 @@ var visto:=false
 var remate:=false # hay un jefe esperando la embestida
 var vista:=0. # 0, tus ojos; 1, desde atrás
 var reloj_vista:=-1.
+var giro:=0. # hacia dónde mira la cámara
 var heroe:Sprite3D
 var guia:MultiMeshInstance3D
 
@@ -87,8 +88,11 @@ func camara(g):
  vista=move_toward(vista,1. if activo else 0.,paso*2.6)
  if vista<=0. or g.state!="play" or g.map or g.sim.arcade.toma():return
  var t:Transform3D=c.caja_en(Suave.tramo);var k=smoothstep(0.,1.,vista);var alto:bool=g.hud.size.y>g.hud.size.x
- var f=Vector3(sin(g.yaw),0,-cos(g.yaw));var eje=t.origin+UP*2.3
- var lejos=9.2 if alto else 7.6
+ # Va detrás de la carreta y acompaña a medias al cañón: así no se mete en el monte.
+ var recto:float=atan2(c.dir.x,-c.dir.z);var pide:float=recto+clampf(angle_difference(recto,g.yaw)*.45,-.55,.55)
+ giro=pide if vista<.1 else lerp_angle(giro,pide,1.-exp(-paso*6.))
+ var f=Vector3(sin(giro),0,-cos(giro));var eje=t.origin+UP*2.3
+ var lejos=9.6 if alto else 8.4
  var ojo=eje-f*lejos+UP*(4.4-clampf(g.pitch,-.4,.5)*2.6)
  ojo.y=maxf(ojo.y,c.l.pisa(ojo.x,ojo.z,ojo.y+20.)+1.2)
  var mira=eje+f*(9.+clampf(g.pitch,-.4,.5)*10.)-UP*1.6
@@ -98,8 +102,8 @@ func camara(g):
 func montar(raiz:Node3D):
  heroe=Sprite3D.new();heroe.name="Cochero";heroe.texture=load("res://noche/arcade/recursos_propios/remate_protagonista/ocho_direcciones.png")
  heroe.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y;heroe.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD;heroe.alpha_scissor_threshold=.4;heroe.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- heroe.region_enabled=true;heroe.pixel_size=PIXEL;heroe.offset=Vector2(CELDA.x*.5-PIE.x,PIE.y-CELDA.y*.5);heroe.hide();raiz.add_child(heroe)
- var q=QuadMesh.new();q.size=Vector2(.34,.34);q.orientation=PlaneMesh.FACE_Y
+ heroe.modulate=Color(1.5,1.55,1.5);heroe.region_enabled=true;heroe.pixel_size=PIXEL;heroe.offset=Vector2(CELDA.x*.5-PIE.x,PIE.y-CELDA.y*.5);heroe.hide();raiz.add_child(heroe)
+ var q=CylinderMesh.new();q.top_radius=.15;q.bottom_radius=.15;q.height=.02;q.radial_segments=12;q.rings=0;q.cap_bottom=false
  guia=c.multitud(q,true,PUNTOS);guia.name="Guia"
 func render(g):
  var se_ve=vista>.35;heroe.visible=se_ve;guia.visible=activo and se_ve
@@ -111,7 +115,7 @@ func render(g):
  if guia.visible:trazar(g)
 # Por dónde irá la bola, con sus tres primeros rebotes.
 func trazar(g):
- var f=Vector3(sin(g.yaw),0,-cos(g.yaw));var q:Vector3=c.boca(f);var mm=guia.multimesh;var i=0;var n=0;var andado=0.;var corre=fmod(g.clock*3.,.9)
+ var f=Vector3(sin(g.yaw),0,-cos(g.yaw));var q:Vector3=c.boca(f);var mm=guia.multimesh;var i=0;var n=0;var andado=-2.4;var corre=fmod(g.clock*3.,.9)
  for k in 190:
   var r:Vector3=q+f*.26;r.y=c.l.pisa(r.x,r.z,q.y-.3)+.7
   var choca:Vector3=c.l.choque(r,.2)
@@ -125,5 +129,5 @@ func trazar(g):
   andado-=.9
   if i>=PUNTOS:break
   var e=(1. if n==0 else .8)*(1.-i/float(PUNTOS)*.5)
-  mm.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3.ONE*e),q+f*corre-UP*.55));mm.set_instance_color(i,Color(c.TIPOS[c.tipo][1],(.75-.16*n)*(1.-i/float(PUNTOS)*.6)));i+=1
+  mm.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3.ONE*e),q+f*corre-UP*.42));mm.set_instance_color(i,Color(c.TIPOS[c.tipo][1],(.75-.16*n)*(1.-i/float(PUNTOS)*.6)));i+=1
  mm.visible_instance_count=i

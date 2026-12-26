@@ -47,6 +47,8 @@ var raiz:Node3D
 var ruedas:Array=[]
 var materiales:Array=[]
 var luz_viva:=1.
+var linces:Array=[]
+var galope:=0.
 var lote:MultiMeshInstance3D
 var estelas:MultiMeshInstance3D
 
@@ -116,7 +118,8 @@ func mover(sim,d,p,paso:float):
  for e in sim.enemies:
   if e.life<=0 or e.has("brote"):continue
   var w=local(e.p.x,e.p.z)
-  if w.x>0. and w.x<LARGO+.35 and absf(w.y)<ANCHO and e.p.y<l.cota(e.p.x,e.p.z)+.4 and sim.timer>float(e.get("arrollado",0.)):
+  # Conduciendo, los linces van por delante.
+  if w.x>0. and w.x<(TIRO.x+.9 if mando.activo else LARGO+.35) and absf(w.y)<(TIRO.y+.7 if mando.activo else ANCHO) and e.p.y<l.cota(e.p.x,e.p.z)+.4 and sim.timer>float(e.get("arrollado",0.)):
    if e.get("jefe_arcade",false):continue
    e.arrollado=sim.timer+.6;d.resaca.dano(sim,d,p,e,55. if mando.activo else 30.)
 func lava(sim,d,dt:float):
@@ -180,7 +183,7 @@ func sonar(at:Vector3,oye:Vector3,que:String):
  ultimo_golpe=t;sonidos.append([que,-13.-r*.5,1.15+.25*fmod(t*7.,1.)])
 
 # --- Dibujo ----------------------------------------------------------------------------
-# Nadie la ha construido: losas negras que flotan sin tocarse, atadas por una luz fría.
+# Una losa de basalto con costillar de hueso, un sepulcro encima y dos linces delante.
 const DIR="res://noche/arcade/subida/"
 const HOJA=Vector2(914,666) # subida/carreta.webp: ver tools/importar_subida.py
 const RUEDA=Rect2(4,4,326,326)
@@ -188,10 +191,12 @@ const SUDARIO=Rect2(4,338,283,321)
 const ESTELA=Rect2(294,338,189,323)
 const LLAMA=Rect2(490,338,184,330)
 const BOCA=Rect2(700,4,210,210)
-const LUZ=1.52 # medio ancho de las costillas
 const CANON=2.02 # el eje del cañón
 const EJE_ALTO=.66
 const FRIO=Color(.56,1.,.90)
+const TIRO=Vector2(5.5,1.95) # dónde tiran los linces: (adelante, a cada lado)
+const LINCE=Vector2(4.1,3.44) # tamaño del cuadro
+const TRANCO=2.9 # metros por galope
 static func trozo(r:Rect2)->Rect2:return Rect2(r.position/HOJA,r.size/HOJA)
 static func espectral(ruta:String)->ShaderMaterial:
  var m=ShaderMaterial.new();m.shader=load("res://noche/arcade/"+ruta);return m
@@ -208,7 +213,7 @@ func montar(parent:Node3D,calor):
  var caja=Node3D.new();caja.name="Caja";raiz.add_child(caja)
  var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES);var dib=SurfaceTool.new();dib.begin(Mesh.PRIMITIVE_TRIANGLES)
  var A=ANCHO;var L=LARGO;var y:=ALTO
- var lisa=B.tinta(Color.WHITE,0);var escrita=B.tinta(Color.WHITE,1);var luz_=B.tinta(Color.WHITE,2);var perdida_=B.tinta(Color.WHITE,3);var basalto=B.tinta(Color.WHITE,4);var hueso=B.tinta(Color.WHITE,5);var solo=B.tinta(Color.WHITE,6)
+ var lisa=B.tinta(Color.WHITE,0);var escrita=B.tinta(Color.WHITE,1);var luz_=B.tinta(Color.WHITE,2);var perdida_=B.tinta(Color.WHITE,3);var basalto=B.tinta(Color.WHITE,4)
  # Pieza suelta: bloque girado, algo irregular, con su propia fase.
  var semilla=[7]
  var azar=func()->float:semilla[0]=(semilla[0]*16807)%2147483647;return semilla[0]/2147483647.
@@ -217,63 +222,64 @@ func montar(parent:Node3D,calor):
   for s in [Vector3(-1,-1,-1),Vector3(1,-1,-1),Vector3(1,-1,1),Vector3(-1,-1,1),Vector3(-1,1,-1),Vector3(1,1,-1),Vector3(1,1,1),Vector3(-1,1,1)]:
    var k=(pico if s.y>0. else 1.);v.append(c+giro*Vector3(s.x*m.x*k,s.y*m.y*(1.-.10*azar.call()*float(mueve>.5)),s.z*m.z*k))
   for f in [[4,5,1,0],[6,7,3,2],[5,6,2,1],[7,4,0,3],[7,6,5,4],[0,1,2,3]]:B.plano(st,v[f[0]],v[f[1]],v[f[2]],v[f[3]],col)
- # Tarima: quince losas con rendija, y la luz debajo.
- var xs=[-2.75,-1.72,-.55,.62,1.66,2.75];var zs=[-1.5,-.56,.50,1.5]
- for a in 5:
-  for b in 3:
-   var m=Vector3((xs[a+1]-xs[a])*.5-.045,.10+.05*azar.call(),(zs[b+1]-zs[b])*.5-.045)
-   pieza.call(Vector3((xs[a]+xs[a+1])*.5,y-m.y,(zs[b]+zs[b+1])*.5),m,Basis.IDENTITY,basalto,.12,1.)
- st.set_uv2(Vector2.ZERO);B.plano(st,Vector3(-L+.15,y-.17,-A+.15),Vector3(L-.15,y-.17,-A+.15),Vector3(L-.15,y-.17,A-.15),Vector3(-L+.15,y-.17,A-.15),luz_)
+ # Tarima: una sola losa, para que la lámina del basalto se vea entera.
+ var macizo=B.tinta(Color.WHITE,7);var remate_=B.tinta(Color.WHITE,8)
+ pieza.call(Vector3(0,y-.13,0),Vector3(L,.13,A),Basis.IDENTITY,basalto,0.,1.)
+ # Costados macizos con remate de hueso, y un filo de luz donde tocan la tarima.
+ for z in [-1.,1.]:
+  pieza.call(Vector3(-.05,y+.10,z*(A+.10)),Vector3(L+.05,.42,.10),Basis.IDENTITY,macizo,0.,1.)
+  pieza.call(Vector3(-.05,y+.57,z*(A+.10)),Vector3(L+.12,.075,.15),Basis.IDENTITY,remate_,0.,.86)
+  st.set_uv2(Vector2.ZERO);B.viga(st,Vector3(-L+.05,y+.02,z*(A-.02)),Vector3(L-.05,y+.02,z*(A-.02)),.018,luz_)
+ pieza.call(Vector3(-L-.06,y+.02,0),Vector3(.09,.17,A+.20),Basis.IDENTITY,remate_,0.,.9)
  # Corazón: una aguja de luz colgada bajo las losas, con esquirlas alrededor.
  B.torno(st,Vector3(-.1,.10,0),[[0.,0],[.16,.24],[.30,.42],[.12,.60],[0.,.64]],5,luz_,1.)
  for k in 9:
   var a=TAU*k/9.;pieza.call(Vector3(-.1+cos(a)*(1.1+.5*azar.call()),.46+.12*sin(k*2.),sin(a)*.95),Vector3(.12+.1*azar.call(),.16+.08*azar.call(),.09),Basis.from_euler(Vector3(azar.call()*.8,a,azar.call()*.9)),lisa,1.,.55)
- # Pretiles: tus estelas, altas detrás y bajas delante para ver. Detrás, la losa y el verso.
+ # Tus estelas, de escudos por fuera.
  for z in [-1.,1.]:
-  var x=-2.72;var k=0
-  while x<2.45:
-   var h:float=(1.50 if k%2==0 else 1.28) if x<-.7 else (.98 if k%2==0 else .86);var w=h*189./323.;var y0=y-.62;var f=z*(A+.16);var v=azar.call()*.03
-   for g in [f+z*.055,f-z*.055]:B.lamina(dib,Vector3(x,y0+h+v,g),Vector3(x+w,y0+h+v,g),Vector3(x+w,y0+v,g),Vector3(x,y0+v,g),trozo(ESTELA))
-   st.set_uv2(Vector2(azar.call(),0.));B.plano(st,Vector3(x+w*.05,y0+h*.76+v,f),Vector3(x+w*.95,y0+h*.76+v,f),Vector3(x+w*.95,y0+.03+v,f),Vector3(x+w*.05,y0+.03+v,f),lisa)
-   for g in [f+z*.062,f-z*.062]:B.plano(st,Vector3(x+w*.24,y0+h*.58+v,g),Vector3(x+w*.76,y0+h*.58+v,g),Vector3(x+w*.76,y0+h*.12+v,g),Vector3(x+w*.24,y0+h*.12+v,g),solo)
-   for e in [x+.02,x+w-.02]:B.plano(st,Vector3(e,y0+h*.72+v,f-.055),Vector3(e,y0+h*.72+v,f+.055),Vector3(e,y0+v,f+.055),Vector3(e,y0+v,f-.055),lisa)
+  var x=-2.62;var k=0
+  while x<2.35:
+   var h:float=1.02 if k%2==0 else .92;var w=h*189./323.;var y0=y-.50;var f=z*(A+.29)
+   for g in [f+z*.05,f-z*.05]:B.lamina(dib,Vector3(x,y0+h,g),Vector3(x+w,y0+h,g),Vector3(x+w,y0,g),Vector3(x,y0,g),trozo(ESTELA))
    x+=w+.05;k+=1
  # Proa: cuña de lajas que se adelgaza hacia la nada.
  for z in [-1.,1.]:
   for k in 5:
    var u=k/4.;pieza.call(Vector3(L+.22+u*1.15,.62-u*.10,z*(1.36-u*1.12)),Vector3(.27-.06*u,.34-.15*u,.055),Basis.from_euler(Vector3(0,z*.80,-.16*u)),escrita if k%2==0 else lisa,.8,.72)
  pieza.call(Vector3(L+1.72,.60,0),Vector3(.10,.46,.10),Basis.from_euler(Vector3(0,PI/4,-.62)),lisa,1.,.05)
- # Agujas en las esquinas: partidas en tres, con luz en los cortes.
- for x in [-L-.10,L-.02]:
-  for z in [-A-.22,A+.22]:
-   var alto=1.75 if x<0. else .62;var g=Basis.from_euler(Vector3(signf(z)*.06,PI/4,-signf(x)*.05))
-   for k in 3:pieza.call(Vector3(x,y-.30+(k+.5)*(alto+.35)/3.,z),Vector3(.15-.035*k,(alto+.35)/6.-.03,.15-.035*k),g,escrita if k==1 else lisa,.9,.80 if k<2 else .04)
-   st.set_uv2(Vector2.ZERO);B.viga(st,Vector3(x,y-.30,z),Vector3(x,y-.30+(alto+.35)*.70,z),.018,luz_)
- # Costillas: arcos apuntados de dovelas sueltas; la última, rota.
- var ojiva=func(k:float,ab:float)->Vector2: # de 0, al pie, a 1, en la clave
-  if k<.34:return Vector2(LUZ*ab,y+k/.34*1.35)
-  var q=(k-.34)/.66;var a=q*PI/3.;return Vector2(LUZ*ab*(2.*cos(a)-1.),y+1.35+sin(a)*LUZ*ab*1.42)
- var cx=[-2.62,-1.98,-1.34,-.70]
- for c in cx.size():
+ # Pilares de popa, con la llama encima.
+ for z in [-1.,1.]:pieza.call(Vector3(-L-.02,y+.18,z*(A+.12)),Vector3(.15,.58,.15),Basis.IDENTITY,macizo,0.,.82)
+ # Costillar abierto: cuatro pares de huesos que suben, abren y vuelven hacia atrás.
+ st.set_uv2(Vector2.ZERO)
+ for f in [[1.70,.92],[.42,1.26],[-.86,1.60],[-2.14,1.95]]:
   for z in [-1.,1.]:
-   for k in 7:
-    if (c==3 and z>0. and k>4) or (c==0 and z<0. and k==6):continue
-    var p:Vector2=ojiva.call(k/7.+.012,1.06);var q:Vector2=ojiva.call((k+1)/7.-.012,1.06);var e=q-p
-    pieza.call(Vector3(cx[c],(p.y+q.y)*.5,z*(p.x+q.x)*.5),Vector3(.075,e.length()*.5,.10),Basis.from_euler(Vector3(z*atan2(e.x,e.y),0,0)),hueso,.55,.80)
-   if c%2==1:pieza.call(Vector3(cx[c],y+3.05+.25*azar.call(),z*.30),Vector3(.05,.26,.05),Basis.from_euler(Vector3(z*.45,0,0)),hueso,1.,.05)
- # Sudario: el lienzo, colgado de las costillas y deshecho hacia abajo y hacia atrás.
- for z in [-1.,1.]:
-  var w:Rect2=SUDARIO;var filas=9;var cols=8
-  for f in filas:
-   for c in cols:
-    var p=[]
-    for s in [[c,f],[c+1,f],[c+1,f+1],[c,f+1]]:
-     var ku=s[0]/float(cols);var kv=s[1]/float(filas);var o:Vector2=ojiva.call(1.-kv*.93,.95)
-     p.append([Vector3(-3.0+ku*2.55,o.y+.12*(1.-kv),z*o.x),(w.position+w.size*Vector2(ku,kv))/HOJA,Vector2(0.,.02+kv*.75)])
-    for s in [0,1,2,0,2,3]:dib.set_uv(p[s][1]);dib.set_uv2(p[s][2]);dib.add_vertex(p[s][0])
+   # Abre al salir y se cierra arriba, en punta: costilla, no remo.
+   var en=func(u:float)->Vector3:return Vector3(f[0]-.55*u*u*f[1],y+.34+u*f[1]-.12*u*u,z*(A+.14+.62*sin(u*PI*.86)*sqrt(f[1])*.72))
+   var ant=[]
+   for k in 15:
+    var u=k/14.;var o:Vector3=en.call(u);var va:Vector3=(en.call(u+.02)-en.call(u-.02)).normalized();var ex=va.cross(Vector3.RIGHT).normalized();var ey=va.cross(ex).normalized()
+    var g:float=(.165*pow(maxf(0.,1.-u),.62)+.004)*(1.+.12*pow(absf(cos(u*11.)),6.));var aro_=[]
+    for i in 8:var w=TAU*i/8.;aro_.append(o+(ex*cos(w)+ey*sin(w)*1.25)*g)
+    if k>0:
+     for i in 8:B.plano(st,aro_[i],aro_[(i+1)%8],ant[(i+1)%8],ant[i],remate_)
+    ant=aro_
+ # Sepulcro: lo que carga. El verso va en la tapa y la luz se escapa por la junta.
+ pieza.call(Vector3(-1.55,y+.24,0),Vector3(.98,.24,.50),Basis.IDENTITY,macizo,0.,1.04)
+ pieza.call(Vector3(-1.55,y+.61,0),Vector3(1.05,.075,.60),Basis.IDENTITY,escrita,0.,.84)
+ st.set_uv2(Vector2.ZERO)
+ for z in [-1.,1.]:B.viga(st,Vector3(-2.52,y+.51,z*.50),Vector3(-.58,y+.51,z*.50),.022,luz_)
+ for x in [-2.54,-.56]:B.viga(st,Vector3(x,y+.51,-.50),Vector3(x,y+.51,.50),.022,luz_)
+ # Sudario: cuelga de popa y arrastra por el suelo.
+ var cola=[Vector3(-L-.10,y+.20,1.42),Vector3(-L-.30,y-.30,1.40),Vector3(-L-.62,.20,1.30),Vector3(-L-1.25,.13,1.12),Vector3(-L-2.05,.11,.86)]
+ for f in 4:
+  for c in 8:
+   var p=[]
+   for s in [[c,f],[c+1,f],[c+1,f+1],[c,f+1]]:
+    var ku=s[0]/8.;var kv=s[1]/4.;var o:Vector3=cola[s[1]];p.append([Vector3(o.x-.10*absf(sin(ku*PI*4.))*kv,o.y+.05*sin(ku*PI*5.)*(1.-kv*.5),(ku*2.-1.)*o.z),(SUDARIO.position+SUDARIO.size*Vector2(ku,kv))/HOJA,Vector2(0.,.02+kv*.45)])
+   for s in [0,1,2,0,2,3]:dib.set_uv(p[s][1]);dib.set_uv2(p[s][2]);dib.add_vertex(p[s][0])
  # Cadenas tensas: tiran hacia delante y no hay nadie.
  for z in [-1.,1.]:
-  var de_=Vector3(L+.05,.86,z*1.1);var a_=Vector3(L+3.6,1.18,z*.62)
+  var de_=Vector3(L+.05,.86,z*1.1);var a_=Vector3(TIRO.x+.1,1.05,z*TIRO.y)
   for k in 22:
    var p=de_.lerp(a_,k/22.);var q=de_.lerp(a_,(k+1.25)/22.);st.set_uv2(Vector2(k*.07,.35));B.viga(st,p,q,.034 if k%2==0 else .018,perdida_)
  B.poner(caja,"Piedra",st.commit(),piedra);B.poner(caja,"Sudario",dib.commit(),espectro)
@@ -283,18 +289,25 @@ func montar(parent:Node3D,calor):
   dib=SurfaceTool.new();dib.begin(Mesh.PRIMITIVE_TRIANGLES);var R:float=f[1]
   for z in [-.05,.05]:B.lamina(dib,Vector3(-R,R,z),Vector3(R,R,z),Vector3(R,-R,z),Vector3(-R,-R,z),trozo(RUEDA))
   var m=dib.commit();var datos=m.surface_get_arrays(0);var u2:PackedVector2Array=datos[Mesh.ARRAY_TEX_UV2];u2.fill(Vector2.ZERO);datos[Mesh.ARRAY_TEX_UV2]=u2;m=ArrayMesh.new();m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,datos)
-  for z in [-A-.52,A+.52]:
-   var eje=Node3D.new();eje.position=Vector3(f[0],f[1]+.06,z);eje.rotation.x=-signf(z)*.09;eje.set_meta("r",f[1]);caja.add_child(eje);B.poner(eje,"Radios",m,espectro);ruedas.append(eje)
+  var ll_=SurfaceTool.new();ll_.begin(Mesh.PRIMITIVE_TRIANGLES);ll_.set_uv2(Vector2.ZERO)
+  for i in 20:
+   var a=TAU*i/20.;var c=TAU*(i+1)/20.;var p=Vector3(cos(a),sin(a),0)*R*.90;var q=Vector3(cos(c),sin(c),0)*R*.90;var e=Vector3(0,0,.085)
+   B.plano(ll_,p-e,q-e,q+e,p+e,macizo)
+   for s in [-1.,1.]:B.plano(ll_,p+e*s,q+e*s,q*.87+e*s,p*.87+e*s,macizo)
+  var llanta=ll_.commit()
+  for z in [-A-.47,A+.47]:
+   var eje=Node3D.new();eje.position=Vector3(f[0],f[1]+.06,z);eje.rotation.x=-signf(z)*.09;eje.set_meta("r",f[1]);caja.add_child(eje);B.poner(eje,"Radios",m,espectro);B.poner(eje,"Llanta",llanta,piedra);ruedas.append(eje)
+ enganchar(B,caja)
  var plano_=PlaneMesh.new();plano_.size=Vector2(8.6,8.6);var suelo=B.poner(caja,"Circulo",plano_,circulo);suelo.position.y=.09
- # Las llamas con rostro: dos altas detrás y dos bajas delante.
- for f in [[-L-.10,A+.22,1.40,1.05],[L-.02,A+.22,.40,.62]]:
+ # Las llamas con rostro: una en cada pilar de popa.
+ for f in [[-L-.02,A+.12,.74,.95]]:
   var q=QuadMesh.new();q.size=Vector2(f[3]*184./330.,f[3]);q.center_offset=Vector3(0,f[3]*.5,0)
   for z in [-1.,1.]:var m=B.poner(caja,"Llama",q,fuego);m.position=Vector3(f[0],y+f[2],z*f[1]);m.custom_aabb=AABB(Vector3(-1,-.2,-1),Vector3(2,2,2))
- # Aro de escritura sobre las costillas: el salmo entero da la vuelta.
+ # Aro de escritura alrededor del sepulcro: el salmo entero da la vuelta.
  dib=SurfaceTool.new();dib.begin(Mesh.PRIMITIVE_TRIANGLES)
  for i in 40:
   var a=TAU*i/40.;var c=TAU*(i+1)/40.;var p=Vector3(cos(a)*2.05,0,-sin(a)*2.05);var q=Vector3(cos(c)*2.05,0,-sin(c)*2.05);B.lamina(dib,p+UP*.27,q+UP*.27,q-UP*.27,p-UP*.27,Rect2(i/40.,0,1/40.,1))
- var aro=B.poner(caja,"Letras",dib.commit(),letras);aro.position=Vector3(-1.65,y+3.0,0);aro.rotation.z=.10
+ var aro=B.poner(caja,"Letras",dib.commit(),letras);aro.position=Vector3(-1.55,y+1.75,0);aro.rotation.z=.10
  # Bolas y estelas.
  var esfera=SphereMesh.new();esfera.radius=.19;esfera.height=.38;esfera.radial_segments=10;esfera.rings=6
  mando.montar(raiz)
@@ -302,7 +315,7 @@ func montar(parent:Node3D,calor):
 # Tu cañón campana: el perfil dibujado, proyectado sobre un cuerpo torneado, y su cuna de
 # huesos a los dos lados. Gira hacia donde apuntas.
 const PERFIL=[[372,120,4],[380,120,34],[394,120,54],[416,120,66],[470,120,71],[534,120,71],[594,120,78],[626,119,92],[644,119,107]]
-const ESCALA_CANON=.0037 # metros por punto de la hoja
+const ESCALA_CANON=.0046 # metros por punto de la hoja
 func canon(B,caja:Node3D,pintura,lisa:Color,_escrita:Color,_luz:Color):
  var eje=Node3D.new();eje.name="Canon";eje.position=Vector3(CANON,ALTO,0);caja.add_child(eje)
  var k:=ESCALA_CANON;var medio:=505.
@@ -326,6 +339,25 @@ func canon(B,caja:Node3D,pintura,lisa:Color,_escrita:Color,_luz:Color):
    var a=Vector2((f.position.x-medio)*k,EJE_ALTO+(120-f.position.y)*k);var e=Vector2((f.end.x-medio)*k,EJE_ALTO+(120-f.end.y)*k);B.lamina(ct,Vector3(a.x,a.y,z),Vector3(e.x,a.y,z),Vector3(e.x,e.y,z),Vector3(a.x,e.y,z),trozo(f))
  B.poner(tubo,"Campana",bt.commit(),pintura);B.poner(eje,"Cuna",ct.commit(),pintura)
 
+# Los linces con alas de cuervo. Sólo están dibujados de espaldas: vistos de frente o de
+# lado se deshacen, y quedan las cadenas tirando de nada.
+func enganchar(B,caja:Node3D):
+ linces.clear()
+ for z in [-1.,1.]:
+  var q=QuadMesh.new();q.size=LINCE;q.center_offset=Vector3(0,LINCE.y*.5,0)
+  var m=B.poner(caja,"Lince",q,espectral("carreta_lince.gdshader"));m.material_override.set_shader_parameter("lamina",load(DIR+"lince_espalda.webp"))
+  m.position=Vector3(TIRO.x,0,z*TIRO.y);m.custom_aabb=AABB(Vector3(-2,-.5,-2),Vector3(4,4,4));m.set_meta("lado",z);linces.append(m)
+func arrear(g,anda:bool,dt:float):
+ var v:float=mando.vel if mando.activo else (PASO if anda else 0.)
+ galope=fposmod(galope+dt*signf(v)*maxf(absf(v)/TRANCO,.42),1.) if absf(v)>.15 else move_toward(galope,roundf(galope),dt)
+ for m in linces:
+  var z:float=m.get_meta("lado");var at:Vector3=m.global_position;at.y=l.cota(at.x,at.z);m.global_position=at
+  var ve:Vector3=at-g.camera.global_position;var mira=Vector2(ve.x,ve.z).normalized()
+  var eje:Vector3=raiz.get_node("Caja").basis.x;var va=Vector2(eje.x,eje.z).normalized().rotated(z*.22)
+  var c:int=int(fposmod(galope+(.5 if z>0. else 0.),1.)*6.)%6 if absf(v)>.15 else 0
+  m.material_override.set_shader_parameter("cuadro",Vector2(c%3,c/3));m.material_override.set_shader_parameter("espejo",mira.angle_to(va)+z*.3>0.)
+  m.material_override.set_shader_parameter("fuerza",luz_viva);m.material_override.set_shader_parameter("queda",smoothstep(.15,.55,mira.dot(va))*(.45 if rota else 1.))
+var reloj_tiro:=0.
 func multitud(malla:Mesh,suma:bool,n:int)->MultiMeshInstance3D:
  var mat:Material=StandardMaterial3D.new() if suma else ShaderMaterial.new()
  if not suma:mat.shader=preload("res://noche/arcade/bola.gdshader")
@@ -349,8 +381,9 @@ func render(g):
  var pide=.12+.10*float(fmod(g.sim.timer*7.,1.)>.6) if rota else (.55+.35*sin(g.sim.timer*23.) if atasco>=2 else (1. if s!=s_previa else .74))
  luz_viva=lerpf(luz_viva,pide,.15)
  for m in materiales:m.set_shader_parameter("fuerza",luz_viva)
- materiales[1].set_shader_parameter("abre",smoothstep(.2,1.,mando.vista)*.93)
+ var calma=smoothstep(.2,1.,mando.vista);materiales[2].set_shader_parameter("calma",calma)
  materiales[0].set_shader_parameter("suelta",.035+.16*(1.-vida/VIDA)+(.12 if rota else 0.))
+ arrear(g,s!=s_previa,clampf(g.clock-reloj_tiro,0.,.1));reloj_tiro=g.clock
  for r in ruedas:r.rotation.z=-a/float(r.get_meta("r"))
  # El cañón mira a donde tú, si vas montado, y da un culatazo.
  var eje:Node3D=caja.get_node("Canon");var quiere=0.
