@@ -75,7 +75,7 @@ func pisar(sim,d,id:int,p):
 
 # Una raya quebrada por suelo llano y libre, cerca pero nunca bajo los pies.
 func rajar(sim,d,p)->bool:
- if d.en_tejado(sim,p) or p.p.y>3.:return false
+ if d.en_tejado(sim,p) or (p.p.y>3. and not d.al_aire):return false
  d.preparar_vecindad(sim,p)
  var cerca=d.vecinos_aparicion.filter(func(v):var q:Vector3=v.p;var r:float=q.distance_to(p.p);return r>4. and r<19.)
  if cerca.is_empty():return false

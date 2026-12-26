@@ -7,6 +7,7 @@ const Leyendas=preload("res://noche/arcade/leyendas.gd")
 const ARCHIVO="user://arcade-checkpoint.dat"
 const VERSION=1
 const FINAL=20
+const MAPAS=["plaza","santuario"]
 const LIMITE=128*1024
 # Los topes de lectura son más altos que los de juego (96 y 210) para no
 # rechazar un guardado antiguo.
@@ -43,6 +44,8 @@ func valido(s)->bool:
  if s.has("bendiciones") and not Bendiciones.valido(s.bendiciones):return false
  if s.has("leyendas") and not Leyendas.valido(s.leyendas):return false
  if not numero(s.get("tiempo"),0.,3600000.) or not lugar(s.get("pos")):return false
+ # Sin nombre de mapa es la ciudad: así se guardaba cuando sólo había uno.
+ if s.has("mapa") and not s.mapa in MAPAS:return false
  var dir=s.get("dir")
  if not dir is Vector2 or not dir.is_finite() or absf(dir.x)>100000. or absf(dir.y)>1.2:return false
  var p=s.get("jugador");var d=s.get("director")
@@ -90,6 +93,7 @@ func valido(s)->bool:
  return true
 
 func disponible()->bool:return not datos.is_empty()
+func mapa()->String:return str(datos.get("mapa",MAPAS[0]))
 func siguiente()->int:return int(datos.get("ola",0))+1
 func borrar():
  datos.clear();persistido=false
@@ -129,6 +133,7 @@ func guardar(sim)->bool:
  for k in BOTIN:botin[k]=d.botin.get(k)
  var s={"version":VERSION,"ola":d.superadas,"tiempo":sim.timer,"pos":punto_seguro(sim,p.p),"dir":Vector2(wrapf(p.dir.x,-PI,PI),p.dir.y),"jugador":jugador,"director":director,"creditos":d.zonas.creditos,
   "objetos":d.pickups.objetos.map(func(row):return {"p":row.p,"gun":row.gun,"k":row.k,"secreto":row.get("secreto",-1),"t":row.t}),"items":sim.items.duplicate(true),"barriles":d.acciones.barriles.duplicate(true),"cajas":d.botin.cajas.duplicate(true),"premios":d.acciones.premios.duplicate(true),"arboles":d.naranjos.arboles.map(func(row):return {"p":row.p,"estado":row.estado,"t":row.t}),"acciones":acciones,"botin":botin}
+ if d.al_aire:s.mapa="santuario"
  if Leyendas.valido(d.leyendas.orden):s.leyendas=d.leyendas.orden.duplicate()
  if d.bendiciones.activa:s.bendiciones=d.bendiciones.guardar()
  if not valido(s):return false
@@ -187,7 +192,7 @@ func correspondencias(actual:Array,salvado:Array,claves:Array)->Array:
  return mapa
 
 func restaurar(sim)->bool:
- if not disponible() or not valido(datos) or sim.arcade==null or not sim.players.has(1):return false
+ if not disponible() or not valido(datos) or sim.arcade==null or not sim.players.has(1) or sim.arcade.al_aire!=(mapa()=="santuario"):return false
  var d=sim.arcade;var p=sim.players[1]
  # Validar todo antes de modificar el jugador. Si no es posible migrar
  # inequívocamente las recogidas, el menú conserva el guardado original.

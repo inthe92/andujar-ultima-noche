@@ -291,7 +291,7 @@ func step(inputs,dt):
 			y=floor_y
 			p.vy=0.
 		# Bajar una rampa es andar, no ir dando saltitos.
-		if arcade and landed and p.vy<=0. and y>7. and y-floor_y<.3:y=floor_y
+		if arcade and landed and p.vy<=0. and (y>7. or arcade.al_aire) and y-floor_y<(.45 if arcade.al_aire else .3):y=floor_y
 		if level.BRIDGE.has_point(Vector2(p.p.x,p.p.z)) and p.p.y<2.6 and y>1.55:
 			y=1.55
 			p.vy=0
@@ -755,6 +755,16 @@ func desplazar_infectado(e,delta):
 func seek(e,goal,dt):
 	var flat=goal-e.p
 	flat.y=0.
+	# En cuesta la cota no dice si se llega: se pregunta al terreno, de tarde en tarde.
+	if arcade!=null and arcade.al_aire:
+		e.path-=dt
+		if e.path<=0. or e.goal.distance_squared_to(goal)>6.25 or (e.way-e.p).slide(UP).length_squared()<.09:
+			e.goal=goal
+			e.way=goal if flat.length()<13. and level.recto(e.p,goal) else level.waypoint(e.p,goal)
+			e.path=.30+.025*(e.id%5)
+		var hacia:Vector3=(goal if e.way==e.goal else e.way)-e.p
+		hacia.y=0.
+		return hacia.normalized()
 	var radio=.61 if es_historia() and e.has("mordisco") and e.mordisco.cofrade else .41
 	var direct=absf(goal.y-e.p.y)<.64 and not level.blocked(e.p+flat.normalized()*.82,radio)
 	direct=direct and level.visible(e.p+UP*.44,goal+UP*.44)

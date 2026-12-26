@@ -56,14 +56,25 @@ func agregar(l,puntos,at,gun:int,k:int,espera:float,min_dist:float):
  var q=libre(l,puntos,at,min_dist)
  if q==Vector3.INF:return
  objetos.append({"p":q,"gun":gun,"k":k,"espera":espera,"t":0.})
+const ARMAS=[Arms.LANZACOHETES,Arms.BALLESTA,Arms.DOBLE,Arms.SHOTGUN,Arms.RIFLE,Arms.BRUSH,Arms.DESBROZADORA]
+# Mapas con sus sitios ya apuntados: mismo surtido que en la ciudad.
+func repartir(l,puntos:Array):
+ objetos.clear();tiempo=0.;acumulado=0.;superadas=0;cartel=""
+ for i in ARMAS.size():agregar(l,puntos,l.en(l.ARMAS[i]),ARMAS[i],-1,0.,5.)
+ for i in l.SUMINISTROS.size():
+  var k:int=[0,1,0,1,Arte.BOTIQUIN,1,0][i%7]
+  agregar(l,puntos,l.en(l.SUMINISTROS[i]),-1,4 if i==9 else k,85. if i==9 else (70. if k==Arte.BOTIQUIN else 48.+(i%3)*5.),3.)
+ for i in l.TESOROS.size():agregar(l,puntos,l.en(l.TESOROS[i]),-1,Arte.MEDALLA if i==0 else 2,80. if i==0 else 0.,3.)
+ for i in l.SECRETOS.size():
+  var q=libre(l,puntos,l.en(l.SECRETOS[i]),4.)
+  if q!=Vector3.INF:objetos.append({"p":q,"gun":-1,"k":ARTE_SECRETOS[i],"secreto":i,"espera":0.,"t":0.})
 func preparar(l,puntos:Array,natal:Vector3):
  objetos.clear();tiempo=0.;acumulado=0.;superadas=0;cartel=""
  # Siete armas en calles separadas. Cuanto antes se rompe su sello, más cerca
  # de la plaza: la escopeta al lado y el lanzacohetes al fondo de Ollerías.
- var ids=[Arms.LANZACOHETES,Arms.BALLESTA,Arms.DOBLE,Arms.SHOTGUN,Arms.RIFLE,Arms.BRUSH,Arms.DESBROZADORA]
  var sitios=[0,2,4,8,6,7,5]
- for i in ids.size():
-  agregar(l,puntos,ANCLAS[sitios[i]],ids[i],-1,0.,6.)
+ for i in ARMAS.size():
+  agregar(l,puntos,ANCLAS[sitios[i]],ARMAS[i],-1,0.,6.)
  for i in ANCLAS.size():
   var k:int=[0,0,1,1,1,0,1,1,0][i]
   agregar(l,puntos,ANCLAS[i]+Vector3(4 if i%2==0 else -4,0,3),-1,4 if i==5 else k,85. if i==5 else 48.,3.)

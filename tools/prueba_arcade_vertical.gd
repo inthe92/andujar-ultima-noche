@@ -35,6 +35,9 @@ func run():
  if OS.get_cmdline_user_args()==PackedStringArray(["--tactil"]):check(g.state=="title","Argumento del lanzamiento web muestra aviso al iniciar")
  await foto("aviso")
  tap(1,g.menu_arcade.rectangulo(g,0).get_center())
+ check(g.state=="title" and g.menu_arcade.vista=="mapas","Título vertical pide mapa")
+ await foto("mapas")
+ tap(1,g.menu_arcade.rectangulo(g,0).get_center())
  check(g.state=="play","Título vertical inicia la partida")
  var sim=g.sim;var d=sim.arcade;var p=sim.players[1]
  p.safe=999.;d.pausa=500.;d.ronda=0

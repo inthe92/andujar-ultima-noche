@@ -113,7 +113,13 @@ func recoger(g):
  ciudad=g.district;fijas.clear();vistas.clear()
  var atm=g.get_node_or_null("Atmosfera")
  if atm==null:return
- for s in atm.sources:
+ # Los otros mapas apuntan sus focos; en la ciudad salen de sus propios nodos.
+ var propias=g.district.get("luces")
+ if propias!=null:
+  for f in propias:
+   if f.fuego:fijar(f.p,FUEGO,14.,2.5,.10,1.)
+   else:fijar(f.p,FAROL,9.,1.7,.09,0.)
+ for s in ([] if propias!=null else atm.sources):
   if not is_instance_valid(s) or not s is Node3D:continue
   if s.is_in_group("farola_ollerias") or s.is_in_group("aplique_ollerias") or s.is_in_group("farol_soportal"):
    if s.get("luz")!=null:fijar(s.luz.global_position,FAROL,10.5 if s.is_in_group("farola_ollerias") else 7.5,1.8,.10,0.)
@@ -157,7 +163,7 @@ func avanzar(g,dt:float):
  if env and env!=ambiente:ambiente=env;resplandor(env)
  if g.district!=ciudad:recoger(g)
  if ascuas:ascuas.global_position=cam.global_position+Vector3.UP*.6
- if bajo_techo!=bool(g.sim.arcade.iglesia):bajo_techo=g.sim.arcade.iglesia;suelo()
+ if bajo_techo!=g.sim.arcade.bajo_techo():bajo_techo=g.sim.arcade.bajo_techo();suelo()
  var p=g.sim.players[g.me]
  var vivo:bool=g.state=="play"
  var disparos=int(p.get("shots",0))

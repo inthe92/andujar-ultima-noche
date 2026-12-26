@@ -82,7 +82,7 @@ func empieza_ola(sim,d,p):
  # Ni al lado ni en la otra punta.
  sitios.sort_custom(func(a,b):return absf(a.distance_to(p.p)-45.)<absf(b.distance_to(p.p)-45.))
  objeto={"p":sitios[d.rng.randi()%mini(4,sitios.size())]}
- d.anuncio="¡BOMBA INFERNAL EN LOS TEJADOS!  SIGUE LA LUZ";d.aviso=4.
+ d.anuncio="¡BOMBA INFERNAL EN %s!  SIGUE LA LUZ"%("EL CERRO" if d.al_aire else "LOS TEJADOS");d.aviso=4.
 func recoger(d,p):
  objeto={};p.arcade_bomba=1;proxima=(maxi(proxima,d.ronda)+CADA) if mejora(d)>0 else NUNCA;p.collect+=1
  d.anuncio="¡BOMBA INFERNAL!  DETÓNALA CUANDO QUIERAS";d.aviso=3.;sonidos.append(["grito",-6.,.5])
@@ -116,24 +116,25 @@ func detonar(sim,d,p,dir:Vector2):
  for q in sim.players.values():q.arcade_pilota=is_same(q,p)
  suelto=false;p.arcade_bomba=0;fase="plantar";t=0.;origen=p.p;mira=p.p;meta=p.p;rumbo=dir.x;inclinacion=dir.y;previo=dir
  nivel=maxi(1,mejora(d));pedidas=OLEADAS[nivel];saltadas=[];caidos=0
- aerea=0. if d.iglesia else AEREAS[nivel][0]+T_VUELTA
- altura=ALTURA_NAVE if d.iglesia else maxf(ALTURAS[nivel],p.p.y+55.);radio_onda=0.;barridos=0;pasos=0
+ aerea=0. if d.bajo_techo() else AEREAS[nivel][0]+T_VUELTA
+ altura=ALTURA_NAVE if d.bajo_techo() else maxf(ALTURAS[nivel],p.p.y+55.);radio_onda=0.;barridos=0;pasos=0
  p.arcade_roll=0.;p.arcade_ads=false
  if p.arcade_escudo>=0:d.acciones.soltar(sim,d,p)
  d.anuncio="";d.aviso=0.;sonidos.append(["impacto",0.,.55])
 # El punto elegido se ajusta al sitio pisable más cercano, sea calle o tejado.
+static func centro(d)->Vector3:return Vector3(300,0,0) if d.al_aire else Vector3(Lava.CENTRO.x,0,Lava.CENTRO.y)
 func apuntar(sim,d):
  var l=sim.level;var red=l.nodes
- if d.iglesia:
+ if d.bajo_techo():
   mira.x=clampf(mira.x,origen.x-9.,origen.x+9.);mira.z=clampf(mira.z,origen.z-16.,origen.z+16.)
  else:
-  var c=(mira-Vector3(Lava.CENTRO.x,0,Lava.CENTRO.y))*Vector3(1,0,1)
-  mira=Vector3(Lava.CENTRO.x,0,Lava.CENTRO.y)+c.limit_length(125.)
- var techo:int=-1 if d.iglesia else d.tejados.en(d.tejados.xy(mira))
- var pide=Vector3(mira.x,d.tejados.suelo(techo,d.tejados.xy(mira)) if techo>=0 else 0.,mira.z)
+  var medio=centro(d);var c=(mira-medio)*Vector3(1,0,1)
+  mira=medio+c.limit_length(62. if d.al_aire else 125.)
+ var techo:int=-1 if d.bajo_techo() else d.tejados.en(d.tejados.xy(mira))
+ var pide=Vector3(mira.x,d.tejados.suelo(techo,d.tejados.xy(mira)) if techo>=0 else (l.surface(mira.x,mira.z,0.) if d.al_aire else 0.),mira.z)
  if techo>=0 or l.blocked(pide,.9):
   var id:int=red.get_closest_point(pide)
-  if id<0 or not (d.nodos_aparicion.has(id) or (not d.iglesia and d.tejados.nodos.has(id))):return
+  if id<0 or not (d.nodos_aparicion.has(id) or (not d.bajo_techo() and d.tejados.nodos.has(id))):return
   pide=red.get_point_position(id)
  if tapado(pide):
   var cerca:=INF
@@ -180,7 +181,7 @@ func pasar(a:String):fase=a;t=0.
 func impactar(sim,d,p):
  pasar("onda");p.p=meta;p.v=Vector3.ZERO;p.vy=0.;p.safe=maxf(p.safe,aerea+1.6);girar=true;rumbo=despejado(sim)
  # La toma aérea mira siempre hacia el centro, con la ciudad detrás del hongo.
- var centro=Vector2(Lava.CENTRO.x-meta.x,Lava.CENTRO.y-meta.z);toma=atan2(centro.x,-centro.y) if centro.length()>12. else rumbo
+ var medio=centro(d)-meta;toma=atan2(medio.x,-medio.z) if Vector2(medio.x,medio.z).length()>12. else rumbo
  temblor=1.5;sim.bolts.clear();d.siguiente=maxf(d.siguiente,T_ONDA+.4)
  crater={"p":meta,"t":26.}
  explosion(meta,13.,16)
@@ -218,7 +219,7 @@ func avanzar_onda(sim,d,p):
  # Barriles, naranjos y cofres de alrededor, en tres golpes.
  var toca=[8.,20.,38.]
  if pasos<toca.size() and radio_onda>=toca[pasos]:
-  if not d.iglesia:d.naranjos.encender_area(meta,toca[pasos],100.)
+  if not d.iglesia and not d.al_aire:d.naranjos.encender_area(meta,toca[pasos],100.)
   for b in d.acciones.barriles:
    if b.vivo and b.p.distance_to(meta)<toca[pasos]:
     b.vivo=false;d.resaca.graficos.crear(b.p+UP*.7,d.resaca.graficos.EXPLOSION,3.4)
@@ -231,7 +232,7 @@ func avanzar_onda(sim,d,p):
  if t<aerea:return
  fase="";t=0.;radio_onda=0.
  if saltadas.size()>1:d.anuncio="¡%d OLEADAS ARRASADAS!  %d DEMONIOS"%[saltadas.size(),caidos]
- else:d.anuncio="¡ANDÚJAR ARRASADA!  %d DEMONIOS"%caidos if caidos>0 else "¡ANDÚJAR ARRASADA!"
+ else:d.anuncio=("¡EL CERRO ARRASADO!" if d.al_aire else "¡ANDÚJAR ARRASADA!")+("  %d DEMONIOS"%caidos if caidos>0 else "")
  d.aviso=3.
 # Las oleadas que vienen también caen, con sus jefes. La última misa se pelea.
 func arrasar(sim,d,p):
@@ -333,7 +334,7 @@ func orientar(cam:Camera3D):
   m.material_override.set_shader_parameter("fuerza",1.-smoothstep(aerea-T_VUELTA,aerea-T_VUELTA*.3,t))
 func vista_lejana(g,si:bool):
  lejos=si
- if g.sim.arcade.iglesia and si:lejos=false;return
+ if g.sim.arcade.bajo_techo() and si:lejos=false;return
  g.camera.far=VISTA_ALTA if si else VISTA
  Lava.alcance(g.city,g.camera.far)
 

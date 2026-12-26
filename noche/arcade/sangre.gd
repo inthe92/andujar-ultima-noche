@@ -159,7 +159,7 @@ func suelo(g,p:Vector3,tam:float,celda:int,giro:=INF):
  if absf(y-p.y)>1.2:return
  var b=Basis(Vector3.UP,giro if giro<INF else azar.randf_range(-PI,PI))*Basis(Vector3.RIGHT,-PI*.5)
  # En un faldón la mancha se acuesta sobre la teja.
- var n:Vector3=nivel.tejados.normal_en(p) if y>7. and nivel.get("tejados")!=null else Vector3.UP
+ var n:Vector3=nivel.tejados.normal_en(p) if (y>7. or nivel.get("ladera")==true) and nivel.get("tejados")!=null else Vector3.UP
  if n.y<.999:b=Basis(Quaternion(Vector3.UP,n))*b
  poner(b.scaled_local(Vector3(tam,tam,1.)),Vector3(p.x,y,p.z)+n*.040,n,celda,0.,false)
 func poner(b:Basis,p:Vector3,n:Vector3,celda:int,chorro:float,vivo:bool):

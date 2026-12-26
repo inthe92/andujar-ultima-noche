@@ -30,7 +30,11 @@ var aguante_jefe:=1.
 static var semilla:=0 # la que comparten las pantallas de una misma partida; 0, al azar
 var victoria:=false
 var iglesia:=false
+var mirada_mapa:=0.
+var al_aire:=false # la última ola se juega sin techo (mapas con cuestas)
 var abrir_iglesia:Callable
+# Lo que depende de estar encerrado entre cuatro paredes, no de que sea el final.
+func bajo_techo()->bool:return iglesia and not al_aire
 var intervalo:=1.
 var lote:=1
 var ronda:=0
@@ -97,11 +101,19 @@ func preparar(sim):
  zonas.preparar(l)
  if l.tejados==null:tejados.preparar(l)
  else:tejados=l.tejados
- natal=Vector3(-38,0,72) # Plaza de España: 14 m libres alrededor
+ al_aire=l.get("ladera")==true
+ if al_aire:mirada_mapa=l.mirada
+ natal=l.arranque if al_aire else Vector3(-38,0,72) # Plaza de España: 14 m libres alrededor
  var origin=l.nodes.get_closest_point(natal)
  if origin<0:return
  natal=l.nodes.get_point_position(origin)
  refrescar_puntos(l)
+ if al_aire:
+  # Cada mapa trae apuntado dónde va lo suyo.
+  pickups.repartir(l,puntos)
+  acciones.preparar(l,puntos,pickups.objetos,l.sitios(l.BARRILES))
+  cofres.preparar(l,puntos,pickups.objetos,acciones.barriles,l.sitios(l.COFRES))
+  return
  pickups.preparar(l,puntos,natal)
  acciones.preparar(l,puntos,pickups.objetos)
  cofres.preparar(l,puntos,pickups.objetos,acciones.barriles)
@@ -113,6 +125,7 @@ func preparar_subidas(sim):
  tejados.colocar_subidas(natal,puntos,ocupado)
  for q in tejados.rincones(cofres.MAX_TEJADO):cofres.lista.append({"p":q,"t":0.})
 func mirada_inicial()->float:
+ if al_aire:return mirada_mapa
  for obj in pickups.objetos:
   if obj.gun==Arms.SHOTGUN:
    var delta:Vector3=obj.p-natal
@@ -255,7 +268,7 @@ func preparar_vecindad(sim,p):
  var frontera:Array[int]=[origen]
  distancias_aparicion[origen]=0.
  var cerrados={}
- var limite=RUTA_MAX if not iglesia else 24.
+ var limite=RUTA_MAX if not bajo_techo() else 24.
  # Dijkstra local: las conexiones existentes ya evitan paredes y vehículos.
  while not frontera.is_empty():
   var mejor_i=0
@@ -285,12 +298,13 @@ func seleccionar_cercano(sim,p,radio:float,jefe=false,reubicar=false,excluir=-1)
   if e.life>0 and e.id!=excluir:
    sectores[sector_aparicion(e.p,p.p)]+=1;ocupados.append(e.p)
  var frente=Vector3(sin(p.dir.x),0,-cos(p.dir.x))
- var minima=5.0 if iglesia else (7. if jefe else DIST_MIN)
- var maxima=12. if iglesia else DIST_MAX
- var ideal=8. if iglesia else (12. if jefe else 10.5)
+ var techo=bajo_techo()
+ var minima=5.0 if techo else (7. if jefe else DIST_MIN)
+ var maxima=12. if techo else DIST_MAX
+ var ideal=8. if techo else (12. if jefe else 10.5)
  # Primera corona: presión inmediata. Segunda: espacio estrecho/azotea.
  # No aparecer al otro barrio aun cuando se agoten los nodos de la primera.
- for rango in [Vector3(minima,maxima,19. if iglesia else 25.),Vector3(3.8 if iglesia else 4.5,17. if iglesia else DIST_FLEX,24. if iglesia else RUTA_MAX)]:
+ for rango in [Vector3(minima,maxima,19. if techo else 25.),Vector3(3.8 if techo else 4.5,17. if techo else DIST_FLEX,24. if techo else RUTA_MAX)]:
   var candidatos=[]
   for item in vecinos_aparicion:
    var q:Vector3=item.p
@@ -426,9 +440,9 @@ func vigilar_rezagados(sim,p,dt):
   e.watch_pos=at;e.watch_dist=distancia
   e.watch_lejos=float(e.get("watch_lejos",0.))+paso if distancia>LEJOS else 0.
   # Uno en la calle y otro en los tejados: tras unos segundos, te sigue.
-  var piso:bool=not invalido and not iglesia and absf(at.y-float(e.get("brutal_flota",0.))-p.p.y)>5.
+  var piso:bool=not invalido and not bajo_techo() and absf(at.y-float(e.get("brutal_flota",0.))-p.p.y)>5.
   e.watch_piso=float(e.get("watch_piso",0.))+paso if piso else 0.
-  e.watch_atasco=float(e.get("watch_atasco",0.))+paso if distancia>(12. if iglesia else DIST_MAX) and not avance else 0.
+  e.watch_atasco=float(e.get("watch_atasco",0.))+paso if distancia>(12. if bajo_techo() else DIST_MAX) and not avance else 0.
   if espera_reubicar>0.:continue
   if not (invalido or e.watch_lejos>=LEJOS_SEGUNDOS or e.watch_atasco>=ATASCO_SEGUNDOS or e.watch_piso>=PISO_SEGUNDOS):continue
   # No desaparecer en pantalla. Incluso si el jugador sólo gira la
@@ -511,7 +525,7 @@ func actualizar(sim,dt):
     # La ruta es libre: tras la 19 se pasa directamente a San Miguel
     # desde cualquier calle, sin obligar a atravesar la ciudad.
     if not abrir_iglesia.is_valid() or not abrir_iglesia.call():
-     anuncio="PREPARANDO SAN MIGUEL";aviso=1.5;return
+     anuncio="PREPARANDO LA ÚLTIMA MISA";aviso=1.5;return
     iglesia=true
    empezar(p)
    for q in sim.players.values():

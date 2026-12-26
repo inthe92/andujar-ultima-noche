@@ -72,9 +72,9 @@ func acercar_barriles(sim,d,p):
   for s in sitios.slice(0,24):
    if frente.dot((s.p-p.p).normalized())>0. and sim.level.visible(p.p+Vector3.UP*1.4,s.p+Vector3.UP*.7):continue
    b.p=s.p;lados[s.lado]=lados.get(s.lado,0)+1;break
-func preparar(level,puntos:Array,objetos:Array=[]):
+func preparar(level,puntos:Array,objetos:Array=[],anclas:Array=ANCLAS):
  barriles.clear();barril_desde.clear()
- for anchor in ANCLAS:
+ for anchor in anclas:
   var opciones=puntos.filter(func(q):return q.distance_to(anchor)<12. and sitio_barril(level,q,objetos) and not barriles.any(func(b):return b.p.distance_squared_to(q)<16.))
   if opciones.is_empty():continue
   opciones.sort_custom(func(a,b):return a.distance_squared_to(anchor)<b.distance_squared_to(anchor))

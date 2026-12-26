@@ -83,7 +83,7 @@ func cambios(sim,v:Dictionary,antes:Dictionary)->Array:
  return [r,idas]
 func escribir(sim,partida:int,semilla:int,oidos:Array)->PackedByteArray:
  preparar_refs(sim)
- var d=sim.arcade;var m={"a":oidos,"t":sim.tick,"n":partida,"s":semilla,"i":d.iglesia,"f":sim.finished,"r":sim.timer}
+ var d=sim.arcade;var m={"a":oidos,"t":sim.tick,"n":partida,"s":semilla,"i":d.iglesia,"z":"santuario" if d.al_aire else "plaza","f":sim.finished,"r":sim.timer}
  var q={};var de=objetos(d)
  for ruta in de:
   var o=de[ruta]

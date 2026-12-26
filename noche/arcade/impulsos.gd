@@ -53,6 +53,8 @@ func robusto(p:Vector3,dir:Vector3)->bool:
 func preparar(l,puntos:Array,natal:Vector3,recogidas:Array=[]):
  nivel=l;pads.clear();componente.clear()
  for q:Vector3 in puntos:componente[nivel.nodes.get_closest_point(q)]=true
+ # Otros mapas traen sus saltos medidos.
+ if "saltos" in l:pads=l.saltos.duplicate(true);return
  for anchor in ANCLAS:
   if pads.size()>=5:break
   # Los puntos ya medidos se revalidan en tiempo de arranque. Buscar de
@@ -125,7 +127,7 @@ func activar(p,landed:bool,dt:float,axes:Vector2,yaw:float)->bool:
     for row in nivel.tejados.subidas:
      if Vector2(p.p.x-row.p.x,p.p.z-row.p.z).length()>=RADIO*.95 or absf(p.p.y-row.p.y)>=.22:continue
      p.v=row.v;p.vy=row.vy;p.impulso_aire=true;p.impulso_fijo=true;p.impulso_cool=.8
-     p.leaps+=1;p.msg="¡A LOS TEJADOS!";p.note=1.2
+     p.leaps+=1;p.msg=row.get("msg","¡A LOS TEJADOS!");p.note=1.2
      return true
  return false
 func control(p,axes:Vector2,yaw:float,dt:float):

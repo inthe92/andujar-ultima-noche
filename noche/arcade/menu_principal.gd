@@ -10,6 +10,8 @@ var volumen=10
 var persistir=true
 var stick_menu=Vector2.ZERO
 var prefs_ruta=PERFIL
+var mapa_nuevo="" # el que se acaba de elegir
+var mapa_coop="plaza"
 var leyenda=0 # página abierta del archivo
 var cuadro=Rect2() # leyenda destacada de la portada; también se toca
 
@@ -86,7 +88,11 @@ func opciones(g)->Array:
   for ip in g.coop.hallados.keys().slice(0,3):
    var s=g.coop.hallados[ip]
    salas.append({"id":"unirse_coop","ip":ip,"activo":s.n<g.Coop.MAXIMO,"txt":"%s · %d DE %d · OLEADA %d"%[s.nombre,s.n,g.Coop.MAXIMO,maxi(1,s.ola)]})
+  if g.mapas.abiertos().size()>1:salas.insert(1,{"id":"mapa_coop","txt":"MAPA · "+g.Mapas.ficha(mapa_coop).nombre,"ajuste":true})
   salas.append({"id":"ip_coop","txt":"UNIRSE POR DIRECCIÓN"});salas.append({"id":"volver","txt":"VOLVER"});return salas
+ if vista=="mapas":
+  var filas=range(g.Mapas.ORDEN.size()).map(func(i):return {"id":"mapa","n":i,"mapa":g.Mapas.ORDEN[i].id,"txt":g.Mapas.ORDEN[i].nombre,"cerrado":not g.mapas.abierto(i)})
+  filas.append({"id":"volver","txt":"VOLVER"});return filas
  if vista=="confirmar":return [{"id":"si","txt":"CONFIRMAR"},{"id":"no","txt":"CANCELAR"}]
  if vista=="ajustes":
   var a=[{"id":"vol","txt":"VOLUMEN · %d%%"%(volumen*10),"ajuste":true},
@@ -150,6 +156,15 @@ func rectangulo(g,i:int)->Rect2:
  if vista=="coop":
   var ancho=minf(w*.9,560.);var alto=clampf(h*.095,42.,62.)
   return Rect2((w-ancho)*.5,h*(.34 if w>=h else .30)+i*(alto+8.),ancho,alto)
+ if vista=="mapas":
+  # Un cartel por mapa: al lado en apaisado, uno encima de otro en vertical.
+  var n=cant-1;var boton=clampf(h*.085,40.,54.)
+  if i==n:return Rect2(w*.5-minf(w*.4,170.),h*.975-boton,minf(w*.8,340.),boton)
+  if w>=h:
+   var hueco=clampf(w*.014,8.,20.);var ancho=minf((w*.96-hueco*(n-1))/n,h*.56);var alto=h*.935-boton-h*.17-26.
+   return Rect2(w*.5-(ancho*n+hueco*(n-1))*.5+i*(ancho+hueco),h*.17,ancho,alto)
+  var libre=h*.965-boton-h*.125-34.;var alto=minf((libre-12.*(n-1))/n,w*.92/1.25)
+  return Rect2(w*.04,h*.125+i*(alto+12.),w*.92,alto)
  if vista=="confirmar":
   var ancho=minf(w*.43,280.) if w>=h else w*.76
   var alto=clampf(h*.10,44.,62.)
@@ -192,7 +207,7 @@ func vertical(g,dir:int):
   elif destino>=n-2:destino=n-1
   elif destino<0:destino=n-1
   seleccionado=destino;aviso="";return
- if vista=="principal" and g.state=="title" and con_coop(g):al_lado(g,Vector2(0,dir));return
+ if vista=="mapas" or (vista=="principal" and g.state=="title" and con_coop(g)):al_lado(g,Vector2(0,dir));return
  if vista=="principal" and g.state=="title":
   var destino:int
   if ancho:destino=(2+seleccionado*2) if seleccionado<2 else (0 if seleccionado<4 else 1)
@@ -217,7 +232,9 @@ func al_lado(g,dir:Vector2):
 # A los lados: pasa página, cambia un ajuste o va a la opción de al lado.
 func horizontal(g,dir:int):
 
- if vista=="principal" and g.state=="title" and con_coop(g):al_lado(g,Vector2(dir,0))
+ if vista=="mapas" and seleccionado<opciones(g).size()-1:
+  seleccionado=posmod(seleccionado+dir,opciones(g).size()-1);aviso=""
+ elif vista=="principal" and g.state=="title" and con_coop(g):al_lado(g,Vector2(dir,0))
  elif vista=="leyendas":pasar(dir);seleccionado=1 if dir>0 else 0
  elif vista=="ajustes" and opciones(g)[seleccionado].get("ajuste",false):activar(g,seleccionado,dir)
  else:mover(g,dir)
@@ -277,7 +294,7 @@ func activar(g,i:int,direccion:int=0):
   "taberna":abrir_taberna()
   "coop":vista="coop";seleccionado=0;aviso=""
   "crear_coop":
-   if not g.crear_coop():aviso="No se ha podido abrir la partida."
+   if not g.crear_coop(mapa_coop):aviso="No se ha podido abrir la partida."
   "unirse_coop":conectar(g,fila.ip)
   "ip_coop":pedir_ip(g)
   "cancelar_coop":g.cerrar_coop();aviso=""
@@ -294,8 +311,14 @@ func activar(g,i:int,direccion:int=0):
   "ajustes":vista="ajustes";seleccionado=0;aviso=""
   "volver","no":reiniciar(g)
   "nueva":
+   vista="mapas";seleccionado=maxi(0,opciones(g).map(func(f):return f.get("mapa","")).find(g.mapa));aviso=""
+  "mapa":
+   if fila.cerrado:aviso=g.mapas.motivo(fila.n);g.audio("recoge",-14.,.5);return
+   mapa_nuevo=fila.mapa
    if g.checkpoint_disponible():pedir_confirmacion("nueva")
-   else:g.iniciar_arcade(false)
+   else:g.iniciar_arcade(false,mapa_nuevo)
+  "mapa_coop":
+   var claves=g.mapas.abiertos();mapa_coop=claves[posmod(claves.find(mapa_coop)+paso,claves.size())]
   "continuar_guardado":g.iniciar_arcade(true)
   "continuar":g.clear_input();g.begin()
   "guardar":
@@ -308,7 +331,7 @@ func activar(g,i:int,direccion:int=0):
   "si":
    var accion=confirmar
    reiniciar(g)
-   if accion=="nueva":g.iniciar_arcade(false)
+   if accion=="nueva":g.iniciar_arcade(false,mapa_nuevo)
    elif accion=="salir_menu":g.volver_menu_arcade()
 
 func conectar(g,ip:String):

@@ -43,8 +43,8 @@ func dibujar_records(g,w:float,y:float,paso:float,final:bool):
 
 func ruta(g,d)->String:
  if g.sim.visita_iglesia:return "SAN MIGUEL · OLEADA EN PAUSA"
- if d.iglesia:return "SAN MIGUEL · "+("SUPERVIVENCIA INFINITA" if d.victoria else "ÚLTIMA MISA")
- return barrio(g)+" · CIUDAD ABIERTA"
+ if d.iglesia:return ("EL SANTUARIO · " if d.al_aire else "SAN MIGUEL · ")+("SUPERVIVENCIA INFINITA" if d.victoria else "ÚLTIMA MISA")
+ return barrio(g)+("" if d.al_aire else " · CIUDAD ABIERTA")
 
 # Avisos bajo la cabecera, uno debajo de otro: jefe, anuncio, poderes y, si no
 # hay nada más urgente, la calle.
@@ -79,6 +79,7 @@ func dibujar(g):
  decor.empezar(g)
  if g.state!="title" or g.menu_arcade.vista!="principal":portada=null;cielo=null
  if g.menu_arcade.vista!="taberna" or g.state!="title":taberna=null
+ if g.state!="title" or g.menu_arcade.vista!="mapas":carteles.clear()
  if g.state!="title":archivo.soltar()
  var d=g.sim.arcade
  if d==null:return
@@ -194,7 +195,8 @@ func filas_menu(g,w:float,h:float):
   var marcado=i==m.seleccionado and vale
   var cuerpo=clampi(int(r.size.y*.44),15,22)
   var partes=String(fila.txt).split(" · ")
-  if m.vista!="ajustes" or partes.size()<2:
+  if fila.id=="mapa":cartel_mapa(g,r,fila,marcado);continue
+  if (m.vista!="ajustes" and not fila.get("ajuste",false)) or partes.size()<2:
    boton(g,r,fila.txt,ALMA if vale else decor.APAGADO,marcado,cuerpo);continue
   # Ajustes: nombre a la izquierda y valor a la derecha. − y + quedan cada
   # uno en la mitad de la fila que los activa.
@@ -207,7 +209,40 @@ func filas_menu(g,w:float,h:float):
   decor.rotulo(g,partes[0],Rect2(d.position,Vector2(d.size.x*.74,d.size.y)),cuerpo,ORO if marcado else ALMA,-1)
   decor.rotulo(g,partes[1],Rect2(d.position+Vector2(d.size.x*.74,0.),Vector2(d.size.x*.26,d.size.y)),cuerpo,decor.TENUE if partes[1]=="NO" else ORO,1)
  if not m.aviso.is_empty():
-  decor.texto_fino(g,m.aviso,w*.5,h*.712 if g.state=="title" else final+24.,w*.94,clampi(int(h*.032),14,18),ORO)
+  decor.texto_fino(g,m.aviso,w*.5,(m.rectangulo(g,filas.size()-2).end.y+24. if m.vista=="mapas" else (h*.712 if g.state=="title" else final+24.)),w*.94,clampi(int(h*.032),14,18),ORO)
+
+# Elegir mapa: la estampa llena el cartel y el nombre va en su faldón.
+const CARTELES="res://noche/arcade/recursos_propios/mapas/"
+var carteles:Dictionary={}
+func cartel_mapa(g,r:Rect2,fila:Dictionary,marcado:bool):
+ var ficha:Dictionary=g.Mapas.ORDEN[fila.n];var espera:bool=fila.mapa.is_empty()
+ if not carteles.has(fila.mapa):carteles[fila.mapa]=null if espera else load(CARTELES+fila.mapa+".webp")
+ decor.panel(g,r,marcado)
+ var d=r.grow(-minf(r.size.x,r.size.y)*.035-6.);var tex:Texture2D=carteles[fila.mapa]
+ if tex:
+  var tam=tex.get_size();var k=maxf(d.size.x/tam.x,d.size.y/tam.y);var de=d.size/k
+  decor.trozo(tex,d,Rect2((tam-de)*.5,de),Color(.20,.17,.18) if fila.cerrado else (Color.WHITE if marcado else Color(.62,.57,.57)))
+ var cuerpo=clampi(int(minf(d.size.x*.105,d.size.y*.17)),16,32);var faldon=cuerpo*2.3
+ if fila.cerrado:
+  var c=Vector2(d.get_center().x,d.position.y+(d.size.y-faldon)*.5)
+  if espera:decor.titulo(g,"?",c.x,c.y+cuerpo*.9,d.size.x*.5,int(cuerpo*2.4),decor.APAGADO)
+  else:candado(g,c-Vector2(0,minf(cuerpo*1.25,(d.size.y-faldon)*.22)*.62),minf(cuerpo*1.25,(d.size.y-faldon)*.22),g.mapas.llevas(fila.n),ficha.previos)
+ decor.mancha(Rect2(d.position.x,d.end.y-faldon,d.size.x,faldon),Color("#0b0706d9"))
+ decor.titulo(g,fila.txt,d.get_center().x,d.end.y-faldon+cuerpo*1.12,d.size.x*.96,cuerpo,decor.TENUE if fila.cerrado else (ORO if marcado else ALMA))
+ var lema:String="COMPLETADO" if g.mapas.hechos.has(fila.mapa) else ("Completa los %d anteriores"%ficha.previos if fila.cerrado and not espera else ficha.lema)
+ decor.texto_fino(g,lema,d.get_center().x,d.end.y-cuerpo*.44,d.size.x*.95,clampi(int(cuerpo*.64),13,19),ALMA if marcado else decor.TENUE)
+# Candado de hierro y, debajo, un rombo por cada mapa que hay que completar.
+func candado(_g,c:Vector2,r:float,llevas:int,total:int):
+ var hierro=Color("#8d8378");var sombra=Color("#0b0706")
+ for par in [[r*.62,sombra,r*.42],[r*.62,hierro,r*.26]]:
+  var ant=c+Vector2(-par[0],-r*.1)
+  for i in range(1,13):
+   var a=PI-PI*i/12.;var q=c+Vector2(cos(a)*par[0],-r*.38-sin(a)*r*.62)
+   decor.linea(ant,q,par[1],par[2]);ant=q
+  decor.linea(ant,c+Vector2(par[0],-r*.1),par[1],par[2])
+ decor.mancha(Rect2(c.x-r*1.06,c.y-r*.26,r*2.12,r*1.52),sombra);decor.mancha(Rect2(c.x-r*.96,c.y-r*.16,r*1.92,r*1.32),hierro)
+ decor.rombo(c+Vector2(0,r*.40),r*.30,sombra);decor.linea(c+Vector2(0,r*.4),c+Vector2(0,r*.92),sombra,r*.2)
+ for i in total:decor.rombo(c+Vector2((i-(total-1)*.5)*r*.95,r*2.0),r*.30,ORO if i<llevas else Color("#4a4038"))
 
 # Losa que abraza las opciones y su cabecera, siempre dentro de la pantalla.
 func losa_menu(g,w:float,h:float,arriba:float,abajo:float,margen:float):
@@ -246,6 +281,10 @@ func dibujar_menu_arcade(g,w:float,h:float):
   if not is_instance_valid(m.casilla):
    decor.texto_fino(g,"De dos a cuatro, en la misma red o por dirección.",cx,h*.225,w*.86,20,ALMA)
    decor.texto_fino(g,"Conectando…" if g.net else ("Buscando partidas en tu red…" if g.coop.hallados.is_empty() else "Partidas en tu red:"),cx,h*.285,w*.86,17,decor.TENUE)
+ elif m.vista=="mapas":
+  var cuerpo=clampi(int(minf(w,h)*.088),30,46)
+  decor.texto_fino(g,"ELIGE MAPA",cx,h*(.115 if h<w else .085),w*.9,cuerpo,ORO)
+  decor.filete(cx,h*(.142 if h<w else .102),minf(w*.6,320.))
  elif m.vista=="confirmar":
   losa_menu(g,w,h,h*.21,34.,40.)
   decor.texto_fino(g,"¿SEGURO?",cx,h*.335,w*.9,40,decor.SANGRE)
@@ -274,7 +313,7 @@ func dibujar_final(g,d,w:float,h:float):
  decor.losa(g,Rect2(cx-ancho*.5,h*.13,ancho,minf(h-6.,ultimo.end.y+28.)-h*.13),false)
  var cara=minf(h*.20,120.)
  decor.retrato(g,Rect2(cx-cara*.5,h*.13-cara*.5,cara,cara))
- decor.texto_fino(g,"¡ANDÚJAR CONQUISTADA!" if ganada else "TE HAS QUEDADO SECO",cx,h*.315,ancho-24.,clampi(int(h*.082),32,48),ORO if ganada else decor.SANGRE)
+ decor.texto_fino(g,g.Mapas.ficha(g.mapa).final if ganada else "TE HAS QUEDADO SECO",cx,h*.315,ancho-24.,clampi(int(h*.082),32,48),ORO if ganada else decor.SANGRE)
  decor.filete(cx,h*.356 if w>h else h*.342,ancho*.6)
  decor.texto_fino(g,decor.miles(d.puntuacion)+" PUNTOS",cx,h*.432 if w>h else h*.405,ancho-24.,36,ALMA)
  var datos=[["OLA",d.ronda],["BAJAS",g.killed],["RACHA",d.mejor_combo]]

@@ -141,11 +141,16 @@ static func montar(g):
  if not nivel or nivel.decorado.is_empty() or g.city.has_node("DecoradoInfernal"):return
  for n in g.find_children("*","Sprite3D",true,false):
   if n.get_script() and n.get_script().resource_path.ends_with("hoguera_volumen.gd"):n.hide()
+ var piezas=lote(nivel.decorado,g.city.heat);g.city.add_child(piezas)
+ var figuras=nivel.decorado.filter(func(s):return s.has("figura")).size()
+ print("ARCADE DECORADO INFERNAL · ",nivel.decorado.filter(func(s):return s.get("tipo",-1)>=0 and s.r>0.).size()," piras · ",figuras," ajusticiados · ",piezas.multimesh.instance_count," planos en un lote")
+# Cualquier mapa que traiga su tabla de piras y ajusticiados se dibuja con esto.
+static func lote(decorado:Array,calor)->MultiMeshInstance3D:
  var piezas:Array=[]
  var poner=func(p:Vector3,tam:Vector2,hoja:int,celda:int,fase:float,delante:float,lado:=0.,cuelga:=0.):
   piezas.append([Transform3D(Basis.from_scale(Vector3(tam.x,tam.y,1.)),p),Color(hoja,celda,fase,delante),Color(lado,cuelga,0.,1.)])
- for i in nivel.decorado.size():
-  var s=nivel.decorado[i];var fase=fmod(i*.381966,1.);var espejo:int=100 if fase>.5 else 0
+ for i in decorado.size():
+  var s=decorado[i];var fase=fmod(i*.381966,1.);var espejo:int=100 if fase>.5 else 0
   if s.has("figura"):
    var baja=UP*FIGURA_M.y if s.has("cuelga") else UP*.05
    poner.call(s.p-baja,FIGURA_M,FIGURA,s.figura+espejo,fase,0.,0.,1. if s.has("cuelga") else 0.);continue
@@ -168,12 +173,10 @@ static func montar(g):
  var quad=QuadMesh.new();quad.size=Vector2.ONE
  var mat=ShaderMaterial.new();mat.shader=preload("res://noche/arcade/decorado_infernal.gdshader")
  mat.set_shader_parameter("pilas",load(RUTA+"piras.png"));mat.set_shader_parameter("llamas",load(RUTA+"piras_llamas.png"));mat.set_shader_parameter("figuras",load(RUTA+"ajusticiados.png"))
- mat.set_shader_parameter("heat",g.city.heat);mat.set_shader_parameter("noche_cine",1.);mat.set_shader_parameter("paleta_arcade",1.)
+ mat.set_shader_parameter("heat",calor);mat.set_shader_parameter("noche_cine",1.);mat.set_shader_parameter("paleta_arcade",1.)
  quad.material=mat
  var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_custom_data=true;mm.use_colors=true;mm.mesh=quad;mm.instance_count=piezas.size()
  for i in piezas.size():
   mm.set_instance_transform(i,piezas[i][0]);mm.set_instance_custom_data(i,piezas[i][1]);mm.set_instance_color(i,piezas[i][2])
- var lote=MultiMeshInstance3D.new();lote.name="DecoradoInfernal";lote.multimesh=mm;lote.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;lote.extra_cull_margin=6.
- g.city.add_child(lote)
- var figuras=nivel.decorado.filter(func(s):return s.has("figura")).size()
- print("ARCADE DECORADO INFERNAL · ",nivel.decorado.filter(func(s):return s.get("tipo",-1)>=0 and s.r>0.).size()," piras · ",figuras," ajusticiados · ",piezas.size()," planos en un lote")
+ var m=MultiMeshInstance3D.new();m.name="DecoradoInfernal";m.multimesh=mm;m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;m.extra_cull_margin=6.
+ return m

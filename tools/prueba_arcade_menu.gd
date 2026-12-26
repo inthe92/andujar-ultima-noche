@@ -60,7 +60,7 @@ func run():
  for res in [Vector2i(1053,486),Vector2i(486,1053),Vector2i(1280,800)]:
   await resize(res);check(layout_ok(),"Ajustes sin solapes "+str(res));await foto("ajustes-"+str(res.x))
  tap(idx("volver"));check(g.state=="title" and g.menu_arcade.vista=="principal","Volver de ajustes conserva título")
- tap(idx("nueva"));check(g.state=="play","Nueva partida sin punto")
+ tap(idx("nueva"));check(g.menu_arcade.vista=="mapas" and g.state=="title","Nueva partida pide mapa");tap(0);check(g.state=="play" and g.mapa=="plaza","Nueva partida sin punto")
  g.stop("pause");tap(idx("guardar"));check(not g.checkpoint_disponible() and g.menu_arcade.aviso.contains("Termina"),"Guardar durante combate no inventa punto")
  var d=g.sim.arcade;var p=g.sim.players[1];p.hp=64
  d.ronda=1;d.superadas=0;d.pausa=0.;d.pendientes=0;d.jefe_derrotado=true;g.sim.enemies.clear();d.tras_tick(g.sim)
@@ -70,10 +70,10 @@ func run():
  g.stop("pause");tap(idx("salir_menu"));check(g.menu_arcade.vista=="confirmar","Salir al menú solicita confirmación")
  tap(idx("no"));check(g.state=="pause","Cancelar mantiene partida")
  tap(idx("salir_menu"));tap(idx("si"));check(g.state=="title" and g.checkpoint_disponible(),"Salir confirmado preserva punto y vuelve a título")
- tap(idx("nueva"));check(g.menu_arcade.vista=="confirmar","Nueva partida protegida si hay guardado")
+ tap(idx("nueva"));tap(0);check(g.menu_arcade.vista=="confirmar","Nueva partida protegida si hay guardado")
  tap(idx("no"));check(g.checkpoint_disponible() and g.state=="title","Cancelar conserva guardado")
  tap(idx("continuar_guardado"));check(g.state=="play" and g.sim.players[1].hp==64 and g.sim.arcade.superadas==1,"Continuar restaura punto real")
- g.stop("pause");tap(idx("salir_menu"));tap(idx("si"));tap(idx("nueva"));tap(idx("si"));check(g.state=="play" and not FileAccess.file_exists(ruta) and g.sim.arcade.ronda==0,"Nueva confirmada borra punto")
+ g.stop("pause");tap(idx("salir_menu"));tap(idx("si"));tap(idx("nueva"));tap(0);tap(idx("si"));check(g.state=="play" and not FileAccess.file_exists(ruta) and g.sim.arcade.ronda==0,"Nueva confirmada borra punto")
  g.pad_input.sensitivity[0]=old;g.pad_input.invert=inv;g.pad_input.ayuda_apuntado=asistencia
  g.queue_free();await process_frame
  print("ARCADE MENU · ",errores," fallos");quit(errores)

@@ -9,7 +9,7 @@ const UP=Vector3.UP
 const PUERTO=24589
 const FARO=24588 # donde se anuncian las partidas de la red local
 const SENA="ANDOOMJAR"
-const VERSION=1 # sube si cambia lo que viaja: no se mezclan versiones
+const VERSION=2 # sube si cambia lo que viaja: no se mezclan versiones
 const MAXIMO=4
 const CADA=3 # pasos entre copias: veinte por segundo
 const CAIDA=14. # segundos en el suelo
@@ -189,7 +189,7 @@ func recibir(g,bytes:PackedByteArray):
   # Partida nueva: mismo mapa, mismos sitios. Y desde la primera copia entera.
   if not m.q.has("/ronda"):return
   partida=m.n;semilla=m.s;completo=true
-  g.preparar_invitado(m.s)
+  g.cambiar_mapa(str(m.get("z","plaza")));g.preparar_invitado(m.s)
  if m.i and not g.sim.arcade.iglesia:
   if g.entrar_iglesia_arcade():g.sim.arcade.iglesia=true
  espejo.aplicar(g.sim,m,yo,func(e):g.sim.arcade.demonios.registrar_muerte(e))

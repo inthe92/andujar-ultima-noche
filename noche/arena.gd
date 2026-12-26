@@ -97,6 +97,42 @@ func remate_tercera_activo()->bool:
 func remate_congelado()->bool:
 	return arcade_mode and not net and state=="play" and sim!=null and sim.players.has(1) and sim.players[1].hp>0 and float(sim.players[1].get("arcade_remate_fx",0.))>0. and int(sim.players[1].get("arcade_remate_seq",0))>0
 
+# --- Mapas del Arcade -----------------------------------------------------------
+# Se elige al empezar y dura toda la partida, con sus veinte oleadas. La ciudad
+# siempre está cargada; el otro mapa se levanta la primera vez que se pide.
+const Mapas=preload("res://noche/arcade/mapas.gd")
+var mapas=Mapas.new() # en memoria mientras no se indique archivo
+const DE_CIUDAD=["TejadosArcade","SubidasArcade","NaranjosIncendioArcade","CiudadMalditaArcade","DecoradoInfernal"]
+const DE_SANTUARIO=["Santuario","SubidasSantuario"]
+var mapa:="plaza"
+var ciudad
+var santuario
+var escenario:Array=[] # lo que se ve de la ciudad: [nodo, visible]
+var ciudad_oculta:=false
+# Quien llama prepara la partida después.
+func cambiar_mapa(id:String)->bool:
+	if not arcade_mode or id==mapa or not Mapas.existe(id) or district==null:return false
+	if ciudad==null:ciudad=district
+	if id=="santuario" and santuario==null:santuario=preload("res://noche/arcade/santuario.gd").new()
+	mapa=id
+	district=santuario if id=="santuario" else ciudad
+	return true
+func vestir_mapa():
+	var fuera=mapa!="plaza"
+	if fuera and not city.has_node("Santuario"):city.add_child(preload("res://noche/arcade/santuario_obra.gd").montar(santuario))
+	for n in DE_SANTUARIO:
+		if city.has_node(n):city.get_node(n).visible=fuera
+	if fuera==ciudad_oculta:return
+	ciudad_oculta=fuera
+	for fila in escenario:
+		if not is_instance_valid(fila[0]):continue
+		if fuera:fila[1]=fila[0].visible
+		fila[0].visible=false if fuera else fila[1]
+		if fila[0].owner==self:fila[0].process_mode=Node.PROCESS_MODE_DISABLED if fuera else Node.PROCESS_MODE_INHERIT
+	for n in DE_CIUDAD:
+		if city.has_node(n):city.get_node(n).visible=not fuera
+	if carnage.sangre:carnage.sangre.iluminar(city.get_node("Santuario").get_meta("calor") if fuera else city.heat)
+
 func draw_arena(town):
 	sim.level.render(town)
 	if district:preload("res://noche/objetos.gd").dress($Centro,town.heat)
@@ -111,6 +147,8 @@ func _ready():
 		if not Array(opts).any(func(arg):return arg in ["--solo","--bot","--review","--net-test"]) and "--script" not in OS.get_cmdline_args():
 			checkpoint_arcade=preload("res://noche/arcade/checkpoint.gd").new()
 			taberna=taberna.get_script().new(taberna.ARCHIVO)
+			mapas=Mapas.new(Mapas.ARCHIVO)
+			mapas.todo_abierto="--mapas-abiertos" in OS.get_cmdline_args()
 			preload("res://noche/arcade/leyendas.gd").recordar("user://arcade-leyendas.json")
 		clasico_arcade=preload("res://noche/arcade/clasico.gd").new(not Array(opts).any(func(arg):return arg in ["--solo","--bot","--review","--net-test"]))
 		pad_input.clasico=clasico_arcade.activo
@@ -191,6 +229,8 @@ func _ready():
 	if arcade_mode:
 		sim.activar_arcade(false)
 		arcade_hud=preload("res://noche/arcade/hud.gd").new()
+		# Quien ya ganó cuando sólo estaba la ciudad la tiene completada.
+		if not mapas.ruta.is_empty() and arcade_hud.records.datos.victoria_ms>0:mapas.completar("plaza")
 		hud_font=arcade_hud.decor.font # una sola tipografía en todo Arcade
 		voces_arcade=preload("res://noche/arcade/voces_zombis.gd").new()
 		add_child(voces_arcade)
@@ -342,6 +382,9 @@ func prepare():
 	enemy_sounds.clear()
 	var previous=sim
 	if arcade_mode and previous and previous.arcade:previous.arcade.naranjos.desmontar()
+	if arcade_mode and escenario.is_empty():
+		for n in city.get_children()+get_children().filter(func(n):return n.owner==self):
+			if n is Node3D and n!=city.cam:escenario.append([n,n.visible])
 	sim=Match.new(district,sin_npc and not pvp)
 	if arcade_mode:
 		sim.activar_arcade()
@@ -355,12 +398,12 @@ func prepare():
 			puerta_arcade.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 			puerta_arcade.visibility_range_end=18.
 			city.add_child(puerta_arcade)
-			puerta_arcade.position=entrada_san_miguel()+Vector3.UP*2.35
-		puerta_arcade.show()
+			if mapa=="plaza":puerta_arcade.position=entrada_san_miguel()+Vector3.UP*2.35
+		puerta_arcade.visible=mapa=="plaza"
 		if sim.impulsos and city.is_inside_tree():sim.impulsos.montar(city)
 		if city.is_inside_tree():
-			sim.arcade.zonas.montar(city);sim.arcade.tejados.montar(city,city.heat);preload("res://noche/arcade/mar_lava.gd").montar(city,district)
-			sim.arcade.naranjos.montar(city,$Centro,district)
+			sim.arcade.zonas.montar(city);sim.arcade.tejados.montar(city,city.heat);if not city.has_node("MarLava"):preload("res://noche/arcade/mar_lava.gd").montar(city,ciudad if ciudad else district)
+			if mapa=="plaza":sim.arcade.naranjos.montar(city,$Centro,district)
 			sim.arcade.resaca.montar(city)
 			sim.arcade.pentagramas.montar(city)
 			sim.arcade.cohetes.montar(city)
@@ -371,6 +414,7 @@ func prepare():
 			sim.arcade.demonios.montar(city);ejecucion.montar(city)
 			sim.arcade.demonios.precargar_inicial()
 			sim.arcade.acciones.montar(city,city.cam)
+			vestir_mapa()
 		facing=2.46
 	if district and sim.empty_city and (encuentros_aislados or story_view) and not tour:
 		if story_view:
@@ -488,14 +532,15 @@ func checkpoint_siguiente()->int:
 	return checkpoint_arcade.siguiente() if checkpoint_disponible() else 1
 
 # Misma elección explícita para teclado, ratón, mando y pantalla táctil.
-func iniciar_arcade(continuar:bool):
+func iniciar_arcade(continuar:bool,donde:=""):
 	if not arcade_mode or state not in ["title","dead","won"]:return
 	if net:
 		# Otra ronda con los mismos: sólo la abre quien creó la partida.
 		if client:menu_arcade.aviso="Empieza quien creó la partida.";return
 		sim.arcade.semilla=(randi()&0x3fffffff)|1;coop.semilla=sim.arcade.semilla
 		prepare();empezar_coop();return
-	if state in ["dead","won"]:prepare()
+	if continuar and checkpoint_disponible():donde=checkpoint_arcade.mapa()
+	if cambiar_mapa(donde) or state in ["dead","won"]:prepare()
 	var recuperado=false
 	if continuar and checkpoint_disponible():
 		recuperado=checkpoint_arcade.restaurar(sim)
@@ -639,8 +684,9 @@ func disconnected():
 # --- Cooperativo ---------------------------------------------------------------
 # El guardado en solitario se aparta mientras dura: jugar en compañía ni lo
 # continúa, ni lo pisa, ni lo cobra.
-func crear_coop()->bool:
+func crear_coop(donde:="")->bool:
 	if not arcade_mode or net:return false
+	cambiar_mapa(donde)
 	guardado_aparte=checkpoint_arcade;checkpoint_arcade=null
 	sim.arcade.semilla=(randi()&0x3fffffff)|1
 	network("")
@@ -799,7 +845,7 @@ func cerrar_san_miguel():
 	say("SAN MIGUEL · JARDINES",1.3)
 
 func actualizar_puerta_arcade():
-	if not arcade_mode or net or sim.finished or sim.arcade.iglesia or state!="play" or map:return
+	if not arcade_mode or net or sim.finished or sim.arcade.iglesia or state!="play" or map or mapa!="plaza":return
 	var p=sim.players[1]
 	if p.hp<=0:return
 	if sim.visita_iglesia:
@@ -862,7 +908,25 @@ func salir_visita_arcade():
 	clear_input()
 	say("VUELTA A LA CALLE",1.3)
 
+# En el Santuario la última misa es en su propia iglesia, sin techo y con el
+# cerro entero abierto: mismo mapa, sólo se limpia la calle y se entra en la nave.
+func entrar_ruina()->bool:
+	var d=sim.arcade
+	d.natal=district.entrada_final;d.refrescar_puntos(district)
+	sim.enemies.clear();sim.bolts.clear();sim.drops.clear()
+	for q in sim.players.values():
+		var primero=is_same(q,sim.players[1])
+		if primero or not client:q.p=district.entrada_final if primero else Coop.hueco(sim,district.entrada_final)
+		q.v=Vector3.ZERO;q.vy=0.;q.impulso_aire=false;q.arcade_roll=0.;q.safe=maxf(q.safe,1.5);q.arcade_escudo=-1;q.arcade_escudo_hp=0
+		if not client and q.hp<=0:q.hp=60;q.arcade_suelo=0.
+	sim.players[1].dir=Vector2(PI*.5,0.);yaw=PI*.5;pitch=0.
+	if net and not client:coop.espejo.olvidar()
+	d.acciones.granadas.clear();d.resaca.efectos.clear();d.resaca.graficos.limpiar();d.pentagramas.limpiar()
+	d.cohetes.limpiar();d.lanzallamas.limpiar();d.bomba.limpiar();d.presentacion.limpiar();d.bendiciones.balas.limpiar();d.bendiciones.mejora.limpiar();d.bendiciones.cola.clear();d.leyendas.limpiar();d.infierno.limpiar();d.grietas.limpiar()
+	carnage.reset();clear_input();enemy_sounds.clear()
+	return true
 func entrar_iglesia_arcade()->bool:
+	if mapa=="santuario":return entrar_ruina()
 	if iglesia_arcade and not sim.visita_iglesia:return true
 	if sim.visita_iglesia:salir_visita_arcade()
 	var nivel=preload("res://noche/arcade/iglesia_final.gd").new()
@@ -1513,6 +1577,8 @@ func reflect():
 	for i in crystals.size():
 		crystals[i].visible=sim.duel.cooldown[i]<=0. if pvp else not arcade_mode and not sim.empty_city and not beacon and not tour and ((not bool(bell_mask&(1<<i))) if i<3 else stage==3)
 	for i in crates.size():
+		# La ciudad deja cajas en la calle; los demás mapas no.
+		if i>=sim.items.size():crates[i].visible=false;continue
 		crates[i].visible=not (arcade_mode and sim.items[i].kind==1) and not (story_view and sim.items[i].kind in [0,1]) and not tour and not (sim.empty_city and sim.items[i].kind==2) and sim.items[i].wait<=0
 		if not district:crates[i].position=sim.items[i].p+Vector3.UP*.38
 	for j in orbs.size():
@@ -1567,6 +1633,7 @@ func reflect():
 				if checkpoint_arcade and not sim.arcade.bendiciones.antigua:checkpoint_arcade.borrar()
 			stop("dead")
 		if sim.finished:
+			if arcade_mode and sim.arcade.victoria:mapas.completar(mapa)
 			if arcade_mode and checkpoint_arcade and sim.arcade.victoria:checkpoint_arcade.borrar()
 			if arcade_mode and not net and arcade_hud:arcade_hud.guardar(sim.arcade.puntuacion,sim.arcade.ronda,sim.arcade.mejor_combo,maxi(1,roundi(sim.timer*1000.)) if sim.arcade.victoria and sim.arcade.superadas>=sim.arcade.FINAL_OLA else 0)
 			if arcade_mode and not net and sim.arcade.bendiciones.activa:taberna.cobrar(sim.arcade.zonas.creditos)
@@ -2036,6 +2103,7 @@ func arena_map(w,y):
 		for cut in district.cuts:hud.draw_line(transform*cut[0],transform*cut[1],RED,4.)
 		for tree in district.trees:hud.draw_circle(transform*district.xy(tree[0]),sc*1.35,Color("678957"))
 		for entry in [[544,621,"Ollerías"],[600,566,"Caldereros"],[477,553,"Constitución"],[578,524,"Hoyo"],[576,488,"Valenciana"],[570,442,"Truco"],[460,510,"Correos"],[469,421,"Pza. de España"],[507,449,"San Miguel"]]:
+			if mapa!="plaza":continue
 			var anchor=transform*district.pt(entry[0],entry[1])
 			txt(entry[2],anchor.x,anchor.y,12 if sc<2.3 else 14)
 	else:
@@ -2073,7 +2141,7 @@ func arena_map(w,y):
 		hud.draw_circle(pt,5,IVORY if id==me else CYAN)
 		hud.draw_line(pt,pt+Vector2.UP.rotated(sim.players[id].dir.x)*17,IVORY,3)
 	if beacon:txt("ÚLTIMO VUELO  ·  %d RESCATADOS"%stage,w*.5,23,16)
-	else:txt("CENTRO DE ANDÚJAR" if tour or sim.empty_city else "LAS TRES CAMPANAS    ·    %d / 3"%stage,w*.5,23,16)
+	else:txt(Mapas.ficha(mapa).nombre if arcade_mode else "CENTRO DE ANDÚJAR" if tour or sim.empty_city else "LAS TRES CAMPANAS    ·    %d / 3"%stage,w*.5,23,16)
 	if beacon and sim.rescue.chapter:txt("GALERÍA DEL REFUGIO",w*.5,y-25,13,CYAN)
 	elif beacon:txt("5 CIVILES · 4 BENGALAS · RESISTE 3 MIN",w*.5,y-25,13,CYAN)
 	elif not tour and not district:txt("◆ RECAMBIO",w*.5,y-25,13,HEAD_GREEN)

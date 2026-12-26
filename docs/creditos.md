@@ -99,6 +99,9 @@ La bomba «Recuerdo de Andújar», su icono y las placas naranja y azul de los p
 ### Ciudad, piras y estatua
 Monumentos, tejas, tablones, suelos, piedra de San Miguel, llamas, piras, ajusticiados y las ocho vistas del fraile del parque, generados por Sebastián con Gemini para Andoomjar. Se preparan con `tools/importar_monumentos.py`, `tools/importar_suelos.py`, `tools/importar_piedra.py` y `tools/importar_piras.py`. La estatua, su pedestal y la valla siguen fotos tomadas por Sebastián. Las láminas completas y las fotos permanecen locales.
 
+### Mapa del Santuario
+Fachada, casas de cofradías, arbolado, carretas, altar mayor, reja, retablos, murales, faroles, lámpara, candelabros, banco, escombros y paños, generados por Sebastián con Gemini para Andoomjar y preparados con `tools/importar_santuario.py`. Las láminas completas permanecen locales. Losas, hierba, tierra y granito se dibujan por fórmula con esa misma herramienta. Los carteles de elegir mapa son capturas del propio juego. El edificio y el cerro se modelaron de cero; las fotografías consultadas como referencia no se incluyen.
+
 ### Arsenal visual propio
 Ilustraciones de primera persona suministradas por Sebastián para pistola, escopeta, motosierra, fusil, escopeta doble, desbrozadora infernal y lanzacohetes de arcade; recortes y animaciones de presentación del videojuego. Las ocho perspectivas de las seis armas recogibles proceden también de la hoja de sprites suministrada por Sebastián. Los originales completos permanecen locales. Los demás sprites del arsenal publicado y los sonidos libres mantienen su atribución BSD Freedoom.
 
