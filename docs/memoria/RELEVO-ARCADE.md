@@ -37,7 +37,7 @@ Desde el 26 de diciembre trabajan dos en esta rama y Sebastián ha pedido que se
 - **Mejoras y dificultad:** `bendiciones.gd`, `balas_rotas.gd`, `desbloqueos.gd`, `taberna.gd`, `mejora.gd`, `actos.gd` y `tools/simular_arcade.gd`.
 - **Mapas y versiones:** `subida*.gd`, `cuesta.gd`, `barricada.gd`, `carretas_rivales.gd`, `rodantes.gd`, `trepador.gd`, `cuadrilla.gd`, `fogonero.gd`, `caldera.gd`, `puente*.gd`, `santuario*.gd`, `terreno.gd`, `mapas.gd`, web, descargas y paquetes de PC y Mac.
 - **De las dos:** `director.gd`, `arena.gd`, `partida.gd`, `ingles.gd`, `tools/equipo.py` y este relevo. Cambios pequeños, subidos pronto; antes de cada subida, `git fetch` y `git rebase`. Nunca forzar.
-- **Publicar:** con el permiso de Sebastián y después de traerse lo de la otra.
+- **Publicar:** con el permiso de Sebastián y después de traerse lo de la otra. Decidido el 26 de diciembre: la Beta 12 sale de una vez, cuando la otra conversación termine lo que tiene entre manos, con los mapas nuevos, los demonios, la dificultad ya nivelada y todo el diseño. Hasta entonces, subir sin publicar. Quien acabe el último avisa a Sebastián; La Subida tiene que estar entera y medida antes.
 - La carreta del jugador ya no existe: `director.carreta` es `director.cuesta`. La dureza de las carretas enemigas sale de `director.dureza()`; La Subida lleva su propio número de demonios y su ritmo (`GENTIO` y `VENTANA`, en `subida.gd`).
 - **Para medir la dificultad:** Santuario y Puente no van a cambiar de oleadas ni de reglas, pero el Puente tiene desde el 26 de diciembre un enemigo nuevo, el Trepador. La Subida, sí: mejor no medirla hasta que tenga las veinte oleadas.
 

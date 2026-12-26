@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bid10sx7o0w27"
-path="res://.godot/imported/CARGA.png-1ee28afbc09798e7208971c8dc929d03.ctex"
+uid="uid://b05052h2k5yq4"
+path="res://.godot/imported/VISTA3.png-12576377608e7de9e9825db403425f2d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://noche/arcade/recursos_propios/tonelero/CARGA.png"
-dest_files=["res://.godot/imported/CARGA.png-1ee28afbc09798e7208971c8dc929d03.ctex"]
+source_file="res://noche/arcade/recursos_propios/tonelero/VISTA3.png"
+dest_files=["res://.godot/imported/VISTA3.png-12576377608e7de9e9825db403425f2d.ctex"]
 
 [params]
 

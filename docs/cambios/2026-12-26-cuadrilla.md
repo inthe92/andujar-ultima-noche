@@ -30,5 +30,5 @@ Sebastián pidió demonios diferentes que den variedad en La Subida, que fastidi
 ## Al integrar
 
 - Cuántos salen: `CUPO`, `TOPE` y `PARTE`, en `cuadrilla.gd`. Vida y golpe, en `demonios.gd`.
-- El Tonelero sólo tiene dibujos de frente: se ve igual desde cualquier lado hasta que llegue su lámina de vistas.
+- El Tonelero ya tiene sus ocho vistas, abrazado al barril. Las acciones son sólo de frente, como en los demás.
 - Único dibujo retocado: el golpe del Carretero sin rueda es el suyo con la rueda borrada.

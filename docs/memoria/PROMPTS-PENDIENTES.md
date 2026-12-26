@@ -2,28 +2,6 @@
 
 Encargos de imágenes ya escritos y sin hacer, a 26 de diciembre de 2026. Cada lámina, a máxima resolución y tal como salga: el recorte y el fondo se hacen aquí. Borra cada uno cuando su lámina esté en el juego. [Relevo](RELEVO-ARCADE.md).
 
-## Vistas del Tonelero (opcional)
-
-Es la única lámina que falta de La Subida: sin ella se le ve siempre de frente.
-
-Sebastián ya tiene estos prompts. Va primero el texto común, con una imagen de referencia de nuestros demonios adjunta, y después las láminas de una en una. Las dos primeras del Trepador ya están en el juego; la tercera es optativa: ahora ataca y muere con las poses de trepar.
-
-### Texto común
-
-```
-Vas a dibujar varias láminas de demonios para un videojuego. La imagen adjunta es la referencia de estilo, detalle y proporciones: pixel art detallado tipo Doom de los 90, luz dramática, contorno oscuro. Haz personajes NUEVOS que parezcan de la misma familia, no copies los de la imagen.
-Reglas para TODAS las láminas: 4 columnas x 2 filas, 8 figuras completas. Fondo verde liso #00FF00 sin degradados. Mismo personaje, misma ropa y misma escala en todas. Suelo a la misma altura en cada fila. Mucho espacio entre figuras, nada se toca ni se corta en los bordes. Todo opaco, sin transparencias. Nada de verde en el personaje. Sin sombra en el suelo, sin texto, sin números, sin líneas. Formato horizontal, máxima resolución.
-Cuando pida VISTAS, es la misma pose andando, girando en este orden. Fila 1: frente; tres cuartos izquierda; perfil izquierdo; tres cuartos de espaldas izquierda. Fila 2: espaldas; tres cuartos de espaldas derecha; perfil derecho; tres cuartos derecha.
-Sin cruces, sin imágenes de vírgenes ni de santos.
-Responde sólo "listo" y espera la primera lámina.
-```
-
-### El Tonelero (echa a rodar los barriles)
-
-```
-Lámina 4, VISTAS. EL TONELERO, personaje nuevo: demonio gordo y ancho como un armario, piel rojiza quemada, delantal de cuero de tonelero, aros de hierro de barril alrededor de la barriga, sombrero de ala ancha chamuscado, cuernos cortos y un mazo de madera al cinto. Andando, con las manos libres.
-```
-
 ## Logo de MalaSangre Estudios
 
 ```text
