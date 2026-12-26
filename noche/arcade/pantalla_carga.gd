@@ -153,6 +153,7 @@ func muestra(que):
   colgar(m)
  elif que is Sprite3D or que is Label3D:
   var s=que.duplicate(0);colgar(s)
+const PACIENCIA="La primera vez puede tardar un par de minutos. No lo cierres"
 const VUELTA=8
 func calentar():
  var juega:bool=g.state=="play"
@@ -211,4 +212,5 @@ func pintar():
  if visto>.01 and visto<.995:lienzo.draw_rect(Rect2(lleno.end.x-2.,b.position.y-2.,4.,h+4.),Color("#ffe2a0"))
  var cuerpo=clampi(int(lado*.034),14,24);var brilla=fase==ESPERAR
  texto(rotulo if brilla else "%s · %d %%"%[rotulo,int(visto*100.)],x,b.end.y+cuerpo*1.55,t.x*.92,int(cuerpo*(1.35 if brilla else 1.)),Color(ORO,.65+.35*sin(reloj*5.)) if brilla else ALMA)
- texto(CONSEJOS[(consejo+int(reloj/4.5))%CONSEJOS.size()],x,minf(t.y-cuerpo*.8,b.end.y+cuerpo*3.3),t.x*.92,cuerpo,TENUE)
+ # En PC y Mac, la primera vez se compilan los efectos con la barra parada: se avisa antes.
+ texto(PACIENCIA if fase in [LEVANTAR,CALENTAR] and not OS.has_feature("web") else CONSEJOS[(consejo+int(reloj/4.5))%CONSEJOS.size()],x,minf(t.y-cuerpo*.8,b.end.y+cuerpo*3.3),t.x*.92,cuerpo,TENUE)
