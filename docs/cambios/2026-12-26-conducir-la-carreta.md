@@ -19,6 +19,7 @@ Sebastián probó el tramo y era demasiado caos. También propuso que, al subir 
 **Linces**
 
 - Tiran de ella dos linces espectrales con alas de cuervo, dibujados por Sebastián: galopan según la velocidad, se apagan si se rompe y atropellan a quien pillan.
+- Miran los dos hacia el mismo lado: el de la curva o el del volante.
 - Sólo hay lámina de espaldas. Vistos de lado o de frente se deshacen, en vez de enseñar un dibujo que no toca.
 - La cámara va detrás de la carreta y acompaña a medias al cañón, para no meterse entre los árboles.
 

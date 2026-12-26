@@ -14,7 +14,7 @@ void vertex(){
  vec3 c=MODEL_MATRIX[3].xyz;vec3 v=normalize(vec3(CAMERA_POSITION_WORLD.x-c.x,0.,CAMERA_POSITION_WORLD.z-c.z));
  mat4 m=mat4(vec4(cross(vec3(0.,1.,0.),v),0.),vec4(0.,1.,0.,0.),vec4(v,0.),vec4(c,1.));
  // El cuerpo no está en el centro del cuadro, y las patas pisan algo más arriba de su borde.
- VERTEX.x+=espejo?-.08:.08;VERTEX.y-=.21;
+ VERTEX.x+=espejo?-.11:.11;VERTEX.y-=.28;
  MODELVIEW_MATRIX=VIEW_MATRIX*m;world=(m*vec4(VERTEX,1.)).xyz;
 }
 void fragment(){

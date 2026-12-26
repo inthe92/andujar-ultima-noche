@@ -49,6 +49,7 @@ var materiales:Array=[]
 var luz_viva:=1.
 var linces:Array=[]
 var galope:=0.
+var a_diestra:=false # hacia dónde miran los dos
 var lote:MultiMeshInstance3D
 var estelas:MultiMeshInstance3D
 
@@ -194,8 +195,8 @@ const BOCA=Rect2(700,4,210,210)
 const CANON=2.02 # el eje del cañón
 const EJE_ALTO=.66
 const FRIO=Color(.56,1.,.90)
-const TIRO=Vector2(5.5,1.95) # dónde tiran los linces: (adelante, a cada lado)
-const LINCE=Vector2(4.1,3.44) # tamaño del cuadro
+const TIRO=Vector2(6.1,2.05) # dónde tiran los linces: (adelante, a cada lado)
+const LINCE=Vector2(5.5,4.62) # tamaño del cuadro
 const TRANCO=2.9 # metros por galope
 static func trozo(r:Rect2)->Rect2:return Rect2(r.position/HOJA,r.size/HOJA)
 static func espectral(ruta:String)->ShaderMaterial:
@@ -346,16 +347,20 @@ func enganchar(B,caja:Node3D):
  for z in [-1.,1.]:
   var q=QuadMesh.new();q.size=LINCE;q.center_offset=Vector3(0,LINCE.y*.5,0)
   var m=B.poner(caja,"Lince",q,espectral("carreta_lince.gdshader"));m.material_override.set_shader_parameter("lamina",load(DIR+"lince_espalda.webp"))
-  m.position=Vector3(TIRO.x,0,z*TIRO.y);m.custom_aabb=AABB(Vector3(-2,-.5,-2),Vector3(4,4,4));m.set_meta("lado",z);linces.append(m)
+  m.position=Vector3(TIRO.x,0,z*TIRO.y);m.custom_aabb=AABB(Vector3(-3,-.6,-3),Vector3(6,6,6));m.set_meta("lado",z);linces.append(m)
 func arrear(g,anda:bool,dt:float):
  var v:float=mando.vel if mando.activo else (PASO if anda else 0.)
  galope=fposmod(galope+dt*signf(v)*maxf(absf(v)/TRANCO,.42),1.) if absf(v)>.15 else move_toward(galope,roundf(galope),dt)
+ # Los dos a una: hacia donde vira la carreta o se abre la vista, sin parpadear.
+ var rumbo:Vector3=raiz.get_node("Caja").basis.x;var vista:Vector3=-g.camera.global_basis.z
+ var ladea:float=Vector2(vista.x,vista.z).angle_to(Vector2(rumbo.x,rumbo.z))+mando.vel_lado*.12
+ if absf(ladea)>.10:a_diestra=ladea>0.
  for m in linces:
   var z:float=m.get_meta("lado");var at:Vector3=m.global_position;at.y=l.cota(at.x,at.z);m.global_position=at
   var ve:Vector3=at-g.camera.global_position;var mira=Vector2(ve.x,ve.z).normalized()
-  var eje:Vector3=raiz.get_node("Caja").basis.x;var va=Vector2(eje.x,eje.z).normalized().rotated(z*.22)
+  var eje:Vector3=raiz.get_node("Caja").basis.x;var va=Vector2(eje.x,eje.z).normalized()
   var c:int=int(fposmod(galope+(.5 if z>0. else 0.),1.)*6.)%6 if absf(v)>.15 else 0
-  m.material_override.set_shader_parameter("cuadro",Vector2(c%3,c/3));m.material_override.set_shader_parameter("espejo",mira.angle_to(va)+z*.3>0.)
+  m.material_override.set_shader_parameter("cuadro",Vector2(c%3,c/3));m.material_override.set_shader_parameter("espejo",a_diestra)
   m.material_override.set_shader_parameter("fuerza",luz_viva);m.material_override.set_shader_parameter("queda",smoothstep(.15,.55,mira.dot(va))*(.45 if rota else 1.))
 var reloj_tiro:=0.
 func multitud(malla:Mesh,suma:bool,n:int)->MultiMeshInstance3D:
