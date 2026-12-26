@@ -70,6 +70,7 @@ func imagen(tex:Texture2D,r:Rect2,col:Color=Color.WHITE):tex.draw_rect(capa,r,fa
 func trozo(tex:Texture2D,r:Rect2,de:Rect2,col:Color=Color.WHITE):tex.draw_rect_region(capa,r,de,col)
 func mancha(r:Rect2,col:Color):RenderingServer.canvas_item_add_rect(capa,r,col)
 func linea(a:Vector2,b:Vector2,col:Color,ancho:float=1.4):RenderingServer.canvas_item_add_line(capa,a,b,col,ancho)
+func disco(p:Vector2,r:float,col:Color):RenderingServer.canvas_item_add_circle(capa,p,r,col)
 func rombo(p:Vector2,r:float,col:Color):
  RenderingServer.canvas_item_add_polygon(capa,PackedVector2Array([p+Vector2.UP*r,p+Vector2.RIGHT*r,p+Vector2.DOWN*r,p+Vector2.LEFT*r]),PackedColorArray([col]))
 
@@ -196,7 +197,7 @@ func icono_en(g,arma:int,r:Rect2):
  # Conduciendo, el arma es la bola que lleva el cañón.
  if g.conduciendo() and arma==g.gun:
   var c=g.sim.arcade.carreta;var o=r.get_center();var a=minf(r.size.x,r.size.y)*.34;var col:Color=c.TIPOS[c.tipo][1]
-  g.hud.draw_circle(o,a+2.,Color("#0b0706"));g.hud.draw_circle(o,a,col.darkened(.45));g.hud.draw_circle(o-Vector2(a,a)*.18,a*.68,col);g.hud.draw_circle(o-Vector2(a,a)*.36,a*.2,Color("#fff4dc"));return
+  disco(o,a+2.,Color("#0b0706"));disco(o,a,col.darkened(.45));disco(o-Vector2(a,a)*.18,a*.68,col);disco(o-Vector2(a,a)*.36,a*.2,Color("#fff4dc"));return
  if arma==g.gun and g.weapon.get("arcade_llamas",0.)>0.:arma=LLAMAS
  var tex=icono(g,arma)
  if tex==null:return
