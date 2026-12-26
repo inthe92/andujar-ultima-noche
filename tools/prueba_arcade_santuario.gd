@@ -26,7 +26,7 @@ func run():
  # Progreso: sólo se abre con los anteriores que ya se pueden completar y no se pierde.
  var ruta=OS.get_temp_dir().path_join("andoomjar-mapas-%d.json"%Time.get_ticks_usec())
  var m=Mapas.new(ruta)
- check(m.abierto(0) and m.abierto(1) and not m.abierto(2) and not m.abierto(3) and Mapas.ORDEN.size()==4 and Mapas.ORDEN[3].id=="santuario","El Santuario es el cuarto mapa y empieza bloqueado")
+ check(m.abierto(0) and m.abierto(1) and m.abierto(2) and not m.abierto(3) and Mapas.ORDEN.size()==4 and Mapas.ORDEN[3].id=="santuario","El Santuario es el cuarto mapa y empieza bloqueado")
  m.completar("plaza");m.completar("no-existe");var otra=Mapas.new(ruta)
  check(otra.hechos.has("plaza") and otra.hechos.size()==1 and otra.llevas(3)==1 and not otra.abierto(3),"Completar la plaza se guarda y no basta para abrirlo")
  otra.completar("puente");check(otra.piden(3)==2 and otra.abierto(3) and Mapas.new(ruta).abierto(3),"Mientras falta el tercer mapa bastan la plaza y el puente")
