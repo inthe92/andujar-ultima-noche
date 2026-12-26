@@ -130,7 +130,7 @@ func vestir_mapa():
 		if city.has_node("Subidas_"+id):city.get_node("Subidas_"+id).visible=mapa==id
 	preload("res://noche/arcade/mar_lava.gd").nivelar(city,district if fuera else null)
 	if city.has_node("Carreta") and sim.arcade.carreta==null:city.get_node("Carreta").free()
-	if sim.arcade.carreta:sim.arcade.carreta.montar(city,city.get_node(CAMPO[mapa][2]).get_meta("calor"))
+	if sim.arcade.carreta:sim.arcade.carreta.montar(city,city.get_node(CAMPO[mapa][2]).get_meta("calor"),sim.arcade.demonios)
 	if carnage.sangre:carnage.sangre.iluminar(city.get_node(CAMPO[mapa][2]).get_meta("calor") if fuera else city.heat)
 	if fuera==ciudad_oculta:return
 	ciudad_oculta=fuera

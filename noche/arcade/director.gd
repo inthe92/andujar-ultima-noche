@@ -439,7 +439,7 @@ func vigilar_rezagados(sim,p,dt):
  var sospechosos=[]
  for e in sim.enemies:
   if e.life<=0:continue
-  if e.get("enterrado",false) or e.get("presenta",false):continue
+  if e.get("enterrado",false) or e.get("presenta",false) or e.has("carro"):continue
   if e.get("arcade_held",false):
    if sim.players.values().any(func(q):return e.id==q.get("arcade_escudo",-1)):continue
    e.arcade_held=false;e.delay=maxf(e.delay,.7)
@@ -657,6 +657,7 @@ func convidar(p)->String:
  puntuacion+=300
  return "+300 PTS"
 func tras_tick(sim):
+ if carreta:carreta.apartar(sim,self)
  if ronda>0 and superadas<ronda and restantes(sim)==0 and pausa<=0. and jefe_derrotado:
   pausa=REPOSO_OLA
   puntuacion+=ronda*250

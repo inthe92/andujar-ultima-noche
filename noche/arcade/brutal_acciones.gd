@@ -82,7 +82,7 @@ func preparar(level,puntos:Array,objetos:Array=[],anclas:Array=ANCLAS):
 func objetivo(sim,p,front:Vector3,r:float,solo_remate=false)->Variant:
  var best=r;var target=null
  for e in sim.enemies:
-  if e.life<=0 or e.get("arcade_held",false) or (solo_remate and not es_rematable(e)):continue
+  if e.life<=0 or e.has("carro") or e.get("arcade_held",false) or (solo_remate and not es_rematable(e)):continue
   var dv:Vector3=e.p-p.p;dv.y=0.
   var dist=dv.length()
   if dist>best or dv.normalized().dot(front)<.40 or absf(e.p.y-p.p.y)>1.25:continue

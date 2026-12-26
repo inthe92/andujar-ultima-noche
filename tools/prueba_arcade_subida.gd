@@ -31,7 +31,7 @@ func run():
   if c.mando.activo:break
  check(c.montado(p.p),"A la carreta se sube andando")
  pasos(4,mandos());check(c.mando.activo and p.p.distance_to(c.mando.puesto())<.05,"Al subir se conduce, de pie en su sitio")
- p.v=Vector3.ZERO;sim.enemies.clear();d.pendientes=5;d.siguiente=99.;d.ronda=maxi(1,d.ronda);var s0:float=c.s;var q0=c.local(p.p.x,p.p.z)
+ p.v=Vector3.ZERO;sim.enemies.clear();d.pendientes=5;d.siguiente=99.;d.ronda=maxi(1,d.ronda);c.rivales.quedan=0;c.rivales.ola=d.ronda;var s0:float=c.s;var q0=c.local(p.p.x,p.p.z)
  for i in 60:p.safe=9.;sim.enemies.clear();pasos(1,mandos())
  check(absf(c.s-s0)<.01,"Sin tocar nada, espera")
  for i in 180:p.safe=9.;sim.enemies.clear();pasos(1,mandos(Vector2(0,-1)))
@@ -49,6 +49,42 @@ func run():
  check(victima.life<=0,"Embestir atropella")
  sim.enemies.clear();sim.add_enemy(l.en(l.sitio(c.s+3.,c.mando.lado+4.)),0);var gordo=sim.enemies.back();gordo.jefe_arcade=true;gordo.jefe_vida=500.;gordo.life=50.;gordo.jefe_fase=3;gordo.jefe_stun_total=8.;gordo.jefe_stun=6.;p.safe=9.
  pasos(2,mandos());var sigue:bool=gordo.life>0 and c.mando.remate;pasos(2,mandos(Vector2(0,-1)));check(sigue and gordo.life<=0,"Un jefe aturdido se remata embistiendo")
+ # Aquí arriba no sube nadie más: ni parada, ni andando, ni saltando encima.
+ c.rivales.quedan=0;c.rivales.ola=d.ronda;sim.enemies.clear();d.pendientes=9;d.siguiente=99.;var subidos=0;var dentro=0
+ for k in 10:sim.add_enemy(c.centro+Vector3(cos(k*.63)*3.4,.0,sin(k*.63)*3.4),0);var z=sim.enemies.back();d.demonios.configurar(z,"romero",1);z.arcade=true;z.life=99999;z.p.y=l.cota(z.p.x,z.p.z);z.awake=true
+ sim.enemies[0].p=c.centro+Vector3.UP*c.ALTO;sim.enemies[1].p=c.centro+c.dir*1.2+Vector3.UP*2.
+ for i in 420:
+  p.safe=9.;c.vida=c.VIDA;pasos(1,mandos(Vector2(.6*sin(i*.05),-1. if i>180 else 0.)))
+  for z in sim.enemies:
+   if c.montado(z.p):subidos+=1
+   var w=c.local(z.p.x,z.p.z);if absf(w.x)<c.LARGO and absf(w.y)<c.ANCHO:dentro+=1
+ check(subidos==0 and dentro==0 and c.mando.activo,"Diez demonios encima durante siete segundos: ninguno se sube (%d, %d)"%[subidos,dentro])
+ sim.enemies.clear();sim.add_enemy(l.en(l.sitio(c.s-1.,c.mando.lado+2.3)),0);victima=sim.enemies.back();victima.life=40;victima.delay=9.;c.mando.vel=2.
+ for i in 20:p.safe=9.;pasos(1,mandos(Vector2(0,-1)))
+ check(victima.life<=0,"Las ruedas también atropellan de lado")
+ # Las otras carretas: llegan, avisan, embisten; se las tira de lado, a tiros y al barranco.
+ var R=c.rivales;sim.enemies.clear();d.pendientes=9;R.turno=0;c.vida=c.VIDA;var e_=R.sacar(sim,d,p,false);var k_=e_.carro;var avisa=0;var antes_:float=l.de(e_.p).x
+ check(antes_<c.s-6. and e_.life>200 and d.acciones.objetivo(sim,p,Vector3(sin(p.dir.x),0,-cos(p.dir.x)),99.)==null,"La otra carreta sale por detrás y no se remata a mano")
+ for i in 60*25:
+  p.safe=9.;pasos(1,mandos(Vector2(0,-.25)));avisa+=int(k_.modo==R.AMAGA)
+  if R.embestidas>0:break
+ check(R.embestidas==1 and avisa>=40 and c.vida<c.VIDA and not c.montado(e_.p),"Se pone al lado, avisa %.1f s y embiste: la carreta baja a %d"%[avisa/60.,c.vida])
+ var v0:float=e_.life;c.bolas.clear();k_.vs=0.;var atras:Vector3=R.suelo(k_.s-.9,k_.d-2.)+Vector3.UP*.8;var hacia:Vector3=(R.suelo(k_.s-.9,k_.d)-R.suelo(k_.s-.9,k_.d-2.)).normalized();c.lanzar(atras,hacia,0)
+ for i in 12:p.safe=9.;c.rodar(sim,d,p,1./60.)
+ check(e_.life<v0,"El cañón le da en cualquier parte del carro")
+ while not R.despejado(c.s,c.s+5.,6.4):c.s+=1.
+ c.s_previa=c.s;c.mando.lado=1.;c.mando.lado_previo=1.;c.colocar();p.p=c.mando.puesto();k_.d=1.+R.ROCE+.1;k_.s=c.s+1.;k_.vd=0.;k_.lado=1.;k_.modo=R.MIDE;k_.t=9.;k_.choque=0.;c.mando.vel_lado=3.6;e_.life=300;var cayo=false
+ for i in 90:
+  p.safe=9.;pasos(1,mandos(Vector2(1,0)));cayo=cayo or not R.restos.is_empty()
+ check(e_.life<=0 and k_.get("cae",false) and cayo and R.tiradas>0,"Un golpe tuyo de costado la tira al barranco")
+ sim.enemies.clear();sim.bolts.clear();R.restos.clear();var t_=R.sacar(sim,d,p,true);t_.carro.s=c.s+11.;t_.carro.d=0.;var tiros_=0
+ for i in 260:p.safe=9.;pasos(1,mandos(Vector2(0,-.2)));tiros_=maxi(tiros_,sim.bolts.size())
+ check(tiros_>0 and t_.carro.s>c.s+7. and t_.life>0,"La que va delante dispara")
+ g.camera.global_position=c.centro-c.dir*8.+Vector3.UP*4.;c.render(g);check(R.vistas[0].o.visible and not R.vistas[1].o.visible and R.vistas[0].corcel.visible and c.luces.size()==1,"Se dibuja con su corcel y su lumbre")
+ sim.enemies.clear();sim.bolts.clear();R.restos.clear();R.ola=-1;d.pausa=0.;d.ronda=2;d.pendientes=20;pasos(1,mandos());var cupo:int=R.quedan;var habia:int=d.pendientes
+ for i in 60*4:p.safe=9.;d.siguiente=99.;pasos(1,mandos())
+ check(cupo==R.CUPO[1] and R.quedan==cupo-1 and R.vivas(sim).size()==1 and d.pendientes==habia-1,"Cada oleada trae las suyas y cuentan como enemigos (%d→%d, %d vivas, %d→%d)"%[cupo,R.quedan,R.vivas(sim).size(),habia,d.pendientes])
+ sim.enemies.clear();R.quedan=0;R.ola=d.ronda;sim.bolts.clear();c.vida=c.VIDA
  # Los linces: dos, por delante y a los lados; de frente no hay dibujo y se deshacen.
  g.camera.global_position=c.centro-c.dir*8.+Vector3.UP*4.;c.render(g);var queda=func():return c.linces.map(func(m):return float(m.material_override.get_shader_parameter("queda")))
  var detras:Array=queda.call();g.camera.global_position=c.centro+c.dir*16.+Vector3.UP*2.;c.render(g);var delante:Array=queda.call()

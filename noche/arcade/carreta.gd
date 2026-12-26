@@ -41,6 +41,8 @@ var recarga:=0.
 var premio_visto:=0
 var golpeadas:=0 # bajas y golpes de bola, para la prueba
 var mando=preload("res://noche/arcade/carreta_mando.gd").new()
+var rivales=preload("res://noche/arcade/carretas_rivales.gd").new()
+var luces:Array=[] # brasas de las otras: [dónde, cuánto]
 var guia=null # quién la lleva
 var golpe:=0.
 var raiz:Node3D
@@ -54,7 +56,7 @@ var lote:MultiMeshInstance3D
 var estelas:MultiMeshInstance3D
 
 func preparar(d,nivel):
- l=nivel;l.carreta=self;l.mar=l.LAVA;s=SALIDA;s_previa=s;vida=VIDA;rota=false;arreglo=0.;lava_s=-24.;perdida=false;tipo=0;premio_visto=0;recarga=0.;tregua=0.;bolas.clear();sonidos.clear();golpe=0.;guia=null;mando.c=self;mando.reiniciar();colocar()
+ l=nivel;l.carreta=self;l.mar=l.LAVA;s=SALIDA;s_previa=s;vida=VIDA;rota=false;arreglo=0.;lava_s=-24.;perdida=false;tipo=0;premio_visto=0;recarga=0.;tregua=0.;bolas.clear();sonidos.clear();golpe=0.;guia=null;mando.c=self;mando.reiniciar();rivales.c=self;rivales.reiniciar();luces.clear();colocar()
 func colocar():
  var t=l.tramo(s);var u=Vector2(t[1].x,t[1].y).normalized();dir=Vector3(u.x,0,u.y)
  var q:Vector2=l.sitio(s,mando.lado);centro=Vector3(q.x+l.ORIGEN.x,0,q.y);centro.y=l.cota(centro.x,centro.z)
@@ -75,7 +77,7 @@ func avance()->float:return (s-SALIDA)/(meta()-SALIDA)
 func actualizar(sim,d,p,dt:float):
  s_previa=s;guia=p;golpe=maxf(0.,golpe-dt*4.)
  mando.actualizar(sim,d,p,dt)
- var vivos=sim.enemies.filter(func(e):return e.life>0 and not e.get("enterrado",false) and not e.has("brote"))
+ var vivos=sim.enemies.filter(func(e):return e.life>0 and not e.get("enterrado",false) and not e.has("brote") and not e.has("carro"))
  atasco=0;var pegan=0
  for e in vivos:
   var q=local(e.p.x,e.p.z)
@@ -105,11 +107,11 @@ func actualizar(sim,d,p,dt:float):
  if d.superadas>premio_visto:
   premio_visto=d.superadas;vida=VIDA;rota=false
   if premio_visto<TIPOS.size() and premio_visto<l.OLAS:tipo=premio_visto;d.anuncio="¡BOLA NUEVA!  "+TIPOS[tipo][0];d.aviso=3.4
+ rivales.actualizar(sim,d,p,dt)
  rodar(sim,d,p,dt)
 func mover(sim,d,p,paso:float):
  var antes=centro;var giro=dir;var van=[]
- for q in sim.players.values()+sim.enemies:
-  if q.has("brote"):continue
+ for q in sim.players.values():
   if montado(q.p):van.append([q,local(q.p.x,q.p.z)])
  s+=paso;colocar()
  for f in van:
@@ -117,12 +119,33 @@ func mover(sim,d,p,paso:float):
   q.p.x=centro.x+dir.x*w.x-dir.z*w.y;q.p.z=centro.z+dir.z*w.x+dir.x*w.y;q.p.y=l.cota(q.p.x,q.p.z)+ALTO+maxf(0.,alza)
  # A quien pilla por delante lo arrolla.
  for e in sim.enemies:
-  if e.life<=0 or e.has("brote"):continue
+  if e.life<=0 or e.has("brote") or e.has("carro"):continue
   var w=local(e.p.x,e.p.z)
   # Conduciendo, los linces van por delante.
   if w.x>0. and w.x<(TIRO.x+.9 if mando.activo else LARGO+.35) and absf(w.y)<(TIRO.y+.7 if mando.activo else ANCHO) and e.p.y<l.cota(e.p.x,e.p.z)+.4 and sim.timer>float(e.get("arrollado",0.)):
    if e.get("jefe_arcade",false):continue
    e.arrollado=sim.timer+.6;d.resaca.dano(sim,d,p,e,55. if mando.activo else 30.)
+# Aquí arriba no sube nadie más que tú: a quien se meta se le echa a un lado, y si la
+# carreta va andando, además lo arrolla.
+const FLANCO=ANCHO+.56 # hasta fuera de las ruedas
+func apartar(sim,d):
+ if guia==null:return
+ var anda:bool=mando.activo and (absf(mando.vel)>.8 or absf(mando.vel_lado)>1.2)
+ for e in sim.enemies:
+  if e.life<=0 or e.has("brote") or e.has("carro") or e.get("enterrado",false) or e.get("arcade_held",false):continue
+  var w=local(e.p.x,e.p.z);var r:float=minf(.8,float(e.get("brutal_radio",.5)))
+  if absf(w.x)>LARGO+r or absf(w.y)>FLANCO+r:continue
+  var vuela:float=e.get("brutal_flota",0.);var z:float=1. if w.y>=0. else -1.;var fuera=Vector3.INF
+  # Al lado que le pille más cerca; si ahí no cabe, al otro; si no, por detrás.
+  var sitios=[Vector2(w.x,z*(FLANCO+r)),Vector2(w.x,-z*(FLANCO+r)),Vector2(-LARGO-r-.3,w.y)]
+  if not mando.activo and w.x>LARGO-.3:sitios.push_front(Vector2(LARGO+r+.05,w.y)) # sin nadie a las riendas, delante la paran
+  for q in sitios:
+   var at=Vector3(centro.x+dir.x*q.x-dir.z*q.y,0,centro.z+dir.z*q.x+dir.x*q.y);at.y=l.cota(at.x,at.z)
+   if fuera==Vector3.INF or not l.blocked(at+UP*.05,.3):fuera=at
+   if not l.blocked(at+UP*.05,.3):break
+  e.p=fuera+UP*vuela;e.vy=0.;e.erase("carril")
+  if anda and vuela<=.3 and not e.get("jefe_arcade",false) and sim.timer>float(e.get("arrollado",0.)):
+   e.arrollado=sim.timer+.6;d.resaca.dano(sim,d,guia,e,55.)
 func lava(sim,d,dt:float):
  if d.ronda>0:
   var espera=parada(d) and not rota
@@ -166,7 +189,9 @@ func golpear(sim,d,p,b)->bool:
  for e in sim.enemies.duplicate():
   if e.life<=0 or e.get("arcade_held",false) or float(b.no.get(e.id,0.))>sim.timer:continue
   var dx:float=b.p.x-e.p.x;var dz:float=b.p.z-e.p.z;var r:float=float(e.get("brutal_radio",.5))+.26
-  if dx*dx+dz*dz>r*r or b.p.y<e.p.y-.8-float(e.get("brutal_flota",0.)) or b.p.y>e.p.y+float(e.get("brutal_altura",1.8))+.3:continue
+  if e.has("carro"):
+   if not rivales.alcanza(e,b.p):continue
+  elif dx*dx+dz*dz>r*r or b.p.y<e.p.y-.8-float(e.get("brutal_flota",0.)) or b.p.y>e.p.y+float(e.get("brutal_altura",1.8))+.3:continue
   b.no[e.id]=sim.timer+.3;b.n+=1;golpeadas+=1
   var n=Vector3(dx,0,dz).normalized() if dx*dx+dz*dz>.001 else -b.v.normalized()
   b.v=(b.v.bounce(n) if b.v.dot(n)<0. else b.v).normalized()*VEL
@@ -201,7 +226,7 @@ const TRANCO=2.9 # metros por galope
 static func trozo(r:Rect2)->Rect2:return Rect2(r.position/HOJA,r.size/HOJA)
 static func espectral(ruta:String)->ShaderMaterial:
  var m=ShaderMaterial.new();m.shader=load("res://noche/arcade/"+ruta);return m
-func montar(parent:Node3D,calor):
+func montar(parent:Node3D,calor,quien):
  if parent.has_node("Carreta"):parent.get_node("Carreta").free()
  var B=load("res://noche/arcade/santuario_obra.gd")
  raiz=Node3D.new();raiz.name="Carreta";parent.add_child(raiz);ruedas.clear()
@@ -312,6 +337,7 @@ func montar(parent:Node3D,calor):
  # Bolas y estelas.
  var esfera=SphereMesh.new();esfera.radius=.19;esfera.height=.38;esfera.radial_segments=10;esfera.rings=6
  mando.montar(raiz)
+ rivales.montar(raiz,calor,quien)
  lote=multitud(esfera,false,MAX_BOLAS);var cinta=BoxMesh.new();cinta.size=Vector3.ONE;estelas=multitud(cinta,true,MAX_BOLAS)
 # Tu cañón campana: el perfil dibujado, proyectado sobre un cuerpo torneado, y su cuna de
 # huesos a los dos lados. Gira hacia donde apuntas.
@@ -380,7 +406,7 @@ func caja_en(t:float)->Transform3D:
 func render(g):
  if not is_instance_valid(raiz):return
  var a=lerpf(s_previa,s,Suave.tramo);var u:Vector3=l.tramo(a)[1];var plano_=Vector3(u.x,0,u.y).normalized()
- var caja=raiz.get_node("Caja");caja.transform=caja_en(Suave.tramo);caja.get_node("Letras").visible=mando.vista<.5;mando.render(g)
+ var caja=raiz.get_node("Caja");caja.transform=caja_en(Suave.tramo);caja.get_node("Letras").visible=mando.vista<.5;mando.render(g);rivales.render(g,Suave.tramo,luces)
  # La luz dice cómo está: respira al andar, baja al parar, tiembla atascada y casi se
  # apaga rota, con las piezas soltándose.
  var pide=.12+.10*float(fmod(g.sim.timer*7.,1.)>.6) if rota else (.55+.35*sin(g.sim.timer*23.) if atasco>=2 else (1. if s!=s_previa else .74))
@@ -415,6 +441,7 @@ func marcador(g,decor,w:float,y:float,ancho:float):
  var en=func(m:float)->float:return r.position.x+ancho*clampf(m/meta(),0.,1.)
  h.draw_rect(r.grow(2.),Color("#0b0706d0"));h.draw_rect(Rect2(r.position,Vector2(maxf(0.,en.call(maxf(0.,lava_s))-r.position.x),r.size.y)),Color("#e0441c"))
  for k in range(1,l.OLAS):h.draw_rect(Rect2(en.call(tope(k))-1.,r.position.y,2.,r.size.y),Color("#8d8378"))
+ for e in rivales.vivas(g.sim):h.draw_rect(Rect2(en.call(e.carro.s)-3.,y-1.,6.,14.),Color("#ff5a2e"))
  var x:float=en.call(s);var col=Color("#ff5a2e") if rota and fmod(g.clock,.4)<.2 else Color("#ffd98a")
  h.draw_rect(Rect2(x-7.,y-3.,14.,18.),Color("#0b0706"));h.draw_rect(Rect2(x-5.,y+13.-16.*vida/VIDA,10.,16.*vida/VIDA),col)
  if mando.remate:return decor.texto_fino(g,"ATURDIDO  ·  ¡EMBÍSTELO!",w*.5,y+36.,ancho*1.4,22,Color("#ff5a2e"))

@@ -569,6 +569,9 @@ func monsters(dt):
 		if e.has("brote"):
 			arcade.caldera.mover(self,e)
 			continue
+		if e.has("carro"):
+			arcade.carreta.rivales.mover(self,e,dt)
+			continue
 		if arcade and e.get("jefe_stun",0.)>0.:
 			e.jefe_stun=maxf(0.,e.jefe_stun-dt)
 			e.charge=0.;e.release=0.;e.stride=0.
