@@ -15,7 +15,7 @@ const ARTICULOS=[
  {"id":"baraja","nombre":"RUEDA TRUCADA","icono":13,"texto":"Un cambio de mejoras gratis por partida","precios":[200,500,1000]},
  # Cada nivel mete una mejora concreta en el sorteo (bendiciones.gd: SUELTAS y TRATOS).
  {"id":"cartas","nombre":"MEJORAS NUEVAS","icono":27,"textos":["Entra en el sorteo CARGADOR SIN FIN","Entra en el sorteo SANGRE Y VINO","Entra en el sorteo BARRA LIBRE","Entra en el sorteo CAOS SANTO"],"precios":[200,200,200,200]},
- {"id":"pactos","nombre":"PACTOS","icono":19,"textos":["Mucha fuerza con castigo: entra el PACTO DE SANGRE","Mucha fuerza con castigo: entra el PACTO DE SED","Mucha fuerza con castigo: entra el PACTO DEL CONDENADO"],"precios":[300,300,300]},
+ {"id":"pactos","nombre":"PACTOS","icono":19,"textos":["Mucha fuerza con castigo: entra el PACTO DE SANGRE","Mucha fuerza con castigo: entra el PACTO DE SED","Mucha fuerza con castigo: entra el PACTO DEL CONDENADO","Mucha fuerza con castigo: entra el PACTO DE LA LUMBRE","Mucha fuerza con castigo: entra el PACTO DE LA MECHA"],"precios":[300,300,300,300,300]},
  {"id":"salida","nombre":"BENDICIÓN DE SALIDA","icono":15,"texto":"Eliges una mejora nada más empezar","precios":[1000]},
  {"id":"cuarta","nombre":"CUARTA MEJORA","icono":16,"texto":"Eliges entre cuatro, no tres","precios":[1400]},
  {"id":"angel","nombre":"ÁNGEL DE LA GUARDA","icono":29,"texto":"Una vez por partida, te levanta al morir","precios":[1800]},

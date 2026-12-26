@@ -8,6 +8,8 @@ const PLANES={
  "compana":["animas","explosivas","compana","racimo","polvora","gatillo","traca","agonia","manto"],
  "fundicion":["rebote","gatillo","tormenta","brasas","polvora","infierno","cera","ojo","cargador"],
  "quema":["brasas","polvora","infierno","cera","explosivas","rebote","gatillo","manto","botas"],
+ "quemaolivos":["brasas","aceite","pies","mar","fuelle","cera","polvora","gatillo","infierno"],
+ "pirotecnico":["explosivas","mecha","traca","gran_traca","metralla","polvora","gatillo","cera","ojo"],
  "borde":["sangre","agonia","gatillo","vino","brasas","rebote","polvora","ojo","infierno"],
  "campanero":["rebote","gatillo","tormenta","explosivas","animas","polvora","ojo","agonia","fiesta"],
 }
@@ -46,7 +48,7 @@ func run():
  if env("BOMBA","0")!="0":g.taberna.niveles["bomba"]=int(env("BOMBA","0"))
  var hechos=int(env("MAPAS","-1"));if hechos<0:hechos={"plaza":0,"puente":1,"subida":2,"santuario":2}[mapa]
  for i in hechos:g.mapas.hechos[["plaza","puente","santuario"][i]]=true
- if env("TODAS","1")=="1":g.desbloqueos.regaladas=["cera","vino","ojo","racimo","traca","barril","empujon","despensa","sinfin","locura","pisoton"]
+ if env("TODAS","1")=="1":g.desbloqueos.regaladas=["cera","vino","ojo","racimo","traca","barril","empujon","despensa","sinfin","locura","pisoton","mecha","aceite","fuelle","pies","metralla"]
  for x in env("SEMILLAS",env("SEMILLA","1")).split(","):partida(int(x),mapa,dt,hasta,tab)
  quit()
 func partida(semilla:int,mapa:String,dt:float,hasta:int,tab:float):
@@ -55,6 +57,7 @@ func partida(semilla:int,mapa:String,dt:float,hasta:int,tab:float):
  if g.state!="title":g.state="dead"
  g.sim.arcade.semilla=semilla;g.iniciar_arcade(false,mapa)
  sim=g.sim;d=sim.arcade;p=sim.players[1];l=sim.level;d.rng.seed=semilla;d.leyendas.barajar(d.rng)
+ if OS.has_environment("LEYENDA"):for i in d.leyendas.orden.size():d.leyendas.orden[i]=OS.get_environment("LEYENDA")
  var inicio=Time.get_ticks_msec();var olas=[];var marca=0.;var antes=0;var tope=float(env("TOPE","4200"));var limite=float(env("ATASCO","420"))
  while not sim.finished and p.hp>0 and sim.timer<tope and d.superadas<hasta and sim.timer-marca<limite:
   var b=d.bendiciones
@@ -77,6 +80,9 @@ func partida(semilla:int,mapa:String,dt:float,hasta:int,tab:float):
   if d.superadas>antes:
    antes=d.superadas;olas.append({"ola":antes,"seg":snappedf(sim.timer-marca,.1),"vida":p.hp+p.armour,"dano":recibido,"nv":b.niveles.values().reduce(func(a,x):return a+x,0),"cr":d.zonas.creditos,"bajas":p.kills});marca=sim.timer;recibido=0
  var b=d.bendiciones
+ if OS.has_environment("LEYENDA") and p.hp>0 and d.superadas<hasta:
+  for e in sim.enemies:
+   if e.life>0.:print("ATASCO ",e.brutal," vida=",e.life," en=",e.p," yo=",p.p," ve=",ve(e)," bajo=",e.get("enterrado",false)," quieto=",e.get("arcade_held",false)," ley=",e.get("ley",{})," bloq=",l.blocked(e.p,.5)," arma=",p.gun," punto=",d.jefe_derrotado)
  print("SIM ",JSON.stringify({"mapa":mapa,"plan":plan,"manos":manos,"semilla":semilla,"tab":tab,"ganada":d.superadas>=20,"ola":d.superadas,"min":snappedf(sim.timer/60.,.1),"murio":p.hp<=0,"por":muerte(),"bajas":p.kills,"cr":d.zonas.creditos,"mejoras":b.niveles,"armas":range(12).filter(func(i):return p.owned&(1<<i)),"vivos":sim.enemies.filter(func(e):return e.life>0.).map(func(e):return [e.brutal,roundi(e.p.distance_to(p.p)),e.life,e.get("jefe_fase",-1)]).slice(0,6),"pend":d.pendientes,"en":[roundi(p.p.x),roundi(p.p.z)],"real":snappedf((Time.get_ticks_msec()-inicio)/1000.,.1),"olas":olas}))
 func muerte()->String:
  if p.hp>0:return ""

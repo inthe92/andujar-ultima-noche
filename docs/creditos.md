@@ -75,7 +75,7 @@ Diseños suministrados por Sebastián para munición, premios, medallas, iconos 
 La secuencia visual de incendio de naranjos y plátanos de sombra también parte de láminas propias suministradas por Sebastián.
 
 ### Reliquias y La Taberna
-Doce iconos de mejoras, la bala perseguidora y el fondo de La Taberna, generados por Sebastián con Gemini para Andoomjar y recortados con `tools/preparar_reliquias.py`. Las láminas completas permanecen locales.
+Veinticuatro iconos de mejoras, la bala perseguidora y el fondo de La Taberna, generados por Sebastián con Gemini para Andoomjar y recortados con `tools/preparar_reliquias.py`. Las láminas completas permanecen locales.
 
 ### Jefes de leyenda y archivo
 Nodriza, Serpiente, Atlantes, Decapitado, Egilona, Comediante, Bruja, Bandolero del Olivo, Santa Compaña, Ánima, sus proyectiles y el fondo del archivo, generados por Sebastián con Gemini para Andoomjar y recortados con `tools/preparar_leyendas.py`. Las láminas completas permanecen locales. La nana de caja de música es una síntesis propia, sin grabaciones de terceros. Las historias y sus fuentes están en [leyendas.md](leyendas.md).

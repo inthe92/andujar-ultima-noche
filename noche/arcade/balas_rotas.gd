@@ -13,6 +13,13 @@ const ALCANCE=18.
 const ORO=Color("#ffd98a")
 const BRASA=Color("#ff7a2e")
 const AZUL=Color("#8fe3ff")
+const MAX_CHARCOS=40
+const TIC_FUEGO=.4
+const CHARCO=[[18.,1.7,3.],[27.,1.7,3.],[27.,2.3,3.],[27.,2.3,6.],[52.,2.5,6.]] # daño por tic, radio y segundos
+const RASTRO=[[14.,1.,2.5],[22.,1.,3.5],[36.,1.35,4.]]
+const CERCA_FUELLE=12.
+const MAX_FUELLE=10
+const FUELLE_JEFE=10 # contra un jefe solo también tiene que servir
 # Daño de referencia de un disparo completo, para repartirlo entre las ánimas.
 const LEJOS_SALTO=[7.,11.,11.]
 const DISPARO={Arms.SIDEARM:14.,Arms.SHOTGUN:70.,Arms.RIFLE:27.,Arms.DOBLE:190.,Arms.BALLESTA:145.,Arms.LANZACOHETES:115.}
@@ -21,11 +28,15 @@ var rayos:Array=[]
 var reloj_brasa:=0.
 var contagios:Array=[]
 var herencias:Array=[]
+var charcos:Array=[] # {"p","r","d","muere","s","rastro"}: con reloj propio, no viaja a cada paso
+var reloj:=0.
+var pisadas:Dictionary={} # jugador: dónde dejó la última llama
+var suelos:MultiMeshInstance3D
 var sueltas:=0 # para saber cuándo toca una gigante
 var lote:MultiMeshInstance3D
 var fuegos:MultiMeshInstance3D # la bala con calavera, una por ánima
 
-func limpiar():animas.clear();rayos.clear();contagios.clear();herencias.clear();sueltas=0
+func limpiar():animas.clear();rayos.clear();contagios.clear();herencias.clear();charcos.clear();pisadas.clear();sueltas=0
 func estalla_ardiendo(b,e):
  b.explotar(e.p,4.,170.)
  if contagios.size()<24:contagios.append(e.p)
@@ -33,6 +44,72 @@ func estalla_ardiendo(b,e):
 func heredar(e):
  if herencias.size()<24:herencias.append(e.p)
 func dura(b)->float:return 6. if b.bono("fuego")>0 else 3.
+# Charcos: cerca de otro igual no nace uno nuevo, se aviva el que hay.
+func charco(b,sim,at:Vector3,que:Array,rastro:=false):
+ var radio:float=que[1]*(1.25 if b.nivel("mar")>0 else 1.)
+ var suelo:float=sim.level.surface(at.x,at.z,at.y+.3)
+ if absf(suelo-at.y)>1.6:return
+ at.y=suelo
+ var quema:float=que[0]*(2. if b.nivel("mar")>0 else 1.)
+ for c in charcos:
+  if c.rastro==rastro and c.p.distance_squared_to(at)<c.r*c.r*.36:c.muere=reloj+que[2];c.d=quema;c.r=radio;return
+ if charcos.size()>=MAX_CHARCOS:charcos.pop_front()
+ charcos.append({"p":at,"r":radio,"d":quema,"nace":reloj,"muere":reloj+que[2],"s":fposmod(at.x*.37+at.z*.61,1.),"rastro":rastro})
+# Mar de aceite: cada baja los mantiene vivos.
+func avivar():
+ for c in charcos:c.muere=maxf(c.muere,reloj+3.5)
+func arde(b)->bool:return b.lleva(["brasas","cera","aceite","pies"])
+func pisar(b,sim):
+ var n:int=b.nivel("pies")
+ if n<1:return
+ for id in sim.players:
+  var q=sim.players[id];var antes=pisadas.get(id)
+  if antes==null:pisadas[id]=q.p;continue
+  if q.p.distance_squared_to(antes)<1.7:continue
+  pisadas[id]=q.p
+  if q.hp>0 and not q.get("impulso_aire",false):charco(b,sim,antes,RASTRO[n-1],true)
+# La metralla enciende y rebota una vez, pero no vuelve a explotar: la cadena siempre termina.
+func esquirlas(sim,d,p,b,at:Vector3):
+ var n:int=b.nivel("metralla");var vistos=[]
+ for i in [2,3,3,4,6][n-1]:
+  var e=cercano(sim,at,8.,vistos)
+  if e==null:return
+  vistos.append(e.id)
+  if rayos.size()>=MAX_RAYOS:rayos.pop_front()
+  rayos.append({"a":at+Vector3.UP*.7,"b":centro(e),"t":.16,"c":BRASA})
+  var dano:float=[24.,24.,38.,38.,40.][n-1]
+  d.resaca.dano(sim,d,p,e,dano,p.gun if DISPARO.has(p.gun) else Arms.SIDEARM)
+  impacto(sim,d,p,b,e,dano,p.gun,false,true)
+# Con dos de Fuego, quien arde pega casi un tercio menos: el fuego mata despacio y hay que aguantar.
+func aflojar(b,e):
+ var flojo:bool=b.bono("fuego")>0 and float(e.get("brasa",0.))>0.
+ if flojo==e.has("pega") or not e.has("brutal_dmg"):return
+ if flojo:e.pega=e.brutal_dmg;e.brutal_dmg=ceili(e.brutal_dmg*.7)
+ else:e.brutal_dmg=e.pega;e.erase("pega")
+func quemar(sim,d,p,b):
+ var x:float=2. if b.nivel("lumbre")>0 else 1.
+ for e in sim.enemies.duplicate():
+  if e.life<=0.:continue
+  aflojar(b,e)
+  # Sólo cuenta el charco más fuerte: pisar tres no quema el triple.
+  var peor:=0.
+  for c in charcos:
+   if c.d>peor and absf(e.p.y-c.p.y)<1.5 and c.p.distance_squared_to(e.p)<(c.r+.35)*(c.r+.35):peor=c.d
+  if peor>0.:
+   e.brasa=maxf(float(e.get("brasa",0.)),1.3);d.resaca.dano(sim,d,p,e,peor*x)
+   if e.life<=0.:continue
+  if float(e.get("brasa",0.))<=0.:continue
+  e.brasa-=TIC_FUEGO;d.resaca.chispa(centro(e));d.resaca.dano(sim,d,p,e,[7.,9.,14.,22.,34.,52.][b.nivel("brasas")]*x)
+ for q in sim.players.values():
+  if b.nivel("fuelle")>0:
+   var n:=0
+   for e in sim.enemies:
+    if e.life>0. and float(e.get("brasa",0.))>0. and e.p.distance_squared_to(q.p)<CERCA_FUELLE*CERCA_FUELLE:n+=FUELLE_JEFE if e.get("jefe_arcade",false) else 1
+   q.arcade_fuelle=mini(MAX_FUELLE,n)
+  # Tu propio rastro no te quema al nacer: sólo si vuelves a pisarlo.
+  if b.nivel("lumbre")<1 or q.hp<=0 or float(q.get("arcade_roll",0.))>0.:continue
+  for c in charcos:
+   if reloj-c.nace>.8 and absf(q.p.y-c.p.y)<.4 and c.p.distance_squared_to(q.p)<c.r*c.r*.8:b.castigo(sim,q,5,c.p);break
 func prender(b,sim,at:Vector3,radio:float):
  for e in sim.enemies:
   if e.life>0. and at.distance_squared_to(e.p)<radio*radio:e.brasa=maxf(float(e.get("brasa",0.)),dura(b))
@@ -64,15 +141,16 @@ static func centro(e)->Vector3:return e.p+Vector3.UP*minf(1.5,float(e.get("bruta
 
 # Cada blanco que recibe un disparo pasa por aquí. Una ánima también enciende
 # y explota, pero no rebota: así la cadena siempre termina.
-func impacto(sim,d,p,b,e,dano:float,gun:int,es_anima:=false):
+func impacto(sim,d,p,b,e,dano:float,gun:int,es_anima:=false,esquirla:=false):
+ if b.nivel("aceite")>0 and float(e.get("brasa",0.))>0.:charco(b,sim,e.p,CHARCO[b.nivel("aceite")-1])
  if b.nivel("brasas")>0 and e.life>0.:e.brasa=dura(b)
  var x:int=b.nivel("explosivas")
- if x>0:b.explotar(e.p,[1.8,1.8,2.2,2.7,3.3][x-1],[18.,27.,38.,50.,65.][x-1])
+ if x>0 and not esquirla:b.explotar(e.p,[1.8,1.8,2.2,2.7,3.3][x-1],[18.,27.,38.,50.,65.][x-1])
  var r:int=b.nivel("rebote")
  if r<1 or es_anima:return
  var desde=e;var vistos=[e.id]
  var alcance:float=LEJOS_SALTO[b.bono("campanas")];var vuelve:bool=b.bono("campanas")>1
- for i in [1,1,2,3,4][r-1]:
+ for i in 1 if esquirla else [1,1,2,3,4][r-1]:
   var otro=cercano(sim,desde.p,alcance,vistos)
   # Con cuatro de Campanas, cuando no queda nadie nuevo el salto vuelve al primero.
   if otro==null and vuelve and desde.id!=e.id and e.life>0.:otro=e;vuelve=false
@@ -81,10 +159,14 @@ func impacto(sim,d,p,b,e,dano:float,gun:int,es_anima:=false):
   if rayos.size()>=MAX_RAYOS:rayos.pop_front()
   rayos.append({"a":centro(desde),"b":centro(otro),"t":.16})
   d.resaca.dano(sim,d,p,otro,dano*[.6,.85,.8,.85,.9][r-1],gun)
-  if b.nivel("tormenta")>0:b.explotar(otro.p,2.8,75.)
+  if b.nivel("tormenta")>0 and not esquirla:b.explotar(otro.p,2.8,75.)
   desde=otro
 
 func actualizar(sim,d,p,b,dt:float):
+ reloj+=dt
+ for i in range(charcos.size()-1,-1,-1):
+  if reloj>charcos[i].muere:charcos.remove_at(i)
+ pisar(b,sim)
  for r in rayos:r.t-=dt
  while not rayos.is_empty() and rayos[0].t<=0.:rayos.pop_front()
  for a in animas.duplicate():
@@ -112,7 +194,7 @@ func actualizar(sim,d,p,b,dt:float):
     impacto(sim,d,p,b,presa,a.d,a.gun,true)
     continue
   a.p+=a.v*dt
- if b.nivel("brasas")<1 and b.nivel("cera")<1:return
+ if not arde(b):return
  for f in contagios:prender(b,sim,f,4.)
  contagios.clear()
  for f in herencias:
@@ -120,11 +202,9 @@ func actualizar(sim,d,p,b,dt:float):
   if otro!=null:otro.brasa=maxf(float(otro.get("brasa",0.)),dura(b))
  herencias.clear()
  reloj_brasa+=dt
- if reloj_brasa<.4:return
+ if reloj_brasa<TIC_FUEGO:return
  reloj_brasa=0.
- for e in sim.enemies.duplicate():
-  if e.life<=0. or float(e.get("brasa",0.))<=0.:continue
-  e.brasa-=.4;d.resaca.chispa(centro(e));d.resaca.dano(sim,d,p,e,[7.,9.,14.,22.,34.,52.][b.nivel("brasas")])
+ quemar(sim,d,p,b)
 
 func montar(parent:Node3D):
  if parent.has_node("BalasRotas"):parent.get_node("BalasRotas").free()
@@ -138,6 +218,10 @@ func montar(parent:Node3D):
  lote=MultiMeshInstance3D.new();lote.name="BalasRotas";lote.multimesh=mm;lote.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  parent.add_child(lote)
  fuegos=Arte.lote(lote,Arte.RELIQUIAS,4,3,MAX_ANIMAS)
+ var q=QuadMesh.new();q.size=Vector2.ONE*2.;q.orientation=PlaneMesh.FACE_Y
+ var suelo=ShaderMaterial.new();suelo.shader=preload("res://noche/arcade/charcos.gdshader");q.material=suelo
+ var cm=MultiMesh.new();cm.transform_format=MultiMesh.TRANSFORM_3D;cm.use_custom_data=true;cm.mesh=q;cm.instance_count=MAX_CHARCOS;cm.visible_instance_count=0
+ suelos=MultiMeshInstance3D.new();suelos.multimesh=cm;suelos.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;lote.add_child(suelos)
 func trazo(i:int,a:Vector3,b:Vector3,grueso:float,col:Color):
  var dir=b-a;var largo=maxf(.01,dir.length());dir/=largo
  var arriba=Vector3.UP if absf(dir.y)<.95 else Vector3.RIGHT
@@ -162,6 +246,14 @@ func render():
   trazo(i,en-dir*minf(1.1,en.distance_to(a.desde)),en,.035,Color(col,.55));i+=1
   if fuegos:poner_anima(n,en,a.v,cam,float(a.get("g",1.)));n+=1
  for r in rayos:
-  trazo(i,r.a,r.b,.07,Color(AZUL,clampf(r.t/.16,0.,1.)));i+=1
+  trazo(i,r.a,r.b,.07,Color(r.get("c",AZUL),clampf(r.t/.16,0.,1.)));i+=1
  lote.multimesh.visible_instance_count=i
  if fuegos:fuegos.multimesh.visible_instance_count=n
+ var k=0
+ for c in charcos:
+  if k>=MAX_CHARCOS:break
+  # Crece al nacer y se apaga en el último medio segundo. Alturas distintas: dos juntos no parpadean.
+  var v=clampf((c.muere-reloj)*2.,0.,1.);var r=c.r*1.2*smoothstep(-.12,.22,reloj-c.nace)
+  suelos.multimesh.set_instance_transform(k,Transform3D(Basis.from_scale(Vector3(r,1.,r)),c.p+Vector3.UP*(.035+.0012*k)))
+  suelos.multimesh.set_instance_custom_data(k,Color(c.s,v,1. if c.rastro else 0.,0.));k+=1
+ suelos.multimesh.visible_instance_count=k

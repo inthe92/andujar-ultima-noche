@@ -2,6 +2,7 @@
 """Recorta la lámina de doce reliquias (fondo verde, 4x3) y prepara el fondo de La Taberna.
 Necesita Pillow y NumPy. Las láminas completas no se versionan.
 Usar: python3 tools/preparar_reliquias.py lámina-iconos.png fondo-taberna.png
+      python3 tools/preparar_reliquias.py --mas lámina-iconos-2.jpg reliquias_2.png
 """
 from pathlib import Path
 import sys
@@ -11,7 +12,7 @@ from PIL import Image
 C=144 # tamaño real de cada dibujo: la lámina trae cada píxel ampliado
 out=Path(__file__).resolve().parents[1]/'noche/arcade/recursos_propios'
 
-def reliquias(ruta):
+def reliquias(ruta,nombre='reliquias.png'):
  im=Image.open(ruta).convert('RGB')
  if im.size!=(C*8,C*6):im=im.resize((C*8,C*6),Image.LANCZOS)
  im=np.asarray(im).astype(float);r,g,b=im[...,0],im[...,1],im[...,2]
@@ -28,10 +29,11 @@ def reliquias(ruta):
  for i in range(12):
   x,y=(i%4)*C,(i//4)*C;c=Image.fromarray(p[y:y+C,x:x+C]);c=c.crop(c.getbbox())
   atlas.paste(c,(x+(C-c.width)//2,y+(C-c.height)//2))
- atlas.save(out/'reliquias.png',optimize=True)
+ atlas.save(out/nombre,optimize=True)
 
 def taberna(ruta):
  Image.open(ruta).convert('RGB').resize((1280,720),Image.LANCZOS).save(out/'taberna.webp',quality=88,method=6)
 
 if __name__=='__main__':
- reliquias(sys.argv[1]);taberna(sys.argv[2])
+ if sys.argv[1]=='--mas':reliquias(sys.argv[2],sys.argv[3])
+ else:reliquias(sys.argv[1]);taberna(sys.argv[2])

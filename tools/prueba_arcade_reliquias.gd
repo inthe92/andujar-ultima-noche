@@ -128,7 +128,7 @@ func run():
   var c=Ben.CARTAS[id]
   if Arte.icono(c.icono)==null or not Rect2(Vector2.ZERO,Arte.icono(c.icono).atlas.get_size()).encloses(Arte.icono(c.icono).region):check(false,"Icono de "+id)
   if c.get("arma",false) or c.get("evolucion",false):nuevos.append(c.icono)
- check(nuevos.size()==12 and nuevos.all(func(n):return nuevos.count(n)==1 and n>=Arte.RELIQUIA),"Doce iconos propios, sin repetir")
+ check(nuevos.size()==18 and nuevos.all(func(n):return nuevos.count(n)==1 and n>=Arte.RELIQUIA),"Dieciocho iconos propios, sin repetir")
  # Guardado con mejoras, y guardado antiguo sin ellas.
  b.niveles={"animas":2,"sangre":1};b.oferta=["rebote","ojo","r_vida"];b.nivel_jugador=7;b.bajas=5;b.extra=2;b.empuje=3;b.angel=true
  var s=b.guardar()

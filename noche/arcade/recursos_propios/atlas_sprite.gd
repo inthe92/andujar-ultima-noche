@@ -4,6 +4,7 @@ extends RefCounted
 const OBJETOS="res://noche/arcade/recursos_propios/objetos_romeros.png"
 const BARRILES="res://noche/arcade/recursos_propios/barriles_romeros.png"
 const RELIQUIAS="res://noche/arcade/recursos_propios/reliquias.png"
+const RELIQUIAS_2="res://noche/arcade/recursos_propios/reliquias_2.png" # de la 112 a la 123
 # Los iconos a partir de éste salen del atlas de reliquias, cuatro por fila.
 const BOMBA=200
 const RELIQUIA=100
@@ -50,11 +51,11 @@ static func icono(celda:int)->Texture2D:
  if celda==BOMBA:
   var b=AtlasTexture.new();b.atlas=preload("res://noche/arcade/recursos_propios/bomba_infernal.png");b.region=Rect2(0,0,96,96);iconos[celda]=b;return b
  var reliquia:bool=celda>=RELIQUIA
- var t=textura(RELIQUIAS if reliquia else OBJETOS)
+ var t=textura((RELIQUIAS if celda<RELIQUIA+12 else RELIQUIAS_2) if reliquia else OBJETOS)
  if not t:return null
  var r=AtlasTexture.new();r.atlas=t
  if reliquia:
-  var n=celda-RELIQUIA
+  var n=(celda-RELIQUIA)%12
   r.region=Rect2((n%4)*C_RELIQUIA,floori(n/4.)*C_RELIQUIA,C_RELIQUIA,C_RELIQUIA);r.filter_clip=true
   iconos[celda]=r;return r
  r.region=region(celda);r.filter_clip=true

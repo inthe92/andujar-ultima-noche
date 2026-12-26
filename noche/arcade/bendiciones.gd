@@ -3,7 +3,8 @@ extends RefCounted
 # Una por jefe, otra por cada nivel subido y otra más cada cinco oleadas. Aquí está el catálogo, el
 # sorteo y sus efectos. Sin empezar() no hace nada, y el Arcade queda como estaba.
 const Arms=preload("res://noche/armas.gd")
-# texto: uno por nivel. pide: 0 siempre, 1 necesita escopeta, 2 necesita sierra o desbrozadora.
+# texto: uno por nivel. pide: 0 siempre, 1 necesita escopeta, 2 necesita sierra o desbrozadora,
+# 3 necesita algo que prenda y 4, algo que explote: ninguna carta sale sin servir de nada.
 # Las de arma suben cinco niveles y las de apoyo, tres. La familia da premio al juntar dos y cuatro.
 const CARTAS={
  # Armas rotas: se acumulan y se alimentan unas a otras.
@@ -15,13 +16,20 @@ const CARTAS={
  "brasas":{"nombre":"BALAS DE BRASA","icono":105,"arma":true,"familia":"fuego","texto":["Los impactos prenden fuego 3 segundos","El fuego quema un 50 % más","El fuego quema más del doble","El fuego quema casi cuatro veces más","El fuego quema casi seis veces más"]},
  "racimo":{"nombre":"MUERTE EN RACIMO","icono":106,"arma":true,"familia":"animas","texto":["Cada muerto suelta un ánima","Cada muerto suelta dos ánimas","Las ánimas del muerto pegan un 40 % más","Cada muerto suelta tres ánimas","Cada muerto suelta cuatro ánimas"]},
  "sinfin":{"nombre":"CARGADOR SIN FIN","icono":107,"arma":true,"familia":"acero","texto":["Una de cada cinco balas no se gasta","Una de cada tres balas no se gasta","Casi la mitad de las balas no se gasta","Más de la mitad de las balas no se gasta","Dos de cada tres balas no se gastan"]},
+ "aceite":{"nombre":"CHARCO DE ACEITE","icono":112,"arma":true,"familia":"fuego","pide":3,"texto":["Dar a uno que arde deja un charco ardiendo","El charco quema la mitad más","Los charcos son más grandes","Los charcos duran el doble","El charco quema casi el triple"]},
+ "fuelle":{"nombre":"AIRE DE FUELLE","icono":113,"arma":true,"familia":"fuego","pide":3,"texto":["Disparas un 3 % más rápido por cada demonio que arde cerca. Un jefe vale por diez","Cada demonio que arde cerca: disparas un 4 % más rápido","Cada demonio que arde cerca: disparas un 5 % más rápido","Cada demonio que arde cerca: disparas un 6 % más rápido","Cada demonio que arde cerca: disparas un 8 % más rápido"]},
+ "mecha":{"nombre":"MECHA CORTA","icono":114,"arma":true,"familia":"polvora","pide":4,"texto":["Cada explosión seguida pega un 5 % más que la anterior","Cada explosión seguida pega un 7 % más que la anterior","Cada explosión seguida pega un 9 % más que la anterior","Cada explosión seguida pega un 12 % más que la anterior","Cada explosión seguida pega un 15 % más que la anterior"]},
+ "metralla":{"nombre":"METRALLA","icono":115,"arma":true,"familia":"polvora","pide":4,"texto":["Cada explosión clava dos esquirlas, que cuentan como balas","Cada explosión clava tres esquirlas","Las esquirlas pegan un 60 % más","Cada explosión clava cuatro esquirlas","Cada explosión clava seis esquirlas"]},
  # Evoluciones: salen seguro en cuanto tienes las dos mitades, y las funden en un solo hueco.
  "compana":{"nombre":"SANTA COMPAÑA","icono":108,"evolucion":true,"familia":"animas","receta":["animas","explosivas"],"texto":["Las ánimas no paran: atraviesan a cuatro demonios"]},
  "tormenta":{"nombre":"TORMENTA DE CAMPANAS","icono":109,"evolucion":true,"familia":"campanas","receta":["rebote","gatillo"],"texto":["Cada rebote también explota"]},
  "tracatra":{"nombre":"TRACATRÁ","icono":110,"evolucion":true,"familia":"acero","receta":["abanico","cargador"],"texto":["Cada sexto disparo sale en todas direcciones"]},
  "infierno":{"nombre":"INFIERNO ANDANTE","icono":111,"evolucion":true,"familia":"fuego","receta":["brasas","polvora"],"texto":["Quien muere ardiendo explota y prende a los de alrededor"]},
+ "mar":{"nombre":"MAR DE ACEITE","icono":119,"evolucion":true,"familia":"fuego","receta":["aceite","pies"],"texto":["Los charcos queman el doble y no se apagan mientras sigas matando"]},
+ "gran_traca":{"nombre":"LA GRAN TRACA","icono":120,"evolucion":true,"familia":"polvora","receta":["mecha","traca"],"texto":["A las diez explosiones seguidas cae una que barre la calle"]},
  "polvora":{"nombre":"PÓLVORA BENDITA","icono":10,"familia":"polvora","texto":["Cada remate revienta a los que tenga cerca","El remate revienta más lejos","El remate revienta mucho más lejos y más fuerte"]},
  "cera":{"nombre":"RASTRO DE CERA","icono":15,"familia":"fuego","texto":["Cada sexta baja explota y prende","Cada cuarta baja explota y prende","Cada tercera baja explota y prende"]},
+ "pies":{"nombre":"LUMBRE EN LOS PIES","icono":116,"familia":"fuego","texto":["Correr deja un rastro ardiendo","El rastro quema más y dura más","El rastro es más ancho y quema mucho más"]},
  "agonia":{"nombre":"ÚLTIMO ALIENTO","icono":17,"familia":"sangre","texto":["+40 % de daño con menos de 50 de vida","+75 % de daño con menos de 50 de vida","Más del doble de daño con menos de 50 de vida"]},
  "vino":{"nombre":"SANGRE Y VINO","icono":5,"pide":2,"familia":"sangre","texto":["Matar con motosierra o desbrozadora cura 2","Matar con motosierra o desbrozadora cura 3","Matar con motosierra o desbrozadora cura 4"]},
  "cargador":{"nombre":"MANOS DE COSTALERO","icono":20,"familia":"acero","texto":["Recargas un 25 % más rápido","Recargas un 50 % más rápido","Recargas un 75 % más rápido"]},
@@ -38,9 +46,11 @@ const CARTAS={
  "sangre":{"nombre":"PACTO DE SANGRE","icono":16,"pacto":true,"familia":"sangre","texto":["+75 % de daño, pero tu vida no pasa de 75"]},
  "sed":{"nombre":"PACTO DE SED","icono":14,"pacto":true,"familia":"sangre","texto":["Cada remate cura 25, pero los botiquines no curan"]},
  "prisa":{"nombre":"PACTO DEL CONDENADO","icono":23,"pacto":true,"familia":"racha","texto":["Doble de créditos, pero los demonios corren un 25 % más"]},
+ "lumbre":{"nombre":"PACTO DE LA LUMBRE","icono":117,"pacto":true,"familia":"fuego","pide":3,"texto":["El fuego quema el doble, pero también te quema a ti"]},
+ "estopin":{"nombre":"PACTO DE LA MECHA","icono":118,"pacto":true,"familia":"polvora","pide":4,"texto":["Explosiones el doble de fuertes, pero de cerca te hieren"]},
 }
 const FAMILIAS={
- "fuego":{"nombre":"FUEGO","color":Color("#ff7a2e"),"dos":"el fuego dura el doble","cuatro":"al morir, el fuego pasa al más cercano"},
+ "fuego":{"nombre":"FUEGO","color":Color("#ff7a2e"),"dos":"el fuego dura el doble y quien arde pega menos","cuatro":"al morir, el fuego pasa al más cercano"},
  "animas":{"nombre":"ÁNIMAS","color":Color("#9fd8ff"),"dos":"las ánimas atraviesan a uno más","cuatro":"una de cada diez ánimas es gigante"},
  "campanas":{"nombre":"CAMPANAS","color":Color("#ffd98a"),"dos":"los saltos llegan más lejos","cuatro":"los saltos pueden volver una vez al mismo"},
  "polvora":{"nombre":"PÓLVORA","color":Color("#ffb03a"),"dos":"explosiones un 25 % más grandes","cuatro":"una de cada cinco explosiones es doble"},
@@ -61,13 +71,18 @@ const RACIONES={
 const INICIALES=["animas","explosivas","rebote","abanico","gatillo","brasas","polvora","agonia","cargador","botas","fiesta","manto"]
 # Las que se compran en la taberna, por orden.
 const SUELTAS=["sinfin","vino","barril","locura"]
-const TRATOS=["sangre","sed","prisa"]
+const TRATOS=["sangre","sed","prisa","lumbre","estopin"]
+const PRENDEN=["brasas","cera","pies"]
+const REVIENTAN=["explosivas","polvora","cera","traca","pisoton","tormenta","infierno"]
 const OTRAS_CR=15
 const JEFE_GRANDE=5 # cada cinco oleadas, dos
 const MAX_COLA=24
 const POR_PASO=4
 const VIDA_PACTO=75
 const VIDA_BAJA=50
+const CADENA=1.5 # segundos sin explosiones que cortan la mecha
+const CADENA_MAX=20
+const GRAN_TRACA=2.5 # como poco, entre una y otra
 var activa:=false
 var antigua:=false # partida empezada antes de las cartas: conserva su guardado al morir
 var abiertas:Array=INICIALES.duplicate() # lo que hay ganado; lo comprado va en compras
@@ -84,6 +99,9 @@ var cuenta:=0
 var reventadas:=0
 var cola:Array=[] # explosiones aplazadas: nunca dentro de otra explosión
 var en_aire:=false
+var cadena:=0 # explosiones seguidas
+var cadena_t:=0.
+var traca_t:=0.
 var extra:=0 # manos ganadas que aún no han salido
 var bajas:=0
 var ganadas:=0 # niveles subidos en esta oleada, se pagan al caer el jefe
@@ -106,7 +124,7 @@ func saltos(id:String)->int:
 func nombre(id:String)->String:return carta(id).nombre+(" ×%d"%saltos(id) if saltos(id)>1 else "")
 
 func empezar(d,p,compradas:Dictionary):
- activa=true;antigua=false;fresca=false;tiro_fresco=false;arma_antes=-1;extra=0;bajas=0;ganadas=0;empuje=0;nivel_jugador=1;disparos=0;cambio=false;balas.limpiar();mejora.limpiar();niveles={};oferta=[];tiradas=0;cuenta=0;cola=[];en_aire=false
+ activa=true;antigua=false;fresca=false;tiro_fresco=false;arma_antes=-1;extra=0;bajas=0;ganadas=0;empuje=0;nivel_jugador=1;disparos=0;cambio=false;balas.limpiar();mejora.limpiar();niveles={};oferta=[];tiradas=0;cuenta=0;cola=[];en_aire=false;cadena=0;cadena_t=0.;traca_t=0.;p.arcade_fuelle=0
  compras=compradas.duplicate()
  angel=meta("angel")>0
  p.armour=mini(100,p.armour+15*meta("chaleco"))
@@ -118,7 +136,7 @@ func aplicar(d,p):
  p.arcade_vida_max=VIDA_PACTO if nivel("sangre")>0 else 100
  p.arcade_sed=nivel("sed")>0
  p.arcade_recarga=1.+.25*nivel("cargador")
- p.arcade_cadencia=1./(1.+[0.,.15,.3,.45,.7,1.][nivel("gatillo")])
+ p.arcade_cadencia=1./((1.+[0.,.15,.3,.45,.7,1.][nivel("gatillo")])*(1.+[0.,.03,.04,.05,.06,.08][nivel("fuelle")]*int(p.get("arcade_fuelle",0))))
  p.arcade_ahorro=[0.,.2,.34,.47,.58,.67][nivel("sinfin")]
  p.arcade_velocidad=1.+[0.,.08,.14,.20][nivel("botas")]+.03*meta("piernas")
  p.arcade_dano=(1.+.03*meta("brazo"))*(1.75 if nivel("sangre")>0 else 1.)*(1.+[0.,.4,.75,1.1][nivel("agonia")] if p.hp<VIDA_BAJA else 1.)*(1.+[0.,.3,.5,.75][nivel("locura")] if d.caos_tiempo>0. else 1.)*(1.12 if bono("acero")>0 else 1.)
@@ -174,6 +192,7 @@ func pista(id:String)->String:
  return ""
 
 # --- Sorteo -----------------------------------------------------------------
+func lleva(ids:Array)->bool:return ids.any(func(id):return nivel(id)>0)
 func disponibles(p)->Array:
  var ids:Array=abiertas.duplicate()
  for lista in [[SUELTAS,meta("cartas")],[TRATOS,meta("pactos")]]:
@@ -183,6 +202,8 @@ func disponibles(p)->Array:
   match int(CARTAS[id].get("pide",0)):
    1:if not p.owned&((1<<Arms.SHOTGUN)|(1<<Arms.DOBLE)):return false
    2:if not p.owned&((1<<Arms.BRUSH)|(1<<Arms.DESBROZADORA)):return false
+   3:if not lleva(PRENDEN):return false
+   4:if not lleva(REVIENTAN):return false
   return nivel(id)<CARTAS[id].texto.size() and cabe(id))
 # Lo que ya llevas y lo de tu familia sale más: la build que buscas acaba llegando.
 func peso(id:String)->float:
@@ -284,9 +305,16 @@ func vida_remate()->float:return 1.6 if bono("sangre")>1 else 1.
 func explotar(at:Vector3,radio:float,dano:float):
  if cola.size()<MAX_COLA:poner(at,.03,radio,dano)
 # Toda explosión propia pasa por aquí: la familia Pólvora la agranda y a veces la dobla.
-func poner(at:Vector3,t:float,radio:float,dano:float,prende:=false):
+# hiere: con el Pacto de la Mecha, las tuyas también te alcanzan.
+func poner(at:Vector3,t:float,radio:float,dano:float,prende:=false,hiere:=true):
  var b=bono("polvora");reventadas+=1
- cola.append({"p":at,"t":t,"r":radio*(1.25 if b>0 else 1.),"d":dano*(2. if b>1 and reventadas%5==0 else 1.),"prende":prende})
+ var x=(2. if b>1 and reventadas%5==0 else 1.)*(2. if nivel("estopin")>0 else 1.)
+ var m=nivel("mecha")
+ if m>0:
+  x*=1.+[.05,.07,.09,.12,.15][m-1]*mini(cadena,CADENA_MAX);cadena+=1;cadena_t=CADENA
+  if nivel("gran_traca")>0 and cadena%10==0 and traca_t<=0.:
+   traca_t=GRAN_TRACA;cola.append({"p":at,"t":t+.18,"r":11.,"d":420.,"prende":false,"mia":true,"hiere":false})
+ cola.append({"p":at,"t":t,"r":radio*(1.25 if b>0 else 1.),"d":dano*x,"prende":prende,"mia":true,"hiere":hiere})
 # Direcciones añadidas de cada disparo, en radianes.
 func abanico(gun:int)->Array:
  var r=[]
@@ -319,6 +347,7 @@ func baja(d,p,e):
  cuenta+=1
  if nivel("cera")>0 and cuenta%[6,4,3][nivel("cera")-1]==0:poner(e.get("p",p.p),.14,3.,60.,true)
  if bono("fuego")>1 and float(e.get("brasa",0.))>0.:balas.heredar(e)
+ if nivel("mar")>0:balas.avivar()
 func petardo(at:Vector3):
  var n=nivel("traca")
  if n>0:poner(at,.38,5.,100. if n==1 else 200.)
@@ -349,9 +378,11 @@ func actualizar(sim,d,p,dt:float):
  mejora.actualizar(sim,d,p,self,dt)
  var aire:bool=p.get("impulso_aire",false)
  if sim.players.size()>1:en_aire=p.get("arcade_en_aire",false);p.arcade_en_aire=aire
- if en_aire and not aire and nivel("pisoton")>0:poner(p.p,0.,[4.5,5.5,7.][nivel("pisoton")-1],[90.,150.,240.][nivel("pisoton")-1])
+ if en_aire and not aire and nivel("pisoton")>0:poner(p.p,0.,[4.5,5.5,7.][nivel("pisoton")-1],[90.,150.,240.][nivel("pisoton")-1],false,false)
  en_aire=aire
  balas.actualizar(sim,d,p,self,dt)
+ traca_t=maxf(0.,traca_t-dt);cadena_t=maxf(0.,cadena_t-dt)
+ if cadena_t<=0.:cadena=0
  if bono("acero")>1:vigilar_cargador(p)
  # Las que nazcan de estas esperan a la vuelta siguiente.
  var listas=[]
@@ -362,6 +393,15 @@ func actualizar(sim,d,p,dt:float):
  for c in listas:
   if c.get("prende",false):balas.prender(self,sim,c.p,c.r)
   d.acciones.explotar(sim,d,p,c.p,c.r,c.d)
+  if not c.get("mia",false):continue
+  if nivel("metralla")>0:balas.esquirlas(sim,d,p,self,c.p)
+  if nivel("estopin")>0 and c.hiere:
+   for q in sim.players.values():
+    if q.p.distance_to(c.p)<c.r*.6:castigo(sim,q,9,c.p)
+# Lo que te haces tú mismo por un pacto duele, pero nunca es lo que te mata.
+static func castigo(sim,q,dano:int,de:Vector3):
+ var dir:Vector3=de-q.p
+ if q.hp>1:sim.wound(q,mini(dano,q.hp-1),dir if dir.length_squared()>.01 else Vector3.UP)
 # Recargar deja lista la primera bala: basta ver que el cargador ha subido.
 func vigilar_cargador(p):
  var hay:int=int(p.get("mag",0))+int(p.get("tube",0))+int(p.get("rifle",0))
@@ -382,7 +422,7 @@ static func valido(s)->bool:
   if not id is String or not s.compras[id] is int or s.compras[id]<0 or s.compras[id]>9:return false
  return s.get("tiradas") is int and s.tiradas>=0 and s.tiradas<10000 and s.get("angel") is bool and s.get("cuenta") is int and s.cuenta>=0 and s.get("extra") is int and s.extra>=0 and s.extra<=9 and s.get("empuje",0) is int and s.get("empuje",0)>=0 and s.get("empuje",0)<=9 and s.get("bajas") is int and s.bajas>=0 and s.bajas<10000 and s.get("nivel") is int and s.nivel>=1 and s.nivel<1000 and s.get("antigua") is bool
 func restaurar(d,p,s:Dictionary):
- activa=true;cola=[];en_aire=false
+ activa=true;cola=[];en_aire=false;cadena=0;cadena_t=0.;traca_t=0.;p.arcade_fuelle=0
  antigua=s.is_empty() or s.antigua
  niveles=s.get("niveles",{}).duplicate();oferta=s.get("oferta",[]).duplicate();compras=s.get("compras",{}).duplicate()
  tiradas=s.get("tiradas",0);angel=s.get("angel",false);cuenta=s.get("cuenta",0);extra=s.get("extra",0);empuje=s.get("empuje",0);bajas=s.get("bajas",0);ganadas=0;nivel_jugador=s.get("nivel",1);disparos=0;cambio=false;balas.limpiar();mejora.limpiar()
