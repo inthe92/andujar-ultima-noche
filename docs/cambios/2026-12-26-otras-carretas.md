@@ -23,6 +23,15 @@ Sebastián probó la carreta: los demonios se subían encima mientras conducía.
 - Son 3, 4, 5 y 6 por oleada, con 1, 2, 3 y 3 a la vez, y cuentan dentro de la horda. En la barra del camino salen como marcas rojas.
 - A pie bajan menos demonios (`GENTIO` de 1,3 a 0,95).
 
+**La Subida, abierta a todos**
+
+- Sebastián dio el visto bueno. El tercer cartel deja de decir «Próximamente» y pone «En pruebas»: se entra sin ningún enlace especial. Sigue sin guardarse, sin contar para abrir el Santuario y fuera del cooperativo.
+- `?pruebas` sigue abriendo también el Santuario.
+
+**Grietas de lava (los demás mapas)**
+
+- De vez en cuando una grieta nacía con el centro pegado a un bordillo o a una pared: se comprobaban los brazos, pero no el medio. Venía de antes. La prueba además daba por tapado lo que está en los tejados, encima de la grieta.
+
 **De dónde sale la idea**
 
 - Mad Max: el golpe de costado es el que más daña, y se tira a los demás por los barrancos.
@@ -35,12 +44,14 @@ Sebastián probó la carreta: los demonios se subían encima mientras conducía.
 - `noche/arcade/carretas_rivales.gd` y `.gdshader`: simulación y dibujo de las otras carretas.
 - `noche/arcade/carreta.gd`: `apartar`, y las rivales colgadas de la carreta.
 - `noche/partida.gd`: quien lleva `carro` se mueve desde ese módulo.
+- `noche/arcade/mapas.gd` y `grietas.gd`.
 - `noche/arcade/director.gd`, `brutal_acciones.gd`, `luces_nativas.gd`, `subida.gd`: enganches. No se recolocan como rezagadas ni se rematan a mano.
 
 ## Cómo comprobarlo
 
 - `tools/prueba_arcade_subida.gd`: diez demonios encima durante siete segundos sin que suba ninguno, atropello de lado, aviso y embestida, cañón contra el carro, caída al barranco, disparo, cupo por oleada y dibujo.
-- En la web, con `?pruebas`, mapa «La Subida».
+- En el menú de mapas, «La Subida».
+- `tools/prueba_arcade_grietas.gd`, varias veces: reparte al azar.
 - Medido con un piloto automático: con puntería perfecta acaba el tramo en unos cuatro minutos y medio; con puntería torpe y reculando le alcanza la lava en la tercera oleada. Falta la opinión de quien juega.
 
 ## Al integrar

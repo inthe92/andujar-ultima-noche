@@ -1,5 +1,5 @@
 extends SceneTree
-# Tramo de prueba de «La Subida»: escondido salvo que se pida, carreta que avanza y te
+# Tramo de prueba de «La Subida»: abierto a todos sin contar como completado, carreta que avanza y te
 # lleva, horda en filas, bolas que rebotan, lava que persigue y final del tramo.
 const Arms=preload("res://noche/armas.gd")
 const Mapas=preload("res://noche/arcade/mapas.gd")
@@ -16,9 +16,8 @@ func run():
  root.size=Vector2i(1053,486)
  g=load("res://noche/centro.tscn").instantiate();root.add_child(g);g.set_process(false);g.set_physics_process(false);g.set_process_input(false);g.muted=true
  await process_frame;g.menu_arcade.persistir=false;g.checkpoint_arcade=null
- check(not Mapas.existe("subida") and Mapas.ORDEN[2].id.is_empty() and not g.mapas.abierto(2),"Sin pedirlo, el tercer cartel sigue en Próximamente")
- Mapas.abrir_pruebas();var m=Mapas.new()
- m.completar("subida");check(m.abierto(2) and m.hechos.is_empty() and not "subida" in m.abiertos(),"En pruebas se abre, no cuenta como completado ni entra en cooperativo")
+ var m=Mapas.new()
+ m.completar("subida");check(Mapas.ORDEN[2].id=="subida" and "En pruebas" in Mapas.ORDEN[2].lema and m.abierto(2) and g.mapas.abierto(2) and not m.abierto(3) and m.hechos.is_empty() and not "subida" in m.abiertos(),"El tercer mapa lo abre cualquiera, dice En pruebas, no cuenta como completado ni entra en cooperativo")
  g.stop("title");g.iniciar_arcade(false,"subida")
  var sim=g.sim;var d=sim.arcade;var p=sim.players[1];var l=sim.level;var c=d.carreta
  check(g.state=="play" and g.mapa=="subida" and c!=null and g.city.get_node("Subida").visible and g.city.has_node("Carreta") and p.p.distance_to(l.arranque)<2.,"Empieza junto a la carreta")

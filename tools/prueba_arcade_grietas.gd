@@ -42,7 +42,8 @@ func run():
     if sim.level.blocked(q,.4):libre=false
    for fila in [d.pickups.objetos,d.acciones.barriles,d.cofres.lista,sim.impulsos.pads,d.tejados.subidas]:
     for o in fila:
-     if r.distancia(c,o.p)<1.5:tapa=str(o)
+     # Lo de los tejados no lo tapa una grieta de la calle.
+     if absf(o.p.y-c.pts[0].y)<4. and r.distancia(c,o.p)<1.5:tapa=str(o)
  print("MEDIDA %d grietas en %d sitios · paso más lento %.2f ms"%[total,sitios.size(),us/1000.])
  check(total>=sitios.size()*4,"Salen en cualquier barrio (%d en %d sitios)"%[total,sitios.size()])
  check(llano and libre and not corta,"Sobre suelo llano y despejado")

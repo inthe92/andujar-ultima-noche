@@ -2,17 +2,16 @@ extends RefCounted
 ## Mapas del Arcade, en orden, y cuáles se han completado en este aparato. Cada
 ## mapa trae sus veinte oleadas; el último se abre al completar los anteriores.
 const ARCHIVO="user://arcade-mapas.json"
+# La cuesta hacia el Santuario, a medio hacer: la puede jugar cualquiera, pero no se
+# guarda, no cuenta como completada ni entra en cooperativo.
+const PRUEBA={"id":"subida","nombre":"LA SUBIDA","lema":"En pruebas · Conduce la carreta","prueba":true,"final":"¡TRAMO SUPERADO!"}
 # Los huecos sin "id" son mapas anunciados que aún no se pueden jugar.
 static var ORDEN=[
  {"id":"plaza","nombre":"PLAZA DE ESPAÑA","lema":"Calles, tejados y San Miguel","final":"¡ANDÚJAR CONQUISTADA!"},
  {"id":"puente","nombre":"EL PUENTE ROMANO","lema":"Por arriba, por debajo y sobre la lava","final":"¡EL PUENTE ES TUYO!"},
- {"id":"","nombre":"MAPA 3","lema":"Próximamente"},
+ PRUEBA,
  {"id":"santuario","nombre":"EL SANTUARIO","lema":"El cerro, la calzada y la iglesia en ruinas","previos":3,"final":"¡EL SANTUARIO ES TUYO!"},
 ]
-# La cuesta hacia el Santuario, a medio hacer: sólo la ve quien entra a probarla, no
-# se guarda y no cuenta como completada.
-const PRUEBA={"id":"subida","nombre":"LA SUBIDA","lema":"En pruebas · Escolta la carreta","prueba":true,"final":"¡TRAMO SUPERADO!"}
-static func abrir_pruebas():ORDEN[2]=PRUEBA
 static func de_prueba(id:String)->bool:return id==PRUEBA.id
 var hechos:Dictionary={}
 var ruta:String

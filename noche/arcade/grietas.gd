@@ -83,6 +83,8 @@ func rajar(sim,d,p)->bool:
   var medio:Vector3=cerca[azar.randi()%cerca.size()].p
   if lista.any(func(c):return distancia(c,medio)<5.):continue
   var y:float=sim.level.surface(medio.x,medio.z,medio.y);medio.y=y
+  # También el centro: un nodo puede quedar pegado a un bordillo o a una pared.
+  if absf(sim.level.surface(medio.x,medio.z,y+.3)-y)>.02 or sim.level.blocked(medio,.45):continue
   var a:float=azar.randf()*PI
   var una=brazo(sim,medio,a,y);var otra=brazo(sim,medio,a+PI,y)
   una.reverse()
