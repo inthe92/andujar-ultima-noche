@@ -21,12 +21,13 @@ var avisada:=false
 var sonidos:Array=[]
 var luces:Array=[] # [dónde, cuánto]
 var rivales=preload("res://noche/arcade/carretas_rivales.gd").new()
+var rodantes=preload("res://noche/arcade/rodantes.gd").new()
 var barricada=preload("res://noche/arcade/barricada.gd").new()
 
 func preparar(d,nivel):
  d.pickups.vale=func(at:Vector3)->bool:return l.de(at).x<barrera and at.y>l.mar
  l=nivel;l.mar=l.LAVA;s=l.de(l.arranque).x;etapa=-1;lava_s=LEJOS_LAVA;espera=0.;alcance=LEJOS_LAVA;avisada=false;sonidos.clear();luces.clear()
- barrera=INF;l.barrera=INF;rivales.c=self;rivales.reiniciar();barricada.c=self;barricada.reiniciar()
+ barrera=INF;l.barrera=INF;rivales.c=self;rivales.reiniciar();rodantes.c=self;rodantes.reiniciar();barricada.c=self;barricada.reiniciar()
 func meta()->float:return l.largo-13.
 # Dónde está la barricada de cada oleada; la última no tiene: arriba se acaba.
 func parada(ola:int)->float:return lerpf(SALIDA,meta(),clampf(float(ola)/l.OLAS,0.,1.))
@@ -39,6 +40,7 @@ func actualizar(sim,d,p,dt:float):
  if d.superadas!=etapa:abrir(sim,d)
  lava(d,dt)
  rivales.actualizar(sim,d,p,dt)
+ rodantes.actualizar(sim,d,p,dt)
  barricada.actualizar(dt)
 func abrir(sim,d):
  var antes=barrera;var primera:bool=etapa<0
@@ -81,10 +83,10 @@ func montar(parent:Node3D,calor,quien):
  var viejo=parent.get_node_or_null("Cuesta")
  if viejo:viejo.free()
  var raiz=Node3D.new();raiz.name="Cuesta";parent.add_child(raiz)
- rivales.montar(raiz,calor,quien);barricada.montar(raiz,rivales);nivel_visto=-99.
+ rivales.montar(raiz,calor,quien);barricada.montar(raiz,rivales);rodantes.montar(raiz,rivales);nivel_visto=-99.
 var nivel_visto:=-99.
 func render(g):
- luces.clear();rivales.render(g,preload("res://noche/arcade/suavizado.gd").tramo,luces);barricada.render(g,luces)
+ luces.clear();rivales.render(g,preload("res://noche/arcade/suavizado.gd").tramo,luces);rodantes.render(preload("res://noche/arcade/suavizado.gd").tramo,luces);barricada.render(g,luces)
  if absf(nivel_visto-l.mar)<.004:return
  nivel_visto=l.mar;var ciudad=g.city;var mar=ciudad.get_node_or_null("MarLava")
  if mar:

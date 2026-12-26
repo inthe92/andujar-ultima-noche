@@ -253,19 +253,23 @@ func detonar_barriles(sim,d,p,at:Vector3,radio:float):
    b.vivo=false
    d.resaca.pulso(sim,d,p,b.p,4.5,90.*d.bendiciones.factor_barril(),Color("#ff6640"))
    focos.append([b.p,4.5])
+  if d.cuesta:
+   for b in d.cuesta.rodantes.vivos:
+    if b.vivo and b.espera<=0. and b.p.distance_squared_to(foco[0])<foco[1]*foco[1]:b.vivo=false;d.resaca.pulso(sim,d,p,b.p,3.4,85.*d.bendiciones.factor_barril(),Color("#ff6640"));focos.append([b.p,3.4])
 func disparar_barril(sim,d,p,eye,front:Vector3,rows:Array)->bool:
  var primero=INF
  for row in rows:primero=minf(primero,row[0])
  var best=null
- for b in barriles:
-  if not b.vivo:continue
-  var delta:Vector3=b.p+Vector3.UP*.55-eye
+ for b in barriles+(d.cuesta.rodantes.vivos if d.cuesta else []):
+  if not b.vivo or b.get("espera",0.)>0.:continue
+  var delta:Vector3=b.p+Vector3.UP*(0. if b.has("rueda") else .55)-eye
   var avance=delta.dot(front)
   if avance<0. or avance>(Arms.ARCADE_ALCANCE[Arms.DESBROZADORA] if p.gun==Arms.DESBROZADORA else 30.) or avance>=primero:continue
   if absf(delta.y-tan(p.dir.y)*avance)>.65 or (delta-front*avance).slide(Vector3.UP).length()>.65:continue
   if not sim.level.visible(eye,b.p+Vector3.UP*.5):continue
   primero=avance;best=b
  if best==null:return false
+ if best.has("rueda"):d.cuesta.rodantes.reventar(sim,d,p,best);return true
  best.vivo=false
  explotar(sim,d,p,best.p,5.,110.*d.bendiciones.factor_barril())
  d.anuncio="¡BARRIL EXPLOSIVO!";d.aviso=1.2

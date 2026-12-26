@@ -29,7 +29,7 @@ func run():
   if o.gun>=0:a_tiempo=a_tiempo and l.de(o.p).x<c.parada(int(l.REQUISITO[o.gun])+2)+1.
  check(a_tiempo,"Cada arma está en el tramo que le toca")
  # La barricada corta el paso a cualquiera.
- var calma=func():sim.enemies.clear();d.ronda=1;d.pendientes=9;d.siguiente=99.;R.ola=d.ronda;R.quedan=0
+ var calma=func():sim.enemies.clear();d.ronda=1;d.pendientes=9;d.siguiente=99.;R.ola=d.ronda;R.quedan=0;c.rodantes.ola=d.ronda;c.rodantes.reloj=999.;c.rodantes.vivos.clear();c.rodantes.cola.clear()
  var pon=func(s:float,lado:float):p.p=l.en(l.sitio(s,lado));p.v=Vector3.ZERO;p.vy=0.;p.safe=9.
  calma.call();var primera:float=c.barrera;var paso_max=0.
  for lado in [-6.,0.,6.]:
@@ -47,44 +47,85 @@ func run():
  for i in 90:pasos(1,mandos())
  check(p.hp<100,"Y quema a quien se queda abajo");p.hp=100
  check(c.tramo().x>c.lava_s and range(14).all(func(_i):var at=d.punto(sim,p);return at!=Vector3.INF and not l.arde(at) and l.de(at).x<primera),"Nadie aparece en la lava ni al otro lado")
- # Carretas: vienen de arriba, avisan, cargan cuesta abajo y no dan la vuelta.
- calma.call();c.lava_s=4.;c.alcance=4.;pon.call(26.,-2.6);R.turno=0
- var e_=R.sacar(sim,d,p);var k_=e_.carro;var avisa=0;var sube=false;var alto_=0.
- check(k_.s>primera and e_.life>200 and d.acciones.objetivo(sim,p,Vector3(sin(p.dir.x),0,-cos(p.dir.x)),99.)==null,"La carreta sale de detrás de la barricada y no se remata a mano")
- p.safe=0.;p.hurt=0.;p.armour=0;p.hp=100
+ # Carretas kamikaze: vienen de arriba, avisan, bajan a por ti, marcan un círculo y revientan ahí.
+ calma.call();c.lava_s=4.;c.alcance=4.
+ var suelta=func(estilo:int,s:float,lado:float)->Dictionary:
+  calma.call();pon.call(s,lado);p.hp=100;p.armour=0;p.safe=0.;p.hurt=0.;var e=R.sacar(sim,d,p)
+  # El estilo sale al azar: aquí se fija cuando arranca.
+  while e.carro.modo!=R.AMAGA:p.safe=9.;d.siguiente=99.;pasos(1,mandos())
+  e.carro.estilo=estilo;p.safe=0.;p.hurt=0.;return e
+ var remate=true;var nota:Array=[];var sube=false;var frenazo=false;var corrio=false;var fijas:Array=[]
+ for estilo in [R.RECTA,R.ZIGZAG,R.FRENAZO]:
+  var e=suelta.call(estilo,24.,-2.6);var k=e.carro;remate=remate and e.life>150 and d.acciones.objetivo(sim,p,Vector3(sin(p.dir.x),0,-cos(p.dir.x)),99.)==null
+  var golpes:int=R.embestidas;var pico:=0.;var fija:=0
+  for i in 60*12:
+   var s_:float=k.s;d.siguiente=99.;pasos(1,mandos());sube=sube or k.s>s_+.01;pico=maxf(pico,absf(k.vs));fija+=int(k.fija)
+   if estilo==R.FRENAZO and corrio and absf(k.vs)<3.:frenazo=true
+   corrio=estilo==R.FRENAZO and (corrio or absf(k.vs)>8.)
+   if e.life<=0:break
+  nota.append(p.hp);fijas.append(fija);remate=remate and R.embestidas==golpes+1 and e.life<=0 and fija>30
+ check(remate and not sube and nota.all(func(h):return h>=50 and h<90),"De frente, a zigzag o con frenazo revientan en la cara y no matan: quedan %s de 100 (el círculo avisa %s tics)"%[nota,fijas])
+ check(frenazo,"La del frenazo se clava a media carrera y vuelve a arrancar")
+ # Quien sale del círculo se libra, venga como venga.
+ var libre=true;nota.clear()
+ for estilo in [R.RECTA,R.ZIGZAG,R.FRENAZO]:
+  var e=suelta.call(estilo,24.,1.);var k=e.carro;var golpes:int=R.embestidas;var antes_:int=R.reventadas;var ve:=0
+  for i in 60*12:
+   d.siguiente=99.;ve+=int(k.fija);var huye=mandos(Vector2(-1. if ve>12 else 0.,0.),Vector2(l.rumbo(c.s),0.));pasos(1,huye)
+   if e.life<=0:break
+  nota.append(p.hp);libre=libre and R.embestidas==golpes and R.reventadas==antes_+1
+ check(libre,"Con dos décimas para reaccionar, corriendo fuera del círculo no te alcanza ninguna: %s"%[nota])
+ # Rota a tiros antes de llegar: a ti nada, y a los suyos sí.
+ var rota=suelta.call(R.RECTA,20.,0.);rota.carro.s=36.;R.colocar(rota);var junto=d.nacer(sim,p,l.en(l.sitio(34.,rota.carro.d+2.)),"romero");junto.life=140
+ d.resaca.dano(sim,d,p,rota,rota.life+1.,Arms.PISTOL)
+ for i in 20:d.siguiente=99.;pasos(1,mandos())
+ check(rota.life<=0 and p.hp==100 and junto.life<=0,"Rota a tiros de lejos, la explosión se lleva a los suyos")
+ # La que dejas atrás no da la vuelta: se hunde en la lava y vuelve por arriba.
+ var e_=suelta.call(R.RECTA,24.,0.);var k_=e_.carro;R.pasar(e_,R.MIDE,9.);k_.s=20.;pon.call(32.,0.);var hundida=false;var vuelve=false
  for i in 60*12:
-  var s_:float=k_.s;d.siguiente=99.;pasos(1,mandos());avisa+=int(k_.modo==R.AMAGA);alto_=maxf(alto_,k_.y);sube=sube or k_.modo in [R.CARGA,R.MIDE] and k_.s>s_+.01
-  if R.embestidas>0:break
- check(R.embestidas==1 and avisa>=60 and p.hp<100 and p.hp>50 and alto_>2.,"Salta, avisa %.1f s y arrolla a quien no se aparta: quedan %d"%[avisa/60.,p.hp])
- var hundida=false;var vuelve=false
- for i in 60*12:
-  p.safe=9.;var s_:float=k_.s;d.siguiente=99.;var m_:int=k_.modo;pasos(1,mandos());sube=sube or k_.modo==m_ and k_.modo!=R.SALTA and k_.s>s_+.01
-  hundida=hundida or k_.modo==R.HUNDE and k_.y<-3.;vuelve=vuelve or hundida and k_.modo==R.SALTA and k_.s>30.
+  p.safe=9.;d.siguiente=99.;pasos(1,mandos());hundida=hundida or k_.modo==R.HUNDE and k_.y<-3.;vuelve=hundida and k_.modo==R.SALTA and k_.s>30.
   if vuelve:break
- check(hundida and vuelve and not sube and e_.life>0,"Pasa de largo, se hunde en la lava y vuelve por arriba; nunca carga cuesta arriba")
- # Quien se aparta de la franja se libra.
- pon.call(26.,2.4);var golpes:int=R.embestidas;p.hp=100
- for i in 60*14:
-  p.safe=0.;d.siguiente=99.;var fija:bool=k_.modo==R.AMAGA and k_.t<R.FIJA or k_.modo==R.CARGA
-  pasos(1,mandos(Vector2(-1. if fija and l.de(p.p).y>-2.6 else 0.,0.),Vector2(l.rumbo(c.s),0.)))
-  if k_.modo==R.HUNDE:break
- check(R.embestidas==golpes and k_.modo==R.HUNDE,"Apartándose cuando la franja parpadea, no te toca")
- # Contra una peña o un murete se estrella; por el borde, al barranco.
+ check(hundida and vuelve and e_.life>0,"La que dejas atrás se hunde en la lava y vuelve por arriba")
+ # Arrimarse a una parada le prende la mecha.
+ e_=suelta.call(R.RECTA,24.,0.);k_=e_.carro;R.pasar(e_,R.MIDE,9.);pon.call(k_.s-4.5,k_.d);p.safe=0.;pasos(2,mandos());var prende:bool=k_.modo==R.MECHA and k_.fija;pasos(60,mandos())
+ check(prende and e_.life<=0 and p.hp<90,"Parada y contigo encima, prende la mecha y revienta: quedan %d"%p.hp)
+ # Contra una peña o un murete revienta; por el borde, al barranco.
  var pena:Array=l.MURETES.filter(func(m):var q=l.de(l.en(m[0]));return q.y<0. and q.x>20. and q.x<50.)[0];var q_:Vector2=l.de(l.en(pena[0]))
- pon.call(12.,6.);k_.s=q_.x+7.;k_.d=q_.y;k_.meta=q_.y;k_.y=0.;k_.vs=-9.;k_.vd=0.;k_.dado=false;R.pasar(e_,R.CARGA,9.);var v0:float=e_.life
+ e_=suelta.call(R.RECTA,12.,6.);k_=e_.carro;R.choques=0;k_.s=q_.x+7.;k_.d=q_.y;k_.meta=q_.y;k_.dado=true;k_.vs=-9.;k_.vd=0.;R.pasar(e_,R.CARGA,9.)
  for i in 60:p.safe=9.;d.siguiente=99.;pasos(1,mandos())
- check(R.choques==1 and e_.life<v0,"Contra un murete se estrella y pierde %d de vida"%(v0-e_.life))
- e_.life=300;var filo_:float=l.ancho(14.);pon.call(14.,filo_-2.);k_.s=26.;k_.d=filo_-2.6;k_.meta=filo_-2.;k_.vs=-10.;k_.vd=0.;k_.y=0.;k_.dado=false;R.pasar(e_,R.CARGA,9.)
+ check(R.choques==1 and e_.life<=0,"Contra un murete revienta")
+ var filo_:float=l.ancho(14.);e_=suelta.call(R.RECTA,14.,0.);k_=e_.carro;R.tiradas=0;pon.call(14.,filo_-2.);k_.s=26.;k_.d=filo_-2.6;k_.meta=filo_-2.;k_.vs=-10.;k_.vd=0.;k_.fija=true;k_.blanco=Vector2(14.,filo_-2.);R.pasar(e_,R.CARGA,9.)
  for i in 90:
   if k_.s<20.:p.p=l.en(l.sitio(14.,2.))
   p.safe=9.;d.siguiente=99.;pasos(1,mandos())
  check(e_.life<=0 and k_.get("cae",false) and R.tiradas==1,"Si te busca al borde y te quitas, se va al barranco (%.1f, %.1f)"%[k_.s,k_.d-l.ancho(k_.s)])
+ # Barriles rodando: avisan, duelen poco, se saltan y se revientan a tiros.
+ var B=c.rodantes;var limpio=func(s:float,lado:float):calma.call();c.lava_s=4.;pon.call(s,lado);p.hp=100;p.armour=0;p.safe=0.;p.hurt=0.;p.vy=0.
+ limpio.call(24.,0.);B.golpes=0;pasos(1,mandos());B.echar(d,p,B.BULTO)
+ for i in 60*8:
+  d.siguiente=99.;pasos(1,mandos())
+  if B.golpes>0:break
+ check(B.golpes==1 and p.hp>=85 and p.hp<100,"Un barril te lleva por delante y quedan %d de 100"%p.hp)
+ limpio.call(24.,0.);B.golpes=0;pasos(1,mandos());B.echar(d,p,B.FILA);pasos(6,mandos());var fila:int=B.vivos.size();var a_mi=false
+ for i in 60*8:
+  d.siguiente=99.;var salta=mandos();salta.jump=B.vivos.any(func(b):return absf(b.s-c.s)<2.7 and b.s>c.s);pasos(1,salta)
+  a_mi=a_mi or B.vivos.any(func(b):return absf(l.de(b.p).y-l.de(p.p).y)<.8)
+ check(fila>=6 and a_mi and B.golpes==0 and B.vivos.is_empty(),"La fila de %d se pasa saltando y acaba en la lava"%fila)
+ limpio.call(24.,0.);B.golpes=0;pasos(1,mandos());B.echar(d,p,B.MONTE);pasos(8,mandos());var avisa:bool=B.vivos.size()>=1 and B.vivos[0].espera>.5 and B.vivos[0].d<-3.4
+ for i in 60*6:
+  d.siguiente=99.;pasos(1,mandos())
+ check(avisa and B.golpes>=1 and p.hp>55,"Los del monte avisan antes de cruzar (%d golpes, quedan %d)"%[B.golpes,p.hp])
+ limpio.call(20.,0.);pasos(1,mandos());B.echar(d,p,B.BULTO);pasos(80,mandos());var va=B.vivos[0];var tira=va.p-(p.p+Vector3.UP*1.48);p.dir=Vector2(atan2(tira.x,-tira.z),atan2(tira.y,Vector2(tira.x,tira.z).length()));B.reventados=0
+ check(d.acciones.disparar_barril(sim,d,p,p.p+Vector3.UP*1.48,Vector3(sin(p.dir.x),0,-cos(p.dir.x)),[]) and not va.vivo and B.reventados==1,"Y de un tiro revientan")
+ limpio.call(20.,0.)
  # Cupo por oleada.
  calma.call();d.ronda=2;R.ola=-1;d.pausa=0.;d.pendientes=20;pon.call(30.,0.);pasos(1,mandos());var cupo:int=R.quedan;var habia:int=d.pendientes
- for i in 60*10:p.safe=9.;d.siguiente=99.;pasos(1,mandos())
- check(cupo==R.CUPO[1] and R.quedan==cupo-1 and R.vivas(sim).size()==1 and d.pendientes==habia-1,"Cada oleada trae las suyas y cuentan como enemigos (%d→%d, %d→%d)"%[cupo,R.quedan,habia,d.pendientes])
- R.vivas(sim)[0].carro.modo=R.AMAGA;R.vivas(sim)[0].carro.t=.6;R.vivas(sim)[0].carro.s=44.;g.camera.global_position=p.p+Vector3.UP*2.;c.render(g)
- check(R.vistas[0].o.visible and not R.vistas[1].o.visible and R.vistas[0].corcel.visible and R.trazos.get_surface_count()==1 and c.barricada.cajas.multimesh.visible_instance_count>=6 and c.luces.size()>=3,"Se dibujan la carreta, su franja y la barricada")
+ for i in 60*10:
+  p.safe=9.;d.siguiente=99.;pasos(1,mandos())
+  if R.quedan<cupo:break
+ check(cupo==R.CUPO[1] and R.quedan==cupo-1 and R.vivas(sim).size()<=1 and d.pendientes==habia-1,"Cada oleada trae las suyas y cuentan como enemigos (%d→%d, %d→%d)"%[cupo,R.quedan,habia,d.pendientes])
+ R.vivas(sim)[0].carro.modo=R.AMAGA;R.vivas(sim)[0].carro.t=.6;R.vivas(sim)[0].carro.s=44.;R.vivas(sim)[0].carro.fija=true;R.vivas(sim)[0].carro.blanco=Vector2(34.,0.);g.camera.global_position=p.p+Vector3.UP*2.;c.render(g)
+ check(R.vistas[0].o.visible and not R.vistas[1].o.visible and R.vistas[0].corcel.visible and R.vistas[0].barriles.visible and R.trazos.get_surface_count()==1 and c.barricada.cajas.multimesh.visible_instance_count>=6 and c.luces.size()>=3,"Se dibujan la carreta con sus barriles, su círculo y la barricada")
  # Filas: cada uno en su calle. Y de un brinco, desde la barricada y el barranco.
  calma.call();d.pendientes=20;c.lava_s=4.;pon.call(18.,0.);pasos(1,mandos());var calles={}
  for i in 6:

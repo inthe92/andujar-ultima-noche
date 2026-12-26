@@ -22,10 +22,15 @@ func run():
  var mira=func(at:Vector3)->float:return atan2(at.x-p.p.x,-(at.z-p.p.z))
  ponte.call(20.,0.);d.ronda=1;d.pendientes=30;d.siguiente=999.;R.ola=1;R.quedan=0;paso.call(4)
  var e=R.sacar(sim,d,p);paso.call(34);await foto("1salta",mira.call(e.p),.05)
- while e.carro.modo!=R.AMAGA or e.carro.t>.5:paso.call(1)
- await foto("2avisa",mira.call(e.p),-.08)
- while e.carro.modo!=R.CARGA or e.carro.s-c.s>9.:paso.call(1)
+ while e.carro.modo!=R.AMAGA:paso.call(1)
+ e.carro.estilo=R.RECTA
+ while not e.carro.fija:paso.call(1)
+ paso.call(8);await foto("2avisa",mira.call(e.p),-.08)
+ while e.carro.s-c.s>8.5:paso.call(1)
  ponte.call(c.s,-3.6);await foto("3carga",mira.call(e.p),-.04)
+ # Barriles: la fila con su hueco y los del monte.
+ sim.enemies.clear();d.aviso=0.;ponte.call(20.,0.);c.rodantes.visto=true;c.rodantes.echar(d,p,c.rodantes.FILA);paso.call(150);await foto("9fila",l.rumbo(c.s),-.06)
+ c.rodantes.vivos.clear();c.rodantes.echar(d,p,c.rodantes.MONTE);paso.call(82);await foto("10monte",l.rumbo(c.s)-.75,-.12);c.rodantes.vivos.clear();c.rodantes.cola.clear()
  sim.enemies.clear();c.lava_s=22.;ponte.call(c.barrera-9.,0.);paso.call(2);await foto("4barricada",l.rumbo(c.s),.0)
  # Oleada limpia: revienta.
  d.superadas=1;d.pausa=9.;d.pendientes=0;paso.call(26);await foto("5abre",l.rumbo(c.s),.06)

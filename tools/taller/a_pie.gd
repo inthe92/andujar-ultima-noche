@@ -29,7 +29,7 @@ func run():
    if r<mejor and l.visible(p.p+Vector3.UP*1.4,e.p+Vector3.UP*.9):mejor=r;quien=e
    if e.has("carro"):
     modos[e.carro.modo]=modos.get(e.carro.modo,0)+1
-    if e.carro.modo in [R.AMAGA,R.CARGA]:pasa=e.carro
+    if e.carro.modo in [R.AMAGA,R.CARGA,R.MECHA]:pasa=e.carro
   if quien:var v=quien.p-p.p;meta=atan2(v.x,-v.z);dir.y=lerpf(dir.y,atan2(quien.p.y+float(quien.get("brutal_altura",1.8))*(.5 if quien.id%2 else .35)-p.p.y-1.45,Vector2(v.x,v.z).length()),.2);fuego=true
   else:dir.y=lerpf(dir.y,-.02,.1)
   # Torpe a propósito: tiembla y no dispara siempre.
@@ -40,7 +40,7 @@ func run():
    ir=l.en(l.sitio(clampf(objetivo,2.,l.largo-6.),3.*sin(sim.timer*.5)))-p.p
    var arma=d.pickups.proxima(p)
    if not arma.is_empty() and mejor>6.:ir=arma.p-p.p
-  if pasa!=null and absf(l.de(p.p).y-pasa.meta)<2.4 and pasa.modo==R.CARGA or pasa!=null and pasa.modo==R.AMAGA and pasa.t<R.FIJA:
+  if pasa!=null and pasa.fija and l.de(p.p).distance_to(pasa.blanco)<R.RADIO+.6:
    var q=l.de(p.p);var z:float=-1. if q.y>0. else 1.;ir=l.en(l.sitio(q.x,q.y+z*4.))-p.p
   elif mejor<5. and quien!=null and d.pausa<=0.:ir=p.p-quien.p
   if c.lava_s>0. and c.s-c.lava_s<6.:ir=ir.normalized()*.4+(l.en(l.sitio(c.s+3.,0.))-p.p).normalized()
@@ -83,7 +83,7 @@ func run():
     await foto(que);p.dir=antes
     if hechas.size()>=8:break
   if sim.timer-ult>=12. or etapa!=c.etapa:
-   etapa=c.etapa;ult=sim.timer;print("%3d s · ola %d quedan %d vivos %d · s %.1f lava %.1f barricada %.1f · hp %d bajas %d · carretas %d barranco %d choques %d te dan %d · quema %d"%[sim.timer,d.ronda,d.restantes(sim),d.vivos(sim),c.s,c.lava_s,c.barrera,p.hp,p.kills,R.vivas(sim).size(),R.tiradas,R.choques,R.embestidas,quemado])
+   etapa=c.etapa;ult=sim.timer;print("%3d s · ola %d quedan %d vivos %d · s %.1f lava %.1f barricada %.1f · hp %d bajas %d · carretas %d barranco %d choques %d te dan %d · barriles te dan %d, rotos %d · quema %d"%[sim.timer,d.ronda,d.restantes(sim),d.vivos(sim),c.s,c.lava_s,c.barrera,p.hp,p.kills,R.vivas(sim).size(),R.tiradas,R.choques,R.embestidas,c.rodantes.golpes,c.rodantes.reventados,quemado])
   if p.kills>bajas:bajas=p.kills;ultima=sim.timer
   if sim.timer-ultima>40.:
    print("ATASCO arma ",p.gun," cargador ",p.mag," reserva ",p.ammo," mira ",quien.id if quien!=null else -1," dir ",dir," toma ",d.toma())
