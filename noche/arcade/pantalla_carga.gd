@@ -108,7 +108,7 @@ func preparar_muestras():
   g.set_meta("sombreadores_listos",true)
   for f in ResourceLoader.list_directory(SOMBREADORES):
    # Los de PC se dibujan solos, a pantalla completa, si la edición los usa.
-   if f.ends_with(".gdshader") and not f.contains("nativ"):muestras.append(SOMBREADORES+f)
+   if f.ends_with(".gdshader") and not f.contains("nativ") and not f.contains("volumen"):muestras.append(SOMBREADORES+f)
   muestras.append("sprite");muestras.append("sprite_rgba")
  total_muestras=maxi(1,muestras.size())
 static func firma(n)->String:

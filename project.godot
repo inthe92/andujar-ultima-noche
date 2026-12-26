@@ -48,6 +48,7 @@ pointing/emulate_mouse_from_touch=false
 renderer/rendering_method="forward_plus"
 renderer/rendering_method.arcade_qa="gl_compatibility"
 
+rendering_device/driver.windows="vulkan"
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true

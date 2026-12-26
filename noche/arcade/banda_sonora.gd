@@ -21,6 +21,8 @@ func preparar():
   fx_bus=AudioServer.bus_count-1
   AudioServer.set_bus_name(fx_bus,"ArcadeFX")
  AudioServer.set_bus_volume_db(fx_bus,-8.)
+ # La música, en su propio carril: en el ordenador se ajusta aparte.
+ if AudioServer.get_bus_index("ArcadeMusica")<0:AudioServer.add_bus();AudioServer.set_bus_name(AudioServer.bus_count-1,"ArcadeMusica")
  var hay_limitador=false
  for i in AudioServer.get_bus_effect_count(0):
   if AudioServer.get_bus_effect(0,i) is AudioEffectHardLimiter:hay_limitador=true
@@ -42,7 +44,7 @@ func preparar():
  for i in 2:
   var s=AudioStreamPlayer.new()
   s.name="Metal%d"%i
-  s.volume_db=-48.
+  s.volume_db=-48.;s.bus="ArcadeMusica"
   add_child(s)
   players.append(s)
 func reiniciar():

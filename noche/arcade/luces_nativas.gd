@@ -7,6 +7,8 @@ const Llamas=preload("res://noche/arcade/lanzallamas.gd")
 const Efectos=preload("res://noche/arcade/efectos_graficos.gd")
 const Arms=preload("res://noche/armas.gd")
 const Cielo=preload("res://noche/arcade/cielo_capas.gd")
+const Rayos=preload("res://noche/arcade/rayos_pc.gd")
+const Volumen=preload("res://noche/arcade/volumen_pc.gd")
 const CAP=32
 const SOMBRAS=[0,0,0,0,3,7] # cuántas luces la arrojan: las que más pesan
 const LEJOS=44.
@@ -37,6 +39,12 @@ var destello:=0.
 var golpe:=0.
 var prisa:=0.
 var ambiente:Environment
+var rayos:Rayos # trazado por hardware; null si no se ha pedido o no se puede
+var resplandece:=2
+var mueve:=true
+var trazado:=0 # nivel elegido
+var volumen:Volumen # niebla, humo y fuego con cuerpo
+var vivas_n:=0
 var ciudad
 
 static func sirve()->bool:return RenderingServer.get_current_rendering_method()=="forward_plus"
@@ -97,19 +105,20 @@ func suelo():
  mat.set_shader_parameter("ambiente",.62 if nivel>=5 else (.74 if nivel==4 else .80));mat.set_shader_parameter("brio",1.22 if nivel>=5 else (1.1 if nivel==4 else 1.))
  mat.set_shader_parameter("perfil",1. if nivel>=5 else (.7 if nivel==4 else 0.))
  mat.set_shader_parameter("sombras",.80 if nivel>=5 else .72 if nivel>=4 else 0.)
- mat.set_shader_parameter("niebla",0. if nivel<3 else (.35 if bajo_techo else 1.))
+ mat.set_shader_parameter("niebla",0. if nivel<3 or con_niebla() else (.35 if bajo_techo else 1.))
  if ascuas:ascuas.amount_ratio=(1. if nivel>=5 else .4)*(.35 if bajo_techo else 1.)
 
 func resplandor(env:Environment):
- env.glow_enabled=nivel>=1
+ env.glow_enabled=nivel>=1 and resplandece>0
  env.glow_blend_mode=Environment.GLOW_BLEND_MODE_SCREEN
- env.glow_intensity=.78 if nivel>=5 else .6;env.glow_strength=1.;env.glow_bloom=0.
+ env.glow_intensity=(.78 if nivel>=5 else .6)*(.55 if resplandece==1 else 1.);env.glow_strength=1.;env.glow_bloom=0.
  env.glow_hdr_threshold=.80;env.glow_hdr_scale=1.6;env.glow_hdr_luminance_cap=3.
  for k in 7:env.set_glow_level(k,[0.,.55,.8,.7,.35,0.,0.][k])
 
 # Los emisores salen del mapa: los mismos nodos que usa el halo de Historia.
 func recoger(g):
  ciudad=g.district;fijas.clear();vistas.clear()
+ if rayos:rayos.recoger(g)
  var atm=g.get_node_or_null("Atmosfera")
  if atm==null:return
  # Los otros mapas apuntan sus focos; en la ciudad salen de sus propios nodos.
@@ -140,6 +149,7 @@ func poner_luz(p:Vector3,r:float,c:Color,k:float,aire:float):
  if n>=CAP or k<=.004:return
  foco[n]=Vector4.ZERO
  if nivel>=5:aire*=1.15
+ if con_niebla():aire*=.35 # el halo ya lo pone la niebla
  luz[n]=Vector4(p.x,p.y,p.z,r);tono[n]=Vector4(c.r*k,c.g*k,c.b*k,aire);n+=1
 
 func elegir(cam:Camera3D):
@@ -181,12 +191,12 @@ func avanzar(g,dt:float):
  if nivel>=1:
   for f in g.sim.arcade.resaca.graficos.activos:
    if f.tipo==Efectos.EXPLOSION and f.t<.12:golpe=maxf(golpe,clampf(1.-f.p.distance_to(cam.global_position)/12.,0.,.8))
-  final.set_shader_parameter("golpe",golpe);final.set_shader_parameter("prisa",prisa)
+  final.set_shader_parameter("golpe",golpe if mueve else 0.);final.set_shader_parameter("prisa",prisa if mueve else 0.)
  if nivel<2:return
  repaso-=dt
  if repaso<=0.:repaso=.12;elegir(cam)
  n=0
- vivas(g,cam,p,vivo)
+ vivas(g,cam,p,vivo);vivas_n=n
  for i in range(vistas.size()-1,-1,-1):
   var f=vistas[i];f.v=move_toward(f.v,1. if f.quiere else 0.,dt*3.5)
   if f.v<=0. and not f.quiere:vistas.remove_at(i);continue
@@ -194,9 +204,36 @@ func avanzar(g,dt:float):
   var lejos=1.-smoothstep(LEJOS*.62,LEJOS*(1.35 if nivel>=5 else 1.),f.p.distance_to(cam.global_position))
   poner_luz(f.p,f.r,f.c,f.k*f.v*t*lejos,f.aire)
  arrojar(cam.global_position)
+ if volumen:volumen.avanzar(g,dt,env)
+ rayar(g)
  tormenta()
  mat.set_shader_parameter("relojes",fmod(reloj,4096.));mat.set_shader_parameter("foco",foco)
  mat.set_shader_parameter("cuantas",n);mat.set_shader_parameter("luz",luz);mat.set_shader_parameter("tono",tono)
+
+func pelicula(si:bool,mueve_:bool):
+ mueve=mueve_
+ if final:final.set_shader_parameter("grano",.012 if si else 0.);final.set_shader_parameter("vineta",.20 if si else 0.)
+func con_niebla()->bool:return volumen!=null and volumen.niebla>0 and nivel>=3
+func dar_volumen(g,niebla_:int,fuego_:bool):
+ if volumen==null and pase and (niebla_>0 or fuego_):volumen=Volumen.new();volumen.montar(g,self)
+ if volumen:volumen.poner(niebla_,fuego_)
+ suelo()
+# Rayos: 0 no, 1 sombras, 2 y reflejos, 3 todo. Sólo con las luces encendidas.
+func trazar(g,v:int):
+ trazado=clampi(v,0,3) if Rayos.sirve() else 0
+ if trazado>0 and rayos==null and pase:
+  rayos=Rayos.new()
+  var c=Compositor.new();var l:Array[CompositorEffect]=[rayos];c.compositor_effects=l;g.camera.compositor=c
+  if g.district:rayos.recoger(g)
+func con_rayos()->bool:return rayos!=null and trazado>0 and nivel>=4 and ciudad!=null
+func rayar(g):
+ var si:bool=con_rayos()
+ if rayos:
+  rayos.enabled=si;rayos.nivel=trazado if si else 0
+  if si:rayos.mandar(self,g,0. if nivel<3 else (.45 if bajo_techo else 1.),.55,Color(.030,.012,.016) if bajo_techo else Color(.075,.026,.030))
+ var va:bool=si and rayos.listo
+ mat.set_shader_parameter("rayos",1. if va else 0.);mat.set_shader_parameter("rebota",(1.6 if va and trazado>=2 else 0.))
+ if va:mat.set_shader_parameter("rayos_luz",rayos.luz);mat.set_shader_parameter("rayos_rebote",rayos.rebote);mat.set_shader_parameter("rayos_reflejo",rayos.reflejo)
 
 # El relámpago es el del cielo: alumbra la calle desde donde cae el rayo.
 func tormenta():
@@ -214,7 +251,7 @@ func arrojar(ojo:Vector3):
   if d<2.2:continue
   l.append([maxf(tono[i].x,maxf(tono[i].y,tono[i].z))*luz[i].w/(d+4.),i])
  l.sort_custom(func(a,b):return a[0]>b[0])
- for i in mini(SOMBRAS[nivel],l.size()):foco[l[i][1]].x=1.
+ for i in (l.size() if con_rayos() else mini(SOMBRAS[nivel],l.size())):foco[l[i][1]].x=1.
 
 # Lo que se mueve tiene sitio antes que las farolas.
 func vivas(g,cam:Camera3D,p,vivo:bool):

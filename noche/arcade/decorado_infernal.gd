@@ -178,5 +178,5 @@ static func lote(decorado:Array,calor)->MultiMeshInstance3D:
  var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_custom_data=true;mm.use_colors=true;mm.mesh=quad;mm.instance_count=piezas.size()
  for i in piezas.size():
   mm.set_instance_transform(i,piezas[i][0]);mm.set_instance_custom_data(i,piezas[i][1]);mm.set_instance_color(i,piezas[i][2])
- var m=MultiMeshInstance3D.new();m.name="DecoradoInfernal";m.multimesh=mm;m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;m.extra_cull_margin=6.
+ var m=MultiMeshInstance3D.new();m.name="DecoradoInfernal";m.add_to_group("llamas_dibujadas");m.multimesh=mm;m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;m.extra_cull_margin=6.
  return m

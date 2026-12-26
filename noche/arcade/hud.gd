@@ -206,8 +206,10 @@ func filas_menu(g,w:float,h:float):
    decor.rotulo(g,"−",Rect2(d.position,Vector2(22.,d.size.y)),cuerpo+6,ORO)
    decor.rotulo(g,"+",Rect2(d.end.x-22.,d.position.y,22.,d.size.y),cuerpo+6,ORO)
   d=d.grow_individual(-32.,0.,-32.,0.)
-  decor.rotulo(g,partes[0],Rect2(d.position,Vector2(d.size.x*.74,d.size.y)),cuerpo,ORO if marcado else ALMA,-1)
-  decor.rotulo(g,partes[1],Rect2(d.position+Vector2(d.size.x*.74,0.),Vector2(d.size.x*.26,d.size.y)),cuerpo,decor.TENUE if partes[1]=="NO" else ORO,1)
+  # En el ordenador hay valores largos: medio renglón para cada uno.
+  var corte=.58 if m.Pc.es(m.vista) else .74
+  decor.rotulo(g,partes[0],Rect2(d.position,Vector2(d.size.x*corte,d.size.y)),cuerpo,ALMA if not marcado and vale else (ORO if marcado else decor.APAGADO),-1)
+  decor.rotulo(g,partes[1],Rect2(d.position+Vector2(d.size.x*corte,0.),Vector2(d.size.x*(1.-corte),d.size.y)),cuerpo,decor.TENUE if partes[1]=="NO" or not vale else ORO,1)
  if not m.aviso.is_empty():
   decor.texto_fino(g,m.aviso,w*.5,(m.rectangulo(g,filas.size()-2).end.y+24. if m.vista=="mapas" else h*.965 if m.de_ajustes() else (h*.712 if g.state=="title" else final+24.)),w*.94,clampi(int(h*.032),14,18),ORO)
 
@@ -267,10 +269,10 @@ func dibujar_menu_arcade(g,w:float,h:float):
   var primera:Rect2=m.rectangulo(g,0)
   var cuerpo=clampi(int(h*.066),28,40);var y=maxf(primera.position.y-18.,cuerpo*.9)
   losa_menu(g,w,h,maxf(4.,y-cuerpo*1.15),16.,24.)
-  decor.texto_fino(g,"VÍDEO" if m.vista=="video" else "AJUSTES",cx,y,w*.9,cuerpo,ORO)
+  decor.texto_fino(g,m.titulo(),cx,y,w*.9,cuerpo,ORO)
   if g.touch and g.giroscopio.disponible:decor.texto_fino(g,"Giroscopio web: usa el botón superior del navegador.",cx,h*.975,w*.94,15,decor.TENUE)
   elif g.grafica and m.aviso.is_empty():decor.texto_fino(g,g.grafica.resumen(),cx,h*.965,w*.94,17,decor.TENUE)
-  elif not g.touch:decor.texto_fino(g,"Flechas / D-pad · Aceptar / A · Atrás / B",cx,h*.965,w*.94,16,decor.TENUE)
+  elif not g.touch and m.aviso.is_empty():decor.texto_fino(g,"Flechas / D-pad · Aceptar / A · Atrás / B",cx,h*.965,w*.94,16,decor.TENUE)
  elif m.vista=="mandos":
   decor.texto_fino(g,"MANDOS",cx,h*.115,w*.9,44,ORO)
   g.deck.mandos.lamina(g,w,h)

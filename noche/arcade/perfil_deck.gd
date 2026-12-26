@@ -3,27 +3,47 @@ extends RefCounted
 const Luces=preload("res://noche/arcade/luces_nativas.gd")
 const Mandos=preload("res://noche/arcade/mandos_deck.gd")
 const Vibracion=preload("res://noche/arcade/haptica_deck.gd")
+const Nvidia=preload("res://noche/arcade/nvidia.gd")
 const OBJETIVO_PORTATIL=90
 const OBJETIVO_EXTERNO=120
 const MIN_ESCALA=.60
 const MAX_ESCALA=1.
 # Nitidez y efectos bajan por turnos: nunca se paga todo con resolución.
 # En la Deck «TODOS» es a petición: el modo de fábrica se queda en ALTOS.
-const ESCALERA_PC=[[1.,5],[.88,5],[1.,4],[.85,4],[.85,3],[.77,3],[.77,2],[.67,2],[.67,1],[.60,0]]
+# En el ordenador, además, los rayos y la niebla que se permiten en cada peldaño.
+const ESCALERA_PC=[[1.,5,3,3],[.88,5,3,3],[.80,5,3,2],[.80,5,2,2],[.72,5,1,2],[1.,4,0,1],[.85,4,0,1],[.85,3,0,1],[.77,3,0,1],[.77,2,0,0],[.67,2,0,0],[.67,1,0,0],[.60,0,0,0]]
 const ESCALERA=[[1.,4],[1.,3],[.92,3],[.85,3],[.85,2],[.77,2],[.70,2],[.70,1],[.60,1],[.60,0]]
 const EFECTOS=["NO","SUAVES","MEDIOS","ALTOS","TODOS","ULTRA"]
-const ESCALADOS=["FSR 1","FSR 2"]
+const ESCALADOS=["FSR 1","FSR 2","NVIDIA DLSS"]
 const PC_TOPE=144
 # Menú VÍDEO del ordenador. El primero de cada lista es el de fábrica.
 const NITIDECES=[0.,1.,.85,.77,.67,.50] # 0: el freno decide
 const LIMITES=[0,30,60,75,90,120,144,165,240] # 0: el ritmo de la pantalla
 const VENTANAS=[Vector2i.ZERO,Vector2i(1280,720),Vector2i(1366,768),Vector2i(1600,900),Vector2i(1920,1080),Vector2i(2560,1440),Vector2i(3840,2160)]
+const BORDES=["NO","FXAA","SMAA","TAA","MSAA 4×"]
+const BRILLO_LUZ=["NO","SUAVE","VIVO"]
+const BRILLOS=[.7,.8,.9,1.,1.1,1.2,1.3,1.45,1.6]
+const CAMPOS=[80,90,100,110,120] # grados en horizontal, en 16:9
+# Luces, rayos, niebla, fuego con volumen, bordes, filtro de texturas.
+const CALIDADES=[["BAJA",1,0,0,false,0,1],["MEDIA",3,0,1,false,1,2],["ALTA",4,0,1,true,2,3],["ULTRA",5,0,2,true,2,4],["SUPREMA",5,3,3,true,2,4]]
 const ESCALERA_GL=[[1.,0],[.88,0],[.77,0],[.67,0],[.60,0]] # sin Vulkan sólo hay resolución
 var vulkan=true # luces, sombras y FSR; en OpenGL no existen
 var nitidez=0
 var limite_pc=0
 var vsync=true
 var ventana=0
+var rayos=0
+var niebla=2
+var fuego=true
+var bordes=2
+var filtrado=4
+var brillos=2
+var pelicula=true
+var movimiento=true
+var dlss=0
+var reflex=1
+var brillo=3
+var campo=2
 var luces=Luces.new()
 var mandos=Mandos.new()
 var vibracion=Vibracion.new()
@@ -78,17 +98,44 @@ func configurar(g,opciones:PackedStringArray):
 
 # Ordenador con Vulkan: la misma imagen que la consola, al ritmo de su pantalla.
 func configurar_pc(g):
- pc=true;vulkan=Luces.sirve();escalera=ESCALERA_PC if vulkan else ESCALERA_GL;efectos=5;escalado=1
+ pc=true;vulkan=Luces.sirve();escalera=ESCALERA_PC if vulkan else ESCALERA_GL
+ if Nvidia.dlss():ESCALADO_FABRICA=2
+ de_fabrica()
  luces.montar(g)
  RenderingServer.viewport_set_measure_render_time(g.get_viewport().get_viewport_rid(),true)
  ritmo();aplicar(g);ultimo_ms=Time.get_ticks_msec()
  print("ARCADE PC · ",motor()," · ",RenderingServer.get_video_adapter_name()," · ",objetivo," FPS objetivo")
 
+var ESCALADO_FABRICA=1
+func de_fabrica():
+ efectos=5;escalado=ESCALADO_FABRICA;nitidez=0;limite_pc=0;vsync=true;brillos=2;pelicula=true;movimiento=true;dlss=0;reflex=1;brillo=3;campo=2;peldano=0
+ poner_calidad(3)
+func poner_calidad(i:int):
+ var c=CALIDADES[i];efectos=c[1];rayos=c[2] if Luces.Rayos.sirve() else 0;niebla=c[3];fuego=c[4];bordes=c[5];filtrado=c[6]
+# Cuál de las cinco es la que hay puesta; -1 si se ha tocado algo suelto.
+func calidad()->int:
+ for i in range(CALIDADES.size()-1,-1,-1):
+  var c=CALIDADES[i];var r=c[2] if Luces.Rayos.sirve() else 0
+  if [efectos,rayos,niebla,fuego,bordes,filtrado]==[c[1],r,c[3],c[4],c[5],c[6]]:
+   # Sin rayos, SUPREMA sólo se distingue de ULTRA por la niebla.
+   return i
+ return -1
+func calidad_txt()->String:var i=calidad();return CALIDADES[i][0] if i>=0 else "A MEDIDA"
+func usa_dlss()->bool:return escalado==2 and Nvidia.dlss()
+
+# --- Pantalla -------------------------------------------------------------------
+func angulo()->float:return rad_to_deg(2.*atan(tan(deg_to_rad(CAMPOS[campo])*.5)/1.7778)) if CAMPOS[campo]!=100 else 68.
+func dar_brillo(g):
+ var e:Environment=g.camera.environment if g.camera.environment else g.camera.get_world_3d().environment
+ if e==null:return
+ if not e.has_meta("brillo_base"):e.set_meta("brillo_base",e.adjustment_brightness if e.adjustment_enabled else 1.)
+ e.adjustment_enabled=true;e.adjustment_brightness=float(e.get_meta("brillo_base"))*BRILLOS[brillo]
+
 # Fotogramas: el límite elegido o, sin él, lo que dé la pantalla.
 func ritmo():
  var pide:int=LIMITES[limite_pc]
  var fps=real(pide if pide>0 else PC_TOPE,DisplayServer.screen_get_refresh_rate()) if vsync else (pide if pide>0 else PC_TOPE)
- objetivo=maxi(30,fps);Engine.max_fps=pide
+ objetivo=maxi(30,fps);Engine.max_fps=pide;Nvidia.poner_reflex(reflex,pide)
  DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
 func fijar_nitidez(g):peldano=0;estable=0;aplicar(g)
 # Sólo las que caben en el monitor.
@@ -118,13 +165,25 @@ func tope()->int:return 5 if pc else 4
 
 func aplicar(g):
  var v=g.get_viewport()
- v.scaling_3d_mode=Viewport.SCALING_3D_MODE_BILINEAR if not vulkan or not Luces.sirve() else (Viewport.SCALING_3D_MODE_FSR2 if escalado==1 else Viewport.SCALING_3D_MODE_FSR)
+ if pc:Nvidia.poner_dlss(escalado==2,dlss)
+ var propio:bool=pc and usa_dlss() # DLSS decide su modo y su tamaño
+ if not propio:v.scaling_3d_mode=Viewport.SCALING_3D_MODE_BILINEAR if not vulkan or not Luces.sirve() else (Viewport.SCALING_3D_MODE_FSR2 if escalado>=1 else Viewport.SCALING_3D_MODE_FSR)
  v.fsr_sharpness=.35
  # Con la nitidez elegida a mano no hay freno: manda quien juega.
  var fija:bool=pc and NITIDECES[nitidez]>0.
  escala=NITIDECES[nitidez] if fija else escalera[peldano][0]
- v.scaling_3d_scale=escala
- luces.poner(efectos if fija else mini(efectos,escalera[peldano][1]))
+ if not propio:v.scaling_3d_scale=escala
+ var e:Array=ESCALERA_PC[0] if fija and vulkan else escalera[peldano]
+ luces.resplandece=brillos if pc else 2;luces.poner(mini(efectos,e[1]) if not fija else efectos)
+ if not pc:return
+ v.anisotropic_filtering_level=filtrado as Viewport.AnisotropicFiltering
+ # FSR 2 y DLSS ya juntan cuadros: otro suavizado encima sólo emborrona.
+ var b:int=bordes if vulkan and escalado==0 else 0
+ v.screen_space_aa=[Viewport.SCREEN_SPACE_AA_DISABLED,Viewport.SCREEN_SPACE_AA_FXAA,Viewport.SCREEN_SPACE_AA_SMAA,Viewport.SCREEN_SPACE_AA_DISABLED,Viewport.SCREEN_SPACE_AA_DISABLED][b]
+ v.use_taa=b==3;v.msaa_3d=Viewport.MSAA_4X if b==4 else Viewport.MSAA_DISABLED
+ if vulkan:
+  luces.trazar(g,mini(rayos,e[2]));luces.dar_volumen(g,mini(niebla,e[3]),fuego and e[1]>=4)
+  luces.pelicula(pelicula,movimiento)
 
 # Con el tiempo real de la gráfica se sabe si es ella la que no llega; si va
 # sobrada y aun así faltan cuadros, quitarle nitidez no arreglaría nada.
@@ -155,7 +214,8 @@ func actualizar(g):
 # Lo que enseña Ajustes para saber cómo va la consola sin salir del juego.
 func resumen()->String:
  if pc and not vulkan:return "%s · objetivo %d FPS · nitidez %d %% · sin luces ni sombras: hace falta Vulkan"%[motor(),objetivo,roundi(escala*100.)]
- return "%s · objetivo %d FPS · nitidez %d %% · %s · efectos %s%s"%[motor(),objetivo,roundi(escala*100.),ESCALADOS[escalado],EFECTOS[luces.nivel].to_lower()," · gráfica %.1f ms"%gpu_ms if gpu_ms>0. else ""]
+ var con:String=" · rayos %.1f ms"%luces.rayos.ms if luces.con_rayos() and luces.rayos.ms>0. else ""
+ return "%s · objetivo %d FPS · %s · %s · luces %s%s%s"%[motor(),objetivo,"nitidez %d %%"%roundi(escala*100.) if not usa_dlss() else "calidad "+Nvidia.CALIDADES[dlss].to_lower(),ESCALADOS[escalado],EFECTOS[luces.nivel].to_lower(),con," · gráfica %.1f ms"%gpu_ms if gpu_ms>0. else ""]
 
 # Si algo impide usar la gráfica con Vulkan, que se vea: lo demás no importa.
 static func motor()->String:

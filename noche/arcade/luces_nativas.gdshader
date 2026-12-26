@@ -28,6 +28,12 @@ uniform float brio = 1.0; // cuánto manda la luz de los fuegos sobre la general
 uniform float relampago = 0.0; // tormenta lejana, sólo en ULTRA
 uniform vec3 rayo_de = vec3(0.45,0.72,0.53);
 uniform float entrada = 1.0;
+// Lo que traen los rayos, si la gráfica los tiene: luz y hueco, rebote y reflejo.
+uniform float rayos = 0.0;
+uniform float rebota = 0.0;
+uniform sampler2D rayos_luz : filter_nearest, repeat_disable;
+uniform sampler2D rayos_rebote : filter_nearest, repeat_disable;
+uniform sampler2D rayos_reflejo : filter_nearest, repeat_disable;
 void vertex(){
  POSITION=vec4(VERTEX.xy,1.0,1.0);
 }
@@ -82,7 +88,7 @@ void fragment(){
   vec3 a=p-sitio(SCREEN_UV-vec2(0.0,px.y),INV_PROJECTION_MATRIX,INV_VIEW_MATRIX);
   n=normalize(cross(dot(s,s)<dot(a,a)?s:a,dot(e,e)<dot(o,o)?e:o));
   if(dot(n,rayo)>0.0)n=-n;
-  if(oclusion>0.001 && lejos<34.0){
+  if(oclusion>0.001 && lejos<34.0 && rebota<0.5){
    float giro=6.2832*fract(52.9829*fract(dot(floor(FRAGCOORD.xy),vec2(0.06711056,0.00583715))));
    float r=clamp(0.55/lejos,0.006,0.12);
    for(int i=0;i<recodos;i++){
@@ -118,13 +124,18 @@ void fragment(){
  }
  vec3 brillo=vec3(0.0);
  vec3 suma=vec3(0.0);
+ vec3 vuelve=vec3(0.0);
+ if(rayos>0.5&&!cielo){
+  vec4 l=textureLod(rayos_luz,SCREEN_UV,0.0);suma=l.rgb*1.12;
+  if(rebota>0.5){ao=clamp((1.0-l.a)*0.78,0.0,0.70);vuelve=textureLod(rayos_rebote,SCREEN_UV,0.0).rgb;}
+ }
  vec3 aire=vec3(0.0);
  for(int i=0;i<cuantas;i++){
   vec3 v=luz[i].xyz-p;
   float r=luz[i].w;
   if(!cielo){
    float q=dot(v,v)/(r*r);
-   if(q<1.0){
+   if(q<1.0&&rayos<0.5){
     float f=(1.0-q);f*=f;
     float cerca=length(v);vec3 hacia=v/max(cerca,0.001);
     float llega=0.22+0.78*max(0.0,dot(n,hacia));
@@ -156,13 +167,14 @@ void fragment(){
  float lum=dot(c,vec3(0.2126,0.7152,0.0722));
  // Las zonas ya claras reciben menos: la luz abre la sombra, no quema la fachada.
  vec3 fin=cielo?c:base*ambiente+base*suma*2.0*brio*(1.0-0.55*smoothstep(0.28,0.95,lum))+suma*0.009*(1.0-ao);
+ fin+=base*vuelve*rebota*(1.0-0.5*smoothstep(0.35,0.95,lum));
  fin+=filo*perfil*(c*vec3(1.5,0.55,0.42)+vec3(0.085,0.020,0.012)+suma*0.16);
  if(relampago>0.001)fin+=(cielo?vec3(0.20,0.055,0.06)*smoothstep(0.0,0.25,rayo.y+0.1):c*vec3(1.0,0.62,0.66)*(0.18+1.15*max(0.0,dot(n,rayo_de))))*relampago;
  if(agua>0.001){
   float raso=pow(1.0-clamp(-rayo.y,0.0,1.0),3.0);
   brillo/=1.0+0.5*max(brillo.r,max(brillo.g,brillo.b));
   fin=mix(fin,fin*0.72,charco*mojado)+brillo*agua*(0.16+0.50*raso);
-  if(espejo>0.001&&charco>0.01&&lejos<20.0){
+  if(espejo>0.001&&charco>0.01&&lejos<(rebota>0.5?30.0:20.0)){
    vec3 visto=vec3(0.0);float hay=0.0;float paso=hondura>15?0.14:0.22;float s=0.12+paso*tramado;
    for(int i=0;i<hondura;i++){
     vec3 v=(VIEW_MATRIX*vec4(p+vuelta*s,1.0)).xyz;
@@ -176,7 +188,9 @@ void fragment(){
     }
     paso*=hondura>15?1.13:1.27;s+=paso;
    }
-   fin=mix(fin,visto*0.85,hay*charco*espejo*(0.14+0.62*raso)*(1.0-smoothstep(12.0,20.0,lejos)));
+   // Lo que no está en pantalla lo ven los rayos: así el charco no se corta en el borde.
+   if(rebota>0.5){vec4 r=textureLod(rayos_reflejo,SCREEN_UV,0.0);visto=mix(r.rgb,visto,hay);hay=max(hay,r.a);}
+   fin=mix(fin,visto*0.85,hay*charco*espejo*(0.14+0.62*raso)*(1.0-(rebota>0.5?smoothstep(20.0,30.0,lejos):smoothstep(12.0,20.0,lejos))));
   }
  }
  if(niebla>0.001){

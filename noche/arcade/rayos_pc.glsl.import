@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://c8t1plrxbrccx"
+path="res://.godot/imported/rayos_pc.glsl-c59025d76d131de753a9eaa420e8b881.res"
+
+[deps]
+
+source_file="res://noche/arcade/rayos_pc.glsl"
+dest_files=["res://.godot/imported/rayos_pc.glsl-c59025d76d131de753a9eaa420e8b881.res"]
+
+[params]
+

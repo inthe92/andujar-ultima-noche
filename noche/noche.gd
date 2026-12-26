@@ -590,6 +590,8 @@ func sight(p,a,q,b):
 		if p.lerp(q,t).distance_squared_to(at(x,0))>pow(half(x)+.3,2):return false
 	return true
 
+# Arcade en ordenador lo deja elegir.
+func campo_vision()->float:return 68.
 func wants_sprint():
 	return state=="play" and not automatic and not map and (Input.is_key_pressed(KEY_SHIFT) or pad_input.sprinting())
 
@@ -835,14 +837,14 @@ func update_view():
 		var retro=partida.retroceso_historia if partida and partida.es_historia() else 0.
 		camera.rotation=Vector3(pitch+retro,-yaw,0)
 	else:
-		camera.fov=86 if vert else 68
+		camera.fov=86 if vert else campo_vision()
 		camera.position=pos+Vector3.UP*(weapon.get("arcade_eye",1.48)+rise+.019*sin(steps*2.)*minf(1.,speed.length()/Walk.FORWARD))
 		var retro=flash*.33 if Arms.firearm(gun) else 0.
 		var partida=get("sim")
 		if partida and partida.es_historia():retro=partida.retroceso_historia
 		camera.rotation=Vector3(pitch+retro,-yaw,0.)
 	if arcade_mode:
-		if weapon.get("arcade_ads",false):camera.fov=52. if not vert else 70.
+		if weapon.get("arcade_ads",false):camera.fov=52.*campo_vision()/68. if not vert else 70.
 		var roll:float=weapon.get("arcade_roll",0.)
 		if roll>0.:camera.rotation.z=sin(PI*roll/.32)*weapon.get("arcade_roll_sign",0.)*.28
 	var n=0

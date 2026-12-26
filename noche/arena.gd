@@ -1153,12 +1153,27 @@ func seguir_pulsaciones(event):
 		if event.canceled or not event.pressed:pad_input.release(event.index)
 		else:pad_input.press(event.index,event.position,false)
 
+# Teclas elegidas en Ajustes; en consola, móvil y web son las de siempre.
+func campo_vision()->float:return grafica.angulo() if grafica and grafica.pc else 68.
+func rotulo_tecla(k:int)->String:return menu_arcade.pc.Teclas.nombre(menu_arcade.pc.teclas.de.get(k,k)) if teclas_pc() else OS.get_keycode_string(k)
+func teclas_pc()->bool:return arcade_mode and menu_arcade.pc!=null
+func tecla(k:int)->bool:return menu_arcade.pc.teclas.pulsada(k) if teclas_pc() else Input.is_key_pressed(k as Key)
+func wants_sprint():
+	return super.wants_sprint() if not teclas_pc() else state=="play" and not automatic and not map and (menu_arcade.pc.teclas.correr() or pad_input.sprinting())
+func _notification(que):
+	if not arcade_mode or menu_arcade==null or menu_arcade.pc==null:return
+	if que==NOTIFICATION_APPLICATION_FOCUS_OUT and menu_arcade.pc.callar:AudioServer.set_bus_mute(0,true)
+	elif que==NOTIFICATION_APPLICATION_FOCUS_IN:AudioServer.set_bus_mute(0,muted)
+
 func _input(event):
 	if carga:carga.entrada(event);return
 	# Portátil con pantalla táctil: al volver al teclado se quitan los botones.
 	if touch and grafica and grafica.pc and event is InputEventKey and event.pressed:touch=false
 	if grafica and grafica.pc and event is InputEventKey and event.pressed and not event.echo and (event.keycode==KEY_F11 or (event.keycode==KEY_ENTER and event.alt_pressed)):
 		grafica.pantalla(self,not grafica.completa);menu_arcade.guardar_prefs(self);return
+	if teclas_pc() and state=="play":
+		event=menu_arcade.pc.teclas.traducir(event)
+		if event==null:return
 	if arcade_mode:
 		if event is InputEventJoypadButton and event.pressed or event is InputEventJoypadMotion and absf(event.axis_value)>.22:arcade_ultimo_mando=true
 		elif event is InputEventKey and event.pressed or event is InputEventMouseButton and event.pressed or event is InputEventMouseMotion and event.relative.length_squared()>4.:arcade_ultimo_mando=false
@@ -1271,7 +1286,7 @@ func _input(event):
 				KEY_C:acciones_pulsadas.roll=1;return
 				KEY_X:
 					# Hacia donde ya corres; parado, hacia atrás.
-					var v=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
+					var v=Vector2(float(tecla(KEY_D))-float(tecla(KEY_A)),float(tecla(KEY_S))-float(tecla(KEY_W)))
 					acciones_pulsadas.esquive=v.normalized() if v!=Vector2.ZERO else Vector2.DOWN
 					acciones_pulsadas.roll=1;return
 				KEY_V:acciones_pulsadas.shield=true;return
@@ -1361,7 +1376,7 @@ func _physics_process(dt):
 	if story_view and sim.rescue.reading:return
 	var bloqueado_deck=perfil_deck and is_instance_valid(rueda_deck) and rueda_deck.bloqueada()
 	if not browsing and not bloqueado_deck:pitch=clampf(pitch+dt*1.77*(float(Input.is_key_pressed(KEY_PAGEUP))-float(Input.is_key_pressed(KEY_PAGEDOWN))),-1.19,1.19)
-	var axes=pad_input.stick+Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
+	var axes=pad_input.stick+Vector2(float(tecla(KEY_D))-float(tecla(KEY_A)),float(tecla(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(tecla(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	var gatillo=false
 	if bloqueado_deck:
 		var controles=Input.get_connected_joypads()
@@ -1406,9 +1421,9 @@ func _physics_process(dt):
 			control.reload=true
 		control.merge(acciones_pulsadas,true)
 		acciones_pulsadas.clear()
-		control.ads=Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
-		control.crouch=Input.is_key_pressed(KEY_CTRL) or agachado_mando
-		control.sprint=Input.is_key_pressed(KEY_SHIFT) or (touch and pad_input.sprinting())
+		control.ads=menu_arcade.pc.teclas.apuntar() if teclas_pc() else Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+		control.crouch=(menu_arcade.pc.teclas.agacharse() if teclas_pc() else Input.is_key_pressed(KEY_CTRL)) or agachado_mando
+		control.sprint=(menu_arcade.pc.teclas.correr() if teclas_pc() else Input.is_key_pressed(KEY_SHIFT)) or (touch and pad_input.sprinting())
 		if not Input.get_connected_joypads().is_empty():
 			var pad=Input.get_connected_joypads()[0]
 			control.ads=control.ads or Input.get_joy_axis(pad,JOY_AXIS_TRIGGER_LEFT)>.4

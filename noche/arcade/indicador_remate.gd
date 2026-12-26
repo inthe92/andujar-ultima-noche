@@ -34,7 +34,7 @@ func candidatos(g,d)->Dictionary:
 func dibujar(g,d,w:float,y:float):
  if g.remate_tercera_activo():
   if g.perfil_deck:g.deck.mandos.aviso(g,g.deck.mandos.rotulo("rematar"),"OMITIR",Vector2(w*.5,y-24.),24.);return
-  var tecla="B" if g.arcade_ultimo_mando else "Q"
+  var tecla="B" if g.arcade_ultimo_mando else g.rotulo_tecla(KEY_Q)
   g.txt(tecla+" · OMITIR REMATE",w*.5,y-20.,clampi(int(w/75.),12,16),COLOR)
   return
  var datos=candidatos(g,d)
@@ -57,7 +57,7 @@ func dibujar(g,d,w:float,y:float):
   if g.perfil_deck:
    g.deck.mandos.aviso(g,g.deck.mandos.rotulo("rematar"),"EJECUTAR" if datos.objetivo.get("jefe_arcade",false) else "REMATAR",Vector2(w*.5,cy-3.),36.,true)
    return
-  var tecla="B" if g.arcade_ultimo_mando else "Q"
+  var tecla="B" if g.arcade_ultimo_mando else g.rotulo_tecla(KEY_Q)
   g.bar(w*.5-88.,cy-19.,176.,28.,FONDO)
   g.bar(w*.5-88.,cy+9.,176.,2.,COLOR)
   g.txt(tecla+(" · EJECUTAR" if datos.objetivo.get("jefe_arcade",false) else " · REMATAR"),w*.5,cy+3.,clampi(int(w/61.),14,20),ACTIVO)

@@ -114,3 +114,6 @@ Las doce poses de la pistola y los doce iconos de armas del marcador y de la rue
 ### Nuevos gritos de demonios de Arcade
 
 Siete efectos CC0 de [qubodup](https://freesound.org/people/qubodup/) se distinguen de los clips de Historia por familia y fase del enemigo. Las fichas exactas de cada sonido, sus fuentes y su licencia [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) constan en [los créditos de los clips](../noche/arcade/voces_cc0/CREDITOS.md). No se añaden temas musicales externos; las tres pistas de David KBD ya licenciadas se seleccionan según fase de la partida.
+
+### Trazado de rayos
+Código propio. Para aprender a usar el trazado de Godot 4.7 se consultó [Godot-Ray-Tracing](https://github.com/starstudio445-max/Godot-Ray-Tracing), de starstudio445-max, con licencia MIT.

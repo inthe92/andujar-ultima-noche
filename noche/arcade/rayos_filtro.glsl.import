@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://c5c2ffnw2evbj"
+path="res://.godot/imported/rayos_filtro.glsl-c0c8ae2fa9c94fddeda81d74a88714cd.res"
+
+[deps]
+
+source_file="res://noche/arcade/rayos_filtro.glsl"
+dest_files=["res://.godot/imported/rayos_filtro.glsl-c0c8ae2fa9c94fddeda81d74a88714cd.res"]
+
+[params]
+

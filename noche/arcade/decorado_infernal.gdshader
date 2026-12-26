@@ -8,7 +8,9 @@ render_mode unshaded,cull_disabled,shadows_disabled,skip_vertex_transform;
 uniform sampler2D pilas:source_color,filter_nearest_mipmap,repeat_disable;
 uniform sampler2D llamas:source_color,filter_nearest_mipmap,repeat_disable;
 uniform sampler2D figuras:source_color,filter_nearest_mipmap,repeat_disable;
+uniform vec4 con_volumen[6]; // piras que ya arden con volumen: ahí no se dibuja la llama
 varying flat vec4 dato;
+varying flat float apagada;
 varying flat float ancla;
 void vertex(){
  dato=INSTANCE_CUSTOM;
@@ -21,7 +23,9 @@ void vertex(){
  float alto=length(MODEL_MATRIX[1].xyz);
  float bajo=UV.y;
  float vaiven=COLOR.g*bajo*alto*.035*sin(TIME*.85+dato.z*6.283);
- ancla=eje.y;
+ ancla=eje.y;apagada=0.;
+ if(dato.x>.5&&dato.x<1.5)for(int i=0;i<6;i++)if(con_volumen[i].w>.5&&distance(con_volumen[i].xz,eje.xz)<.6&&abs(con_volumen[i].y-eje.y)<2.)apagada=1.;
+ if(apagada>.5)world=eje;
  world=eje+derecha*((UV.x-.5)*ancho+COLOR.r+vaiven)+vec3(0.,(1.-UV.y)*alto,0.)+vec3(d.x,0.,d.y)*min(dato.w,lejos*.4);
  VERTEX=(VIEW_MATRIX*vec4(world,1.)).xyz;
  NORMAL=normalize((VIEW_MATRIX*vec4(d.x,0.,d.y,0.)).xyz);
