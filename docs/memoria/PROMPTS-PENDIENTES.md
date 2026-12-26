@@ -2,21 +2,55 @@
 
 Encargos de imágenes ya escritos y sin hacer, a 26 de diciembre de 2026. Cada lámina, a máxima resolución y tal como salga: el recorte y el fondo se hacen aquí. Borra cada uno cuando su lámina esté en el juego. [Relevo](RELEVO-ARCADE.md).
 
-## Linces de la carreta
+## Demonios nuevos para La Subida
 
-Mejor en el mismo chat de Gemini donde salió la lámina de espaldas, o adjuntándola, para que sea la misma criatura.
+Sebastián ya tiene estos prompts. Va primero el texto común, con una imagen de referencia de nuestros demonios adjunta, y después las láminas de una en una. Las dos primeras del Trepador ya están en el juego; la tercera es optativa: ahora ataca y muere con las poses de trepar.
 
-```text
-Hoja de sprites para un videojuego FPS estilo Doom clásico, pixel art detallado y oscuro. 6 fotogramas en cuadrícula de 3x2, mismo tamaño y misma posición en cada celda, fondo magenta plano #FF00FF, sin texto, sin líneas de separación, sin sombra en el suelo.
+### Texto común
 
-Criatura: lince ibérico espectral del tamaño de un caballo, fundido con un cuervo. Cuerpo de lince flaco y musculoso, orejas con pinceles negros largos, patillas de lince, cola corta. Plumas negras de cuervo en el lomo y los hombros, y dos alas de cuervo rotas y plegadas a los costados. Costillas y columna a la vista en algunas zonas, con luz verde azulada fría (#8FFFE5) por dentro. Ojos sin pupila, encendidos. Las patas se deshacen en humo espectral. Lleva un arnés de hierro negro con cadenas que salen hacia atrás.
-
-Animación: ciclo completo de galope tirando de un gran peso, en bucle.
-Vista: DE PERFIL, mirando a la derecha.
-Luz fría desde arriba a la izquierda. La misma criatura exacta en los 6 fotogramas.
+```
+Vas a dibujar varias láminas de demonios para un videojuego. La imagen adjunta es la referencia de estilo, detalle y proporciones: pixel art detallado tipo Doom de los 90, luz dramática, contorno oscuro. Haz personajes NUEVOS que parezcan de la misma familia, no copies los de la imagen.
+Reglas para TODAS las láminas: 4 columnas x 2 filas, 8 figuras completas. Fondo verde liso #00FF00 sin degradados. Mismo personaje, misma ropa y misma escala en todas. Suelo a la misma altura en cada fila. Mucho espacio entre figuras, nada se toca ni se corta en los bordes. Todo opaco, sin transparencias. Nada de verde en el personaje. Sin sombra en el suelo, sin texto, sin números, sin líneas. Formato horizontal, máxima resolución.
+Cuando pida VISTAS, es la misma pose andando, girando en este orden. Fila 1: frente; tres cuartos izquierda; perfil izquierdo; tres cuartos de espaldas izquierda. Fila 2: espaldas; tres cuartos de espaldas derecha; perfil derecho; tres cuartos derecha.
+Sin cruces, sin imágenes de vírgenes ni de santos.
+Responde sólo "listo" y espera la primera lámina.
 ```
 
-Para la otra hoja, sólo cambia la línea «Vista»: `Vista: DE FRENTE, corriendo hacia la cámara.`
+### El Trepador, lámina 3
+
+```
+Lámina 3, ACCIONES del TREPADOR, de frente: 1) y 2) dos pasos corriendo; 3) levanta las garras, amenazando; 4) zarpazo; 5) recibe un disparo; 6) cae de rodillas; 7) se desploma; 8) muerto en el suelo, montón de roca apagada y jirones de ropa.
+```
+
+### El Tonelero (echa a rodar los barriles)
+
+```
+Lámina 4, VISTAS. EL TONELERO, personaje nuevo: demonio gordo y ancho como un armario, piel rojiza quemada, delantal de cuero de tonelero, aros de hierro de barril alrededor de la barriga, sombrero de ala ancha chamuscado, cuernos cortos y un mazo de madera al cinto. Andando, con las manos libres.
+```
+
+```text
+Lámina 5, ACCIONES del TONELERO, de frente: 1) camina abrazado a un barril rojo oxidado con grietas de fuego; 2) levanta el barril por encima de la cabeza; 3) lo lanza hacia nosotros, el barril ya suelto delante de él; 4) agachado, empuja un barril tumbado con las dos manos; 5) se ríe con las manos en la barriga; 6) recibe un disparo; 7) cae de espaldas; 8) muerto en el suelo, panza arriba.
+```
+
+### El Carretero (te cierra el paso)
+
+```
+Lámina 6, VISTAS. EL CARRETERO, personaje nuevo: demonio enorme y musculoso, piel gris ceniza, faja roja, botos camperos y pantalón quemado, dos cuernos de toro. Lleva como escudo una RUEDA DE CARRETA de madera y hierro, casi tan alta como él, con brasas entre los radios, y en la otra mano una vara de hierro al rojo. Andando con la rueda por delante.
+```
+
+```text
+Lámina 7, ACCIONES del CARRETERO, de frente: 1) plantado detrás de la rueda, sólo asoman cuernos y ojos; 2) aparta la rueda y levanta la vara, pecho al descubierto; 3) golpea con la vara; 4) embiste con la rueda por delante; 5) la rueda se rompe en astillas; 6) sin rueda, furioso, rugiendo; 7) recibe un disparo y cae de rodillas; 8) muerto en el suelo sobre los restos de la rueda.
+```
+
+### El Jabalí del infierno (cruza la carretera desde el monte)
+
+```
+Lámina 8, VISTAS. EL JABALÍ, personaje nuevo: jabalí de Sierra Morena grande como un caballo, pelo negro erizado con brasas en las puntas, colmillos enormes al rojo, lomo de roca agrietada con lava y ojos de fuego. Galopando.
+```
+
+```text
+Lámina 9, ACCIONES del JABALÍ. Fila 1, de frente: 1) escarba el suelo con la pezuña, amenazando; 2) embiste con la cabeza baja; 3) y 4) dos pasos de galope. Fila 2: 1) galope de perfil izquierdo, patas recogidas; 2) galope de perfil izquierdo, patas estiradas; 3) recibe un disparo, de frente; 4) muerto en el suelo, tumbado de lado.
+```
 
 ## Logo de MalaSangre Estudios
 

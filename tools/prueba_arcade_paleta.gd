@@ -24,7 +24,7 @@ func run():
  p.p=d.puntos.reduce(func(a,v):return v if v.distance_squared_to(anchor)<a.distance_squared_to(anchor) else a,d.natal)
  var usados=[];var i=0
  for alias in dem.ESPECIES:
-  if alias=="cofrade_maza" or dem.ESPECIES[alias].get("especial",false):continue
+  if alias=="cofrade_maza" or dem.ESPECIES[alias].ola>=99 or dem.ESPECIES[alias].get("especial",false):continue
   var ancho:float=[-5.,-2.2,2.2,5.,0.][i]
   var ref=p.p+Vector3(ancho,0,8.+floori(float(i)/4.)*4.)
   var pts=d.puntos.filter(func(q):return q.distance_to(ref)<7. and q.distance_to(p.p)>5. and sim.level.visible(p.p+Vector3.UP*1.48,q+Vector3.UP) and not usados.any(func(ocupado):return ocupado.distance_squared_to(q)<4.))

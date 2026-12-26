@@ -546,6 +546,7 @@ func actualizar(sim,dt):
  presentacion.actualizar(sim,self,p,dt)
  infierno.actualizar(sim,self,p,dt)
  grietas.actualizar(sim,self,p,dt)
+ if caldera.trepador.visto:caldera.trepador.actualizar(sim,self)
  bendiciones.actualizar(sim,self,p,dt)
  if Coop.varios(sim):Coop.demas(sim,self,p,dt)
  # La racha espera durante el contador: no hay a quién disparar.
@@ -617,10 +618,11 @@ func actualizar(sim,dt):
   fallos_spawn=0
   var brutal=demonios.elegir(ronda,pendientes,rng,false,pesados)
   if brutal.is_empty():fallos_spawn+=1;break
+  if brote.has("trepa"):brutal=caldera.trepador.quien(sim,self)
   if brutal=="cofrade_maza":pesados+=1
   var e=nacer(sim,p,at,brutal,brote)
   # Preservar la mezcla de contacto y disparos, sin medallas ni ramos.
-  if brutal!="cofrade_maza" and not e.arcade_especial:
+  if brutal not in ["cofrade_maza","trepador","trepador_mayor"] and not e.arcade_especial:
    var lanzador=pendientes%9==0 or pendientes%7==0
    e.lanzador_arcade=lanzador or brutal=="paloma" or rng.randf()<(.28 if cuesta==null else .1)
    if not e.lanzador_arcade:

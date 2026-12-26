@@ -67,6 +67,8 @@ func multiplicador(e,gun:int)->float:
   "compania":
    if gun in [Arms.SHOTGUN,Arms.DOBLE]:return 1.3
    if gun==Arms.SIDEARM:return .8
+  "trepador","trepador_mayor":
+   if gun in [Arms.SHOTGUN,Arms.DOBLE]:return 1.4 if apertura else 1.3
   "anima":
    if gun in [Arms.SIDEARM,Arms.RIFLE]:return 1.25
   "atlante","caballo","portador_trono":

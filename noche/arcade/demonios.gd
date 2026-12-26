@@ -37,7 +37,11 @@ const ESPECIES={
  "olivo":{"nombre":"BANDOLERO DEL OLIVO","ola":99,"k":2,"hp":300,"alto":4.5,"radio":1.05,"vel":2.1,"lanz":true,"alcance":18.,"hold":5.,"cd":2.,"bolt":4,"dmg":13,"especial":true,"boss_only":true,"leyenda":true},
  "compania":{"nombre":"SANTA COMPAÑA DEL ALTOZANO","ola":99,"k":2,"hp":300,"alto":4.1,"radio":.85,"vel":2.4,"lanz":true,"alcance":19.,"hold":5.5,"cd":2.,"bolt":5,"dmg":12,"especial":true,"boss_only":true,"leyenda":true},
  # La que la sigue también anda suelta por la romería.
- "anima":{"nombre":"ÁNIMA EN PENA","ola":8,"k":0,"hp":60,"alto":2.45,"radio":.45,"vel":2.7,"lanz":true,"alcance":15.,"hold":6.5,"cd":2.9,"bolt":5,"dmg":10,"flota":.22,"especial":true,"windup":.80}
+ "anima":{"nombre":"ÁNIMA EN PENA","ola":8,"k":0,"hp":60,"alto":2.45,"radio":.45,"vel":2.7,"lanz":true,"alcance":15.,"hold":6.5,"cd":2.9,"bolt":5,"dmg":10,"flota":.22,"especial":true,"windup":.80},
+ # Sólo donde hay muro sobre la lava (trepador.gd): no entra en la horda común.
+ "trepador":{"nombre":"TREPADOR DEL BARRANCO","ola":99,"k":0,"hp":70,"alto":1.80,"radio":.50,"vel":3.6,"lanz":false,"alcance":2.1,"hold":1.35,"cd":2.3,"bolt":-1,"dmg":11},
+ # El mismo, a lo grande y con el fuego azul: sale de uno en uno.
+ "trepador_mayor":{"nombre":"TREPADOR MAYOR","ola":99,"k":0,"hp":290,"alto":2.75,"radio":.74,"vel":3.1,"lanz":false,"alcance":2.1,"hold":1.35,"cd":2.6,"bolt":-1,"dmg":17,"azul":true}
 }
 const ELITES={5:"nazareno_fuego",10:"portador_trono",15:"mayordomo_caos",20:"virgen_noche"}
 # Metros por ciclo completo de marcha en quienes tienen cuatro poses. Con los
@@ -57,7 +61,7 @@ const PORTE={
  "virgen_noche":[PATAS,.80,.22,.60],"cantora_saetas":[ALAS,.60,.13,.45],
  "nodriza":[TUNICA,.60,.05,.18],"egilona":[TUNICA,.62,.05,.22],"serpiente":[TUNICA,.35,.03,.50],
  "atlante":[PIERNAS,.62,.12,.24],"decapitado":[PIERNAS,.72,.12,.18],"comediante":[PIERNAS,.70,.12,.20],
- "bruja":[TUNICA,.55,.05,.16],"olivo":[PIERNAS,.50,.10,.34],"compania":[TUNICA,.62,.05,.18],"anima":[TUNICA,.62,.05,.18]}
+ "bruja":[TUNICA,.55,.05,.16],"olivo":[PIERNAS,.50,.10,.34],"compania":[TUNICA,.62,.05,.18],"trepador":[PATAS,.62,.10,.50],"trepador_mayor":[PATAS,.62,.10,.50],"anima":[TUNICA,.62,.05,.18]}
 # Cuánto se junta la zancada vista de perfil.
 const CIERRE=.75
 # Último fotograma de caída que se enseña a un jefe derribado: del siguiente ya
@@ -79,6 +83,7 @@ const MAZA_WINDUP=.78
 const MAZA_RELEASE=.42
 const MAZA_MAX_VIVOS=2
 const MAZA_MAX_OLA=2
+const GIRO_COLGADO=.38
 const MAX_CADAVERES=36
 const MAX_CENIZAS=8
 const DURACION_CENIZA=2.2
@@ -333,6 +338,7 @@ func ficha(e,cam:Vector3,reloj:float,final=false)->Dictionary:
   var ultimo:int=mini(int(data.states.death.size())-1,DERRIBO.get(alias,maxi(1,int(data.states.death.size())-4)))
   fase=(float(roundi(tramo*ultimo))+.25)/float(data.states.death.size())
  elif e.get("pose_ley","")!="":estado="ley"
+ elif e.get("trepa_pose",-1)>=0:estado="trepa";fase=(int(e.trepa_pose)+.5)/8.
  elif e.release>0. or (e.charge>0. and (e.flash<=0. or Behavior.firme(e))):
   estado="attack"
   # Cinco poses dibujadas: preparar, apuntar, fogonazo, retroceso, recuperar.
@@ -414,6 +420,10 @@ func dibujar(sp:Sprite3D,e,cam:Vector3,reloj:float,final=false):
  var escala:float=float(e.brutal_altura)/info.ref
  # El sprite sólo se rehace al cambiar de pose; moverse no exige repetirlo.
  var misma:bool=is_same(sp.get_meta(&"ficha",false),info) and sp.texture==info.tex
+ # Agarrado a un muro mira hacia fuera de él y apenas se vuelve hacia la cámara.
+ var colgado:bool=e.has("colgado")
+ if colgado!=(sp.billboard==BaseMaterial3D.BILLBOARD_DISABLED):
+  misma=false;sp.basis=Basis.IDENTITY;sp.billboard=BaseMaterial3D.BILLBOARD_DISABLED if colgado else BaseMaterial3D.BILLBOARD_FIXED_Y
  if not misma:
   sp.texture=info.tex
   sp.region_enabled=true;sp.region_rect=info.region
@@ -432,8 +442,14 @@ func dibujar(sp:Sprite3D,e,cam:Vector3,reloj:float,final=false):
  # Un sprite que se reutiliza no hereda el paso del anterior.
  if paso!=sp.get_meta(&"paso",Vector4.ZERO):
   sp.set_meta(&"paso",paso);sp.set_instance_shader_parameter(&"marcha",paso)
+ if colgado:
+  var ve:Vector3=e.colgado.ve;var hacia:Vector3=(cam-e.colgado.p)*Vector3(1,0,1)
+  var giro:float=clampf(ve.signed_angle_to(hacia,Vector3.UP),-GIRO_COLGADO,GIRO_COLGADO) if hacia.length_squared()>.01 else 0.
+  sp.basis=Basis(Vector3.UP,atan2(ve.x,ve.z)+giro);lugar=e.colgado.p+ve*absf(sin(giro))*.55+Vector3.UP*info.pie*escala
  sp.position=lugar
  if not misma:sp.set_instance_shader_parameter(&"porte",info.porte)
+ var azul:float=1. if ESPECIES.get(e.brutal,{}).get("azul",false) else 0.
+ if azul!=sp.get_meta(&"azul",0.):sp.set_meta(&"azul",azul);sp.set_instance_shader_parameter(&"azul",azul)
  if not misma or sp.get_meta(&"borde_visto",-1.)!=Bordes.intensidad:
   Bordes.sprite(sp,e.get("brutal","")=="virgen_noche")
   sp.set_meta(&"borde_visto",Bordes.intensidad)
@@ -522,7 +538,8 @@ func avanzar_muertes(dt:float,cam:Vector3,reloj:float,nivel,solo_id:int=-1):
    if m.origen.y>suelo+.05:
     var u:float=clampf(m.t/Caida.segundos(m.origen.y-suelo),0.,1.)
     e.p=m.origen.lerp(destino,u);e.p.y=lerpf(m.origen.y,suelo,u*u)
-   sp.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y;sp.basis=Basis.IDENTITY;sp.modulate=Color.WHITE
+   if not e.has("colgado"):sp.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y;sp.basis=Basis.IDENTITY
+   sp.modulate=Color.WHITE
    # Tras una ejecución el cuerpo ya vuela en trozos: no se dibuja también entero.
    if m.get("despiezado",false):sp.hide()
    else:dibujar(sp,e,cam,reloj,fase>=1.)

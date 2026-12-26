@@ -8,7 +8,7 @@
 Sebastián probó La Subida a pie: «puede ser el mejor mapa que hemos hecho». La lava y el ataque por los dos lados se quedan como están. Las carretas se esquivaban con facilidad: las quiere imprevisibles, kamikazes y reventando en la cara. Y quiere demonios puteando con más cosas, como barriles que ruedan, sin que nada mate a la primera.
 
 - **Carretas kamikaze:** llevan una pila de barriles de pólvora con la mecha encendida. Cada una elige cómo ataca: recta, en zigzag o con frenazo a media carrera. A unos 17 metros se deciden y pintan el círculo donde van a explotar; desde ahí ya no corrigen. La mecha se oye más deprisa cuanto más cerca. Si te arrimas a una parada, la enciende.
-- La explosión quita de 26 a 42 según la oleada, menos cuanto más lejos del centro. Si la revientas a tiros, el daño se lo llevan los demonios.
+- La explosión quita de 30 a 42 según la oleada, menos cuanto más lejos del centro. Si la revientas a tiros, el daño se lo llevan los demonios.
 - Salen 2, 3, 4 y 5 por oleada, con una o dos a la vez.
 - **Barriles rodando:** a por ti, en fila con un hueco, en escalera o cruzados desde el monte, que avisa en el suelo antes. Se saltan, se esquivan o se revientan a tiros. Quitan de 11 a 17. Nunca salen encima de una carreta ya decidida.
 

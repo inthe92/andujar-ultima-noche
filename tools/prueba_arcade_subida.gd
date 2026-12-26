@@ -117,6 +117,45 @@ func run():
  check(avisa and B.golpes>=1 and p.hp>55,"Los del monte avisan antes de cruzar (%d golpes, quedan %d)"%[B.golpes,p.hp])
  limpio.call(20.,0.);pasos(1,mandos());B.echar(d,p,B.BULTO);pasos(80,mandos());var va=B.vivos[0];var tira=va.p-(p.p+Vector3.UP*1.48);p.dir=Vector2(atan2(tira.x,-tira.z),atan2(tira.y,Vector2(tira.x,tira.z).length()));B.reventados=0
  check(d.acciones.disparar_barril(sim,d,p,p.p+Vector3.UP*1.48,Vector3(sin(p.dir.x),0,-cos(p.dir.x)),[]) and not va.vivo and B.reventados==1,"Y de un tiro revientan")
+ # El Trepador: sube por el murete con sus poses, salta a la carretera y se abalanza avisando.
+ limpio.call(26.,0.);pasos(1,mandos());c.saltos(sim,d);var T=d.caldera.trepador;var muros:Array=T.sitios(l,20.,60.);var todos:Array=d.caldera.rio.filter(func(s):return s.has("trepa"))
+ check(muros.size()>=8 and todos.size()>=6 and muros.all(func(s):return not l.blocked(s.a,.5)),"%d muretes por los que trepar; %d en este tramo"%[muros.size(),todos.size()])
+ T.visto=false;var t=d.nacer(sim,p,muros[1].a,"trepador",muros[1]);var poses:=[];var fuera_:=0.;var dura:=0
+ for i in 60*5:
+  p.safe=9.;d.siguiente=99.;pasos(1,mandos());dura+=1
+  if t.get("trepa_pose",-1)>=0 and not poses.has(t.trepa_pose):poses.append(t.trepa_pose)
+  if not t.has("brote"):break
+ check(poses==[0,1,2,3,4,5,6,7] and t.p.distance_to(muros[1].a)<.1 and not l.blocked(t.p,.4) and not t.has("colgado") and dura>120 and dura<240 and T.visto,"Trepa en ocho poses y cae en la carretera (%.1f s)"%(dura/60.))
+ # Derribado en el muro: muere ahí mismo, se le da en lo que asoma.
+ limpio.call(muros[1].a.x*0.+l.de(muros[1].a).x,l.de(muros[1].a).y-2.2);t=d.nacer(sim,p,muros[1].a,"trepador",muros[1]);pasos(75,mandos());var cabeza:Vector3=t.p+Vector3.UP*(float(t.brutal_altura)-.22);var tiro:Vector3=cabeza-(p.p+Vector3.UP*1.48);var vida_:float=t.life
+ p.gun=Arms.SIDEARM;p.cool=0.;p.mag=12;p.dir=Vector2(atan2(tiro.x,-tiro.z),atan2(tiro.y,Vector2(tiro.x,tiro.z).length()));for i in 40:p.safe=9.;d.siguiente=99.;pasos(1,mandos(Vector2.ZERO,p.dir,i%8<2))
+ check(t.life<vida_,"Asomado al muro, los tiros le dan (%d→%d)"%[vida_,t.life])
+ d.resaca.dano(sim,d,p,t,999.,Arms.PISTOL);pasos(3,mandos());check(t.life<=0 and not t.has("brote") and d.demonios.muertes.all(func(m_):return m_==null or m_.e.get("brutal","")!="trepador" or m_.e.has("colgado")),"Derribado, se escurre por el muro")
+ # El zarpazo: quieto te da y no mata; andando de lado, no.
+ for quieto in [true,false]:
+  limpio.call(26.,0.);T.zarpazos=0;t=d.nacer(sim,p,l.en(l.sitio(32.,0.)),"trepador");t.awake=true;t.salto_t=0.;t.trepa_fin=0.;var salto:=0
+  for i in 60*4:
+   d.siguiente=99.;var lado=0.
+   if t.has("brote"):salto+=1;lado=1. if not quieto and salto>12 else 0.
+   pasos(1,mandos(Vector2(lado,0.),Vector2(l.rumbo(c.s),0.)))
+   if salto>0 and not t.has("brote"):break
+  check(salto>45 and T.zarpazos==int(quieto) and p.hp>75,"El Trepador se abalanza (%d pasos de aviso y vuelo): %s, quedan %d"%[salto,"quieto te da" if quieto else "de lado no te toca",p.hp])
+ # El mayor: más grande, más vida, un golpe con onda que no mata, y de uno en uno.
+ limpio.call(26.,0.);T.zarpazos=0;t=d.nacer(sim,p,l.en(l.sitio(32.,0.)),"trepador_mayor");t.awake=true;t.salto_t=0.
+ for i in 60*3:
+  d.siguiente=99.;pasos(1,mandos())
+  if T.zarpazos>0:break
+ check(T.zarpazos==1 and p.hp>=70 and p.hp<90 and t.brutal_altura>2.5,"El Trepador Mayor golpea con onda y quedan %d"%p.hp)
+ d.ronda=3;var otro_:=0
+ for i in 60:otro_+=int(T.quien(sim,d)==T.MAYOR)
+ sim.enemies.clear();var sale:=0
+ for i in 200:sale+=int(T.quien(sim,d)==T.MAYOR)
+ check(otro_==0 and sale>20 and sale<75,"De uno en uno, y en %d de cada 200 subidas"%sale);d.ronda=1
+ # Nunca más de cuatro.
+ limpio.call(26.,0.);for i in 5:d.nacer(sim,p,l.en(l.sitio(38.+i*1.8,0.)),"trepador")
+ var nunca=true
+ for i in 200:nunca=nunca and not d.caldera.elegir(sim,d,p).has("trepa")
+ check(nunca,"Con cuatro Trepadores vivos no trepan más");sim.enemies.clear()
  limpio.call(20.,0.)
  # Cupo por oleada.
  calma.call();d.ronda=2;R.ola=-1;d.pausa=0.;d.pendientes=20;pon.call(30.,0.);pasos(1,mandos());var cupo:int=R.quedan;var habia:int=d.pendientes
@@ -131,7 +170,7 @@ func run():
  for i in 6:
   var at=d.punto(sim,p);var e=d.nacer(sim,p,at,"romero");calles[roundi(e.carril)]=l.de(at).x>c.s+10.
  check(calles.size()>=5 and calles.values().all(func(v):return v),"Seis demonios bajan en %d calles, todos por delante"%calles.size())
- var rio:Array=d.caldera.rio;var secos=rio.filter(func(s):return s.has("seco"));var brotes=rio.filter(func(s):return s.has("lava"));calma.call()
+ c.saltos(sim,d);var rio:Array=d.caldera.rio;var secos=rio.filter(func(s):return s.has("seco"));var brotes=rio.filter(func(s):return s.has("lava"));calma.call()
  for s in [secos[secos.size()/2],brotes[brotes.size()/2]]:d.nacer(sim,p,s.a,"romero",s)
  for i in 200:p.safe=9.;d.siguiente=99.;pasos(1,mandos())
  check(secos.size()>=7 and brotes.size()>=10 and sim.enemies.size()==2 and sim.enemies.all(func(e):return not e.has("brote") and l.de(e.p).x<primera and absf(e.p.y-l.cota(e.p.x,e.p.z))<.1),"Saltan la barricada (%d sitios) y salen del barranco (%d)"%[secos.size(),brotes.size()])

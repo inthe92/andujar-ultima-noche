@@ -21,7 +21,7 @@ func run():
    if not dem.manifest.has(a):sin_hoja+=1
    else:vistos[a]=true
   check(dem.manifest.has(dem.elegir(ola,1,d.rng,true)),"Jefe direccional de la ola "+str(ola))
- check(vistos.size()==dem.ESPECIES.values().filter(func(row):return not row.get("boss_only",false)).size() and sin_hoja==0,"Todos los sorteos de horda usan hojas direccionales")
+ check(vistos.size()==dem.ESPECIES.values().filter(func(row):return not row.get("boss_only",false) and row.ola<99).size() and sin_hoja==0,"Todos los sorteos de horda usan hojas direccionales")
  d.ronda=1;d.pendientes=1;d.elite_pendiente=false
  p.safe=999.;sim.enemies.clear()
  check(d.sacar_jefe(sim,p),"Jefe creado mediante director real")

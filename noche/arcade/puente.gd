@@ -194,6 +194,18 @@ func obra():
    if not HUECOS.any(func(h):return h[0]==lado and b>h[1]+.05 and x<h[2]-.05):
     var y=rasante((x+b)*.5);caja(Vector2((x+b)*.5,lado*(MEDIO+.02)),Vector2((b-x)*.5,.22),0.,y-1.,y+1.02)
    x=b
+# Pretiles sobre la lava por los que se puede trepar (trepador.gd).
+func muros()->Array:
+ var r:Array=[]
+ for lado in [-1.,1.]:
+  var x=-LARGO+1.;var k:=1
+  while x<LARGO:
+   var borde=en(Vector2(x,0.));var z:float=lado*(MEDIO+.02);var y:float=rasante(x)
+   var a=Vector3(borde.x,y,lado*(MEDIO-2.6));var sano:bool=(k*7)%11!=0 and not HUECOS.any(func(h):return h[0]==lado and x+1.>h[1]+.05 and x-1.<h[2]-.05)
+   if sano and k%2==0 and cota(borde.x,z+lado*1.4)<LAVA-.35 and tablero(borde.x,z+lado*1.4)==-INF and tablero(a.x,a.z)>-INF and not blocked(a,.5):
+    r.append({"de":Vector3(borde.x,y-.6,z),"a":a,"trepa":true,"muro":Vector3(borde.x,y+1.,z),"ve":Vector3(0,0,-lado)})
+   x+=2.;k+=1
+ return r
 func enlazar():
  # Tablero y pontón: su propia rejilla, cosida al suelo donde se tocan.
  var lista=[]

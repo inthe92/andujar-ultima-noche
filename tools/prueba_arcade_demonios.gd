@@ -44,7 +44,7 @@ func run():
    else:bytes_rgba+=int(frame.w)*int(frame.h)*4
   check(dimensiones and dato.ref>=min_ref.get(alias,175),"Texturas HD importadas con dimensiones reales: "+alias)
  check(bytes_rgba<=66*1048576,"Presupuesto de imágenes RGBA del elenco ampliado: %.2f MiB"% (bytes_rgba/1048576.))
- check(bytes_leyenda.size()==9 and bytes_leyenda.values().max()<=8*1048576,"Cada jefe de leyenda cabe en 8 MiB")
+ check(bytes_leyenda.size()==11 and bytes_leyenda.values().max()<=8*1048576,"Cada jefe de leyenda y el Trepador caben en 8 MiB")
  var vistos:Dictionary={}
  for ola in range(1,21):
   for i in 45:
@@ -64,15 +64,18 @@ func run():
   var walk=dem.info_frame(e,p.p,0.)
   var angulo=dem.info_frame(e,e.p-(p.p-e.p),0.)
   var datos:Dictionary=dem.manifest[alias]
-  check(datos.states.walk.size()==4 and datos.states.walk.all(func(frame):return datos.frames[frame].size()==8),"4 fotogramas de marcha × 8 direcciones: "+alias)
-  check(datos.states.attack.size()==5 and datos.states.pain.size()>=3 and datos.states.death.size()>=5,"Todas las fases reales de ataque, impacto y muerte: "+alias)
+  # Los Trepadores sólo tienen dos láminas: ocho vistas y las poses de trepar.
+  var corta:bool=row.ola>=99
+  if corta:check(datos.states.walk.all(func(frame):return datos.frames[frame].size()==8),"Marcha en 8 direcciones, con un solo dibujo por cada una: "+alias)
+  else:check(datos.states.walk.size()==4 and datos.states.walk.all(func(frame):return datos.frames[frame].size()==8),"4 fotogramas de marcha × 8 direcciones: "+alias)
+  if not corta:check(datos.states.attack.size()==5 and datos.states.pain.size()>=3 and datos.states.death.size()>=5,"Todas las fases reales de ataque, impacto y muerte: "+alias)
   e.charge=.4;var preparar=dem.info_frame(e,p.p,.1);e.charge=.1;var apuntar=dem.info_frame(e,p.p,.1);e.charge=0.
   e.release=.2;var attack=dem.info_frame(e,p.p,.2)
   e.release=.12;var retroceso=dem.info_frame(e,p.p,.2)
   e.release=.04;var recuperar=dem.info_frame(e,p.p,.2);e.release=0.
   check([preparar.frame,apuntar.frame,attack.frame,retroceso.frame,recuperar.frame]==datos.states.attack,"Fogonazo sincronizado con el release real: "+alias)
   e.flash=.12;var impacto=dem.info_frame(e,p.p,.2);e.flash=.04;var ultimo=dem.info_frame(e,p.p,.2);e.flash=0.
-  check(impacto.frame!=ultimo.frame,"El impacto progresa al recibir daño: "+alias)
+  if not corta:check(impacto.frame!=ultimo.frame,"El impacto progresa al recibir daño: "+alias)
   var life=e.life;e.life=0;e.dead=.20
   var death=dem.info_frame(e,p.p,.9);e.life=life;e.dead=0.
   check(not walk.is_empty() and not angulo.is_empty() and not attack.is_empty() and not death.is_empty() and walk.frame!=attack.frame and walk.angulo!=angulo.angulo,"Andar, dos direcciones, ataque y muerte: "+alias)
@@ -95,7 +98,7 @@ func run():
   var usados=[]
   var i=0
   for alias in dem.ESPECIES:
-   if alias=="cofrade_maza" or dem.ESPECIES[alias].get("especial",false):continue
+   if alias=="cofrade_maza" or dem.ESPECIES[alias].ola>=99 or dem.ESPECIES[alias].get("especial",false):continue
    var ancho:float=[-5.0,-2.2,2.2,5.0,0.][i]
    var ref=p.p+Vector3(ancho,0,8.+floori(float(i)/4.)*4.)
    var pts=d.puntos.filter(func(q):return q.distance_to(ref)<7. and q.distance_to(p.p)>5. and sim.level.visible(p.p+Vector3.UP*1.48,q+Vector3.UP) and not usados.any(func(ocupado):return ocupado.distance_squared_to(q)<4.))

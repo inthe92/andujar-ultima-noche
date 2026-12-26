@@ -7,6 +7,7 @@ uniform float cutoff=.4;
 uniform bool billboard=true;
 uniform float suavizado_borde=1.;
 uniform vec4 region=vec4(0.,0.,1.,1.);
+instance uniform float azul=0.; // élite: lo que era brasa arde en azul
 void vertex(){
  // Billboard fijo Y, equivalente al Sprite3D original: conserva giro y altura.
  vec3 x=normalize(vec3(INV_VIEW_MATRIX[0].x,0.,INV_VIEW_MATRIX[0].z));
@@ -20,5 +21,7 @@ void fragment(){
  vec4 c=texture(skin,uv);
  c=borde_sprite(skin,uv,c,region.xy+px*.5,region.xy+region.zw-px*.5,suavizado_borde);
  if(c.a<cutoff)discard;
+ // El gris de la piel se oscurece; sólo cambia de color lo que tiene color.
+ if(azul>0.){float viva=smoothstep(.03,.20,c.r-c.b*1.25);c.rgb=mix(c.rgb*vec3(.62,.74,1.02),vec3(c.b+c.g*.55,c.r*.45+c.g*.95,c.r*1.45+.04),viva);}
  ALBEDO=c.rgb*COLOR.rgb;
 }

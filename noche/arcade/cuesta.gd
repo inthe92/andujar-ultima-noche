@@ -18,6 +18,7 @@ var lava_s:=LEJOS_LAVA
 var espera:=0.
 var alcance:=0.
 var avisada:=false
+var podado:=LEJOS_LAVA
 var sonidos:Array=[]
 var luces:Array=[] # [dónde, cuánto]
 var rivales=preload("res://noche/arcade/carretas_rivales.gd").new()
@@ -26,8 +27,8 @@ var barricada=preload("res://noche/arcade/barricada.gd").new()
 
 func preparar(d,nivel):
  d.pickups.vale=func(at:Vector3)->bool:return l.de(at).x<barrera and at.y>l.mar
- l=nivel;l.mar=l.LAVA;s=l.de(l.arranque).x;etapa=-1;lava_s=LEJOS_LAVA;espera=0.;alcance=LEJOS_LAVA;avisada=false;sonidos.clear();luces.clear()
- barrera=INF;l.barrera=INF;rivales.c=self;rivales.reiniciar();rodantes.c=self;rodantes.reiniciar();barricada.c=self;barricada.reiniciar()
+ l=nivel;l.mar=l.LAVA;s=l.de(l.arranque).x;etapa=-1;lava_s=LEJOS_LAVA;espera=0.;alcance=LEJOS_LAVA;avisada=false;podado=LEJOS_LAVA;sonidos.clear();luces.clear()
+ barrera=INF;l.barrera=INF;rivales.c=self;rivales.reiniciar();rodantes.c=self;rodantes.reiniciar();barricada.c=self;barricada.reiniciar();d.caldera.trepador.reiniciar(d)
 func meta()->float:return l.largo-13.
 # Dónde está la barricada de cada oleada; la última no tiene: arriba se acaba.
 func parada(ola:int)->float:return lerpf(SALIDA,meta(),clampf(float(ola)/l.OLAS,0.,1.))
@@ -42,6 +43,8 @@ func actualizar(sim,d,p,dt:float):
  rivales.actualizar(sim,d,p,dt)
  rodantes.actualizar(sim,d,p,dt)
  barricada.actualizar(dt)
+ # Por donde ya hay lava no sale nadie.
+ if lava_s>podado+2.:podado=lava_s;d.caldera.rio=d.caldera.rio.filter(func(q):return l.de(q.a).x>lava_s+3.)
 func abrir(sim,d):
  var antes=barrera;var primera:bool=etapa<0
  etapa=d.superadas;barrera=parada(etapa+1) if etapa+1<l.OLAS else INF;l.barrera=barrera
@@ -65,7 +68,8 @@ func lava(d,dt:float):
  lava_s=move_toward(lava_s,maxf(lava_s,alcance),v*dt)
  l.mar=maxf(l.LAVA,l.rasante(lava_s)-.5) if lava_s>0. else l.LAVA
  if not avisada and lava_s>0. and s-lava_s<CERCA:avisada=true;sonidos.append(["siseo",-5.,.6])
-# Por dónde entran los demonios de un brinco: por encima de la barricada y desde el barranco.
+# Por dónde entran los demonios de un brinco: por encima de la barricada, de la lava del
+# barranco y trepando por el murete.
 func saltos(_sim,d):
  var rio:Array=[]
  if barrera<INF:
@@ -78,6 +82,7 @@ func saltos(_sim,d):
   var a=l.en(l.sitio(t,l.ancho(t)-2.7));var de=l.en(l.sitio(t,l.ancho(t)+3.4))
   if not l.blocked(a,.6):rio.append({"de":de,"a":a,"lava":true})
   t+=2.4
+ rio.append_array(d.caldera.trepador.sitios(l,parada(etapa)+2.,minf(parada(etapa+1),l.largo)-5.))
  d.caldera.rio=rio
 func montar(parent:Node3D,calor,quien):
  var viejo=parent.get_node_or_null("Cuesta")

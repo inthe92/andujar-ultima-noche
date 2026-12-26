@@ -19,7 +19,7 @@ Publicada la **Beta 11** el 26 de diciembre de 2026 y anunciada en Reddit. La si
 
 ## Lo que falta, por orden
 
-1. **La Subida gusta:** «puede ser el mejor mapa que hemos hecho». La lava y el ataque por los dos lados no se tocan. Faltan demonios propios que den variedad (ver [Prompts pendientes](PROMPTS-PENDIENTES.md)) y que Sebastián pruebe las carretas kamikaze.
+1. **La Subida gusta:** «puede ser el mejor mapa que hemos hecho». La lava y el ataque por los dos lados no se tocan. El [Trepador](../cambios/2026-12-26-trepador.md) ya está, también en el Puente. Faltan el Tonelero, el Carretero y el Jabalí (ver [Prompts pendientes](PROMPTS-PENDIENTES.md)) y que Sebastián pruebe las carretas kamikaze.
 2. **La Subida completa:** veinte oleadas, cada una un tramo de carretera: salida de Andújar con las carretas, ermita de San Ginés, puente viejo del Jándula en Lugar Nuevo, las curvas con el Santuario cada vez más grande, y la última cuesta. Un jefe en cada parada, antes de que reviente la barricada. Al terminarla, darle `id` en `noche/arcade/mapas.gd`: el Santuario volverá a pedir los tres mapas y hay que decidir si se respeta a quien ya lo abrió.
 3. **Santuario:** monumento de unos 25 m en (-1,5, 23), mirando a -x: base de 2,4 m con escalinata entre dos alas inclinadas, pedestal de 2,1 m con relieve blanco y sillares de granito rojizo, y unos 20 m de piedra blanca que se afina, con velo, cara, manos, rueda de hierro con cruz, figura alada de bronce oscuro y corona de puntas. El arma que hay delante pasa a (-6, 23). Muretes blancos de 3,2 × 0,9 × 0,55 m con huecos de 0,9 m por el lado exterior de la carretera, con colisión. La geometría se puede hacer ya en `santuario.gd` y `santuario_obra.gd` (`virgen`); las texturas esperan sus láminas.
 4. **Protagonista:** antebrazos tatuados que se encienden con la racha o a punto de morir (primero, el prompt con sus propias manos), armas reliquia con los mismos signos y frases secas al limpiar oleada.
@@ -35,12 +35,11 @@ Los encargos de imágenes pendientes están en [Prompts pendientes](PROMPTS-PEND
 Desde el 26 de diciembre trabajan dos en esta rama y Sebastián ha pedido que se pongan de acuerdo. Si tocas lo de la otra, que sea poco y dilo en tu nota.
 
 - **Mejoras y dificultad:** `bendiciones.gd`, `balas_rotas.gd`, `desbloqueos.gd`, `taberna.gd`, `mejora.gd`, `actos.gd` y `tools/simular_arcade.gd`.
-- **Mapas y versiones:** `subida*.gd`, `cuesta.gd`, `barricada.gd`, `carretas_rivales.gd`, `rodantes.gd`, `caldera.gd`, `puente*.gd`, `santuario*.gd`, `terreno.gd`, `mapas.gd`, web, descargas y paquetes de PC y Mac.
+- **Mapas y versiones:** `subida*.gd`, `cuesta.gd`, `barricada.gd`, `carretas_rivales.gd`, `rodantes.gd`, `trepador.gd`, `caldera.gd`, `puente*.gd`, `santuario*.gd`, `terreno.gd`, `mapas.gd`, web, descargas y paquetes de PC y Mac.
 - **De las dos:** `director.gd`, `arena.gd`, `partida.gd`, `ingles.gd`, `tools/equipo.py` y este relevo. Cambios pequeños, subidos pronto; antes de cada subida, `git fetch` y `git rebase`. Nunca forzar.
 - **Publicar:** con el permiso de Sebastián y después de traerse lo de la otra.
 - La carreta del jugador ya no existe: `director.carreta` es `director.cuesta`. La dureza de las carretas enemigas sale de `director.dureza()`; La Subida lleva su propio número de demonios y su ritmo (`GENTIO` y `VENTANA`, en `subida.gd`).
-- **Para medir la dificultad:** Santuario y Puente no van a cambiar de oleadas ni de reglas. La Subida, sí: mejor no medirla hasta que tenga las veinte oleadas.
-- **Pendiente de mapas:** `arcade_puente` falla unas 4 de cada 100 veces; la Borracha infernal roza el centro del tablero al caer, cerca de (297,5; 8,1; 0,5).
+- **Para medir la dificultad:** Santuario y Puente no van a cambiar de oleadas ni de reglas, pero el Puente tiene desde el 26 de diciembre un enemigo nuevo, el Trepador. La Subida, sí: mejor no medirla hasta que tenga las veinte oleadas.
 
 ## Lo que ha decidido Sebastián
 

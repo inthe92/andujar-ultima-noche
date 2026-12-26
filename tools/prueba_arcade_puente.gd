@@ -66,7 +66,7 @@ func run():
    if cerca<para:break
   check(cerca<para and quemado<20,"Un romero llega de %s a %s (%.1f m, %d en lava)"%[caso[0],caso[1],cerca,quemado])
  # Los demonios salen de la lava: burbuja, salto y a tierra, también al tablero.
- var c=d.caldera;var altos=c.rio.filter(func(s):return s.a.y>8.5)
+ var c=d.caldera;var altos=c.rio.filter(func(s):return s.a.y>8.5 and not s.has("trepa"))
  check(c.rio.size()>120 and altos.size()>8,"Desde el río se llega de un salto a %d sitios, %d de ellos en el puente"%[c.rio.size(),altos.size()])
  for s in [c.rio[0],c.rio[c.rio.size()/2],altos[0],altos.back()]:
   sim.enemies.clear();p.p=l.en(Vector2(-56,-3));p.safe=99.
@@ -81,6 +81,16 @@ func run():
  var de_lava=0;p.p=l.en(Vector3(4,-14,2.5));d.preparar_vecindad(sim,p);sim.enemies.clear()
  for i in 200:de_lava+=int(not c.elegir(sim,d,p).is_empty())
  check(de_lava>60 and de_lava<150,"Junto al río, %d de cada 200 salen de la lava"%de_lava)
+ # El Trepador también sube por los pretiles que dan al río.
+ var muros:Array=c.rio.filter(func(s):return s.has("trepa"));p.p=l.en(Vector3(-4,-1,2.5));sim.enemies.clear();d.pausa=9999.;var bien:=0;var poses:=[]
+ for s in muros:
+  sim.enemies.clear();var t=d.nacer(sim,p,s.a,"trepador",s)
+  for i in 300:
+   p.safe=9.;p.hp=100;sim.step({1:mandos()},1./60.)
+   if not poses.has(t.get("trepa_pose",-1)):poses.append(t.get("trepa_pose",-1))
+   if not t.has("brote"):break
+  bien+=int(t.p.distance_to(s.a)<.15 and not l.blocked(t.p,.3) and not t.has("colgado"))
+ check(muros.size()>=6 and bien==muros.size() and poses==[0,1,2,3,4,5,6,7],"Trepan por los %d pretiles sobre la lava y caen en el tablero"%muros.size());sim.enemies.clear()
  # Visión: el tablero tapa de un piso a otro; por los ojos se ve.
  check(not l.visible(l.en(Vector2(-10,0),1.4),l.en(Vector3(-10,1,2.5),1.4)) and l.visible(l.en(Vector3(-10,-9,2.5),1.4),l.en(Vector3(-10,9,2.5),1.4)) and l.visible(l.en(Vector2(-14,0),1.4),l.en(Vector2(-2,-1),1.4)),"El tablero tapa la vista; por debajo de los ojos se ve")
  d.pausa=9999.;sim.enemies.clear();d.ronda=5;d.bomba.limpiar();d.bomba.proxima=0;p.p=l.arranque;d.bomba.empieza_ola(sim,d,p)
@@ -101,7 +111,14 @@ func run():
  g._physics_process(1./60.)
  check(d.iglesia and d.ronda==20 and not d.bajo_techo() and g.iglesia_arcade==null and sim.level==l and sim.impulsos!=null and p.p.distance_to(l.entrada_final)<2.,"La oleada 20 empieza en mitad del puente")
  for i in 480:p.safe=9.;p.hp=100;sim.step({1:mandos()},1./60.)
- var fuera:Array=sim.enemies.filter(func(e):return not ((e.has("brote") or e.vy<-1. or not l.blocked(e.p,.1)) and l.margen(e.p.x-300.,e.p.z)>0.))
+ var atascado=func(e):return not ((e.has("brote") or e.vy<-1. or not l.blocked(e.p,.1)) and l.margen(e.p.x-300.,e.p.z)>0.)
+ var fuera:Array=sim.enemies.filter(atascado)
+ # Al subir por los escombros se roza un instante el canto del tablero: mal es quedarse ahí.
+ if not fuera.is_empty():
+  var donde={}
+  for e in fuera:donde[e.id]=e.p
+  for i in 90:p.safe=9.;p.hp=100;sim.step({1:mandos()},1./60.)
+  fuera=fuera.filter(func(e):return e.life>0 and atascado.call(e) and e.p.distance_to(donde[e.id])<.6 or l.margen(e.p.x-300.,e.p.z)<=0.)
  check(d.vivos(sim)>0 and fuera.is_empty(),"La horda entra y nadie sale del mapa "+str(fuera.map(func(e):return [e.get("brutal",""),e.p,e.vy,e.life,snappedf(l.margen(e.p.x-300.,e.p.z),.01),l.blocked(e.p,.1)])))
  d.superadas=20;d.pendientes=0;d.jefe_derrotado=true;sim.enemies.clear();d.victoria=true;sim.finished=true;
  g.reflect();check(g.state=="won" and g.mapas.hechos.has("puente"),"Ganar deja el mapa completado")
