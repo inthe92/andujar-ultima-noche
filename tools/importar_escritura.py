@@ -2,7 +2,7 @@
 """Escritura de la carreta de «La Subida»: versos en paleohebreo, el alfabeto anterior
 al hebreo cuadrado (Unicode lo comparte con el fenicio), con puntos entre palabras.
 
-Primera fila: Salmo 23,4, que con sus puntos mide 32 signos justos y cierra el círculo.
+Primera fila: Salmo 23,4, que con sus puntos mide 32 signos justos y cierra el aro.
 Las demás, seguidas: Génesis 1,2 · Isaías 14,9 · Salmo 130,1 · Eclesiastés 1,2 ·
 Salmo 104,20 · Génesis 3,19. No se usa el nombre de Dios.
 
