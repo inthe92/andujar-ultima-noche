@@ -1,16 +1,25 @@
 extends Label
 const MAP="res://noche/centro.tscn"
-const PORTADA=preload("res://noche/arcade/marca/portada.jpeg")
-func mostrar_portada():
+const PORTADA=preload("res://noche/arcade/recursos_propios/carga/inicio.webp")
+const LOGO=preload("res://noche/arcade/marca/logo.png")
+func lamina(tex:Texture2D,modo:int,arriba:float,abajo:float):
  var arte=TextureRect.new()
- arte.texture=PORTADA
+ arte.texture=tex
  arte.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
- arte.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+ arte.stretch_mode=modo
  arte.mouse_filter=Control.MOUSE_FILTER_IGNORE
  arte.show_behind_parent=true
  add_child(arte)
  arte.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
- arte.anchor_bottom=.81
+ arte.anchor_top=arriba;arte.anchor_bottom=abajo
+ if abajo==1.:arte.offset_bottom=2. # sin rendija por el redondeo
+func mostrar_portada():
+ # La lámina llena la pantalla, se apaga por abajo y el logotipo va sobre lo oscuro.
+ lamina(PORTADA,TextureRect.STRETCH_KEEP_ASPECT_COVERED,0.,1.)
+ var g=Gradient.new();g.offsets=PackedFloat32Array([0.,.42,1.]);g.colors=PackedColorArray([Color("08060600"),Color("080606c8"),Color("080606f2")])
+ var sombra=GradientTexture2D.new();sombra.gradient=g;sombra.fill_from=Vector2.ZERO;sombra.fill_to=Vector2(0,1);sombra.width=4;sombra.height=128
+ lamina(sombra,TextureRect.STRETCH_SCALE,.46,1.)
+ lamina(LOGO,TextureRect.STRETCH_KEEP_ASPECT_CENTERED,.49,.785)
  vertical_alignment=VERTICAL_ALIGNMENT_BOTTOM
  text="Cargando mapa y preparando gráficos…\nLa primera carga puede tardar un momento.\n"
 # La misma barra que la pantalla de carga de la partida; sólo avanza.
@@ -19,7 +28,7 @@ func barra(k:float):
  avance=maxf(avance,k);queue_redraw()
 func _draw():
  if text.is_empty():return
- var w=minf(size.x*.78,minf(size.x,size.y)*1.15);var r=Rect2((size.x-w)*.5,size.y*.845,w,maxf(8.,minf(size.x,size.y)*.02))
+ var w=minf(size.x*.78,minf(size.x,size.y)*1.15);var r=Rect2((size.x-w)*.5,size.y*.80,w,maxf(8.,minf(size.x,size.y)*.02))
  draw_rect(r.grow(3.),Color("#5b4630"));draw_rect(r.grow(1.5),Color("#080606"))
  draw_rect(Rect2(r.position,Vector2(w*avance,r.size.y)),Color("#a3240f"));draw_rect(Rect2(r.position,Vector2(w*avance,r.size.y*.45)),Color("#f0702a"))
 func _ready():

@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
-"""Imágenes de la biblioteca de Steam, a partir del arte de marca. Necesita Pillow.
+"""Imágenes de la biblioteca de Steam, a partir de las láminas y del logotipo. Necesita Pillow.
 
   python3 tools/arcade_deck/montar_imagenes.py
-Si hay una lámina propia (tools/arcade_deck/steam/lamina-{portada,ancha,heroe}.*) se usa esa.
+Necesita en tools/arcade_deck/steam/ las láminas completas, que no se suben:
+  lamina-portada.* (vertical 2:3) y lamina-heroe.* (panorámica 21:9).
 """
 from pathlib import Path
-from PIL import Image,ImageDraw,ImageFilter
+from PIL import Image
 RAIZ=Path(__file__).resolve().parents[2];MARCA=RAIZ/'noche/arcade/marca';SALE=Path(__file__).resolve().parent/'steam'
 NOCHE=(9,5,5)
-def retrato():
-    # El icono, sin sus esquinas redondeadas.
-    im=Image.open(MARCA/'icono_hd.png').convert('RGBA');f=Image.new('RGBA',im.size,NOCHE+(255,));f.alpha_composite(im);return f.convert('RGB')
 def logo(ancho):
     im=Image.open(MARCA/'logo.png').convert('RGBA');im=im.crop(im.getchannel('A').point(lambda a:255*(a>24)).getbbox());return im.resize((ancho,round(im.height*ancho/im.width)),Image.LANCZOS)
 def fundido(tam,puntos,vertical=False):
@@ -22,26 +20,23 @@ def fundido(tam,puntos,vertical=False):
             if a<=u<=b:t=(u-a)/(b-a);t=t*t*(3-2*t);v=p+(q-p)*t;break
         m.putpixel((0,i) if vertical else (i,0),round(v))
     return m.resize(tam)
-def cielo(w,h):
-    # El propio incendio del retrato, desenfocado, de fondo.
-    f=retrato().crop((60,120,964,560)).resize((w,h),Image.LANCZOS).filter(ImageFilter.GaussianBlur(w/28));return Image.blend(f,Image.new('RGB',(w,h),NOCHE),.45)
-def lamina(nombre,w,h):
+def lamina(nombre,w,h,alto=.5,zoom=1.,ancho=.5):
+    """Lámina propia recortada al formato; alto y ancho dicen qué parte se conserva."""
     for p in SALE.glob('lamina-%s.*'%nombre):
-        im=Image.open(p).convert('RGB');k=max(w/im.width,h/im.height);im=im.resize((round(im.width*k),round(im.height*k)),Image.LANCZOS);x=(im.width-w)//2;y=(im.height-h)//2;return im.crop((x,y,x+w,y+h))
-def poner(f,r,x,y,m):f.paste(r,(x,y),m)
+        im=Image.open(p).convert('RGB');k=max(w/im.width,h/im.height)*zoom;im=im.resize((round(im.width*k),round(im.height*k)),Image.LANCZOS);x=round((im.width-w)*ancho);y=round((im.height-h)*alto);return im.crop((x,y,x+w,y+h))
+def con_logo(f,ancho,x,y):
+    """Logotipo centrado en (x,y)."""
+    g=logo(ancho);f=f.convert('RGBA');f.alpha_composite(g,(round(x-g.width/2),round(y-g.height/2)));return f.convert('RGB')
+def oscurecer(f,puntos,vertical):
+    return Image.composite(f,Image.new('RGB',f.size,NOCHE),fundido(f.size,puntos,vertical))
 def main():
     SALE.mkdir(exist_ok=True)
-    # Portada vertical: el retrato entero abajo y el humo por arriba.
     f=lamina('portada',600,900)
-    if f is None:
-        f=cielo(600,900);r=retrato().crop((81,0,951,992)).resize((600,684),Image.LANCZOS);poner(f,r,0,216,fundido((600,684),[(0,0),(.16,255),(1,255)],True))
-    f.save(SALE/'portada.jpg',quality=90)
-    for nombre,w,h,alto,x,con in [('ancha',920,430,620,440,430),('heroe',1920,620,1150,900,0)]:
-        f=lamina(nombre,w,h)
-        if f is None:
-            f=cielo(w,h);r=retrato().crop((30,14,994,770));r=r.resize((round(alto*964/756*.78),round(alto*.78)),Image.LANCZOS).crop((0,0,round(alto*964/756*.78),h));m=fundido(r.size,[(0,0),(.22,255),(.84,255),(1,0)]);poner(f,r,x,0,m)
-            f=Image.composite(f,Image.new('RGB',(w,h),NOCHE),fundido((w,h),[(0,255),(.7,255),(1,120)],True))
-            if con:g=logo(con);f=f.convert('RGBA');f.alpha_composite(g,(24,(h-g.height)//2));f=f.convert('RGB')
-        f.save(SALE/('%s.jpg'%nombre),quality=90)
+    con_logo(oscurecer(f,[(0,255),(.58,255),(.82,95),(1,40)],True),500,300,742).save(SALE/'portada.jpg',quality=91)
+    # El fondo va sin logotipo: Steam pone el suyo encima, a la izquierda.
+    lamina('heroe',1920,620,.10).save(SALE/'heroe.jpg',quality=91)
+    con_logo(oscurecer(lamina('heroe',920,430,.10,1.,1.),[(0,120),(.45,200),(.7,255),(1,255)],False),500,275,205).save(SALE/'ancha.jpg',quality=91)
     logo(900).save(SALE/'logo.png',optimize=True)
+    # La misma idea para la tarjeta que sale al compartir la web.
+    con_logo(oscurecer(lamina('heroe',1200,630,.10,1.,1.),[(0,120),(.45,200),(.7,255),(1,255)],False),640,360,300).save(RAIZ/'tools/arcade_web/medios/cartel.jpg',quality=86,optimize=True,progressive=True)
 if __name__=='__main__':main()

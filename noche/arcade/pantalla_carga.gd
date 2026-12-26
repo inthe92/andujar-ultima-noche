@@ -5,8 +5,9 @@ extends CanvasLayer
 const Mapas=preload("res://noche/arcade/mapas.gd")
 const Bordes=preload("res://noche/arcade/bordes.gd")
 const LETRA=preload("res://noche/tipos/cormorantgaramond.ttf")
-const CARTELES="res://noche/arcade/recursos_propios/mapas/"
-const PORTADA="res://noche/arcade/marca/portada.jpeg"
+const LAMINAS="res://noche/arcade/recursos_propios/carga/"
+# Qué parte de la lámina queda en el centro cuando la pantalla es vertical.
+const FOCO={"plaza":.39,"subida":.475}
 const SOMBREADORES="res://noche/arcade/"
 const ORO=Color("#e7bd77")
 const ALMA=Color("#f1e6d2")
@@ -44,7 +45,7 @@ static func ligera()->bool:return OS.has_feature("web") or OS.has_feature("mobil
 
 func empezar(juego,mapa:String,despues:Callable):
  g=juego;destino=mapa;luego=despues;layer=90;name="PantallaCarga";ms=Time.get_ticks_msec();consejo=randi()%CONSEJOS.size()
- var arte=CARTELES+mapa+".webp";estampa=load(arte if Mapas.existe(mapa) and ResourceLoader.exists(arte) else PORTADA)
+ var arte=LAMINAS+mapa+".webp";estampa=load(arte if ResourceLoader.exists(arte) else LAMINAS+"inicio.webp")
  lienzo=Control.new();lienzo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);lienzo.mouse_filter=Control.MOUSE_FILTER_STOP;lienzo.draw.connect(pintar);add_child(lienzo)
  if not base_lista:apuntar()
  g.hud.queue_redraw()
@@ -194,13 +195,14 @@ func pintar():
  lienzo.draw_rect(Rect2(Vector2.ZERO,t),NOCHE)
  if estampa:
   # La estampa llena la pantalla y se acerca muy despacio.
-  var tam=estampa.get_size();var tapa:bool=Mapas.existe(destino)
-  var k=(maxf(t.x/tam.x,t.y/tam.y)*(1.02+.02*minf(reloj,8.)/8.)) if tapa else minf(t.x/tam.x,t.y*.62/tam.y)
-  var r=Rect2((t-tam*k)*Vector2(.5,.5 if tapa else .12),tam*k);lienzo.draw_texture_rect(estampa,r,false,Color(.80,.76,.76))
- for i in 24:
-  var a=float(i)/23.;lienzo.draw_rect(Rect2(0,t.y*(.50+.0209*i),t.x,t.y*.0212),Color(NOCHE,smoothstep(0.,1.,a)*.94))
+  var tam=estampa.get_size();var k=maxf(t.x/tam.x,t.y/tam.y)*(1.02+.02*minf(reloj,8.)/8.)
+  var r=Rect2(clampf(t.x*.5-tam.x*k*FOCO.get(destino,.5),t.x-tam.x*k,0.),(t.y-tam.y*k)*.5,tam.x*k,tam.y*k);lienzo.draw_texture_rect(estampa,r,false,Color(.94,.92,.92))
+ # Lo de abajo se apaga para que se lean el nombre y la barra.
+ for f in [[.56,.0,.74,.86],[.74,.86,1.02,.96]]:
+  var de_=Color(NOCHE,f[1]);var a_=Color(NOCHE,f[3])
+  lienzo.draw_polygon(PackedVector2Array([Vector2(0,t.y*f[0]),Vector2(t.x,t.y*f[0]),Vector2(t.x,t.y*f[2]),Vector2(0,t.y*f[2])]),PackedColorArray([de_,de_,a_,a_]))
  var c=clampi(int(lado*.090),24,68);var y=t.y*.775
- texto(str(Mapas.ficha(destino).nombre) if Mapas.existe(destino) else "ANDOOMJAR",x,y,t.x*.9,c,ORO)
+ texto(str(Mapas.ficha(destino).nombre) if Mapas.existe(destino) else ("COOPERATIVO" if destino=="coop" else "ANDOOMJAR"),x,y,t.x*.9,c,ORO)
  var w=minf(t.x*.78,lado*1.15);var h=maxf(8.,lado*.020);var b=Rect2(x-w*.5,y+lado*.045,w,h)
  lienzo.draw_rect(b.grow(3.),Color("#5b4630"));lienzo.draw_rect(b.grow(1.5),NOCHE)
  var lleno=Rect2(b.position,Vector2(w*clampf(visto,0.,1.),h));lienzo.draw_rect(lleno,Color("#a3240f"));lienzo.draw_rect(Rect2(lleno.position,Vector2(lleno.size.x,h*.45)),Color("#f0702a"))

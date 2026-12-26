@@ -106,8 +106,8 @@ dialog::backdrop{background:#000d}
 dialog video{display:block;width:100%;max-height:92vh}
 #cerrar-cine{position:absolute;top:10px;right:10px;z-index:1}
 
-#loading{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;text-align:center;padding:24px 20px max(7svh,env(safe-area-inset-bottom));background:linear-gradient(#0c090a00 45%,#0c090ad9 85%),url(medios/carga.jpg) 50% 100%/cover}
-#loading img{width:auto;height:auto;max-width:min(720px,92vw);max-height:46svh;margin:0 auto auto}
+#loading{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;text-align:center;padding:24px 20px max(7svh,env(safe-area-inset-bottom));background:linear-gradient(#0c090a00 42%,#0c090ab8 62%,#0c090aeb 88%),url(medios/carga.jpg) 50% 100%/cover}
+#loading img{width:auto;height:auto;max-width:min(520px,80vw);max-height:22svh;margin:0 auto}
 #label{font-weight:600;text-shadow:0 1px 5px #000}
 #consejo{min-height:3em;color:var(--hueso);text-shadow:0 1px 5px #000}
 progress{appearance:none;-webkit-appearance:none;width:min(560px,92%);height:38px;border:12px solid transparent;border-image:url(medios/marco.webp) 58/12px;background:#120c0a}
@@ -134,5 +134,5 @@ progress::-moz-progress-bar{background:linear-gradient(#ffb25a,#c93a17)}
  .armas li{font-size:1.05rem;line-height:1.15}
  #controles dl{columns:1}
 }
-@media (max-height:560px){.barra nav{display:none}.cartel{min-height:330px}.titulo{top:3svh}.titulo img{max-height:52svh}.titulo p{display:none}.grande{font-size:1.7rem}#opciones-juego{bottom:2svh}#inicio .nota:not(#diagnostico){display:none}#loading img{max-height:38svh}#consejo{min-height:0}}
+@media (max-height:560px){.barra nav{display:none}.cartel{min-height:330px}.titulo{top:3svh}.titulo img{max-height:52svh}.titulo p{display:none}.grande{font-size:1.7rem}#opciones-juego{bottom:2svh}#inicio .nota:not(#diagnostico){display:none}#loading img{display:none}#consejo{min-height:0}}
 @media (prefers-reduced-motion:reduce){#status{scroll-behavior:auto}*{transition:none!important;animation:none!important}}

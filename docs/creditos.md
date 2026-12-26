@@ -99,6 +99,10 @@ La bomba «Recuerdo de Andújar», su icono y las placas naranja y azul de los p
 ### Ciudad, piras y estatua
 Monumentos, tejas, tablones, suelos, piedra de San Miguel, llamas, piras, ajusticiados y las ocho vistas del fraile del parque, generados por Sebastián con Gemini para Andoomjar. Se preparan con `tools/importar_monumentos.py`, `tools/importar_suelos.py`, `tools/importar_piedra.py` y `tools/importar_piras.py`. La estatua, su pedestal y la valla siguen fotos tomadas por Sebastián. Las láminas completas y las fotos permanecen locales.
 
+### Láminas de carga, carteles, icono y Steam
+
+Las ocho láminas del encapuchado, generadas por Sebastián con Gemini para Andoomjar y preparadas con `tools/importar_laminas.py` y `tools/arcade_deck/montar_imagenes.py`. Las láminas completas permanecen en local.
+
 ### La Subida
 Ruedas, cañón, estelas, sudario, llamas, linces y texturas de la carreta, generados por Sebastián con Gemini para Andoomjar y preparados con `tools/importar_subida.py`. Las láminas completas permanecen en local.
 
