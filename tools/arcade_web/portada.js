@@ -25,8 +25,7 @@
  cine.onclose=()=>{pelicula.pause();if(!quieto&&!ahorro)$('fondo').play().catch(()=>{})}
  pelicula.onended=()=>cine.close()
 
- // Descargas: las de ordenador salen de esta misma web; la de Android, de la
- // última publicación de GitHub que la lleve. Lo que no exista no se enseña.
+ // Descargas: todas salen de esta misma web. Lo que no exista no se enseña.
  // El botón grande ofrece la del aparato que visita la página.
  const APARATOS={
   windows:{archivo:'Andoomjar-Windows.zip',nombre:'Windows',pasos:'Descomprime el ZIP entero y abre Andoomjar.exe. Si Windows avisa: «Más información» y «Ejecutar de todas formas».'},
@@ -47,16 +46,14 @@
  const mio=aparato(),suyo=APARATOS[mio],bajar=[...document.querySelectorAll('[data-bajar]')]
  const megas=n=>Math.round(n/1e6)+' MB'
  if(mio==='ios')$('gratis').textContent=T('En iPhone y iPad se juega aquí mismo, sin descargar nada. Gratis y sin registro.')
- const leer=(u,o)=>fetch(u,o).then(r=>r.ok?r.json():null).catch(()=>null)
- Promise.all([leer('descargas/indice.json',{cache:'no-store'}),leer('https://api.github.com/repos/inthe92/andujar-ultima-noche/releases?per_page=10',{headers:{Accept:'application/vnd.github+json'}})]).then(([web,lista])=>{
+ fetch('descargas/indice.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(web=>{
   if(!$('descargas'))return
-  const subidos=(Array.isArray(lista)?lista:[]).filter(p=>!p.prerelease&&!p.draft).flatMap(p=>p.assets)
   let hay=0
   for(const a of document.querySelectorAll('[data-archivo]')){
-   const n=a.dataset.archivo,w=web?.archivos?.[n],f=subidos.find(x=>x.name===n&&x.browser_download_url.startsWith('https://github.com/inthe92/andujar-ultima-noche/releases/'))
-   if(!w&&!f&&!a.href){a.closest('li').remove();continue}
-   const detalle=w||f?megas(w?w.bytes:f.size):T('beta 7, sin los mapas nuevos')
-   hay++;if(w||f)a.href=w?'descargas/'+n:f.browser_download_url
+   const n=a.dataset.archivo,w=web?.archivos?.[n]
+   if(!w){a.closest('li').remove();continue}
+   const detalle=w.aviso?T(w.aviso):megas(w.bytes)
+   hay++;a.href='descargas/'+n
    a.nextElementSibling.textContent+=', '+detalle
    if(suyo?.archivo!==n)continue
    a.closest('li').classList.add('tuya')

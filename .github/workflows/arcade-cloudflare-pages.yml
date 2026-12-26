@@ -44,18 +44,31 @@ jobs:
           python3 tools/arcade_web/exportar.py
 
       # Las texturas grandes no caben en la rama del juego: van en la suya, fijada por commit.
-      - name: Montar las versiones de Windows, Linux y Mac
+      # La versión de Android la firma Sebastián y está en las publicaciones del repositorio.
+      # Las dos se piden con el permiso de lectura de este trabajo, para que valga en privado;
+      # va por el entorno, no en la orden ni en ningún archivo.
+      - name: Traer las texturas grandes y la versión de Android
         env:
           TEXTURAS_HD: bdbae030c32fe0ba27a3174139340ad0f7a00b5d
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          clave="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$clave"
           mkdir "$RUNNER_TEMP/hd"
-          git fetch --no-tags --depth 1 https://github.com/${{ github.repository }} "$TEXTURAS_HD"
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $clave" \
+            git fetch --no-tags --depth 1 "https://github.com/$GH_REPO" "$TEXTURAS_HD"
           git archive "$TEXTURAS_HD" | tar -x -C "$RUNNER_TEMP/hd"
+          python3 tools/arcade_web/android.py "$RUNNER_TEMP/android"
+
+      - name: Montar las versiones de Windows, Linux y Mac
+        run: |
+          set -euo pipefail
           python3 tools/pc/empaquetar.py --godot "$(command -v godot)" --etapa "$RUNNER_TEMP/pc/etapa" --salida "$RUNNER_TEMP/pc/salida" --hd "$RUNNER_TEMP/hd" --sin-zip
           timeout 90 "$RUNNER_TEMP/pc/salida/Andoomjar-Linux/Andoomjar.x86_64" --headless --quit-after 300 > "$RUNNER_TEMP/arranque.log" 2>&1
           if grep -E "SCRIPT ERROR|Parse Error|Failed loading resource" "$RUNNER_TEMP/arranque.log"; then exit 1; fi
-          python3 tools/arcade_web/descargas.py "$RUNNER_TEMP/pc/salida" sitio/dist/descargas
+          python3 tools/arcade_web/descargas.py "$RUNNER_TEMP/pc/salida" sitio/dist/descargas "$RUNNER_TEMP/android"
 
       - name: Comprobar la configuración de Pages
         id: config
@@ -80,7 +93,7 @@ jobs:
           node-version: 24
       - name: Probar la carga con interrupciones de red
         if: steps.config.outputs.ready == 'true'
-        run: node --test tools/arcade_web/prueba_carga.mjs tools/arcade_web/prueba_gyro.mjs
+        run: node --test tools/arcade_web/prueba_carga.mjs tools/arcade_web/prueba_gyro.mjs tools/arcade_web/prueba_descargas.mjs
       - name: Publicar solo la carpeta exportada
         if: steps.config.outputs.ready == 'true'
         working-directory: ${{ runner.temp }}

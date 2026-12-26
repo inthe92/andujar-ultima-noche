@@ -15,7 +15,7 @@ Publicada la **Beta 11** el 26 de diciembre de 2026 y anunciada en Reddit. La si
 | El Santuario (mapa 4) | Se juega. Se abre al completar Plaza y Puente. Faltan el monumento y los muretes blancos |
 | Windows, Linux, Steam Deck y Mac | Se generan solos al publicar y las copias instaladas se actualizan al abrirse |
 | Idiomas | Español e inglés en el juego y la web ([nota](../cambios/2026-12-26-ingles.md)). Todo texto nuevo necesita su inglés en `noche/idioma/ingles.gd` o en `tools/arcade_web/idiomas.js`. Historia, sólo en español |
-| Android | [Beta 9 preparada](../cambios/2026-12-26-android-beta-9.md). Sólo puede firmarla Sebastián en su Mac. Hasta que la publique, la web ofrece la beta 7 y lo dice. La beta 9 no lleva el inglés: hará falta otra |
+| Android | [Beta 9 preparada](../cambios/2026-12-26-android-beta-9.md). Sólo puede firmarla Sebastián en su Mac. Hasta que la suba, la web ofrece la beta 7 y lo dice; después hay que publicar la web para que salga. La beta 9 no lleva el inglés: hará falta otra |
 
 ## Lo que falta, por orden
 
@@ -27,7 +27,7 @@ Publicada la **Beta 11** el 26 de diciembre de 2026 y anunciada en Reddit. La si
 6. **MalaSangre Estudios:** cuando llegue el logo, quitar el verde y ponerlo en el arranque, los créditos, la web y el icono.
 7. **DLSS en Windows:** Sebastián aceptó la licencia el 26/12/2026. Hay que montar el complemento (sólo escalado: generar fotogramas pide una RTX 40 y ellos tienen una 3070 y una 3090), mostrar la marca oficial de NVIDIA en arranque y créditos y avisarles antes de vender el juego. Los tres sistemas comparten el mismo `.pck`, así que va en archivos aparte. No subir el SDK al repositorio.
 8. **Sin probar en aparatos reales:** instalador e imágenes en una Steam Deck, trazado de rayos (calidad SUPREMA; pedir la línea que sale al pie de Ajustes) y Android en un móvil.
-9. **Más adelante:** estudio de dificultad, seta de la bomba, eclipse, resto de láminas del Santuario, tráiler nuevo, que alguien que lea hebreo revise los textos de la carreta que una persona nativa repase el inglés y quitar los 2 px que la web en inglés se sale en pantallas de 320 px. Para poder quitar la licencia de Freedoom hay que sustituir los sonidos de armas y el gesto de provocar.
+9. **Más adelante:** estudio de dificultad, seta de la bomba, eclipse, resto de láminas del Santuario, tráiler nuevo, que alguien que lea hebreo revise los textos de la carreta que una persona nativa repase el inglés. Para poder quitar la licencia de Freedoom hay que sustituir los sonidos de armas y el gesto de provocar.
 
 Los encargos de imágenes pendientes están en [Prompts pendientes](PROMPTS-PENDIENTES.md).
 
@@ -48,9 +48,9 @@ Los encargos de imágenes pendientes están en [Prompts pendientes](PROMPTS-PEND
 - En español, claro y corto. Suele seguirlo desde el móvil: enseñarle capturas.
 - **Publicar la web pide su permiso cada vez.** Se publica con un commit cuyo mensaje lleve `[publicar arcade]`; tarda unos diez minutos.
 - **Al publicar, subir `config/version` y `andoomjar/numero` en `project.godot`.** Sin eso las copias instaladas no se enteran.
-- **Antes de publicar, pasar también** `node --test tools/arcade_web/prueba_carga.mjs tools/arcade_web/prueba_gyro.mjs`. La publicación las exige y `taller.py` no las incluye.
+- **Antes de publicar, pasar también** `node --test tools/arcade_web/prueba_carga.mjs tools/arcade_web/prueba_gyro.mjs tools/arcade_web/prueba_descargas.mjs`. La publicación las exige y `taller.py` no las incluye.
 - No tocar `main`. No pedir ni mostrar claves o contraseñas: la firma de Android la hace él.
-- Pidió el repositorio privado. Tiene que cambiarlo él en GitHub, y **antes hay que arreglar lo que se rompería**: la publicación baja las texturas grandes con un `git fetch` sin identificarse, la descarga de Android sale de las publicaciones de GitHub y la web enlaza al código. En privado, los minutos de Actions tienen tope mensual.
+- Pidió el repositorio privado. Tiene que cambiarlo él en GitHub, y **antes hay que publicar una vez** con [lo que ya está preparado](../cambios/2026-12-26-listo-para-privado.md) y comprobar la descarga de Android. En privado hay unos 2.000 minutos de Actions al mes; cada publicación gasta diez.
 
 ## Herramientas
 

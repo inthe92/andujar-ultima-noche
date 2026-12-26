@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Parte los ZIP de escritorio para servirlos desde la propia web.
+"""Parte los ZIP de escritorio y el APK para servirlos desde la propia web.
 
-uso: descargas.py CARPETA_DE_EMPAQUETAR DESTINO/descargas
+uso: descargas.py CARPETA_DE_EMPAQUETAR DESTINO/descargas CARPETA_DE_ANDROID
 
 Cloudflare Pages no admite archivos de más de 25 MiB. Los tres sistemas llevan el mismo
 Andoomjar.pck, así que se guarda una sola vez: cada ZIP es su principio, el juego común
 y su final. `_worker.js` los une al vuelo y los juegos instalados bajan sólo el común
-para actualizarse.
+para actualizarse. El APK viene ya firmado de android.py: se parte sin tocarlo.
 """
 import hashlib, json, re, sys, tempfile, zipfile
 from pathlib import Path
@@ -69,7 +69,7 @@ def partir(datos, nombre, destino):
 
 
 def main():
-    salida, destino = Path(sys.argv[1]), Path(sys.argv[2])
+    salida, destino, android = map(Path, sys.argv[1:4])
     destino.mkdir(parents=True)
     t = (RAIZ / "project.godot").read_text()
     numero = int(re.search(r"^numero=(\d+)$", t, re.M).group(1))
@@ -85,6 +85,12 @@ def main():
             entero = hashlib.sha256(a + pck + z).hexdigest()
             archivos[f"Andoomjar-{s}.zip"] = {"bytes": sum(x[1] for x in trozos), "sha256": entero, "trozos": trozos}
             print(s, round(archivos[f"Andoomjar-{s}.zip"]["bytes"] / 1e6), "MB en", len(trozos), "trozos")
+    apk = (android / "Andoomjar-Android.apk").read_bytes()
+    assert apk[:4] == b"PK\x03\x04", "el paquete de Android no es un APK"
+    archivos["Andoomjar-Android.apk"] = {"bytes": len(apk), "sha256": hashlib.sha256(apk).hexdigest(), "trozos": partir(apk, "android", destino)}
+    if (android / "aviso.txt").read_text():
+        archivos["Andoomjar-Android.apk"]["aviso"] = (android / "aviso.txt").read_text()
+    print("Android", round(len(apk) / 1e6), "MB en", len(archivos["Andoomjar-Android.apk"]["trozos"]), "trozos")
     # Más de 50 lecturas por petición no caben en el plan gratuito.
     assert all(len(a["trozos"]) < 45 for a in archivos.values())
     (destino / "indice.json").write_text(json.dumps({"nombre": nombre, "archivos": archivos}, separators=(",", ":")))

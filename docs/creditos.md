@@ -6,7 +6,7 @@ Aquí está lo que usa el juego que se publica (web, ordenador, Steam Deck y And
 
 La idea original es de **Sebastián Peinado** y **Alberto Peinado**. Ambos diseñan las mecánicas, deciden los cambios de jugabilidad y editan a mano los mapas en Godot.
 
-[GitHub · @inthe92](https://github.com/inthe92) · [Repositorio del juego](https://github.com/inthe92/andujar-ultima-noche)
+[GitHub · @inthe92](https://github.com/inthe92)
 
 ## Uso de IA generativa
 

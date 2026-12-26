@@ -1,4 +1,4 @@
-// Une al vuelo los trozos de cada ZIP de escritorio. Se publica como _worker.js y
+// Une al vuelo los trozos de cada ZIP de escritorio y del APK. Se publica como _worker.js y
 // sólo atiende /descargas/Andoomjar-*; admite seguir una descarga cortada.
 export default {
  async fetch(peticion, env, ctx) {
@@ -9,7 +9,7 @@ export default {
   if (!a) return new Response('No existe', {status: 404})
   if (!['GET', 'HEAD'].includes(peticion.method)) return new Response(null, {status: 405, headers: {Allow: 'GET, HEAD'}})
   const marca = '"' + a.sha256.slice(0, 32) + '"'
-  const cab = new Headers({'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${nombre}"`, 'Accept-Ranges': 'bytes', ETag: marca, 'Cache-Control': 'no-cache, no-transform'})
+  const cab = new Headers({'Content-Type': nombre.endsWith('.apk') ? 'application/vnd.android.package-archive' : 'application/zip', 'Content-Disposition': `attachment; filename="${nombre}"`, 'Accept-Ranges': 'bytes', ETag: marca, 'Cache-Control': 'no-cache, no-transform'})
   let desde = 0, hasta = a.bytes - 1, estado = 200
   const r = /^bytes=(\d*)-(\d*)$/.exec(peticion.headers.get('Range') || ''), si = peticion.headers.get('If-Range')
   if (r && (r[1] || r[2]) && (!si || si === marca)) {

@@ -157,4 +157,4 @@ progress::-moz-progress-bar{background:linear-gradient(#ffb25a,#c93a17)}
 @media (max-height:560px){.barra nav{display:none}.cartel{min-height:330px}.titulo{top:3svh}.titulo img{max-height:52svh}.titulo p{display:none}.grande{font-size:1.7rem}.bajar{font-size:1.2rem;border-width:14px;border-image-width:14px}#opciones-juego{bottom:2svh}#inicio .nota:not(#diagnostico,.pasos){display:none}.pasos:not([hidden])+.enlace{display:none}#loading img{display:none}#consejo{min-height:0}}
 @media (prefers-reduced-motion:reduce){#status{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 @media (max-width:400px){.barra{gap:12px}.marca{font-size:0;gap:0}}
-@media (max-width:360px){.titulo p{display:none}.barra{gap:8px}.idiomas button{min-width:36px}}
+@media (max-width:360px){#armas li{font-size:.95rem}.titulo p{display:none}.barra{gap:8px}.idiomas button{min-width:36px}}

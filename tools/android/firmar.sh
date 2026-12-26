@@ -1,6 +1,6 @@
 #!/bin/bash
-# Firma la versión de Android con la clave de Sebastián y, si se quiere, la publica en
-# GitHub: de ahí la coge sola la web. Se ejecuta en su Mac. La contraseña sale del
+# Firma la versión de Android con la clave de Sebastián y, si se quiere, la sube a las
+# publicaciones de GitHub: de ahí la coge la web cada vez que se publica. Se ejecuta en su Mac. La contraseña sale del
 # Llavero y no se enseña ni se guarda.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -27,13 +27,13 @@ fi
 echo "Firmada y comprobada: $PWD/$SALE"
 ETIQUETA="andoomjar-$VERSION"
 if command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then
- read -r -p "¿La publico ya para que salga en la web? (s/n) " si
+ read -r -p "¿La subo ya a GitHub? (s/n) " si
  if [ "$si" = s ] || [ "$si" = S ]; then
   gh release create "$ETIQUETA" "$SALE" --repo "$REPO" --target arcade/ultima-resaca --title "Andoomjar $VERSION" --notes "Versión de Android (ARM64, Android 7 o posterior)."
-  echo "Publicada. En un minuto la descarga ya es la nueva."
+  echo "Subida. Saldrá en la web la próxima vez que se publique: pídelo cuando quieras."
  fi
 else
- echo "Falta subirla: en la página que se abre, arrastra $SALE y pulsa «Publish release»."
+ echo "Falta subirla: en la página que se abre, arrastra $SALE y pulsa «Publish release». Saldrá en la web la próxima vez que se publique."
  open "https://github.com/$REPO/releases/new?tag=$ETIQUETA&target=arcade%2Fultima-resaca&title=Andoomjar%20$VERSION" 2>/dev/null || true
  open -R "$SALE" 2>/dev/null || true
 fi
