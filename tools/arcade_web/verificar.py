@@ -69,7 +69,7 @@ func _initialize():
   var propios="res://noche/arcade/recursos_propios/"
   if DirAccess.dir_exists_absolute(propios+"fuentes"):
    print("Hojas originales privadas en PCK");quit(8);return
-  for alias in ["romero","romera","cofrade","caballo","paloma","cofrade_maza","nodriza","serpiente","atlante","decapitado","egilona","comediante","bruja","olivo","compania","anima"]:
+  for alias in ["romero","romera","cofrade","caballo","paloma","cofrade_maza","nodriza","serpiente","atlante","decapitado","egilona","comediante","bruja","olivo","compania","anima","trepador","trepador_mayor","tonelero","carretero","jabali","fogonero"]:
    if not FileAccess.file_exists(propios+alias+".json"):
     print("Falta el manifiesto del demonio propio: "+alias);quit(8);return
    var monstruo=JSON.parse_string(FileAccess.get_file_as_string(propios+alias+".json"))
@@ -82,7 +82,7 @@ func _initialize():
   for atlas in ["balas_jefes.png","objetos_romeros.png","barriles_romeros.png","NaranjoIncendio.png","pickups_armas_giro.png","hud_metal/cartela.png","hud_metal/rostros.png","pentagrama_spawn.png","efectos_originales.png","reliquias.png","taberna.webp","leyendas.webp","proyectiles_leyendas.png","sangre.png","armas/accion_remate/corta.png","marcos/sangre.webp","marcos/fuego.webp","marcos/berserk.webp","marcos/oro.webp"]:
    if not (load(propios+atlas) is Texture2D):
     print("Falta el atlas propio "+atlas);quit(8);return
-  var dimensiones={"balas_jefes.png":Vector2(512,768),"sangre.png":Vector2(512,512),"marcos/sangre.webp":Vector2(1024,576),"marcos/fuego.webp":Vector2(1024,576),"marcos/berserk.webp":Vector2(1024,576),"marcos/oro.webp":Vector2(1024,576),"leyendas.webp":Vector2(1280,720),"proyectiles_leyendas.png":Vector2(1008,112),"reliquias.png":Vector2(576,432),"taberna.webp":Vector2(1280,720),"objetos_romeros.png":Vector2(1152,960),"barriles_romeros.png":Vector2(1536,1152),"NaranjoIncendio.png":Vector2(576,1344),"hud_metal/cartela.png":Vector2(823,414),"hud_metal/rostros.png":Vector2(1024,768),"pentagrama_spawn.png":Vector2(1024,832),"efectos_originales.png":Vector2(1568,896)}
+  var dimensiones={"balas_jefes.png":Vector2(512,768),"sangre.png":Vector2(512,512),"marcos/sangre.webp":Vector2(1024,576),"marcos/fuego.webp":Vector2(1024,576),"marcos/berserk.webp":Vector2(1024,576),"marcos/oro.webp":Vector2(1024,576),"leyendas.webp":Vector2(1280,720),"proyectiles_leyendas.png":Vector2(1456,112),"reliquias.png":Vector2(576,432),"taberna.webp":Vector2(1280,720),"objetos_romeros.png":Vector2(1152,960),"barriles_romeros.png":Vector2(1536,1152),"NaranjoIncendio.png":Vector2(576,1344),"hud_metal/cartela.png":Vector2(823,414),"hud_metal/rostros.png":Vector2(1024,768),"pentagrama_spawn.png":Vector2(1024,832),"efectos_originales.png":Vector2(1568,896)}
   for atlas in dimensiones:
    if load(propios+atlas).get_size()!=dimensiones[atlas]:
     print("Atlas HD incorrecto: "+atlas);quit(8);return

@@ -395,7 +395,7 @@ func avisar(g):
     for w in [a,z]:
      for r in [f[0],f[1]]:var x:float=en.x+cos(w)*r;var y:float=en.z+sin(w)*r;q.append(Vector3(x,l.cota(x,y)+.09,y))
     pon.call(q,[f[2],f[3],f[2],f[3],f[3],f[2]])
- c.rodantes.pintar(pon,g.clock);g.sim.arcade.cuadrilla.pintar(pon,g.sim,c.l,g.clock)
+ c.rodantes.pintar(pon,g.clock);g.sim.arcade.cuadrilla.pintar(pon,g.sim,c.l,g.clock);g.sim.arcade.leyendas.Fogonero.pintar(pon,g.sim,c.l,g.clock)
  if tri.is_empty():return
  trazos.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
  for v in tri:var calor:float=clampf(v[1]-.6,0.,1.);trazos.surface_set_color(Color(1.,.16+calor*.42,.03*(1.-calor),minf(v[1],1.)));trazos.surface_add_vertex(v[0])

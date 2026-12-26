@@ -46,7 +46,8 @@ const ESPECIES={
  # La cuadrilla de La Subida (cuadrilla.gd).
  "tonelero":{"nombre":"TONELERO DEL INFIERNO","ola":99,"k":2,"hp":190,"alto":2.55,"radio":.66,"vel":2.2,"lanz":true,"alcance":17.,"hold":9.,"cd":3.1,"bolt":4,"dmg":14,"especial":true,"windup":1.0,"release":.55},
  "carretero":{"nombre":"CARRETERO DE LA RUEDA","ola":99,"k":2,"hp":230,"alto":2.75,"radio":.72,"vel":2.2,"lanz":false,"alcance":3.2,"hold":1.4,"cd":2.9,"bolt":-1,"dmg":19,"especial":true,"maza":true,"radio_golpe":2.7,"radio_barrido":3.3,"windup":.85},
- "jabali":{"nombre":"JABALÍ DEL INFIERNO","ola":99,"k":3,"hp":120,"alto":1.95,"radio":.74,"vel":4.2,"lanz":false,"alcance":2.1,"hold":1.5,"cd":2.6,"bolt":-1,"dmg":15,"especial":true}
+ "jabali":{"nombre":"JABALÍ DEL INFIERNO","ola":99,"k":3,"hp":120,"alto":1.95,"radio":.74,"vel":4.2,"lanz":false,"alcance":2.1,"hold":1.5,"cd":2.6,"bolt":-1,"dmg":15,"especial":true},
+ "fogonero":{"nombre":"EL FOGONERO","ola":99,"k":2,"hp":300,"alto":4.3,"radio":.98,"vel":2.3,"lanz":true,"alcance":20.,"hold":3.4,"cd":2.,"bolt":4,"dmg":14,"especial":true,"boss_only":true,"leyenda":true}
 }
 const ELITES={5:"nazareno_fuego",10:"portador_trono",15:"mayordomo_caos",20:"virgen_noche"}
 # Metros por ciclo completo de marcha en quienes tienen cuatro poses. Con los
@@ -66,12 +67,12 @@ const PORTE={
  "virgen_noche":[PATAS,.80,.22,.60],"cantora_saetas":[ALAS,.60,.13,.45],
  "nodriza":[TUNICA,.60,.05,.18],"egilona":[TUNICA,.62,.05,.22],"serpiente":[TUNICA,.35,.03,.50],
  "atlante":[PIERNAS,.62,.12,.24],"decapitado":[PIERNAS,.72,.12,.18],"comediante":[PIERNAS,.70,.12,.20],
- "bruja":[TUNICA,.55,.05,.16],"olivo":[PIERNAS,.50,.10,.34],"compania":[TUNICA,.62,.05,.18],"trepador":[PATAS,.62,.10,.50],"trepador_mayor":[PATAS,.62,.10,.50],"tonelero":[PIERNAS,.66,.12,.22],"carretero":[PIERNAS,.68,.12,.24],"jabali":[PATAS,.52,.12,.45],"anima":[TUNICA,.62,.05,.18]}
+ "bruja":[TUNICA,.55,.05,.16],"olivo":[PIERNAS,.50,.10,.34],"compania":[TUNICA,.62,.05,.18],"trepador":[PATAS,.62,.10,.50],"trepador_mayor":[PATAS,.62,.10,.50],"tonelero":[PIERNAS,.66,.12,.22],"carretero":[PIERNAS,.68,.12,.24],"jabali":[PATAS,.52,.12,.45],"fogonero":[PIERNAS,.64,.10,.24],"anima":[TUNICA,.62,.05,.18]}
 # Cuánto se junta la zancada vista de perfil.
 const CIERRE=.75
 # Último fotograma de caída que se enseña a un jefe derribado: del siguiente ya
 # no se levantaría nadie.
-const DERRIBO={"nazareno_fuego":2,"tamborilero_animas":2,"virgen_noche":1,"portador_trono":1,"mayordomo_caos":1,"nodriza":1,"serpiente":4,"atlante":1,"decapitado":3,"egilona":1,"comediante":4,"bruja":0,"olivo":1,"compania":3}
+const DERRIBO={"nazareno_fuego":2,"tamborilero_animas":2,"virgen_noche":1,"portador_trono":1,"mayordomo_caos":1,"nodriza":1,"serpiente":4,"atlante":1,"decapitado":3,"egilona":1,"comediante":4,"bruja":0,"olivo":1,"compania":3,"fogonero":1}
 const ZANCADA={"romero":1.15,"romera":1.25,"cofrade":1.1,"caballo":2.0,"jabali":3.0}
 # Láminas dibujadas a otra escala que la de marcha: el Mayordomo encogía un
 # cuarto cada vez que atacaba o recibía un golpe.
@@ -306,7 +307,7 @@ func resolver_ficha(alias:String,data:Dictionary,frame:String,ang:int)->Dictiona
  for prefijo in ESCALA_POSE.get(alias,{}):
   if frame.begins_with(prefijo):ajuste=ESCALA_POSE[alias][prefijo]
  # Quien mezcla poses de carrera con vistas de un solo dibujo mueve las piernas en éstas.
- var solo:bool=data.states.walk.size()==1 and (frame in data.states.walk or frame in data.states.get("walk_solo",[])) or data.get("mixta",false) and frame in data.states.walk and str(elegido.name).begins_with("VISTA")
+ var solo:bool=data.states.walk.size()==1 and data.states.keys().any(func(s):return str(s).begins_with("walk") and frame in data.states[s]) or data.get("mixta",false) and frame in data.states.walk and str(elegido.name).begins_with("VISTA")
  return {"tex":tex,"item":item,"flip":elegido.flip,"ref":float(data.ref)/ajuste,"zancada":float(ZANCADA.get(alias,.68*float(ESPECIES[alias].alto) if ESPECIES.has(alias) else 1.2)),"porte":porte(alias,ang) if solo else Vector4.ZERO,"eje":clampf(item.ox/item.w,0.,1.),"frame":frame,"angulo":ang,
   "region":Rect2(0,0,item.w,item.h),"offset":Vector2((item.w*.5-item.ox)*(-1. if elegido.flip else 1.),0.),
   "pie":item.oy-item.h*.5,"una_marcha":data.states.walk.size()==1 or solo}
@@ -367,6 +368,8 @@ func ficha(e,cam:Vector3,reloj:float,final=false)->Dictionary:
  elif data.states.has("idle"):estado="idle"
 
  if e.has("gremio") and e.brutal=="carretero" and e.gremio.rueda<=0. and data.states.has(estado+"_solo"):estado+="_solo"
+ # Hay jefes que cambian de aspecto con cada fase.
+ elif e.has("ley") and estado in ["walk","idle"] and int(e.get("jefe_fase",0))>0 and data.states.has("walk_%d"%mini(2,int(e.jefe_fase))):estado="walk_%d"%mini(2,int(e.jefe_fase))
  elif estado=="death" and e.has("colgado") and data.states.has("death_muro"):estado="death_muro"
  var sec:Array=data.states.get(estado,[]) if estado!="ley" else [e.pose_ley]
  if sec.is_empty():sec=data.states.walk

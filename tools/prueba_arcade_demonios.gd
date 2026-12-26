@@ -44,7 +44,7 @@ func run():
    else:bytes_rgba+=int(frame.w)*int(frame.h)*4
   check(dimensiones and dato.ref>=min_ref.get(alias,175),"Texturas HD importadas con dimensiones reales: "+alias)
  check(bytes_rgba<=66*1048576,"Presupuesto de imágenes RGBA del elenco ampliado: %.2f MiB"% (bytes_rgba/1048576.))
- check(bytes_leyenda.size()==14 and bytes_leyenda.values().max()<=8*1048576,"Cada jefe de leyenda y los de la cuesta caben en 8 MiB")
+ check(bytes_leyenda.size()==15 and bytes_leyenda.keys().all(func(a):return bytes_leyenda[a]<=(14 if a=="fogonero" else 8)*1048576),"Cada jefe de leyenda y los de la cuesta caben en 8 MiB; el del final, con tres aspectos, en 14")
  var vistos:Dictionary={}
  for ola in range(1,21):
   for i in 45:

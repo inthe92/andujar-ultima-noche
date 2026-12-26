@@ -119,6 +119,7 @@ func preparar(sim):
  campo=l if al_aire else null;mapa=l.ID if al_aire else "plaza"
  if al_aire:mirada_mapa=l.mirada
  cuesta=preload("res://noche/arcade/cuesta.gd").new() if al_aire and "via" in l else null
+ leyendas.fogon=cuesta!=null
  pickups.vale=Callable()
  if cuesta:cuesta.preparar(self,l)
  natal=l.arranque if al_aire else Vector3(-38,0,72) # Plaza de España: 14 m libres alrededor
@@ -229,7 +230,7 @@ func empezar(p):
  pausa=0.
  elite_pendiente=ronda%5==0
  jefe_derrotado=false
- leyendas.jefes.clear();leyendas.siervos=0;leyendas.precargar(demonios,ronda);infierno.limpiar()
+ leyendas.jefes.clear();leyendas.siervos=0;leyendas.fijo={campo.OLAS:"fogonero"} if cuesta else {};leyendas.precargar(demonios,ronda);infierno.limpiar()
  # La cuesta ya trae su lava: sin grietas.
  if cuesta==null:grietas.empieza_ola(self)
  if ronda>1:

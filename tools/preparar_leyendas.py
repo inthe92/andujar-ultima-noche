@@ -28,7 +28,7 @@ JEFES={
  'compania':{'suelo':(690,1412)},
  'anima':{'suelo':(668,1394)},
 }
-# Celdas de proyectiles_leyendas.png: llaves, veneno, piedra, cabeza, peste, calavera, aceitunas y llama. La última son las raíces.
+# Celdas de proyectiles_leyendas.png: llaves, veneno, piedra, cabeza, peste, calavera, aceitunas y llama. Después, las raíces y las dos bolas de fuego del Fogonero, que salen de sus láminas y no de aquí.
 TIROS=[('nodriza',7,None),('serpiente',7,None),('atlante',5,(1105,1000,1270,1160)),('decapitado',7,None),('comediante',7,None),('bruja',7,None),('olivo',7,None),('compania',7,None)]
 CELDA=112
 # Manchas de suelo que Gemini pintó en verde oscuro bajo algunos cuerpos.

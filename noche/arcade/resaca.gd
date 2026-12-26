@@ -1,6 +1,7 @@
 extends RefCounted
 # Combate y ondas físicas de Arcade. Las mejoras de la partida viven en
 # bendiciones.gd y balas_rotas.gd; aquí sólo se aplica su daño.
+const Fogonero=preload("res://noche/arcade/fogonero.gd")
 const Arms=preload("res://noche/armas.gd")
 const MAX_FX=18
 # Con reliquias, un jefe no pierde más de esta parte de su vida por segundo.
@@ -69,6 +70,9 @@ func multiplicador(e,gun:int)->float:
    if gun==Arms.SIDEARM:return .8
   "trepador","trepador_mayor":
    if gun in [Arms.SHOTGUN,Arms.DOBLE]:return 1.4 if apertura else 1.3
+  "fogonero":
+   if e.get("pose_ley","") in Fogonero.HORNO:return Fogonero.ABIERTO
+   if gun==Arms.LANZACOHETES:return 1.2
   "tonelero":
    if gun in [Arms.RIFLE,Arms.BALLESTA]:return 1.25
   "carretero":

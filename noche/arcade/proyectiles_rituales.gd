@@ -6,7 +6,7 @@ const CELDA=144
 const FILAS=12
 const Leyendas=preload("res://noche/arcade/leyendas.gd")
 # Los proyectiles de leyenda revientan con el impacto ritual que más se parece.
-const IMPACTO_LEYENDA=[7,2,10,0,2,2,0,7]
+const IMPACTO_LEYENDA=[7,2,10,0,2,2,0,7,0,0,0]
 const MAX_IMPACTOS=16
 # Cuatro poses de impacto: estallido inicial, apertura, fragmentos, humo.
 const DURACION=.55

@@ -29,7 +29,7 @@ const FAMILIAS_FRAGMENTO={
  "nazareno_fuego":[BACULO,CADENA,ARMADURA],"portador_trono":[ARMADURA,CADENA,CUERNO],"mayordomo_caos":[ARMADURA,CUERNO,BACULO],
  "virgen_noche":[ARMADURA,BACULO,CADENA],"herrero_yunque":[ARMADURA,CADENA,CUERNO],"puntero_cruz":[BACULO,CADENA,ARMADURA],
  "tamborilero_animas":[CADENA,CUERNO,ARMADURA],"romero":[CUERNO,CADENA],"romera":[CUERNO,CADENA],"borracha_infernal":[CADENA,CUERNO],
- "nodriza":[CADENA,BACULO],"egilona":[CADENA,BACULO],"trepador":[CUERNO,GARRA,BRASAS],"trepador_mayor":[CUERNO,GARRA,CHISPA],"tonelero":[CUERNO,ARMADURA,BRASAS],"carretero":[CUERNO,ARMADURA,BRASAS],"jabali":[CUERNO,GARRA,BRASAS],"serpiente":[GARRA,CADENA,CUERNO],"atlante":[ARMADURA,CUERNO],"decapitado":[ARMADURA,CADENA],"comediante":[BACULO,CADENA],"bruja":[BACULO,CADENA],"olivo":[BACULO,CUERNO],"compania":[BACULO,CADENA],"anima":[CADENA]
+ "nodriza":[CADENA,BACULO],"egilona":[CADENA,BACULO],"trepador":[CUERNO,GARRA,BRASAS],"trepador_mayor":[CUERNO,GARRA,CHISPA],"tonelero":[CUERNO,ARMADURA,BRASAS],"carretero":[CUERNO,ARMADURA,BRASAS],"jabali":[CUERNO,GARRA,BRASAS],"fogonero":[CADENA,ARMADURA,BRASAS],"serpiente":[GARRA,CADENA,CUERNO],"atlante":[ARMADURA,CUERNO],"decapitado":[ARMADURA,CADENA],"comediante":[BACULO,CADENA],"bruja":[BACULO,CADENA],"olivo":[BACULO,CUERNO],"compania":[BACULO,CADENA],"anima":[CADENA]
 }
 var arcade_ligero=false
 var movil_ligero=false

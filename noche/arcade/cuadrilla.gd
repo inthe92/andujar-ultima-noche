@@ -116,7 +116,7 @@ func presa(sim,e):
  for q in sim.players.values():
   if q.hp>0 and (p==null or q.p.distance_squared_to(e.p)<p.p.distance_squared_to(e.p)):p=q
  return p if p!=null and sim.level.visible(e.p+UP*1.1,p.p+UP) else null
-func despejado(sim,e,rumbo:Vector3,r:float)->bool:
+static func despejado(sim,e,rumbo:Vector3,r:float)->bool:
  var x:=1.
  while x<r:
   var q:Vector3=e.p+rumbo*x;q.y=sim.level.surface(q.x,q.z,e.p.y+.6)

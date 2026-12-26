@@ -41,6 +41,8 @@ static func escribir():
  # Hechizos que buscan y círculos de conjuro.
  "bruja":[[[abanico(3,.5,4.6,2,.9,m)],[anillo(16,4.6,2)]],[[cerco(14,6.5,3.8)],[espiral(3,4.6,2.4,1.4)]],[[espiral(3,4.8,2.6,1.4),abanico(2,.7,4.6,2,1.1,m)],[cerco(16,6.5,4.,2)],[anillo(18,4.8,3,.6,{"curva":.5})]]],
  # Vareo: aceitunas en racha, muro de ramas y raíces que ondulan el suelo.
+ # Abre el horno y tose brasas; después, corros y ondas que se saltan.
+ "fogonero":[[[abanico(5,.24,5.2,3)],[onda()]],[[anillo(18,4.8,2)],[abanico(7,.18,5.6,2,.8),onda(1)]],[[espiral(3,4.8,2.2,1.3)],[onda(2,1.2),abanico(5,.24,5.4,2,1.1)],[anillo(18,5.,3)]]],
  "olivo":[[[abanico(7,.18,6.,2,.7)],[onda()]],[[muro(11,4.8,2)],[anillo(18,4.6,3)]],[[muro(11,5.,3,1.1)],[onda(2,1.2),abanico(5,.24,5.4,2,1.1)],[espiral(4,4.8,2.2,1.)]]],
  # Procesión: velas en fila y ánimas que rodean.
  "compania":[[[muro(9,4.4)],[cerco(12,6.5,3.4,1,1.9,z)]],[[muro(11,4.6,2)],[cerco(14,6.5,3.8)]],[[cerco(14,6.5,4.,2),abanico(3,.5,5.,2,1.4)],[muro(11,4.8,3,1.15)],[espiral(4,4.6,2.4,-1.)]]],

@@ -4,6 +4,7 @@ extends RefCounted
 # el suelo que no te sigue. Se mueven solos; partida.gd sólo les cede el turno.
 const Arte=preload("res://noche/arcade/recursos_propios/atlas_sprite.gd")
 const Clan=preload("res://noche/cofradia.gd")
+const Fogonero=preload("res://noche/arcade/fogonero.gd")
 const UP=Vector3.UP
 const TIROS="res://noche/arcade/recursos_propios/proyectiles_leyendas.png"
 const CELDA=112
@@ -12,7 +13,7 @@ const JEFES=["nodriza","serpiente","comediante","atlante","decapitado","bruja","
 # Los que van en pareja necesitan un arsenal mínimo.
 const DESDE={"atlante":7,"decapitado":7}
 const PAREJAS={"atlante":["atlante",.62,.62],"decapitado":["egilona",.80,.45]}
-const ENTRADA={"nodriza":"LA NODRIZA DE LA CASA CUNA","serpiente":"LA SERPIENTE DE LA JUDERÍA","comediante":"EL COMEDIANTE APESTADO","atlante":"LOS ATLANTES DE DON GOME","decapitado":"EL DECAPITADO Y EGILONA","bruja":"LA BRUJA DE ANDÚJAR","olivo":"EL BANDOLERO DEL OLIVO","compania":"LA SANTA COMPAÑA DEL ALTOZANO"}
+const ENTRADA={"nodriza":"LA NODRIZA DE LA CASA CUNA","serpiente":"LA SERPIENTE DE LA JUDERÍA","comediante":"EL COMEDIANTE APESTADO","atlante":"LOS ATLANTES DE DON GOME","decapitado":"EL DECAPITADO Y EGILONA","bruja":"LA BRUJA DE ANDÚJAR","olivo":"EL BANDOLERO DEL OLIVO","compania":"LA SANTA COMPAÑA DEL ALTOZANO","fogonero":"EL FOGONERO"}
 # Quién más tiene que estar cargado cuando salen.
 const SEQUITO={"atlante":["atlante"],"decapitado":["decapitado","egilona"],"compania":["compania","anima"]}
 const FURIA={"atlante":"ATLANTE ENFURECIDO","decapitado":"DECAPITADO SIN CONSUELO","egilona":"EGILONA DE LUTO"}
@@ -26,6 +27,8 @@ const CALAVERA=17
 const ACEITUNAS=18
 const LLAMA=19
 const RAICES=20 # sólo dibujo, no es un proyectil
+const BRASA=21
+const SOPLO=22
 # prep y dura en segundos; de y a, distancia a la que lo intenta.
 const ATAQUES={
  "nodriza":{
@@ -63,7 +66,15 @@ const ATAQUES={
  "comediante":{
   "bastonazo":{"prep":.60,"dura":.40,"poses":["ACCION1","ACCION6"],"de":0.,"a":3.8,"tipo":"cono","radio":3.8,"arco":.25,"salto":.9},
   "chispas":{"prep":.75,"dura":.45,"poses":["ACCION1","ACCION2"],"de":3.4,"a":18.,"tipo":"abanico","n":3,"abre":.16,"arte":0,"clase":4,"vel":10.},
-  "peste":{"prep":.65,"dura":.80,"poses":["ACCION3","ACCION5"],"de":2.5,"a":18.,"tipo":"peste","arte":PESTE,"clase":6,"vel":7.,"cada":5.}}
+  "peste":{"prep":.65,"dura":.80,"poses":["ACCION3","ACCION5"],"de":2.5,"a":18.,"tipo":"peste","arte":PESTE,"clase":6,"vel":7.,"cada":5.}},
+ # No entra en el turno de los demás: es el final de La Subida. Sus tipos, en fogonero.gd.
+ "fogonero":{
+  "mazazo":{"prep":1.0,"dura":.60,"poses":["ALZA","GOLPE"],"de":0.,"a":5.,"tipo":"area","radio":4.3},
+  "latigo":{"prep":.85,"dura":.50,"poses":["LATIGO","BARRE"],"de":0.,"a":5.4,"tipo":"cono","radio":5.4,"arco":.20},
+  "gancho":{"prep":.95,"dura":2.,"poses":["VOLTEA","GANCHO"],"de":5.5,"a":15.,"tipo":"gancho","cada":7.},
+  "horno":{"prep":1.0,"dura":1.3,"poses":["ABRE","BOLAS"],"de":4.,"a":22.,"tipo":"abanico","n":3,"abre":.20,"arte":BRASA,"clase":5,"vel":9.},
+  "aliento":{"prep":.90,"dura":1.7,"poses":["PRENDE","ALIENTO"],"de":0.,"a":9.,"tipo":"aliento","arte":SOPLO,"clase":5,"vel":11.,"cada":6.,"fase":1},
+  "carrera":{"prep":.85,"dura":3.,"poses":["CARGA","CORRE"],"de":6.,"a":17.,"tipo":"carrera","cada":6.,"fase":1}}
 }
 const RESPIRO=.80 # entre un ataque y otro
 const FASE_RAPIDA=2
@@ -91,6 +102,9 @@ var siguen:Array=[]
 var brotes:Array=[]
 var huellas:Array=[]
 var huella_t:=0.
+var leccion:=false
+var fogon:=false # este mapa acaba con el Fogonero
+var fijo:Dictionary={} # oleada -> jefe que siempre sale en ella
 var siervos:=0
 var nivel
 var apagon:=0.
@@ -135,6 +149,7 @@ static func recordar(path:String):
 static func valido(v)->bool:
  return v is Array and v.size()==OLAS.size() and v.all(func(a):return a is String and a in JEFES)
 func jefe_de(ronda:int)->String:
+ if fijo.has(ronda):return fijo[ronda]
  var i=OLAS.find(ronda)
  return orden[i] if i>=0 and i<orden.size() else ""
 func limpiar():
@@ -196,7 +211,8 @@ func mover(sim,d,e,dt:float):
  if not sim.players.has(1):return
  var p=sim.players[1]
  e.awake=true;e.last_seen=p.p;e.memory=60.
- if int(e.jefe_fase)!=int(l.fase):l.fase=int(e.jefe_fase);cancelar(e)
+ if int(e.jefe_fase)!=int(l.fase):l.fase=int(e.jefe_fase);cancelar(e);Fogonero.rugir(sim,d,e)
+ if e.brutal=="fogonero" and Fogonero.rugiendo(sim,e,dt):return
  for k in l.espera:l.espera[k]=maxf(0.,l.espera[k]-dt)
  var ve=visible(sim,e,p);var dist:float=e.p.distance_to(p.p)
  if l.ataque=="":
@@ -210,6 +226,7 @@ func mover(sim,d,e,dt:float):
   sim.move_enemy(e,walk,dt)
   return
  var row:Dictionary=ATAQUES[e.brutal][l.ataque]
+ if row.tipo in Fogonero.TIPOS:Fogonero.mover(self,sim,d,e,p,row,dt);return
  l.t-=dt
  match int(l.paso):
   0: # aviso
@@ -240,8 +257,10 @@ func elegir(sim,d,e,ve:bool,dist:float)->String:
  var l=e.ley;var bolsa:Array=[]
  for a in ATAQUES[e.brutal]:
   var row:Dictionary=ATAQUES[e.brutal][a]
-  if float(l.espera.get(a,0.))>0. or dist<row.de or dist>row.a:continue
+  if float(l.espera.get(a,0.))>0. or dist<row.de or dist>row.a or int(e.jefe_fase)<int(row.get("fase",0)):continue
   match row.tipo:
+   "carrera":
+    if not ve or not Fogonero.despejado(sim,e,sim.players[1]):continue
    "tierra","humo":
     # También es su manera de llegar si te escondes.
     if not ve and l.ciego<1.8:continue
@@ -267,6 +286,7 @@ func iniciar(sim,d,e,p,a:String):
  # Sin sitio para avisar en el suelo no hay golpe.
  if row.tipo=="area" and not d.resaca.area.iniciar(e.id,e.p,row.radio,l.t):cancelar(e);e.delay=.2
  if row.tipo=="raices":brotar(sim,d,e,p,row)
+ if e.brutal=="fogonero":Fogonero.iniciar(d,e,a)
 # El círculo se queda donde estabas: moverse basta.
 func brotar(sim,d,e,p,row:Dictionary):
  e.ley.sitio=Vector3(p.p.x,sim.level.surface(p.p.x,p.p.z,p.p.y),p.p.z)
@@ -474,9 +494,9 @@ static func vuelo(sp:Sprite3D,b:Dictionary,camera:Camera3D,clock:float)->bool:
  sp.set_meta("ritual",true);sp.visible=true;sp.position=b.p
  sp.texture=tex;sp.region_enabled=true;sp.region_rect=Rect2(i*CELDA,0,CELDA,CELDA)
  sp.offset=Vector2.ZERO;sp.flip_h=false;sp.flip_v=false;sp.modulate=Color.WHITE
- sp.pixel_size=[.95,.80,1.05,1.30,2.0,1.15,.80,1.05][i]/float(CELDA)
+ sp.pixel_size=[.95,.80,1.05,1.30,2.0,1.15,.80,1.05,1.,1.5,1.35][i]/float(CELDA)
  sp.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD;sp.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
- var giro=clock*[11.,0.,7.,0.,.8,0.,0.,0.][i]
+ var giro=clock*[11.,0.,7.,0.,.8,0.,0.,0.,0.,0.,0.][i]
  var padre=sp.get_parent() as Node3D
  var base=padre.global_basis.orthonormalized() if is_instance_valid(padre) else Basis.IDENTITY
  sp.basis=base.inverse()*camera.global_basis.orthonormalized()*Basis(Vector3.BACK,giro)
@@ -504,6 +524,7 @@ func montar(parent:Node3D):
   s.texture=Arte.textura(TIROS);s.region_enabled=true;s.region_rect=Rect2((RAICES-LLAVES)*CELDA,0,CELDA,CELDA)
   s.offset=Vector2(0,CELDA*.5);s.pixel_size=1.7/float(CELDA);s.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
   vista.add_child(s);s.hide();puas.append(s)
+ if fogon:Fogonero.montar(vista,Arte.textura(TIROS),CELDA)
  var q=QuadMesh.new();q.size=Vector2(.17,.28)
  var mat=StandardMaterial3D.new();mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;mat.albedo_texture=huella();mat.albedo_color=Color("#dfe6ff")
  mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR;mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST;q.material=mat
@@ -554,6 +575,7 @@ func render(g,dt:float):
   nana.global_position=ama.p+UP*2.
   if nana.stream!=null and not nana.playing:nana.play()
  elif nana.playing:nana.stop()
+ Fogonero.render(self,g.sim)
  luz(g,dt)
 # Las farolas flaquean: se oscurece la copia de la atmósfera propia de Arcade.
 func luz(g,dt:float):
