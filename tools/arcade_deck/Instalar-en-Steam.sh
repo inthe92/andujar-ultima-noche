@@ -23,6 +23,8 @@ import re, shutil, struct, sys, time
 from pathlib import Path
 modo, espera, aqui = sys.argv[1], float(sys.argv[2]), Path(sys.argv[3])
 PIEZAS = {"p": "portada.jpg", "": "ancha.jpg", "_hero": "heroe.jpg", "_logo": "logo.png"}
+# Dónde cae el logotipo sobre el fondo: en el cielo, entre la carreta y el santuario.
+SITIO = b'{"nVersion":1,"logoPosition":{"pinnedPosition":"UpperCenter","nWidthPct":34,"nHeightPct":46}}'
 FICHA = re.compile(rb"\x02appid\x00(.{4})\x01appname\x00([^\x00]*)\x00", re.I | re.S)
 casa = Path.home()
 bases = {(casa / b / "userdata").resolve() for b in (".local/share/Steam", ".steam/steam",
@@ -51,6 +53,11 @@ for rejilla, num in juegos:
                 destino.unlink()
         elif not any((rejilla / f"{num}{cola}{e}").exists() for e in (".png", ".jpg", ".jpeg", ".webp")):
             shutil.copyfile(origen, destino)
+    sitio = rejilla / f"{num}.json"
+    if modo == "poner" and not sitio.exists():
+        sitio.write_bytes(SITIO)
+    elif modo == "quitar" and sitio.is_file() and sitio.read_bytes() == SITIO:
+        sitio.unlink()
 sys.exit(0 if juegos else 1)
 PY
 }

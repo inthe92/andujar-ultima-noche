@@ -5,7 +5,7 @@
 
 ## Qué cambia y por qué
 
-Sebastián ha pintado con Gemini ocho láminas con el mismo protagonista encapuchado, el que ya se ve en el panel y en la carreta. Sustituyen a lo que había.
+Sebastián ha pintado con Gemini nueve láminas con el mismo protagonista encapuchado, el que ya se ve en el panel y en la carreta. Sustituyen a lo que había.
 
 - **Pantallas de carga:** una por mapa (Plaza, Puente, La Subida y Santuario), una para el cooperativo y otra para el arranque, con el logotipo encima. Llenan la pantalla en horizontal y en vertical; en vertical se encuadra lo importante de cada una (`FOCO`).
 - **Carteles de elegir mapa:** salen de las mismas láminas. La Subida ya tiene el suyo.

@@ -101,7 +101,7 @@ Monumentos, tejas, tablones, suelos, piedra de San Miguel, llamas, piras, ajusti
 
 ### Láminas de carga, carteles, icono y Steam
 
-Las ocho láminas del encapuchado, generadas por Sebastián con Gemini para Andoomjar y preparadas con `tools/importar_laminas.py` y `tools/arcade_deck/montar_imagenes.py`. Las láminas completas permanecen en local.
+Las nueve láminas del encapuchado, generadas por Sebastián con Gemini para Andoomjar y preparadas con `tools/importar_laminas.py` y `tools/arcade_deck/montar_imagenes.py`. Las láminas completas permanecen en local.
 
 ### La Subida
 Ruedas, cañón, estelas, sudario, llamas, linces y texturas de la carreta, generados por Sebastián con Gemini para Andoomjar y preparados con `tools/importar_subida.py`. Las láminas completas permanecen en local.

@@ -3,7 +3,7 @@
 
   python3 tools/arcade_deck/montar_imagenes.py
 Necesita en tools/arcade_deck/steam/ las láminas completas, que no se suben:
-  lamina-portada.* (vertical 2:3) y lamina-heroe.* (panorámica 21:9).
+  lamina-portada.* (vertical 2:3), lamina-ancha.* y lamina-heroe.* (panorámicas 21:9).
 """
 from pathlib import Path
 from PIL import Image
@@ -33,10 +33,10 @@ def main():
     SALE.mkdir(exist_ok=True)
     f=lamina('portada',600,900)
     con_logo(oscurecer(f,[(0,255),(.58,255),(.82,95),(1,40)],True),500,300,742).save(SALE/'portada.jpg',quality=91)
-    # El fondo va sin logotipo: Steam pone el suyo encima, a la izquierda.
-    lamina('heroe',1920,620,.10).save(SALE/'heroe.jpg',quality=91)
-    con_logo(oscurecer(lamina('heroe',920,430,.10,1.,1.),[(0,120),(.45,200),(.7,255),(1,255)],False),500,275,205).save(SALE/'ancha.jpg',quality=91)
+    # El fondo va sin logotipo: Steam pone el suyo encima, en el cielo (ver el instalador).
+    lamina('heroe',1920,620,.28).save(SALE/'heroe.jpg',quality=91)
+    con_logo(oscurecer(lamina('ancha',920,430,.10,1.,1.),[(0,120),(.45,200),(.7,255),(1,255)],False),500,275,205).save(SALE/'ancha.jpg',quality=91)
     logo(900).save(SALE/'logo.png',optimize=True)
     # La misma idea para la tarjeta que sale al compartir la web.
-    con_logo(oscurecer(lamina('heroe',1200,630,.10,1.,1.),[(0,120),(.45,200),(.7,255),(1,255)],False),640,360,300).save(RAIZ/'tools/arcade_web/medios/cartel.jpg',quality=86,optimize=True,progressive=True)
+    con_logo(oscurecer(lamina('ancha',1200,630,.10,1.,1.),[(0,120),(.45,200),(.7,255),(1,255)],False),640,360,300).save(RAIZ/'tools/arcade_web/medios/cartel.jpg',quality=86,optimize=True,progressive=True)
 if __name__=='__main__':main()
