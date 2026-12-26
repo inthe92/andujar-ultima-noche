@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Parte los ZIP de escritorio y el APK para servirlos desde la propia web.
+"""Parte las descargas de escritorio y el APK para servirlos desde la propia web.
 
 uso: descargas.py CARPETA_DE_EMPAQUETAR DESTINO/descargas CARPETA_DE_ANDROID
 
 Cloudflare Pages no admite archivos de más de 25 MiB. Los tres sistemas llevan el mismo
-Andoomjar.pck, así que se guarda una sola vez: cada ZIP es su principio, el juego común
+Andoomjar.pck, así que se guarda una sola vez: cada descarga es su principio, el juego común
 y su final. `_worker.js` los une al vuelo y los juegos instalados bajan sólo el común
 para actualizarse. El APK viene ya firmado de android.py: se parte sin tocarlo.
 """
@@ -12,9 +12,11 @@ import hashlib, json, re, sys, tempfile, zipfile
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RAIZ / "tools/pc"))
+import imagen_mac
 TROZO = 24 * 1024 * 1024
 MOTOR = "4.7.2"
-SISTEMAS = ("Windows", "Linux", "macOS")
+SISTEMAS = {"Windows": "zip", "Linux": "zip", "macOS": "dmg"}
 
 
 def entradas(origen):
@@ -58,6 +60,27 @@ def montar(origen, tmp):
     return b[:donde], pck[2], b[fin:]
 
 
+def montar_mac(origen, tmp):
+    """Lo mismo con la imagen de disco: el juego va seguido y sin comprimir."""
+    archivos, pck = [], None
+    for nombre, attr, leer in entradas(origen):
+        ruta, datos = nombre.split("/", 1)[1], leer()
+        # Con tilde en el ejecutable, macOS da la app por dañada aunque esté entera.
+        assert ruta.isascii(), ruta
+        if ruta.endswith(".pck"):
+            assert pck is None, "dos juegos en el mismo paquete"
+            pck = datos
+        if ruta == "CREDITOS.md" or ruta.startswith("licencias/"):
+            ruta = "Licencias/" + ruta.split("/")[-1]
+        archivos.append((ruta, attr >> 16, datos))
+    assert pck and pck[:4] == b"GDPC", origen
+    assert any(r.startswith("Andoomjar.app/Contents/MacOS/") for r, _, _ in archivos), "falta Andoomjar.app"
+    b = imagen_mac.montar(tmp, archivos, pck)
+    donde = b.index(pck[:4096])
+    assert b[donde:donde + len(pck)] == pck
+    return b[:donde], pck, b[donde + len(pck):]
+
+
 def partir(datos, nombre, destino):
     lista = []
     for i in range(0, len(datos), TROZO):
@@ -76,15 +99,15 @@ def main():
     nombre = re.search(r'^config/version="([^"]+)"$', t, re.M).group(1)
     archivos, comun, juego = {}, None, None
     with tempfile.TemporaryDirectory() as tmp:
-        for s in SISTEMAS:
-            a, pck, z = montar(salida / f"Andoomjar-{s}", Path(tmp))
+        for s, tipo in SISTEMAS.items():
+            a, pck, z = (montar_mac if tipo == "dmg" else montar)(salida / f"Andoomjar-{s}", Path(tmp))
             if comun is None:
                 juego, comun = pck, partir(pck, "juego", destino)
             assert pck == juego, f"{s} lleva otro juego: no se puede compartir"
             trozos = partir(a, s.lower(), destino) + comun + partir(z, s.lower() + "-fin", destino)
             entero = hashlib.sha256(a + pck + z).hexdigest()
-            archivos[f"Andoomjar-{s}.zip"] = {"bytes": sum(x[1] for x in trozos), "sha256": entero, "trozos": trozos}
-            print(s, round(archivos[f"Andoomjar-{s}.zip"]["bytes"] / 1e6), "MB en", len(trozos), "trozos")
+            archivos[f"Andoomjar-{s}.{tipo}"] = {"bytes": sum(x[1] for x in trozos), "sha256": entero, "trozos": trozos}
+            print(s, round(archivos[f"Andoomjar-{s}.{tipo}"]["bytes"] / 1e6), "MB en", len(trozos), "trozos")
     apk = (android / "Andoomjar-Android.apk").read_bytes()
     assert apk[:4] == b"PK\x03\x04", "el paquete de Android no es un APK"
     archivos["Andoomjar-Android.apk"] = {"bytes": len(apk), "sha256": hashlib.sha256(apk).hexdigest(), "trozos": partir(apk, "android", destino)}

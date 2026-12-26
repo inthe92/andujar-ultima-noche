@@ -1,15 +1,18 @@
-// Une al vuelo los trozos de cada ZIP de escritorio y del APK. Se publica como _worker.js y
+// Une al vuelo los trozos de cada descarga de escritorio y del APK. Se publica como _worker.js y
 // sólo atiende /descargas/Andoomjar-*; admite seguir una descarga cortada.
+const TIPOS = {zip: 'application/zip', dmg: 'application/x-apple-diskimage', apk: 'application/vnd.android.package-archive'}
 export default {
  async fetch(peticion, env, ctx) {
   const url = new URL(peticion.url), nombre = url.pathname.split('/').pop()
   const pedir = n => env.ASSETS.fetch(new Request(new URL('/descargas/' + n, url)))
+  // Enlaces de antes: el Mac se bajaba en ZIP.
+  if (nombre === 'Andoomjar-macOS.zip') return Response.redirect(new URL('/descargas/Andoomjar-macOS.dmg', url), 302)
   const i = await pedir('indice.json')
   const a = i.ok && (await i.json()).archivos[nombre]
   if (!a) return new Response('No existe', {status: 404})
   if (!['GET', 'HEAD'].includes(peticion.method)) return new Response(null, {status: 405, headers: {Allow: 'GET, HEAD'}})
   const marca = '"' + a.sha256.slice(0, 32) + '"'
-  const cab = new Headers({'Content-Type': nombre.endsWith('.apk') ? 'application/vnd.android.package-archive' : 'application/zip', 'Content-Disposition': `attachment; filename="${nombre}"`, 'Accept-Ranges': 'bytes', ETag: marca, 'Cache-Control': 'no-cache, no-transform'})
+  const cab = new Headers({'Content-Type': TIPOS[nombre.split('.').pop()], 'Content-Disposition': `attachment; filename="${nombre}"`, 'Accept-Ranges': 'bytes', ETag: marca, 'Cache-Control': 'no-cache, no-transform'})
   let desde = 0, hasta = a.bytes - 1, estado = 200
   const r = /^bytes=(\d*)-(\d*)$/.exec(peticion.headers.get('Range') || ''), si = peticion.headers.get('If-Range')
   if (r && (r[1] || r[2]) && (!si || si === marca)) {

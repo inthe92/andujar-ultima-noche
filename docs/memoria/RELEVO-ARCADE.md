@@ -30,6 +30,18 @@ Publicada la **Beta 11** el 26 de diciembre de 2026 y anunciada en Reddit. La si
 
 Los encargos de imágenes pendientes están en [Prompts pendientes](PROMPTS-PENDIENTES.md).
 
+## Dos conversaciones a la vez
+
+Desde el 26 de diciembre trabajan dos en esta rama y Sebastián ha pedido que se pongan de acuerdo. Si tocas lo de la otra, que sea poco y dilo en tu nota.
+
+- **Mejoras y dificultad:** `bendiciones.gd`, `balas_rotas.gd`, `desbloqueos.gd`, `taberna.gd`, `mejora.gd`, `actos.gd` y `tools/simular_arcade.gd`.
+- **Mapas y versiones:** `subida*.gd`, `cuesta.gd`, `barricada.gd`, `carretas_rivales.gd`, `caldera.gd`, `puente*.gd`, `santuario*.gd`, `terreno.gd`, `mapas.gd`, web, descargas y paquetes de PC y Mac.
+- **De las dos:** `director.gd`, `arena.gd`, `partida.gd`, `ingles.gd`, `tools/equipo.py` y este relevo. Cambios pequeños, subidos pronto; antes de cada subida, `git fetch` y `git rebase`. Nunca forzar.
+- **Publicar:** con el permiso de Sebastián y después de traerse lo de la otra.
+- La carreta del jugador ya no existe: `director.carreta` es `director.cuesta`. La dureza de las carretas enemigas sale de `director.dureza()`; La Subida lleva su propio número de demonios y su ritmo (`GENTIO` y `VENTANA`, en `subida.gd`).
+- **Para medir la dificultad:** Santuario y Puente no van a cambiar de oleadas ni de reglas. La Subida, sí: mejor no medirla hasta que tenga las veinte oleadas.
+- **Pendiente de mapas:** `arcade_puente` falla unas 4 de cada 100 veces; la Borracha infernal roza el centro del tablero al caer, cerca de (297,5; 8,1; 0,5).
+
 ## Lo que ha decidido Sebastián
 
 - **Es un Doom:** no se pausa la acción. Las armas, «más rotas cada vez». Se dice «mejora», no «premio».

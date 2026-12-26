@@ -65,6 +65,7 @@ jobs:
       - name: Montar las versiones de Windows, Linux y Mac
         run: |
           set -euo pipefail
+          command -v xorriso || { sudo apt-get update -q && sudo apt-get install -yq xorriso; } # la imagen de Mac
           python3 tools/pc/empaquetar.py --godot "$(command -v godot)" --etapa "$RUNNER_TEMP/pc/etapa" --salida "$RUNNER_TEMP/pc/salida" --hd "$RUNNER_TEMP/hd" --sin-zip
           timeout 90 "$RUNNER_TEMP/pc/salida/Andoomjar-Linux/Andoomjar.x86_64" --headless --quit-after 300 > "$RUNNER_TEMP/arranque.log" 2>&1
           if grep -E "SCRIPT ERROR|Parse Error|Failed loading resource" "$RUNNER_TEMP/arranque.log"; then exit 1; fi

@@ -30,7 +30,7 @@
  const APARATOS={
   windows:{archivo:'Andoomjar-Windows.zip',nombre:'Windows',pasos:'Descomprime el ZIP entero y abre Andoomjar.exe. Si Windows avisa: «Más información» y «Ejecutar de todas formas».'},
   linux:{archivo:'Andoomjar-Linux.zip',nombre:'Linux y Steam Deck',pasos:'Descomprime la carpeta y abre Andoomjar.x86_64. En Steam Deck, en modo Escritorio, ejecuta antes Instalar-en-Steam.sh.'},
-  mac:{archivo:'Andoomjar-macOS.zip',nombre:'Mac',pasos:'Lleva Andoomjar a Aplicaciones y ábrelo. Si macOS lo bloquea: Ajustes del Sistema, Privacidad y seguridad, «Abrir igualmente».'},
+  mac:{archivo:'Andoomjar-macOS.dmg',nombre:'Mac',pasos:'Abre la imagen, arrastra Andoomjar a Aplicaciones y ábrelo desde ahí. Si macOS lo bloquea: Ajustes del Sistema, Privacidad y seguridad, «Abrir igualmente».'},
   android:{archivo:'Andoomjar-Android.apk',nombre:'Android',pasos:'Abre el archivo descargado. Si Android lo pide, permite instalar aplicaciones desde tu navegador.'}}
  function aparato(){
   const ua=navigator.userAgent,s=navigator.userAgentData?.platform||'',dedos=navigator.maxTouchPoints>0

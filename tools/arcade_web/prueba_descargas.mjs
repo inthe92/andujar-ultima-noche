@@ -42,12 +42,12 @@ test('la web parte y vuelve a unir los cuatro paquetes',async()=>{
  const r=traer([publi('b11',27,[archivo(7,'Andoomjar-Android.apk',viejo)]),publi('b12',28,[archivo(9,'Andoomjar-Android.apk',nuevo)]),beta7],'b')
  assert.equal(r.status,0,r.stderr);assert.equal(readFileSync(join(tmp,'b/aviso.txt'),'utf8'),'')
  const juego=Buffer.concat([Buffer.from('GDPC'),randomBytes(30000)])
- for(const s of ['Windows','Linux','macOS']){const d=join(tmp,'salida/Andoomjar-'+s);mkdirSync(d,{recursive:true});writeFileSync(join(d,'Andoomjar.pck'),juego);writeFileSync(join(d,'LEEME.txt'),s)}
+ for(const s of ['Windows','Linux','macOS']){const d=join(tmp,'salida/Andoomjar-'+s);const app=join(d,s==='macOS'?'Andoomjar.app/Contents':'');mkdirSync(join(app,'MacOS'),{recursive:true});writeFileSync(join(app,'MacOS/Andoomjar'),s);writeFileSync(join(app,'Andoomjar.pck'),juego);writeFileSync(join(d,'LEEME.txt'),s)}
  const web=join(tmp,'web');mkdirSync(web)
  const p=python(aqui('descargas.py'),join(tmp,'salida'),join(web,'descargas'),join(tmp,'b'))
  assert.equal(p.status,0,p.stderr)
  const indice=JSON.parse(readFileSync(join(web,'descargas/indice.json')))
- assert.deepEqual(Object.keys(indice.archivos),['Andoomjar-Windows.zip','Andoomjar-Linux.zip','Andoomjar-macOS.zip','Andoomjar-Android.apk'])
+ assert.deepEqual(Object.keys(indice.archivos),['Andoomjar-Windows.zip','Andoomjar-Linux.zip','Andoomjar-macOS.dmg','Andoomjar-Android.apk'])
  assert.equal(indice.archivos['Andoomjar-Android.apk'].trozos.length,2)
  assert.equal(indice.archivos['Andoomjar-Android.apk'].aviso,undefined)
  // Lo mínimo de Cloudflare que usa el programa.
@@ -57,8 +57,15 @@ test('la web parte y vuelve a unir los cuatro paquetes',async()=>{
  for(const [n,a] of Object.entries(indice.archivos)){
   const [x,b]=await pedir(n)
   assert.equal(x.status,200);assert.equal(b.length,a.bytes);assert.equal(hash(b),a.sha256)
-  assert.equal(x.headers.get('content-type'),n.endsWith('.apk')?'application/vnd.android.package-archive':'application/zip')
+  assert.equal(x.headers.get('content-type'),{apk:'application/vnd.android.package-archive',dmg:'application/x-apple-diskimage',zip:'application/zip'}[n.split('.').pop()])
  }
+ // La imagen de Mac acaba con su cabecera; el 2 es lo que hace que macOS la reconozca.
+ const [,imagen]=await pedir('Andoomjar-macOS.dmg'),cola=imagen.subarray(-512)
+ assert.equal(cola.toString('latin1',0,4),'koly');assert.equal(cola.readUInt32BE(488),2)
+ assert.equal((await programa.fetch(new Request('https://x/descargas/Andoomjar-macOS.zip'),env,{})).headers.get('location'),'https://x/descargas/Andoomjar-macOS.dmg')
+ // Con una tilde en la aplicación, macOS la da por dañada: no se monta.
+ writeFileSync(join(tmp,'salida/Andoomjar-macOS/Andoomjar.app/Contents/MacOS/Romería'),'x')
+ assert.notEqual(python(aqui('descargas.py'),join(tmp,'salida'),join(tmp,'web2'),join(tmp,'b')).status,0)
  // Seguir una descarga cortada, a caballo entre dos trozos.
  const desde=24*1024*1024-10,[x,b]=await pedir('Andoomjar-Android.apk',{Range:`bytes=${desde}-`})
  assert.equal(x.status,206);assert.deepEqual(b,nuevo.subarray(desde))

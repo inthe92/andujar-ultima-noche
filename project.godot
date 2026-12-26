@@ -11,6 +11,8 @@ config_version=5
 [application]
 
 config/name="Andoomjar · Una romería infernal"
+; Sin tilde: macOS no valida el sello de una app cuyo ejecutable la lleve.
+config/name.macos="Andoomjar"
 config/version="Beta 11"
 config/icon="res://noche/arcade/marca/icono_hd.png"
 run/main_scene="res://noche/portada/inicio.tscn"
