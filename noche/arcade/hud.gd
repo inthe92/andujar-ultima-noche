@@ -51,6 +51,7 @@ func ruta(g,d)->String:
 func avisos(g,d,w:float,y:float,extra:String=""):
  var cx=w*.5;var vertical=w<g.hud.size.y
  if d.bendiciones.activa and not g.sim.visita_iglesia:y=Roge.nivel(self,g,w,y)
+ if d.carreta:d.carreta.marcador(g,decor,w,y+9.,w*.80 if vertical else minf(w*.40,430.));y+=42.
  var boss=null if g.sim.visita_iglesia else d.jefe(g.sim)
  if boss!=null:y=decor.jefe(g,boss,cx,y+4.,w*.86 if vertical else minf(w*.44,460.))
  if d.aviso>0. and not g.sim.visita_iglesia:
@@ -218,7 +219,7 @@ const CARTELES="res://noche/arcade/recursos_propios/mapas/"
 var carteles:Dictionary={}
 func cartel_mapa(g,r:Rect2,fila:Dictionary,marcado:bool):
  var ficha:Dictionary=g.Mapas.ORDEN[fila.n];var espera:bool=fila.mapa.is_empty()
- if not carteles.has(fila.mapa):carteles[fila.mapa]=null if espera else load(CARTELES+fila.mapa+".webp")
+ if not carteles.has(fila.mapa):carteles[fila.mapa]=load(CARTELES+fila.mapa+".webp") if not espera and ResourceLoader.exists(CARTELES+fila.mapa+".webp") else null
  decor.panel(g,r,marcado)
  var d=r.grow(-minf(r.size.x,r.size.y)*.035-6.);var tex:Texture2D=carteles[fila.mapa]
  if tex:
@@ -356,7 +357,7 @@ func cabecera_tactil(g,d,w:float)->float:
  var x=g.pad_input.seguro;var ancho=w-2.*x
  var t=int(g.sim.timer)
  var creditos="%d CR"%d.zonas.creditos;var bajas="%d BAJAS"%g.killed
- var ola="OLA %d%s · %d"%[d.ronda," ∞" if d.victoria else "/%d"%d.FINAL_OLA,d.restantes(g.sim)]
+ var ola="OLA %d%s · %d"%[d.ronda," ∞" if d.victoria else "/%d"%d.total_olas(),d.restantes(g.sim)]
  var puntos=decor.miles(d.puntuacion)+" PTS";var combo=["×%d"%d.combo,.5,ORO if d.combo>1 else decor.TENUE]
  var tiempo="%02d:%02d"%[t/60,t%60]
  if g.pad_input.size.y>g.pad_input.size.x:

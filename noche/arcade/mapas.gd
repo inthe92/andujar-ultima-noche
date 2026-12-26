@@ -3,12 +3,17 @@ extends RefCounted
 ## mapa trae sus veinte oleadas; el último se abre al completar los tres primeros.
 const ARCHIVO="user://arcade-mapas.json"
 # Los huecos sin "id" son mapas anunciados que aún no se pueden jugar.
-const ORDEN=[
+static var ORDEN=[
  {"id":"plaza","nombre":"PLAZA DE ESPAÑA","lema":"Calles, tejados y San Miguel","final":"¡ANDÚJAR CONQUISTADA!"},
  {"id":"puente","nombre":"EL PUENTE ROMANO","lema":"Por arriba, por debajo y sobre la lava","final":"¡EL PUENTE ES TUYO!"},
  {"id":"","nombre":"MAPA 3","lema":"Próximamente"},
  {"id":"santuario","nombre":"EL SANTUARIO","lema":"El cerro, la calzada y la iglesia en ruinas","previos":3,"final":"¡EL SANTUARIO ES TUYO!"},
 ]
+# La cuesta hacia el Santuario, a medio hacer: sólo la ve quien entra a probarla, no
+# se guarda y no cuenta como completada.
+const PRUEBA={"id":"subida","nombre":"LA SUBIDA","lema":"En pruebas · Escolta la carreta","prueba":true,"final":"¡TRAMO SUPERADO!"}
+static func abrir_pruebas():ORDEN[2]=PRUEBA
+static func de_prueba(id:String)->bool:return id==PRUEBA.id
 var hechos:Dictionary={}
 var ruta:String
 var todo_abierto:=false # sólo para probar: --mapas-abiertos
@@ -31,12 +36,12 @@ func llevas(i:int)->int:
 func abierto(i:int)->bool:
  var fila=ORDEN[i]
  return not fila.id.is_empty() and (todo_abierto or llevas(i)>=int(fila.get("previos",0)))
-func abiertos()->Array:return range(ORDEN.size()).filter(abierto).map(func(i):return ORDEN[i].id)
+func abiertos()->Array:return range(ORDEN.size()).filter(func(i):return abierto(i) and not ORDEN[i].has("prueba")).map(func(i):return ORDEN[i].id)
 func motivo(i:int)->String:
  if ORDEN[i].id.is_empty():return "Este mapa todavía no está listo."
  return "Bloqueado: completa los %d mapas anteriores. Llevas %d."%[ORDEN[i].previos,llevas(i)]
 func completar(id:String):
- if not existe(id) or hechos.has(id):return
+ if not existe(id) or hechos.has(id) or de_prueba(id):return
  hechos[id]=true
  if ruta.is_empty():return
  # Como los récords: si no se puede escribir, vale para esta sesión.

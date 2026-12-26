@@ -105,7 +105,7 @@ const Mapas=preload("res://noche/arcade/mapas.gd")
 var mapas=Mapas.new() # en memoria mientras no se indique archivo
 const DE_CIUDAD=["TejadosArcade","SubidasArcade","NaranjosIncendioArcade","CiudadMalditaArcade","DecoradoInfernal"]
 # Cada mapa: su partida, lo que se dibuja y cómo se llama ese nodo.
-const CAMPO={"santuario":["res://noche/arcade/santuario.gd","res://noche/arcade/santuario_obra.gd","Santuario"],"puente":["res://noche/arcade/puente.gd","res://noche/arcade/puente_obra.gd","Puente"]}
+const CAMPO={"santuario":["res://noche/arcade/santuario.gd","res://noche/arcade/santuario_obra.gd","Santuario"],"puente":["res://noche/arcade/puente.gd","res://noche/arcade/puente_obra.gd","Puente"],"subida":["res://noche/arcade/subida.gd","res://noche/arcade/subida_obra.gd","Subida"]}
 var mapa:="plaza"
 var ciudad
 var campos:Dictionary={} # los mapas ya levantados
@@ -128,6 +128,8 @@ func vestir_mapa():
 		if city.has_node(CAMPO[id][2]):city.get_node(CAMPO[id][2]).visible=mapa==id
 		if city.has_node("Subidas_"+id):city.get_node("Subidas_"+id).visible=mapa==id
 	preload("res://noche/arcade/mar_lava.gd").nivelar(city,district if fuera else null)
+	if city.has_node("Carreta") and sim.arcade.carreta==null:city.get_node("Carreta").free()
+	if sim.arcade.carreta:sim.arcade.carreta.montar(city,city.get_node(CAMPO[mapa][2]).get_meta("calor"))
 	if carnage.sangre:carnage.sangre.iluminar(city.get_node(CAMPO[mapa][2]).get_meta("calor") if fuera else city.heat)
 	if fuera==ciudad_oculta:return
 	ciudad_oculta=fuera
@@ -155,6 +157,8 @@ func _ready():
 			taberna=taberna.get_script().new(taberna.ARCHIVO)
 			mapas=Mapas.new(Mapas.ARCHIVO)
 			mapas.todo_abierto="--mapas-abiertos" in OS.get_cmdline_args()
+			# El tramo en pruebas se pide a propósito: ?pruebas en la web, --pruebas en PC.
+			if mapas.todo_abierto or "--pruebas" in OS.get_cmdline_args() or (OS.has_feature("web") and str(JavaScriptBridge.eval("location.search",true)).contains("pruebas")):Mapas.abrir_pruebas()
 			preload("res://noche/arcade/leyendas.gd").recordar("user://arcade-leyendas.json")
 		clasico_arcade=preload("res://noche/arcade/clasico.gd").new(not Array(opts).any(func(arg):return arg in ["--solo","--bot","--review","--net-test"]))
 		pad_input.clasico=clasico_arcade.activo
@@ -566,7 +570,7 @@ func iniciar_arcade(continuar:bool,donde:=""):
 			hud.queue_redraw()
 			return
 	else:
-		if checkpoint_arcade:checkpoint_arcade.borrar()
+		if checkpoint_arcade:checkpoint_arcade.quieto=Mapas.de_prueba(mapa);checkpoint_arcade.borrar()
 		taberna.nueva_partida()
 		sim.arcade.bendiciones.empezar(sim.arcade,sim.players[1],taberna.niveles)
 	if recuperado:
@@ -1449,7 +1453,7 @@ func _physics_process(dt):
 	if client and arcade_mode:
 		if linked and coop.completo and multiplayer.multiplayer_peer.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED:
 			pos_previa=pos;alto_previo=weapon.get("arcade_eye",1.48)+rise
-			for lista in [sim.enemies,sim.bolts,sim.arcade.cohetes.bolas,sim.arcade.acciones.granadas,sim.arcade.bendiciones.balas.animas]:Suave.recordar(lista)
+			for lista in [sim.enemies,sim.bolts,sim.arcade.cohetes.bolas,sim.arcade.acciones.granadas,sim.arcade.bendiciones.balas.animas]+([sim.arcade.carreta.bolas] if sim.arcade.carreta else []):Suave.recordar(lista)
 			coop.enviar(self,control)
 			coop.adelantar(self,control,dt)
 			pos=sim.players[1].p;speed=sim.players[1].v
@@ -1461,7 +1465,7 @@ func _physics_process(dt):
 			if id!=1 and sim.tick-inputs[id].tick>14:inputs.erase(id)
 		if arcade_mode:
 			pos_previa=pos;alto_previo=weapon.get("arcade_eye",1.48)+rise
-			for lista in [sim.enemies,sim.bolts,sim.arcade.cohetes.bolas,sim.arcade.acciones.granadas,sim.arcade.bendiciones.balas.animas]:Suave.recordar(lista)
+			for lista in [sim.enemies,sim.bolts,sim.arcade.cohetes.bolas,sim.arcade.acciones.granadas,sim.arcade.bendiciones.balas.animas]+([sim.arcade.carreta.bolas] if sim.arcade.carreta else []):Suave.recordar(lista)
 		var checkpoint_antes:int=sim.arcade.superadas if arcade_mode else 0
 		sim.step(inputs,dt)
 		if arcade_mode:
@@ -1661,7 +1665,7 @@ func reflect():
 		begin()
 	if state=="play":
 		if (hp<=0 and not net) or (net and arcade_mode and sim.arcade.derrota):
-			if arcade_mode and not net and arcade_hud and not sim.finished:arcade_hud.guardar(sim.arcade.puntuacion,sim.arcade.ronda,sim.arcade.mejor_combo)
+			if arcade_mode and not net and arcade_hud and not sim.finished and not Mapas.de_prueba(mapa):arcade_hud.guardar(sim.arcade.puntuacion,sim.arcade.ronda,sim.arcade.mejor_combo)
 			if arcade_mode and not net and sim.arcade.bendiciones.activa:
 				taberna.cobrar(sim.arcade.zonas.creditos)
 				# Morir acaba la partida. Las empezadas antes de las cartas conservan su punto.
@@ -1670,7 +1674,7 @@ func reflect():
 		if sim.finished:
 			if arcade_mode and sim.arcade.victoria:mapas.completar(mapa)
 			if arcade_mode and checkpoint_arcade and sim.arcade.victoria:checkpoint_arcade.borrar()
-			if arcade_mode and not net and arcade_hud:arcade_hud.guardar(sim.arcade.puntuacion,sim.arcade.ronda,sim.arcade.mejor_combo,maxi(1,roundi(sim.timer*1000.)) if sim.arcade.victoria and sim.arcade.superadas>=sim.arcade.FINAL_OLA else 0)
+			if arcade_mode and not net and arcade_hud and not Mapas.de_prueba(mapa):arcade_hud.guardar(sim.arcade.puntuacion,sim.arcade.ronda,sim.arcade.mejor_combo,maxi(1,roundi(sim.timer*1000.)) if sim.arcade.victoria and sim.arcade.superadas>=sim.arcade.FINAL_OLA else 0)
 			if arcade_mode and not net and sim.arcade.bendiciones.activa:taberna.cobrar(sim.arcade.zonas.creditos)
 			ending_at=clock
 			stop("won")
@@ -1815,6 +1819,7 @@ func _process(dt):
 		sim.arcade.pentagramas.render()
 		sim.arcade.cohetes.render()
 		sim.arcade.bendiciones.balas.render();sim.arcade.leyendas.render(self,dt);sim.arcade.infierno.render();sim.arcade.grietas.render();sim.arcade.caldera.render(sim)
+		if sim.arcade.carreta:sim.arcade.carreta.render(self)
 		sim.arcade.botin.render()
 		sim.arcade.pickups.render();sim.arcade.cofres.render();sim.arcade.lanzallamas.render();sim.arcade.bomba.render(sim.arcade)
 		if sim.arcade.acciones.raiz:sim.arcade.acciones.render(sim.players[1])
@@ -1822,7 +1827,7 @@ func _process(dt):
 	else:update_music(dt,fiesta,story_view and sim.rescue.reading)
 	update_tool_motors(dt)
 	if arcade_mode:
-		for de in [sim.arcade.bomba,sim.arcade.presentacion,sim.arcade.infierno,sim.arcade.grietas,sim.arcade.caldera]:
+		for de in [sim.arcade.bomba,sim.arcade.presentacion,sim.arcade.infierno,sim.arcade.grietas,sim.arcade.caldera]+([sim.arcade.carreta] if sim.arcade.carreta else []):
 			for s in de.sonidos:audio(s[0],s[1],s[2])
 			if net and not client:coop.oidos.append_array(de.sonidos)
 			de.sonidos.clear()

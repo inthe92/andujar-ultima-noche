@@ -27,7 +27,8 @@ const ARTE_SECRETOS=[Arte.CRUZ,Arte.BAUL,Arte.ESCUDO,Arte.COMBUSTIBLE,Arte.ARMAD
 const RADIO=1.35
 # Oleadas que hay que superar para romper el sello de cada arma. Cada una llega
 # justo antes de los demonios a los que mejor castiga. La pistola no se sella.
-const REQUISITO={Arms.SHOTGUN:0,Arms.RIFLE:2,Arms.BRUSH:3,Arms.DOBLE:5,Arms.DESBROZADORA:6,Arms.BALLESTA:8,Arms.LANZACOHETES:9}
+const DE_SERIE={Arms.SHOTGUN:0,Arms.RIFLE:2,Arms.BRUSH:3,Arms.DOBLE:5,Arms.DESBROZADORA:6,Arms.BALLESTA:8,Arms.LANZACOHETES:9}
+static var REQUISITO:Dictionary=DE_SERIE # un mapa corto puede traer el suyo
 const RADIO_CARTEL=4.5
 const TINTE_SELLO=Color(.58,.52,.66)
 # Recorrido aproximado desde Ollerías hasta Plaza de España, donde empieza la
@@ -59,6 +60,7 @@ func agregar(l,puntos,at,gun:int,k:int,espera:float,min_dist:float):
 const ARMAS=[Arms.LANZACOHETES,Arms.BALLESTA,Arms.DOBLE,Arms.SHOTGUN,Arms.RIFLE,Arms.BRUSH,Arms.DESBROZADORA]
 # Mapas con sus sitios ya apuntados: mismo surtido que en la ciudad.
 func repartir(l,puntos:Array):
+ REQUISITO=l.REQUISITO if "REQUISITO" in l else DE_SERIE
  objetos.clear();tiempo=0.;acumulado=0.;superadas=0;cartel=""
  for i in ARMAS.size():agregar(l,puntos,l.en(l.ARMAS[i]),ARMAS[i],-1,0.,5.)
  for i in l.SUMINISTROS.size():
@@ -69,6 +71,7 @@ func repartir(l,puntos:Array):
   var q=libre(l,puntos,l.en(l.SECRETOS[i]),4.)
   if q!=Vector3.INF:objetos.append({"p":q,"gun":-1,"k":ARTE_SECRETOS[i],"secreto":i,"espera":0.,"t":0.})
 func preparar(l,puntos:Array,natal:Vector3):
+ REQUISITO=DE_SERIE
  objetos.clear();tiempo=0.;acumulado=0.;superadas=0;cartel=""
  # Siete armas en calles separadas. Cuanto antes se rompe su sello, más cerca
  # de la plaza: la escopeta al lado y el lanzacohetes al fondo de Ollerías.

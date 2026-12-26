@@ -85,6 +85,7 @@ func natural(_x:float,_z:float)->float:return 0. # terreno sin caminos
 func remate(_p:Vector2,h:float,s:int)->Array:return [h,s] # última palabra sobre un punto
 func tablero(_x:float,_z:float)->float:return -INF # segundo piso, si lo hay
 func arde(_p:Vector3)->bool:return false # suelo que quema
+func fuera(_x:float,_z:float)->float:return corte # lo que hay pasado el contorno
 func enlazar():pass
 
 # --- Suelo ---------------------------------------------------------------------
@@ -111,7 +112,7 @@ func relieve():
     if cerca<c[0]+.2:s=c[2]
    var fin=remate(p,h,s);h=fin[0];s=fin[1]
    var m=margen(p.x,p.y);h=maxf(h,0.)
-   if m<0.:h=lerpf(h,corte,smoothstep(0.,-.085,m));s=HIERBA
+   if m<0.:h=lerpf(h,fuera(p.x,p.y),smoothstep(0.,-.085,m));s=HIERBA
    cotas[j*nx+i]=h;suelos[j*nx+i]=s
 func cota(x:float,z:float)->float:
  var u=(x-ORIGEN.x-esquina.x)/PASO;var v=(z-esquina.y)/PASO

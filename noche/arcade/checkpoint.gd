@@ -95,7 +95,9 @@ func valido(s)->bool:
 func disponible()->bool:return not datos.is_empty()
 func mapa()->String:return str(datos.get("mapa",MAPAS[0]))
 func siguiente()->int:return int(datos.get("ola",0))+1
+var quieto:=false # un mapa en pruebas no toca lo guardado
 func borrar():
+ if quieto:return
  datos.clear();persistido=false
  if FileAccess.file_exists(ruta):
   # Si no se puede borrar, intentar invalidar el fichero sin escribir otro.
@@ -115,6 +117,7 @@ func punto_seguro(sim,p:Vector3)->Vector3:
  return d.natal
 
 func guardar(sim)->bool:
+ if quieto:return false
  var d=sim.arcade
  if d==null or not sim.players.has(1) or sim.visita_iglesia or d.iglesia or d.superadas<1 or d.superadas>=FINAL or d.ronda!=d.superadas or d.restantes(sim)!=0 or not d.jefe_derrotado or sim.players[1].hp<=0:return false
  var p=sim.players[1]

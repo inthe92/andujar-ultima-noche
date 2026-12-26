@@ -19,7 +19,7 @@ var sprites:Array[Sprite3D]=[]
 # Se calcula una vez por mapa: a qué sitio pisable se llega de un salto desde el río.
 func preparar(d,l):
  rio.clear();sonidos.clear();azar.seed=1809
- if d.campo==null or not d.campo.doble:return
+ if d.campo==null or not d.campo.doble or d.carreta!=null:return
  var lava:Array=[]
  for z in range(-36,37,2):
   for x in range(-30,31,2):

@@ -264,6 +264,7 @@ func vivas(g,cam:Camera3D,p,vivo:bool):
  var d=g.sim.arcade
  for f in d.resaca.graficos.activos:
   if f.tipo==Efectos.EXPLOSION and n<5:poner_luz(f.p+Vector3.UP*.4,6.+f.tam*3.,FUEGO,2.9*pow(maxf(0.,1.-f.t/.62),1.6),.10)
+ if d.carreta!=null:poner_luz(d.carreta.centro+Vector3.UP*.75,8.5,d.carreta.FRIO,.7*d.carreta.luz_viva,.08)
  for b in d.cohetes.bolas:
   if n<6:poner_luz(Suave.punto(b),7.,FUEGO,2.1,.16)
  balas(d.infierno,ojo)

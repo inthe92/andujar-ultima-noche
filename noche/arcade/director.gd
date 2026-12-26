@@ -6,6 +6,7 @@ const Coop=preload("res://noche/arcade/coop.gd")
 const MAX_VIVOS=36
 const NOMBRES=["¡SE HA ACABADO LA BARRA LIBRE!","ROMEROS DEL MÁS ALLÁ","LA CUADRILLA DE LOS IMPOSIBLES","CORTEJO FÚNEBRE","EL ÚLTIMO TERCIO"]
 const FINAL_OLA=20
+func total_olas()->int:return FINAL_OLA if carreta==null else campo.OLAS
 # Bajas seguidas, sin perder la racha, para cada ronda invitada.
 const RONDA_CADA=7
 const VENTANA_GRUPOS=53.
@@ -81,6 +82,7 @@ var leyendas=preload("res://noche/arcade/leyendas.gd").new()
 var infierno=preload("res://noche/arcade/infierno_balas.gd").new()
 var grietas=preload("res://noche/arcade/grietas.gd").new()
 var caldera=preload("res://noche/arcade/caldera.gd").new()
+var carreta=null # sólo en «La Subida»
 var zonas=preload("res://noche/arcade/zonas.gd").new()
 var tejados=preload("res://noche/arcade/tejados.gd").new()
 var naranjos=preload("res://noche/arcade/naranjos.gd").new()
@@ -108,6 +110,8 @@ func preparar(sim):
  al_aire=l.get("ladera")==true
  campo=l if al_aire else null;mapa=l.ID if al_aire else "plaza"
  if al_aire:mirada_mapa=l.mirada
+ carreta=preload("res://noche/arcade/carreta.gd").new() if al_aire and "via" in l else null
+ if carreta:carreta.preparar(self,l)
  natal=l.arranque if al_aire else Vector3(-38,0,72) # Plaza de España: 14 m libres alrededor
  var origin=l.nodes.get_closest_point(natal)
  if origin<0:return
@@ -181,7 +185,7 @@ func jefe(sim):
  for e in sim.enemies:
   if e.get("jefe_arcade",false) and e.life>0:return e
  return null
-func tamano(n:int)->int:return roundi(bendiciones.horda(mini(12+5*n+(8 if n%5==0 else 0),90))*gentio)
+func tamano(n:int)->int:return roundi(bendiciones.horda(mini(12+5*n+(8 if n%5==0 else 0),90))*gentio*(1. if carreta==null else campo.GENTIO))
 # Da por limpias las oleadas hasta la indicada, con sus jefes, y paga lo mismo que
 # matándolos sin racha. Una sola mano al final: cada oleada saltada sube la reliquia.
 func arrasar(sim,p,hasta:int)->int:
@@ -203,7 +207,7 @@ func empezar(p):
  botin.ronda=ronda
  bendiciones.empieza_ola(p)
  pendientes=tamano(ronda)
- lote=bendiciones.grupo(1+int(ronda/3))
+ lote=bendiciones.grupo(1+int(ronda/3)) if carreta==null else campo.FILA+ronda/2
  # Pulsos de oleada: grupos cortos, separados por treguas variables, pero
  # la ventana de aparecimiento conserva 53 s para no inflar la duración.
  planificar_grupos(pendientes-1,lote)
@@ -225,7 +229,7 @@ func planificar_grupos(normales:int,base:int):
  var restantes_=normales
  var i=0
  while restantes_>0:
-  var tam=mini(restantes_,mini(bendiciones.tope_grupo(),base+(1 if i%3==1 else 0)))
+  var tam=mini(restantes_,mini(bendiciones.tope_grupo() if carreta==null else 8,base+(1 if i%3==1 else 0)))
   grupos.append(tam);restantes_-=tam;i+=1
  var patrones=[[.60,1.40,.72,1.28],[.72,.72,1.56,1.0],[1.40,.60,.8,1.20]]
  var patron:Array=patrones[(ronda-1)%patrones.size()]
@@ -234,7 +238,7 @@ func planificar_grupos(normales:int,base:int):
   var peso:float=patron[j%patron.size()]
   separaciones.append(peso);suma+=peso
  if suma>0.:
-  for j in separaciones.size():separaciones[j]=VENTANA_GRUPOS*separaciones[j]/suma
+  for j in separaciones.size():separaciones[j]=(VENTANA_GRUPOS if carreta==null else campo.VENTANA)*separaciones[j]/suma
  intervalo=VENTANA_GRUPOS/maxi(1,grupos.size()-1)
  grupo_restante=grupos[0] if not grupos.is_empty() else 0
 
@@ -296,6 +300,7 @@ func preparar_vecindad(sim,p):
 func en_tejado(sim,p)->bool:return not iglesia and sim.level==tejados.nivel and p.p.y>7. and tejados.sobre(p.p)
 func seleccionar_cercano(sim,p,radio:float,jefe=false,reubicar=false,excluir=-1)->Vector3:
  if puntos.is_empty():return Vector3.INF
+ if carreta:return campo.aparecer(self,sim,p,radio,jefe,excluir)
  preparar_vecindad(sim,p)
  var sectores=[0,0,0,0,0,0,0,0]
  var ocupados:Array[Vector3]=[]
@@ -417,6 +422,7 @@ func nacer(sim,p,at:Vector3,alias:String,brote:={}):
  e.last_seen=p.p
  e.memory=60.
  e.awake=true
+ if carreta:campo.formar(e)
  return e
 
 # La horda puede quedarse detrás al correr entre barrios, especialmente
@@ -493,6 +499,11 @@ func actualizar(sim,dt):
  lava(sim,dt)
  var p=Coop.guia(sim,self,dt)
  if p==null:return
+ if carreta:
+  if not toma():carreta.actualizar(sim,self,p,dt)
+  if p.hp<=0:return
+  # El tramo se acaba arriba, con sus oleadas limpias.
+  if not victoria and superadas>=campo.OLAS and pausa<REPOSO_OLA-3.:victoria=true;sim.finished=true;return
  gentio=Coop.horda(sim);aguante_jefe=Coop.jefe(sim)
  if not victoria and iglesia and superadas>=FINAL_OLA:
   victoria=true
@@ -551,11 +562,13 @@ func actualizar(sim,dt):
   return
  siguiente-=dt
  # Con las armas rotas la calle se vacía antes: no se espera al siguiente grupo.
- if bendiciones.activa and siguiente>.5 and vivos(sim)<=2:siguiente=.5
+ if bendiciones.activa and siguiente>.5 and vivos(sim)<=2 and carreta==null:siguiente=.5
  # La última plaza de cada oleada siempre pertenece al jefe; no aparece
  # hasta que hayan caído todos los demás. Un escudo retenido tampoco
  # puede impedir que se alcance este cierre.
  if pendientes==1:
+  # El jefe espera en la parada.
+  if carreta and not carreta.parada(self):return
   if vivos(sim)==1 and p.arcade_escudo>=0:acciones.soltar(sim,self,p,true)
   if vivos(sim)==0 and siguiente<=0.:
    if not sacar_jefe(sim,p):fallos_spawn+=1;siguiente=.9
@@ -565,7 +578,7 @@ func actualizar(sim,dt):
   return
  if pendientes<=0:return
  if siguiente>0.:
-  if siguiente>=1.8 and aviso<=0. and vivos(sim)==0 and not respiro_anunciado:
+  if siguiente>=1.8 and aviso<=0. and vivos(sim)==0 and not respiro_anunciado and carreta==null:
    anuncio="RESPIRA · PRÓXIMO GRUPO";aviso=minf(1.7,siguiente);respiro_anunciado=true
   return
  if vivos(sim)>=MAX_VIVOS:return

@@ -251,7 +251,7 @@ func superior(g,d,w:float,h:float,mostrar_fps:bool)->float:
  var centro=Rect2(w*.325,5.,w*.35,alto)
  panel(g,centro)
  var c=hueco(centro);var skull=alto*1.02;var lado=(c.size.x-skull)*.5
- rotulo(g,"OLEADA %d%s"%[d.ronda," ∞" if d.victoria else " / %d"%d.FINAL_OLA],Rect2(c.position,Vector2(lado,c.size.y)),f,SANGRE)
+ rotulo(g,"OLEADA %d%s"%[d.ronda," ∞" if d.victoria else " / %d"%d.total_olas()],Rect2(c.position,Vector2(lado,c.size.y)),f,SANGRE)
  rotulo(g,"%d RESTAN"%d.restantes(g.sim),Rect2(c.end.x-lado,c.position.y,lado,c.size.y),f,ORO)
  var ancho=skull*CALAVERA.get_width()/CALAVERA.get_height()
  imagen(CALAVERA,Rect2(centro.get_center()-Vector2(ancho,skull)*.5,Vector2(ancho,skull)))

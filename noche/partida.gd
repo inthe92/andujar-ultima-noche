@@ -385,6 +385,7 @@ func shoot(p,front,right):
 		# La última bala del abanico no puede borrar la marca de una baja anterior.
 		if p.kills>bajas:p.arcade_confirm_kind=3
 		arcade.bendiciones.balas.disparo(arcade.bendiciones,eye,(front+UP*tan(p.dir.y)).normalized(),p.gun)
+	if arcade and arcade.carreta and Arms.firearm(p.gun):arcade.carreta.disparo(self,p,eye,front)
 
 # Una bala, o un cartucho entero, en una dirección. La munición ya está gastada.
 func descarga(p,front,right,eye):
@@ -641,7 +642,7 @@ func monsters(dt):
 			if target!=null and (arcade or e.k!=Clan.HORSE or best<=6.):
 				e.last_seen=target.p
 				e.memory=3.0
-				walk=seek(e,target.p,dt) if arcade and not e.get("lanzador_arcade",false) and best>1.45 else combat_heading(e,target.p,best,dt)
+				walk=seek(e,target.p,dt) if arcade and (not e.get("lanzador_arcade",false) or e.has("carril")) and best>1.45 else combat_heading(e,target.p,best,dt)
 			elif target==null and e.memory>0. and e.p.distance_to(e.last_seen)>.65:
 				walk=seek(e,e.last_seen,dt)
 			elif not isolated:
@@ -758,6 +759,7 @@ func desplazar_infectado(e,delta):
 	return level.slide(e.p,delta)
 
 func seek(e,goal,dt):
+	if arcade and arcade.carreta:goal=level.marcha(e,goal)
 	var flat=goal-e.p
 	flat.y=0.
 	# En cuesta la cota no dice si se llega: se pregunta al terreno, de tarde en tarde.
