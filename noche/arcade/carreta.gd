@@ -10,17 +10,16 @@ const ANCHO=1.5 # medio ancho
 const PASO=1.05 # m/s
 const SALIDA=9.
 const VIDA=260.
-const LAVA_PASO=.66
+const LAVA_PASO=.5
 const LAVA_LEJOS=30. # nunca más atrás de la carreta
 const LAVA_CERCA=9. # espera aquí mientras haya que esperar
 const ARREGLO=3.
 # --- Bolas ---
-const MAX_BOLAS=48
+const MAX_BOLAS=24
 const VEL=22.
-const DURA=6.
-const REBOTES=14
-const CADENCIA=.42
-const DANO=26.
+const DURA=3.4
+const REBOTES=6
+const DANO=34.
 const TIPOS=[["BOLA DE PLOMO",Color("#e0a860")],["BOLA QUE SE PARTE",Color("#8fe3ff")],["BOLA CAMPANA",Color("#ffb347")],["FUSIÓN: CAMPANA QUE SE PARTE",Color("#ff5a2e")]]
 var l
 var s:=SALIDA
@@ -41,6 +40,9 @@ var tregua:=0.
 var recarga:=0.
 var premio_visto:=0
 var golpeadas:=0 # bajas y golpes de bola, para la prueba
+var mando=preload("res://noche/arcade/carreta_mando.gd").new()
+var guia=null # quién la lleva
+var golpe:=0.
 var raiz:Node3D
 var ruedas:Array=[]
 var materiales:Array=[]
@@ -49,10 +51,10 @@ var lote:MultiMeshInstance3D
 var estelas:MultiMeshInstance3D
 
 func preparar(d,nivel):
- l=nivel;l.carreta=self;l.mar=l.LAVA;s=SALIDA;s_previa=s;vida=VIDA;rota=false;arreglo=0.;lava_s=-24.;perdida=false;tipo=0;premio_visto=0;recarga=0.;tregua=0.;bolas.clear();sonidos.clear();colocar()
+ l=nivel;l.carreta=self;l.mar=l.LAVA;s=SALIDA;s_previa=s;vida=VIDA;rota=false;arreglo=0.;lava_s=-24.;perdida=false;tipo=0;premio_visto=0;recarga=0.;tregua=0.;bolas.clear();sonidos.clear();golpe=0.;guia=null;mando.c=self;mando.reiniciar();colocar()
 func colocar():
  var t=l.tramo(s);var u=Vector2(t[1].x,t[1].y).normalized();dir=Vector3(u.x,0,u.y)
- var q:Vector2=l.sitio(s,0.);centro=Vector3(q.x+l.ORIGEN.x,0,q.y);centro.y=l.cota(centro.x,centro.z)
+ var q:Vector2=l.sitio(s,mando.lado);centro=Vector3(q.x+l.ORIGEN.x,0,q.y);centro.y=l.cota(centro.x,centro.z)
 func local(x:float,z:float)->Vector2:
  var dx=x-centro.x;var dz=z-centro.z;return Vector2(dx*dir.x+dz*dir.z,dz*dir.x-dx*dir.z)
 func cubierta(x:float,z:float)->float:
@@ -68,7 +70,8 @@ func parada(d)->bool:return s>=tope(d.ronda)-.05
 func avance()->float:return (s-SALIDA)/(meta()-SALIDA)
 
 func actualizar(sim,d,p,dt:float):
- s_previa=s
+ s_previa=s;guia=p;golpe=maxf(0.,golpe-dt*4.)
+ mando.actualizar(sim,d,p,dt)
  var vivos=sim.enemies.filter(func(e):return e.life>0 and not e.get("enterrado",false) and not e.has("brote"))
  atasco=0;var pegan=0
  for e in vivos:
@@ -77,8 +80,9 @@ func actualizar(sim,d,p,dt:float):
   if q.x>0. and q.x<LARGO+2.1 and absf(q.y)<ANCHO+.7:atasco+=1
   if absf(q.x)<LARGO+1. and absf(q.y)<ANCHO+1. and e.get("brutal_flota",0.)<=0.:pegan+=1
  if not rota and pegan>0:
-  vida-=pegan*2.6*dt
-  if vida<=0.:vida=0.;rota=true;arreglo=0.;d.anuncio="¡CARRETA ROTA!  ACÉRCATE PARA ARREGLARLA";d.aviso=3.;sonidos.append(["descarga",-4.,.5])
+  vida-=pegan*1.8*dt
+ if not rota and vida<=0.:
+  vida=0.;rota=true;arreglo=0.;d.anuncio="¡CARRETA ROTA!  ACÉRCATE PARA ARREGLARLA";d.aviso=3.;sonidos.append(["descarga",-4.,.5])
  var cerca=sim.players.values().any(func(q):return q.hp>0 and Vector2(q.p.x-centro.x,q.p.z-centro.z).length()<4.6)
  if rota and cerca:
   arreglo+=dt
@@ -86,7 +90,9 @@ func actualizar(sim,d,p,dt:float):
  # Avanza: más contigo al lado, a tirones si la atascan.
  var v=0.
  if d.ronda>0 and not rota and not parada(d):v=PASO*(1.25 if cerca else .8)*(1. if atasco==0 else (.4 if atasco==1 else 0.))
- if v>0.:mover(sim,d,p,v*dt)
+ if mando.activo:v=mando.vel if d.ronda>0 else 0.
+ if v!=0. or mando.activo:mover(sim,d,p,clampf(s+v*dt,SALIDA-4.,maxf(s,mando.tope(sim,d)))-s if mando.activo else v*dt)
+ mando.sujetar(p)
  lava(sim,d,dt)
  encima=montado(p.p)
  if encima:
@@ -108,10 +114,11 @@ func mover(sim,d,p,paso:float):
   q.p.x=centro.x+dir.x*w.x-dir.z*w.y;q.p.z=centro.z+dir.z*w.x+dir.x*w.y;q.p.y=l.cota(q.p.x,q.p.z)+ALTO+maxf(0.,alza)
  # A quien pilla por delante lo arrolla.
  for e in sim.enemies:
-  if e.life<=0 or e.has("brote") or e.get("jefe_arcade",false):continue
+  if e.life<=0 or e.has("brote"):continue
   var w=local(e.p.x,e.p.z)
   if w.x>0. and w.x<LARGO+.35 and absf(w.y)<ANCHO and e.p.y<l.cota(e.p.x,e.p.z)+.4 and sim.timer>float(e.get("arrollado",0.)):
-   e.arrollado=sim.timer+.6;d.resaca.dano(sim,d,p,e,30.)
+   if e.get("jefe_arcade",false):continue
+   e.arrollado=sim.timer+.6;d.resaca.dano(sim,d,p,e,55. if mando.activo else 30.)
 func lava(sim,d,dt:float):
  if d.ronda>0:
   var espera=parada(d) and not rota
@@ -124,14 +131,12 @@ func lava(sim,d,dt:float):
  for q in sim.players.values():q.hp=0
 
 # --- Bolas que rebotan ---------------------------------------------------------------
-func disparo(sim,p,ojo:Vector3,frente:Vector3):
+func boca(f:Vector3)->Vector3:
+ var q=centro+dir*CANON+f*.75;q.y=l.pisa(q.x,q.z,centro.y+ALTO)+EJE_ALTO;return q
+func canonazo(sim,p):
  if sim.timer<tregua:return
- tregua=sim.timer+CADENCIA
- var f=Vector3(frente.x,0,frente.z).normalized()
- if not montado(p.p):lanzar(ojo-UP*.35+f*.7,f,tipo);return
- # Montado, dispara también el cañón: tres bolas desde su boca.
- var boca=centro+dir*CANON+f*.75;boca.y=l.pisa(boca.x,boca.z,centro.y+ALTO)+EJE_ALTO
- for giro in [-.16,0.,.16]:lanzar(boca,f.rotated(UP,giro),tipo)
+ tregua=sim.timer+mando.CADENCIA
+ var f=Vector3(sin(p.dir.x),0,-cos(p.dir.x));lanzar(boca(f),f,tipo);sonidos.append(["descarga",-13.,1.25])
 func lanzar(at:Vector3,f:Vector3,clase:int,t:=DURA):
  if bolas.size()>=MAX_BOLAS:bolas.pop_front()
  bolas.append({"p":at,"v":f*VEL,"t":t,"n":0,"c":clase,"no":{},"hija":t<DURA})
@@ -292,6 +297,7 @@ func montar(parent:Node3D,calor):
  var aro=B.poner(caja,"Letras",dib.commit(),letras);aro.position=Vector3(-1.65,y+3.0,0);aro.rotation.z=.10
  # Bolas y estelas.
  var esfera=SphereMesh.new();esfera.radius=.19;esfera.height=.38;esfera.radial_segments=10;esfera.rings=6
+ mando.montar(raiz)
  lote=multitud(esfera,false,MAX_BOLAS);var cinta=BoxMesh.new();cinta.size=Vector3.ONE;estelas=multitud(cinta,true,MAX_BOLAS)
 # Tu cañón campana: el perfil dibujado, proyectado sobre un cuerpo torneado, y su cuna de
 # huesos a los dos lados. Gira hacia donde apuntas.
@@ -327,30 +333,35 @@ func multitud(malla:Mesh,suma:bool,n:int)->MultiMeshInstance3D:
  var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.mesh=malla;mm.instance_count=n;mm.visible_instance_count=0
  var m=MultiMeshInstance3D.new();m.multimesh=mm;m.material_override=mat;m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;m.extra_cull_margin=200.;raiz.add_child(m);return m
 var nivel_visto:=-99.
-func render(g):
- if not is_instance_valid(raiz):return
- var a=lerpf(s_previa,s,Suave.tramo);var q=l.sitio(a,0.);var u:Vector3=l.tramo(a)[1];var plano_=Vector3(u.x,0,u.y).normalized()
+# Dónde se dibuja entre dos pasos: vira con el volante y se tumba con la cuesta.
+func caja_en(t:float)->Transform3D:
+ var a=lerpf(s_previa,s,t);var q=l.sitio(a,lerpf(mando.lado_previo,mando.lado,t));var u:Vector3=l.tramo(a)[1];var plano_=Vector3(u.x,0,u.y).normalized()
  var at=Vector3(q.x+l.ORIGEN.x,0,q.y);at.y=l.cota(at.x,at.z)
  var alza:float=(l.cota(at.x+plano_.x*1.4,at.z+plano_.z*1.4)-l.cota(at.x-plano_.x*1.4,at.z-plano_.z*1.4))/2.8
- var x=(plano_+UP*alza).normalized();var z=x.cross(UP).normalized();var caja=raiz.get_node("Caja")
- caja.transform=Transform3D(Basis(x,z.cross(x),z),at+(UP*.012*sin(a*9.) if s!=s_previa else Vector3.ZERO))
+ var x=(plano_+UP*alza).normalized().rotated(UP,-mando.vel_lado*.05);var z=x.cross(UP).normalized()
+ return Transform3D(Basis(x,z.cross(x),z),at+(UP*.012*sin(a*9.) if s!=s_previa else Vector3.ZERO))
+func render(g):
+ if not is_instance_valid(raiz):return
+ var a=lerpf(s_previa,s,Suave.tramo);var u:Vector3=l.tramo(a)[1];var plano_=Vector3(u.x,0,u.y).normalized()
+ var caja=raiz.get_node("Caja");caja.transform=caja_en(Suave.tramo);caja.get_node("Letras").visible=mando.vista<.5;mando.render(g)
  # La luz dice cómo está: respira al andar, baja al parar, tiembla atascada y casi se
  # apaga rota, con las piezas soltándose.
  var pide=.12+.10*float(fmod(g.sim.timer*7.,1.)>.6) if rota else (.55+.35*sin(g.sim.timer*23.) if atasco>=2 else (1. if s!=s_previa else .74))
  luz_viva=lerpf(luz_viva,pide,.15)
  for m in materiales:m.set_shader_parameter("fuerza",luz_viva)
+ materiales[1].set_shader_parameter("abre",smoothstep(.2,1.,mando.vista)*.93)
  materiales[0].set_shader_parameter("suelta",.035+.16*(1.-vida/VIDA)+(.12 if rota else 0.))
  for r in ruedas:r.rotation.z=-a/float(r.get_meta("r"))
  # El cañón mira a donde tú, si vas montado, y da un culatazo.
  var eje:Node3D=caja.get_node("Canon");var quiere=0.
  if encima:quiere=clampf(-angle_difference(atan2(plano_.x,-plano_.z),g.yaw),-1.9,1.9)
- eje.rotation.y=lerp_angle(eje.rotation.y,quiere,.35);var culata=clampf((tregua-g.sim.timer)/CADENCIA,0.,1.) if encima else 0.
+ eje.rotation.y=lerp_angle(eje.rotation.y,quiere,.35);var culata=clampf((tregua-g.sim.timer)/mando.CADENCIA,0.,1.) if encima else 0.
  eje.get_node("Tubo").position.x=-.16*culata*culata;eje.get_node("Tubo").rotation.z=clampf(g.pitch if encima else 0.,-.25,.5)
  var i=0
  for b in bolas:
   var p=Suave.punto(b);var col:Color=TIPOS[b.c][1];var k=.7 if b.hija else 1.
   lote.multimesh.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3.ONE*k),p));lote.multimesh.set_instance_color(i,col)
-  var f:Vector3=b.v.normalized();estelas.multimesh.set_instance_transform(i,Transform3D(Basis.looking_at(f).scaled_local(Vector3(.12*k,.12*k,1.5)),p-f*.8));estelas.multimesh.set_instance_color(i,Color(col,.5));i+=1
+  var f:Vector3=b.v.normalized();estelas.multimesh.set_instance_transform(i,Transform3D(Basis.looking_at(f).scaled_local(Vector3(.12*k,.12*k,1.5)),p-f*.8));estelas.multimesh.set_instance_color(i,Color(col,.3));i+=1
  lote.multimesh.visible_instance_count=i;estelas.multimesh.visible_instance_count=i
  if absf(nivel_visto-l.mar)<.004:return
  nivel_visto=l.mar;var ciudad=raiz.get_parent();var mar=ciudad.get_node_or_null("MarLava")
@@ -368,6 +379,7 @@ func marcador(g,decor,w:float,y:float,ancho:float):
  for k in range(1,l.OLAS):h.draw_rect(Rect2(en.call(tope(k))-1.,r.position.y,2.,r.size.y),Color("#8d8378"))
  var x:float=en.call(s);var col=Color("#ff5a2e") if rota and fmod(g.clock,.4)<.2 else Color("#ffd98a")
  h.draw_rect(Rect2(x-7.,y-3.,14.,18.),Color("#0b0706"));h.draw_rect(Rect2(x-5.,y+13.-16.*vida/VIDA,10.,16.*vida/VIDA),col)
- var txt="CARRETA ROTA · ARREGLA %d %%"%roundi(arreglo/ARREGLO*100.) if rota else ("CARRETA ATASCADA" if atasco>1 else ("EN LA CARRETA · BOLA TRIPLE Y MUNICIÓN" if encima else "LAVA A %d m"%maxi(0,roundi(s-LARGO-lava_s))))
+ if mando.remate:return decor.texto_fino(g,"ATURDIDO  ·  ¡EMBÍSTELO!",w*.5,y+36.,ancho*1.4,22,Color("#ff5a2e"))
+ var txt="CARRETA ROTA · ARREGLA %d %%"%roundi(arreglo/ARREGLO*100.) if rota else ("CARRETA ATASCADA" if atasco>1 and not mando.activo else ("" if mando.activo and s-LARGO-lava_s>18. else "LAVA A %d m"%maxi(0,roundi(s-LARGO-lava_s))))
  decor.texto_fino(g,txt,w*.5,y+32.,ancho*1.4,15,col)
 func limpiar():bolas.clear();sonidos.clear()

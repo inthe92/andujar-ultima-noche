@@ -28,14 +28,35 @@ func run():
  var u:Vector3=c.dir;var lado=Vector3(-u.z,0,u.x);p.p=c.centro-lado*2.6;p.p.y=l.surface(p.p.x,p.p.z,p.p.y+1.);p.v=Vector3.ZERO
  for i in 90:
   p.safe=9.;var v=c.centro-p.p;pasos(1,mandos(Vector2(0,-1),Vector2(atan2(v.x,-v.z),0.)))
-  if c.montado(p.p) and Vector2(v.x,v.z).length()<.5:break
+  if c.mando.activo:break
  check(c.montado(p.p),"A la carreta se sube andando")
+ pasos(4,mandos());check(c.mando.activo and p.p.distance_to(c.mando.puesto())<.05,"Al subir se conduce, de pie en su sitio")
  p.v=Vector3.ZERO;sim.enemies.clear();d.pendientes=5;d.siguiente=99.;d.ronda=maxi(1,d.ronda);var s0:float=c.s;var q0=c.local(p.p.x,p.p.z)
- for i in 240:p.safe=9.;sim.enemies.clear();pasos(1,mandos())
- check(c.s-s0>4. and c.montado(p.p) and c.local(p.p.x,p.p.z).distance_to(q0)<.3 and l.de(p.p).x>s0+3.,"Avanza %.1f m en cuatro segundos contigo encima (deriva %.2f)"%[c.s-s0,c.local(p.p.x,p.p.z).distance_to(q0)])
- # Atasco y avería.
+ for i in 60:p.safe=9.;sim.enemies.clear();pasos(1,mandos())
+ check(absf(c.s-s0)<.01,"Sin tocar nada, espera")
+ for i in 180:p.safe=9.;sim.enemies.clear();pasos(1,mandos(Vector2(0,-1)))
+ check(c.s-s0>4. and c.montado(p.p) and c.local(p.p.x,p.p.z).distance_to(q0)<.3 and l.de(p.p).x>s0+3.,"Avanza %.1f m en tres segundos contigo encima (deriva %.2f)"%[c.s-s0,c.local(p.p.x,p.p.z).distance_to(q0)])
+ # Volante, cañón, golpes y bajada.
+ for i in 90:p.safe=9.;sim.enemies.clear();pasos(1,mandos(Vector2(1,0)))
+ var der:float=c.mando.lado;for i in 180:p.safe=9.;sim.enemies.clear();pasos(1,mandos(Vector2(-1,0)))
+ check(is_equal_approx(der,c.mando.LADO_MAX) and is_equal_approx(c.mando.lado,-c.mando.LADO_MAX) and c.montado(p.p),"Va de lado a lado de la carretera sin salirse")
+ for i in 60:p.safe=9.;sim.enemies.clear();pasos(1,mandos(Vector2(1,0)))
+ c.bolas.clear();c.tregua=0.;var tiros:int=p.shots;var bala:int=p.mag;pasos(1,mandos(Vector2.ZERO,Vector2(c.l.rumbo(c.s),0.),true));check(c.bolas.size()==1 and p.shots==tiros and p.mag==bala,"Conduciendo dispara el cañón y no gasta balas")
+ p.safe=0.;p.hurt=0.;c.vida=c.VIDA;var salud:int=p.hp;sim.wound(p,20,Vector3.UP);check(p.hp==salud and c.vida<c.VIDA,"Los golpes se los lleva la carreta")
+ sim.add_enemy(l.en(l.sitio(c.s+4.6,c.mando.lado)),0);var victima=sim.enemies.back();victima.life=40;victima.delay=9.
+ d.ronda=2
+ for i in 90:p.safe=9.;pasos(1,mandos(Vector2(0,-1)))
+ check(victima.life<=0,"Embestir atropella")
+ sim.enemies.clear();sim.add_enemy(l.en(l.sitio(c.s+3.,c.mando.lado+4.)),0);var gordo=sim.enemies.back();gordo.jefe_arcade=true;gordo.jefe_vida=500.;gordo.life=50.;gordo.jefe_fase=3;gordo.jefe_stun_total=8.;gordo.jefe_stun=6.;p.safe=9.
+ pasos(2,mandos());var sigue:bool=gordo.life>0 and c.mando.remate;pasos(2,mandos(Vector2(0,-1)));check(sigue and gordo.life<=0,"Un jefe aturdido se remata embistiendo")
+ var salto=mandos(Vector2(1,0));salto.jump=true;sim.enemies.clear();p.safe=9.;pasos(1,salto)
+ for i in 70:p.safe=9.;sim.enemies.clear();pasos(1,mandos())
+ check(not c.mando.activo and not c.montado(p.p) and absf(p.p.y-l.surface(p.p.x,p.p.z,p.p.y))<.05,"Saltando se baja al suelo")
+ s0=c.s;p.p=c.mando.puesto();p.vy=0.;pasos(3,mandos());d.ronda=1
+ # Atasco y avería, sin nadie a las riendas.
+ p.p=c.centro+u*0.-Vector3(-c.dir.z,0,c.dir.x)*3.2;p.p.y=l.surface(p.p.x,p.p.z,p.p.y);d.ronda=3;pasos(1,mandos())
  sim.enemies.clear();s0=c.s
- for k in 3:sim.add_enemy(l.en(l.sitio(c.s+3.4,(k-1)*.7)),0);sim.enemies.back().arcade_held=true;sim.enemies.back().life=9999
+ for k in 3:sim.add_enemy(l.en(l.sitio(c.s+3.4,c.mando.lado+(k-1)*.7)),0);sim.enemies.back().arcade_held=true;sim.enemies.back().life=9999
  for i in 60:p.safe=9.;pasos(1,mandos())
  check(c.atasco>=2 and c.s-s0<.1,"Tres demonios delante la paran")
  sim.enemies.clear();c.vida=0.;c.rota=true;c.arreglo=0.;s0=c.s
@@ -43,8 +64,7 @@ func run():
  var quieta:bool=c.rota and is_equal_approx(c.s,s0)
  for i in 150:p.safe=9.;sim.enemies.clear();pasos(1,mandos())
  check(quieta and not c.rota and c.vida>100.,"Rota no anda; contigo al lado se arregla en tres segundos")
- # Bolas: tres montado, rebotan y hieren.
- c.bolas.clear();c.tregua=0.;c.disparo(sim,p,p.p+Vector3.UP*1.4,u);check(c.bolas.size()==3,"Desde la carreta salen tres bolas")
+ # Bolas: rebotan y hieren.
  c.bolas.clear();c.lanzar(c.centro+Vector3.UP,lado,0);var b=c.bolas[0];var fuera=false;var tope=0
  for i in 180:
   p.safe=9.;sim.enemies.clear();p.p=l.en(l.sitio(c.s+60.,0.));pasos(1,mandos());tope=maxi(tope,b.n)

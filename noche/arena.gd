@@ -92,7 +92,8 @@ var san_miguel_music_paused=false
 var san_miguel_process_mode=0
 
 func remate_tercera_activo()->bool:
-	return arcade_mode and remate_tercera.activo()
+	return arcade_mode and (remate_tercera.activo() or conduciendo())
+func conduciendo()->bool:return arcade_mode and sim!=null and sim.arcade!=null and sim.arcade.carreta!=null and sim.arcade.carreta.mando.vista>.12
 
 # La congelación de una ejecución no depende de poder mostrar cámara externa.
 func remate_congelado()->bool:
@@ -1822,6 +1823,7 @@ func _process(dt):
 		sim.arcade.bendiciones.balas.render();sim.arcade.leyendas.render(self,dt);sim.arcade.infierno.render();sim.arcade.grietas.render();sim.arcade.caldera.render(sim)
 		if sim.arcade.carreta:sim.arcade.carreta.render(self)
 		sim.arcade.botin.render()
+		sim.arcade.pickups.desde_arriba=conduciendo()
 		sim.arcade.pickups.render();sim.arcade.cofres.render();sim.arcade.lanzallamas.render();sim.arcade.bomba.render(sim.arcade)
 		if sim.arcade.acciones.raiz:sim.arcade.acciones.render(sim.players[1])
 	if musica_arcade:musica_arcade.avanzar(self,dt)
@@ -1901,6 +1903,7 @@ func update_view():
 	if Suave.tramo<1.:
 		camera.position+=Suave.entre(pos_previa,pos)-pos
 		camera.position.y+=(alto_previo-weapon.get("arcade_eye",1.48)-rise)*(1.-Suave.tramo)
+	if arcade_mode and sim.arcade.carreta:sim.arcade.carreta.mando.camara(self)
 	if arcade_mode:remate_tercera.actualizar(self);ejecucion.camara(self);sim.arcade.bomba.camara(self);sim.arcade.presentacion.camara(self)
 	if not (beacon or story_view) or not sim.rescue or state!="play" or sim.rescue.entrance<=0.:return
 	in_reveal=true

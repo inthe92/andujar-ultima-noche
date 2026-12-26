@@ -237,6 +237,7 @@ func step(inputs,dt):
 		for name_ in ["hurt","hit","safe","note"]:p[name_]=maxf(0,p[name_]-dt)
 		if input.is_empty():continue
 		if arcade:input=arcade.presentacion.entrada(p,arcade.bomba.entrada(self,arcade,p,input,dt),dt)
+		if arcade and arcade.carreta:input=arcade.carreta.mando.entrada(p,input,dt)
 		var dir_previa:Vector2=p.dir
 		p.dir=input.dir
 		var right=Vector3(cos(p.dir.x),0,sin(p.dir.x))
@@ -385,7 +386,6 @@ func shoot(p,front,right):
 		# La última bala del abanico no puede borrar la marca de una baja anterior.
 		if p.kills>bajas:p.arcade_confirm_kind=3
 		arcade.bendiciones.balas.disparo(arcade.bendiciones,eye,(front+UP*tan(p.dir.y)).normalized(),p.gun)
-	if arcade and arcade.carreta and Arms.firearm(p.gun):arcade.carreta.disparo(self,p,eye,front)
 
 # Una bala, o un cartucho entero, en una dirección. La munición ya está gastada.
 func descarga(p,front,right,eye):
@@ -506,6 +506,7 @@ func wound(p,dmg,dir,shocked=false):
 	if rescue and rescue.chapter and p.p.y<0.:return
 	if empty_city and rescue and rescue.covered(p):return
 	if p.safe>0 or (not duel and p.hurt>.14) or p.hp<=0:return
+	if arcade and arcade.carreta and arcade.carreta.mando.encaja(p,dmg):p.hurt=.2;return
 	if arcade:
 		dmg=arcade.acciones.absorber(self,arcade,p,dmg)
 		if dmg<=0:return

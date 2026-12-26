@@ -130,7 +130,7 @@ func dibujar(g):
 # delante, y pegado al borde con una flecha si te queda de lado o a la espalda.
 # Con la vida en las últimas, lleva a lo más cercano que cure.
 func guia_arma(g,d,w:float,h:float):
- if g.map or g.sim.visita_iglesia:return
+ if g.map or g.sim.visita_iglesia or g.conduciendo():return
  var jugador=g.sim.players[1];var apuro:bool=jugador.hp<=d.cofres.APURO
  var o:Dictionary=d.cofres.cura_cerca(d,jugador) if apuro else {}
  apuro=not o.is_empty()

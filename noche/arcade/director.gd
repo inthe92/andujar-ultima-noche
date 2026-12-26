@@ -207,7 +207,7 @@ func empezar(p):
  botin.ronda=ronda
  bendiciones.empieza_ola(p)
  pendientes=tamano(ronda)
- lote=bendiciones.grupo(1+int(ronda/3)) if carreta==null else campo.FILA+ronda/2
+ lote=bendiciones.grupo(1+int(ronda/3)) if carreta==null else campo.FILA+ronda/3
  # Pulsos de oleada: grupos cortos, separados por treguas variables, pero
  # la ventana de aparecimiento conserva 53 s para no inflar la duración.
  planificar_grupos(pendientes-1,lote)
@@ -215,7 +215,9 @@ func empezar(p):
  pausa=0.
  elite_pendiente=ronda%5==0
  jefe_derrotado=false
- leyendas.jefes.clear();leyendas.siervos=0;leyendas.precargar(demonios,ronda);infierno.limpiar();grietas.empieza_ola(self)
+ leyendas.jefes.clear();leyendas.siervos=0;leyendas.precargar(demonios,ronda);infierno.limpiar()
+ # Con la carreta ya hay lava bastante: sin grietas.
+ if carreta==null:grietas.empieza_ola(self)
  if ronda>1:
   # Sin curación ni blindaje automáticos al iniciar una oleada.
   p.brush_spares=mini(2,p.brush_spares+1)
@@ -581,12 +583,13 @@ func actualizar(sim,dt):
   if siguiente>=1.8 and aviso<=0. and vivos(sim)==0 and not respiro_anunciado and carreta==null:
    anuncio="RESPIRA · PRÓXIMO GRUPO";aviso=minf(1.7,siguiente);respiro_anunciado=true
   return
- if vivos(sim)>=MAX_VIVOS:return
+ var caben:int=MAX_VIVOS if carreta==null else campo.MAX_VIVOS
+ if vivos(sim)>=caben:return
  # Si el grupo no cabe o falla una aparición, se completa en el siguiente
  # intento breve. No se pierde una plaza ni se reprograma la pausa larga.
  var objetivo=grupo_restante if not grupos.is_empty() else lote
  if objetivo<=0.:objetivo=lote
- var cantidad=mini(pendientes-1,mini(objetivo,MAX_VIVOS-vivos(sim)))
+ var cantidad=mini(pendientes-1,mini(objetivo,caben-vivos(sim)))
  var creados=0
  var pesados=sim.enemies.filter(func(e):return e.life>0 and e.get("brutal","")=="cofrade_maza").size()
  for i in cantidad:
@@ -601,7 +604,7 @@ func actualizar(sim,dt):
   # Preservar la mezcla de contacto y disparos, sin medallas ni ramos.
   if brutal!="cofrade_maza" and not e.arcade_especial:
    var lanzador=pendientes%9==0 or pendientes%7==0
-   e.lanzador_arcade=lanzador or brutal=="paloma" or rng.randf()<.28
+   e.lanzador_arcade=lanzador or brutal=="paloma" or rng.randf()<(.28 if carreta==null else .1)
    if not e.lanzador_arcade:
     e.brutal_bolt=-1;e.brutal_hold=1.35;e.brutal_alcance=2.1
   pendientes-=1;creados+=1

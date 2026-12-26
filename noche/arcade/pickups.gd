@@ -45,6 +45,7 @@ var armas:MultiMeshInstance3D
 var suministros:MultiMeshInstance3D
 var ballesta:Sprite3D
 var senales:MultiMeshInstance3D
+var desde_arriba:=false
 var encendidas:=0 # señales de armas que ya se pueden coger
 func libre(l,puntos:Array,at:Vector3,min_dist:float)->Vector3:
  var mejor=Vector3.INF;var score=INF
@@ -273,6 +274,7 @@ func render():
    if d.k==Arte.BOTIQUIN and int(absf(d.p.x))%2==0:celda=Arte.CALIZ
    var tam:=.95 if d.has("secreto") else .75
    Arte.poner(suministros,si,celda,at,Vector2(tam,tam),cam);si+=1
- if is_instance_valid(senales):senales.multimesh.visible_instance_count=mi
+ # Desde la carreta se ven por arriba y tapan el camino.
+ if is_instance_valid(senales):senales.visible=not desde_arriba;senales.multimesh.visible_instance_count=mi
  if armas:armas.multimesh.visible_instance_count=ai
  if suministros:suministros.multimesh.visible_instance_count=si

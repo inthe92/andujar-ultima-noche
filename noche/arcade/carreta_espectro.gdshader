@@ -9,6 +9,7 @@ uniform sampler2D lino:source_color,filter_linear_mipmap,repeat_enable;
 uniform vec4 pano=vec4(0.,0.,1.,1.); // sitio del sudario en la hoja
 uniform vec3 frio:source_color=vec3(.56,1.,.90);
 uniform float fuerza=1.;
+uniform float abre=0.; // conduciendo, el sudario se deshace para dejar ver
 varying vec3 loc;
 varying vec3 ojo;
 varying float aire;
@@ -20,6 +21,7 @@ void vertex(){
 }
 void fragment(){
  vec4 t=texture(lamina,UV);if(t.a<.42)discard;
+ float roto=aire>.001?abre*1.12-fract(52.98*fract(dot(floor(UV*300.),vec2(.0671,.00584)))):-1.;if(roto>0.)discard;
  vec3 c=t.rgb;float letra=0.;
  float late=.72+.28*sin(TIME*1.7+loc.x*2.+loc.y*3.);
  float alma=smoothstep(.04,.24,min(c.g,c.b)-c.r*1.15);

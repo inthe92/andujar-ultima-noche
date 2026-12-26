@@ -12,9 +12,10 @@ const LAVA=.3 # al empezar; luego sube (carreta.gd)
 const Armas=preload("res://noche/armas.gd")
 const REQUISITO={Armas.SHOTGUN:0,Armas.RIFLE:1,Armas.BRUSH:1,Armas.DOBLE:2,Armas.BALLESTA:3,Armas.LANZACOHETES:3,Armas.DESBROZADORA:3}
 const OLAS=4 # lo que dura la prueba
-const GENTIO=2.5
-const VENTANA=34. # segundos en los que baja la horda de una oleada
-const FILA=5 # demonios por fila, de más a más
+const GENTIO=1.3
+const MAX_VIVOS=14 # a la vez: que se vea quién viene
+const VENTANA=42. # segundos en los que baja la horda de una oleada
+const FILA=3 # demonios por fila, de más a más
 const CASA_ALTO=8.
 const EJE=[Vector3(-92,9,2.4),Vector3(-66,11,5.4),Vector3(-42,-5,9.2),Vector3(-16,-11,12.6),Vector3(8,5,16.2),Vector3(34,10,19.6),Vector3(60,-5,23.6),Vector3(90,-3,27.4)]
 # --- Carretera --------------------------------------------------------------------
