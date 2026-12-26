@@ -25,7 +25,7 @@
  cine.onclose=()=>{pelicula.pause();if(!quieto&&!ahorro)$('fondo').play().catch(()=>{})}
  pelicula.onended=()=>cine.close()
 
- // Descargas: las de ordenador salen de esta misma web; Steam Deck y Android, de la
+ // Descargas: las de ordenador salen de esta misma web; la de Android, de la
  // última publicación de GitHub si las hay. Lo que no exista no se enseña.
  const leer=(u,o)=>fetch(u,o).then(r=>r.ok?r.json():null).catch(()=>null)
  Promise.all([leer('descargas/indice.json',{cache:'no-store'}),leer('https://api.github.com/repos/inthe92/andujar-ultima-noche/releases?per_page=5',{headers:{Accept:'application/vnd.github+json'}})]).then(([web,lista])=>{

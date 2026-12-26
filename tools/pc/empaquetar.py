@@ -89,6 +89,10 @@ def acompanar(destino, plataforma):
     docs = RAIZ / "tools/pc"
     shutil.copy(docs / f"LEEME-{plataforma}.txt", destino / "LEEME.txt")
     shutil.copy(RAIZ / "docs/creditos.md", destino / "CREDITOS.md")
+    if plataforma == "linux":  # Steam Deck: el mismo juego, con su acceso directo.
+        shutil.copy(RAIZ / "tools/arcade_deck/Instalar-en-Steam.sh", destino)
+        (destino / "Instalar-en-Steam.sh").chmod(0o755)
+        shutil.copy(RAIZ / "noche/arcade/marca/icono_hd.png", destino / "icono.png")
     lic = destino / "licencias"
     lic.mkdir(exist_ok=True)
     for f in [*(RAIZ / "noche/tipos").glob("*.txt"), RAIZ / "noche/arcade/recursos_freedoom/COPYING.txt",
