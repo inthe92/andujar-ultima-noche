@@ -139,14 +139,16 @@ func jefe_de(ronda:int)->String:
  return orden[i] if i>=0 and i<orden.size() else ""
 func limpiar():
  jefes.clear();nubes.clear();cabezas.clear();pestes.clear();siguen.clear();brotes.clear();huellas.clear();hilo.clear();siervos=0;apagon=0.;huella_t=0.
+static var todas:=false # en ordenador se leen todas en la pantalla de carga
 # Las láminas del jefe se cargan de una en una desde la oleada anterior.
 func precargar(dem,ronda:int):
  var pronto={"anima":true}
  for o in [ronda,ronda+1]:
   var a=jefe_de(o)
   for alias in SEQUITO.get(a,[a]):pronto[alias]=true
- for alias in JEFES+["egilona"]:
-  if not pronto.has(alias):dem.olvidar(alias)
+ if not todas:
+  for alias in JEFES+["egilona"]:
+   if not pronto.has(alias):dem.olvidar(alias)
  for o in [ronda,ronda+1]:
   var a=jefe_de(o)
   if a.is_empty():continue

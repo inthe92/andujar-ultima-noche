@@ -13,6 +13,15 @@ func mostrar_portada():
  arte.anchor_bottom=.81
  vertical_alignment=VERTICAL_ALIGNMENT_BOTTOM
  text="Cargando mapa y preparando gráficos…\nLa primera carga puede tardar un momento.\n"
+# La misma barra que la pantalla de carga de la partida; sólo avanza.
+var avance:=0.
+func barra(k:float):
+ avance=maxf(avance,k);queue_redraw()
+func _draw():
+ if text.is_empty():return
+ var w=minf(size.x*.78,minf(size.x,size.y)*1.15);var r=Rect2((size.x-w)*.5,size.y*.845,w,maxf(8.,minf(size.x,size.y)*.02))
+ draw_rect(r.grow(3.),Color("#5b4630"));draw_rect(r.grow(1.5),Color("#080606"))
+ draw_rect(Rect2(r.position,Vector2(w*avance,r.size.y)),Color("#a3240f"));draw_rect(Rect2(r.position,Vector2(w*avance,r.size.y*.45)),Color("#f0702a"))
 func _ready():
  RenderingServer.set_default_clear_color(Color("080909"))
  if OS.has_feature("arcade_qa") and OS.get_cmdline_user_args().is_empty():
@@ -37,8 +46,11 @@ func _ready():
   return
  mostrar_portada()
  ResourceLoader.load_threaded_request(MAP)
+ var leido:Array=[]
  while ResourceLoader.load_threaded_get_status(MAP)==ResourceLoader.THREAD_LOAD_IN_PROGRESS:
   await get_tree().process_frame
+  ResourceLoader.load_threaded_get_status(MAP,leido);barra(leido[0] if not leido.is_empty() else 0.)
  if ResourceLoader.load_threaded_get_status(MAP)==ResourceLoader.THREAD_LOAD_LOADED:
+  barra(1.);await get_tree().process_frame
   get_tree().change_scene_to_packed.call_deferred(ResourceLoader.load_threaded_get(MAP))
  else:text="No se ha podido cargar Andújar."

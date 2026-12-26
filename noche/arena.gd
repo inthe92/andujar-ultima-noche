@@ -268,6 +268,7 @@ func _ready():
 		Input.joy_connection_changed.connect(_deck_mando_conexion)
 	if arcade_mode and Actualizador.sirve() and has_node("/root/Carga"):
 		actualizador=Actualizador.new();add_child(actualizador);actualizador.preparar(self,get_node("/root/Carga"))
+	con_carga=arcade_mode and checkpoint_arcade!=null
 	if arcade_mode:menu_arcade.configurar(self,checkpoint_arcade!=null)
 	if actualizador:actualizador.empezar()
 	if visitantes:visitantes.preparar(sprites[0][1].mesh)
@@ -538,6 +539,13 @@ func checkpoint_siguiente()->int:
 	return checkpoint_arcade.siguiente() if checkpoint_disponible() else 1
 
 # Misma elección explícita para teclado, ratón, mando y pantalla táctil.
+# Pantalla de carga: sólo en partidas de verdad, y una vez por mapa.
+var con_carga:=false
+var carga
+var cargado:Dictionary={}
+func tras_carga(destino:String,luego:Callable)->bool:
+	if not con_carga or net or carga or cargado.has(destino):return false
+	carga=preload("res://noche/arcade/pantalla_carga.gd").new();add_child(carga);carga.empezar(self,destino,luego);return true
 func iniciar_arcade(continuar:bool,donde:=""):
 	if not arcade_mode or state not in ["title","dead","won"]:return
 	if net:
@@ -546,6 +554,7 @@ func iniciar_arcade(continuar:bool,donde:=""):
 		sim.arcade.semilla=(randi()&0x3fffffff)|1;coop.semilla=sim.arcade.semilla
 		prepare();empezar_coop();return
 	if continuar and checkpoint_disponible():donde=checkpoint_arcade.mapa()
+	if tras_carga(donde if Mapas.existe(donde) else mapa,iniciar_arcade.bind(continuar,donde)):return
 	if cambiar_mapa(donde) or state in ["dead","won"]:prepare()
 	var recuperado=false
 	if continuar and checkpoint_disponible():
@@ -692,6 +701,7 @@ func disconnected():
 # continúa, ni lo pisa, ni lo cobra.
 func crear_coop(donde:="")->bool:
 	if not arcade_mode or net:return false
+	if tras_carga(donde if Mapas.existe(donde) else mapa,crear_coop.bind(donde)):return true
 	cambiar_mapa(donde)
 	guardado_aparte=checkpoint_arcade;checkpoint_arcade=null
 	sim.arcade.semilla=(randi()&0x3fffffff)|1
@@ -1144,6 +1154,7 @@ func seguir_pulsaciones(event):
 		else:pad_input.press(event.index,event.position,false)
 
 func _input(event):
+	if carga:carga.entrada(event);return
 	if grafica and grafica.pc and event is InputEventKey and event.pressed and not event.echo and (event.keycode==KEY_F11 or (event.keycode==KEY_ENTER and event.alt_pressed)):
 		grafica.pantalla(self,not grafica.completa);menu_arcade.guardar_prefs(self);return
 	if arcade_mode:
@@ -1325,6 +1336,7 @@ func _input(event):
 	if portada and state=="pause" and not portada.visible:portada.pausar()
 
 func _physics_process(dt):
+	if carga and carga.bloquea:return
 	# Congelación local de la simulación del mundo, no Engine.time_scale.
 	# La cámara/HUD de remate conservan su propio reloj en _process.
 	if remate_congelado():
@@ -1692,6 +1704,7 @@ func animate_avatar_shaker(tool,p):
 			comb.get_node("Varilla"+str(rod)).mesh.material.albedo_color=tint
 
 func _process(dt):
+	if carga and carga.bloquea:return
 	if perfil_deck and deck:deck.vibracion.avanzar(self)
 	if remate_congelado():
 		# Tanto FPP (web/móvil/jefes) como cámara externa tienen reloj visual propio.

@@ -167,6 +167,7 @@ def pruebas():
                              ("arcade_desbrozadora_arte", "ARCADE DESBROZADORA ARTE · 0 fallos"),
                              ("arcade_iglesia", "ARCADE IGLESIA · 0 fallos"),
                              ("arcade_puente", "ARCADE PUENTE · 0 fallos"),
+                             ("arcade_carga", "ARCADE CARGA PANTALLA · 0 fallos"),
                              ("arcade_santuario", "ARCADE SANTUARIO · 0 fallos"),
                              ("arcade_visita", "ARCADE VISITA · 0 fallos"),
                              ("arcade_municion", "ARCADE MUNICION · 0 fallos"),

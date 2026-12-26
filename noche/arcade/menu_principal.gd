@@ -292,7 +292,10 @@ func activar(g,i:int,direccion:int=0):
   "mandos":vista="mandos";seleccionado=1;aviso=""
   "esquema":g.deck.mandos.esquema=1-g.deck.mandos.esquema;guardar_prefs(g)
   "taberna":abrir_taberna()
-  "coop":vista="coop";seleccionado=0;aviso=""
+  "coop":
+   # Quien se une entra en marcha: lo pesado se lee antes de buscar partida.
+   var abrir=func():vista="coop";seleccionado=0;aviso="";g.hud.queue_redraw()
+   if not g.tras_carga("coop",abrir):abrir.call()
   "crear_coop":
    if not g.crear_coop(mapa_coop):aviso="No se ha podido abrir la partida."
   "unirse_coop":conectar(g,fila.ip)
