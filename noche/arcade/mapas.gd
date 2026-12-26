@@ -5,7 +5,7 @@ const ARCHIVO="user://arcade-mapas.json"
 # Los huecos sin "id" son mapas anunciados que aún no se pueden jugar.
 const ORDEN=[
  {"id":"plaza","nombre":"PLAZA DE ESPAÑA","lema":"Calles, tejados y San Miguel","final":"¡ANDÚJAR CONQUISTADA!"},
- {"id":"","nombre":"MAPA 2","lema":"Próximamente"},
+ {"id":"puente","nombre":"EL PUENTE ROMANO","lema":"Por arriba, por debajo y sobre la lava","final":"¡EL PUENTE ES TUYO!"},
  {"id":"","nombre":"MAPA 3","lema":"Próximamente"},
  {"id":"santuario","nombre":"EL SANTUARIO","lema":"El cerro, la calzada y la iglesia en ruinas","previos":3,"final":"¡EL SANTUARIO ES TUYO!"},
 ]

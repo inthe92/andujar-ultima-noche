@@ -6,6 +6,7 @@ render_mode unshaded,cull_disabled,shadows_disabled,skip_vertex_transform;
 uniform sampler2D monte:source_color,filter_nearest_mipmap,repeat_disable;
 uniform sampler2D objetos:source_color,filter_nearest_mipmap,repeat_disable;
 uniform sampler2D carretas:source_color,filter_nearest_mipmap,repeat_disable;
+uniform vec3 tibio=vec3(1.); // corrige el azul de la noche donde manda la lava
 varying flat vec4 dato;
 void vertex(){
  dato=INSTANCE_CUSTOM;
@@ -30,10 +31,11 @@ void fragment(){
   if(dato.x>1.5)c.rgb*=vec3(1.3,1.02,.74); // la noche del Arcade enfría la madera
  }
  if(c.a<.45)discard;
+ vec3 seco=c.rgb*tibio;
  // El fuego dibujado arde de verdad; las brasas laten.
  float brasa=smoothstep(.22,.55,c.r-c.b*1.15)*smoothstep(.45,.75,c.r)*step(c.b,.62);
  float pulso=.88+.12*sin(TIME*10.+dato.z*6.283+world.y*2.);
- vec3 l=luz(c.rgb,world,CAMERA_POSITION_WORLD,false)*1.22+c.rgb*vec3(.15,.09,.07);
+ vec3 l=luz(seco,world,CAMERA_POSITION_WORLD,false)*1.22+seco*vec3(.15,.09,.07);
  bool arde=dato.x<.5?(celda>3.5&&celda<5.5):(dato.x>1.5||celda>2.5);
  ALBEDO=arde?mix(l,c.rgb*1.15*pulso,brasa):l;
 }

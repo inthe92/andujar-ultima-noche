@@ -188,6 +188,8 @@ void fragment(){
   vec3 z=ojo+rayo*min(l*0.55,12.0);
   float corre=0.45+1.1*mancha(z.xz*0.16+vec2(relojes*0.075,relojes*0.03))*mancha(z.zx*0.37-vec2(relojes*0.05,0.0)+3.1)*1.7;
   float velo=(1.0-exp(-abs(hueco)*0.085*corre))*smoothstep(3.0,11.0,lejos)*niebla;
+  // La bruma es de la calle: el mar de lava y la Sierra traen su propia calima.
+  velo*=cielo?0.0:1.0-smoothstep(36.0,74.0,lejos);
   fin=mix(fin,bruma+suma*0.10,min(velo,0.55));
  }
  // Se funde como una pantalla: aviva lo oscuro y no lava lo que ya tiene luz.

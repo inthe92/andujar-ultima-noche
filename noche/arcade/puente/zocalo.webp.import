@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cegryh3bt8fr8"
-path="res://.godot/imported/cielo_infernal_hd.png-8258383e3d1262080e142f7c2f908934.ctex"
+uid="uid://chsdmn58a33px"
+path="res://.godot/imported/zocalo.webp-f81fc2e9ae164c77437da773aa6e48a4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://noche/arcade/recursos_propios/cielo_infernal_hd.png"
-dest_files=["res://.godot/imported/cielo_infernal_hd.png-8258383e3d1262080e142f7c2f908934.ctex"]
+source_file="res://noche/arcade/puente/zocalo.webp"
+dest_files=["res://.godot/imported/zocalo.webp-f81fc2e9ae164c77437da773aa6e48a4.ctex"]
 
 [params]
 
@@ -37,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

@@ -48,7 +48,7 @@ func empezar(sim,d,p):
  dura=FINAL if final else (LARGA if leyenda or e.get("elite_arcade",false) else CORTA)
  foco=e.p;alto=e.brutal_altura
  nombre=str(d.leyendas.ENTRADA[e.brutal]) if leyenda else e.jefe_nombre
- lema="EL SANTUARIO · LA ÚLTIMA MISA" if d.al_aire and e.brutal=="virgen_noche" else LEMAS.get(e.brutal,"JEFE DE LA OLEADA %d"%d.ronda)
+ lema=d.campo.NOMBRE+" · "+d.ultima() if d.campo!=null and e.brutal=="virgen_noche" else LEMAS.get(e.brutal,"JEFE DE LA OLEADA %d"%d.ronda)
  if leyenda:
   var i=Archivo.indice(e.brutal)
   if i>=0:lema=str(Archivo.FICHAS[i].sitio).to_upper()

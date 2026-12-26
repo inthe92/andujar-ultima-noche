@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://t6fklgws7a58"
-path="res://.godot/imported/humo_parallax.png-f056d8c89a2e629fe908d65cdf86fac9.ctex"
+uid="uid://bp70lccncadcy"
+path="res://.godot/imported/rayos.webp-99c695803a5a4530b15b25f8c14543bb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://noche/arcade/recursos_propios/humo_parallax.png"
-dest_files=["res://.godot/imported/humo_parallax.png-f056d8c89a2e629fe908d65cdf86fac9.ctex"]
+source_file="res://noche/arcade/recursos_propios/cielo/rayos.webp"
+dest_files=["res://.godot/imported/rayos.webp-99c695803a5a4530b15b25f8c14543bb.ctex"]
 
 [params]
 
@@ -37,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

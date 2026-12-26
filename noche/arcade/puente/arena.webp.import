@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://tav14vljpbyj"
-path="res://.godot/imported/nubes_parallax_hd.png-8432f33ad9147937b8092e6c1fbb2296.ctex"
+uid="uid://blq0rnu6igo84"
+path="res://.godot/imported/arena.webp-91e2876665ec0f95d39e41c864d96b69.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://noche/arcade/recursos_propios/nubes_parallax_hd.png"
-dest_files=["res://.godot/imported/nubes_parallax_hd.png-8432f33ad9147937b8092e6c1fbb2296.ctex"]
+source_file="res://noche/arcade/puente/arena.webp"
+dest_files=["res://.godot/imported/arena.webp-91e2876665ec0f95d39e41c864d96b69.ctex"]
 
 [params]
 
@@ -37,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

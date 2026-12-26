@@ -9,45 +9,16 @@ altar y murales (.jpg o .png). Sin CARPETA sólo rehace los suelos dibujados.
 import sys
 from pathlib import Path
 import numpy as np
-from PIL import Image,ImageDraw,ImageFilter,ImageOps
+from PIL import Image,ImageDraw,ImageOps
+from laminas import clave as recorta,hoja as hoja_,sangra,bb
 D=str(Path(__file__).resolve().parents[1]/'noche/arcade/santuario')+'/'
 def lamina(n):
     for e in('.jpg','.jpeg','.png'):
         p=Path(sys.argv[1])/(n+e)
         if p.exists():return p
     raise SystemExit('Falta la lámina '+n)
-def clave(f,verde):
-    im=Image.open(lamina(f)).convert('RGB');a=np.asarray(im).astype(float);r,g,b=a[...,0],a[...,1],a[...,2]
-    m=(g-np.maximum(r,b)) if verde else (np.minimum(r,b)-g)
-    al=np.clip((95-m)/45,0,1)
-    A=Image.fromarray((al*255).astype('uint8')).filter(ImageFilter.MinFilter(3))
-    # El color del fondo que se cuela en los bordes se devuelve a neutro.
-    if verde:g=np.minimum(g,np.maximum(r,b)*1.02)
-    else:
-        ex=np.clip(np.minimum(r,b)-g-6,0,None);r=r-ex*.9;b=b-ex
-    out=Image.fromarray(np.stack([r,g,b],-1).clip(0,255).astype('uint8')).convert('RGBA');out.putalpha(A);return out
-def sangra(im,n=6):
-    # Color hacia fuera del recorte: sin halo al alejarse.
-    a=np.asarray(im).astype(float);c=a[...,:3];al=(a[...,3]>127).astype(float)
-    for k in range(n):
-        s=np.zeros_like(c);w=np.zeros_like(al)
-        for dx,dy in((1,0),(-1,0),(0,1),(0,-1)):
-            q=np.roll(np.roll(al,dx,1),dy,0);s+=np.roll(np.roll(c,dx,1),dy,0)*q[...,None];w+=q
-        n_=(al<.5)&(w>0);c[n_]=s[n_]/w[n_][:,None];al[n_]=1
-    c[al<.5]=c[a[...,3]>127].mean(0)
-    return Image.fromarray(np.concatenate([c,a[...,3:]],-1).clip(0,255).astype('uint8'))
-def hoja(im,cols,filas,celda,nombre,margen=6):
-    W,H=im.size;out=Image.new('RGBA',(cols*celda[0],filas*celda[1]));med=[]
-    for j in range(filas):
-        for i in range(cols):
-            c=im.crop((round(i*W/cols),round(j*H/filas),round((i+1)*W/cols),round((j+1)*H/filas)))
-            bb=Image.fromarray(((np.asarray(c)[...,3]>127)*255).astype('uint8')).getbbox();c=c.crop(bb)
-            k=min((celda[0]-2*margen)/c.width,(celda[1]-margen-2)/c.height,1.)
-            c=c.resize((max(1,round(c.width*k)),max(1,round(c.height*k))),Image.LANCZOS)
-            out.alpha_composite(c,(i*celda[0]+(celda[0]-c.width)//2,(j+1)*celda[1]-c.height-1));med.append((c.width/celda[0],c.height/celda[1]))
-    a=np.asarray(out).copy();a[...,3]=np.where(a[...,3]>110,255,0);out=sangra(Image.fromarray(a));out.save(D+nombre,lossless=False,quality=90,method=6)
-    print(nombre,out.size,[tuple(round(v,3) for v in m) for m in med]);return out
-def bb(c):return Image.fromarray(((np.asarray(c)[...,3]>127)*255).astype('uint8')).getbbox()
+def clave(f,verde):return recorta(lamina(f),verde)
+def hoja(im,cols,filas,celda,nombre):return hoja_(im,cols,filas,celda,D+nombre)
 def fin(o,n):
     a=np.asarray(o).copy();a[...,3]=np.where(a[...,3]>110,255,0);o=sangra(Image.fromarray(a),8);o.save(D+n,quality=90,method=6);print(n,o.size);return o
 def mete(o,c,x,y,w,h):o.alpha_composite(c.resize((w,h),Image.LANCZOS),(x,y))
@@ -149,9 +120,9 @@ def interior():
     R=fin(o,'retablos.webp')
     m=clave('altar',False);o=Image.new('RGBA',(2048,1024))
     q=m.crop((round(76*e),round(52*e),round(924*e),round(1070*e)));mete(o,q,8,8,848,1008)
-    def hoja_(p):# endereza una hoja dibujada en perspectiva
+    def endereza(p):# endereza una hoja dibujada en perspectiva
         p=[v*e for v in p];return m.transform((200,1008),Image.QUAD,p,Image.BICUBIC)
-    h=hoja_((1310,472,1306,1064,1418,1042,1418,506))
+    h=endereza((1310,472,1306,1064,1418,1042,1418,506))
     al=m.getchannel('A');d=ImageDraw.Draw(al);d.polygon([(1309*e,470*e),(1691*e,470*e),(1691*e,1075*e),(1309*e,1075*e)],fill=0);m.putalpha(al)
     q=m.crop((round(1058*e),round(122*e),round(1942*e),round(1070*e)));mete(o,q,880,8,920,1008);mete(o,h,1824,8,200,1008)
     A=fin(o,'altar.webp')

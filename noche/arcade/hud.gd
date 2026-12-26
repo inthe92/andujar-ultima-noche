@@ -5,7 +5,7 @@ const ALMA=Metal.ALMA
 const ORO=Metal.ORO
 const PORTADA="res://noche/arcade/marca/logo.png"
 const TABERNA="res://noche/arcade/recursos_propios/taberna.webp"
-const CIELO="res://noche/arcade/recursos_propios/cielo_infernal.png"
+const CIELO="res://noche/arcade/recursos_propios/cielo/boveda.webp"
 var decor=Metal.new()
 var indicador_remate=preload("res://noche/arcade/indicador_remate.gd").new()
 var mostrar_fps:=true
@@ -43,7 +43,7 @@ func dibujar_records(g,w:float,y:float,paso:float,final:bool):
 
 func ruta(g,d)->String:
  if g.sim.visita_iglesia:return "SAN MIGUEL · OLEADA EN PAUSA"
- if d.iglesia:return ("EL SANTUARIO · " if d.al_aire else "SAN MIGUEL · ")+("SUPERVIVENCIA INFINITA" if d.victoria else "ÚLTIMA MISA")
+ if d.iglesia:return ("SAN MIGUEL" if d.campo==null else d.campo.NOMBRE)+" · "+("SUPERVIVENCIA INFINITA" if d.victoria else d.ultima().trim_prefix("LA "))
  return barrio(g)+("" if d.al_aire else " · CIUDAD ABIERTA")
 
 # Avisos bajo la cabecera, uno debajo de otro: jefe, anuncio, poderes y, si no

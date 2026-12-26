@@ -26,18 +26,16 @@ func run():
  var copia=Cielo.aplicar(original)
  check(copia!=original and copia.sky!=original_sky and original.sky==original_sky,"Cielo y atmósfera duplicados; la fuente de Historia queda intacta")
  check(copia.ambient_light_energy==ambiente and copia.ambient_light_sky_contribution==contribucion and copia.ambient_light_source==original.ambient_light_source,"Energía, fuente y contribución ambiental conservadas")
- var tex=copia.sky.sky_material.get_shader_parameter("panorama")
- var hd=Cielo.alta_resolucion()
- var esperado=Vector2(2816,1408) if hd else Vector2(2048,1024)
- check(tex!=null and tex.get_size()==esperado,"Panorama equirectangular según plataforma: "+str(esperado))
+ var tex=copia.sky.sky_material.get_shader_parameter("boveda")
+ check(tex!=null and tex.get_size()==Vector2(2048,1280),"Bóveda pintada: dos repeticiones dan la vuelta")
  var im=tex.get_image();var diferencia=0.
- check(im.has_mipmaps(),"Panorama con mipmaps para filtrar ángulos y distancia")
- print("PANORAMA · ",im.get_size()," · ",im.get_data_size()," bytes con mipmaps")
- for y in im.get_height():
-  var a=im.get_pixel(0,y);var b=im.get_pixel(im.get_width()-1,y)
-  diferencia+=absf(a.r-b.r)+absf(a.g-b.g)+absf(a.b-b.b)
- # La compresión de textura puede introducir pequeñas diferencias en la junta.
- check(diferencia/(3.*im.get_height())<.025,"Junta angular continua entre ambos extremos de la panorámica")
+ check(im.has_mipmaps(),"Bóveda con mipmaps para filtrar ángulos y distancia")
+ for nombre in ["boveda","sierra"]:
+  var ig:Image=load("res://noche/arcade/recursos_propios/cielo/"+nombre+".webp").get_image();diferencia=0.
+  for y in ig.get_height():
+   var a=ig.get_pixel(0,y);var b=ig.get_pixel(ig.get_width()-1,y)
+   diferencia+=(absf(a.r-b.r)+absf(a.g-b.g)+absf(a.b-b.b))*minf(a.a,b.a)
+  check(diferencia/(3.*ig.get_height())<.03,"%s casa consigo misma (%.4f)"%[nombre,diferencia/(3.*ig.get_height())])
  check(copia.sky.radiance_size==Sky.RADIANCE_SIZE_32 and copia.sky.process_mode==Sky.PROCESS_MODE_QUALITY,"Cubemap 32 estático sin recomputación por TIME")
  var g=load("res://noche/centro.tscn").instantiate()
  root.add_child(g);current_scene=g;g.set_process(false);g.set_physics_process(false);g.set_process_input(false);g.muted=true
@@ -46,15 +44,29 @@ func run():
  check(entorno.sky.sky_material.shader==Cielo.SHADER and cam.environment.sky==entorno.sky,"Mapa real Arcade usa cielo propio también en la copia de cámara")
  check(cam.environment.ambient_light_sky_contribution==contribucion and cam.environment.ambient_light_energy==ambiente,"La cámara conserva ambiente y contraste existentes")
  var capa=cam.get_node_or_null("CapasCieloArcade")
- check(capa is MeshInstance3D and capa.mesh is QuadMesh and capa.material_override.render_priority==-120,"Una sola malla de fondo para dos capas, antes de otras transparencias")
+ check(capa is Node3D and capa.get_child_count()==3 and capa.nubes.multimesh.instance_count<=16,"Tres piezas: nubarrones en un lote, rayo y Sierra")
  if capa:
-  var n=capa.material_override.get_shader_parameter("nubes");var h=capa.material_override.get_shader_parameter("humo")
-  var esperado_n=Vector2(2816,704) if hd else Vector2(1536,384)
-  check(n.get_size()==esperado_n and h.get_size()==Vector2(256,256),"Nubes originales según plataforma, sin ampliar")
-  check(n.get_image().has_mipmaps() and h.get_image().has_mipmaps(),"Capas de parallax con filtrado mipmap")
-  print("CAPAS · ",n.get_size()," + ",h.get_size()," · ",n.get_image().get_data_size()+h.get_image().get_data_size()," bytes con mipmaps")
-  var reloj=capa.reloj;capa._process(.5)
-  check(capa.reloj>reloj,"Deriva de capas durante juego sin actualizar Sky")
+  check(capa.get_children().map(func(n):return n.material_override.render_priority)==[-122,-121,-120],"Por orden y antes que otras transparencias")
+  check(["nubarrones","rayos","sierra"].all(func(n):var t:Texture2D=load("res://noche/arcade/recursos_propios/cielo/"+n+".webp");return t.get_image().has_mipmaps() and t.get_width()<=2048),"Láminas con mipmaps y dentro de presupuesto")
+  g.state="play";var reloj=capa.reloj;capa._process(.5)
+  check(capa.reloj>reloj,"Deriva durante el juego sin actualizar Sky")
+  # Un rayo: dos latidos, alumbra y se apaga.
+  capa.descargar(.4,2);capa.espera=99.;var picos=0;var antes=0.;var sube=false;var maximo=0.
+  for i in 90:
+   capa._process(1./60.);var r:float=capa.relampago;maximo=maxf(maximo,r)
+   if sube and r<antes-.002:picos+=1;sube=false
+   elif r>antes+.002:sube=true
+   antes=r
+  check(picos==2 and maximo>.8 and capa.relampago<.02 and not capa.rayo.visible,"El rayo late dos veces y se apaga (%d, %.2f)"%[picos,maximo])
+  # El arma recoge la luz.
+  var arma=g.vista_suave.material;var luz=g.luz_arma;g.update_view();for i in 30:luz.avanzar(g,1./30.)
+  var quieta:Vector3=arma.get_shader_parameter("luz_base");capa.descargar(0.,0);capa._process(.07);luz.avanzar(g,1./60.);var conrayo:Vector3=arma.get_shader_parameter("luz_base")
+  check(conrayo.x>quieta.x+.1 and quieta.x>.5,"El rayo alumbra el arma (de %.2f a %.2f)"%[quieta.x,conrayo.x])
+  capa.edad=9.;capa._process(.01);luz.focos.fijas=[{"p":cam.global_position+cam.global_basis.x*2.,"c":Color(1.,.43,.13),"r":14.,"k":2.5,"aire":0.,"tiembla":1.,"v":0.,"s":0.}];luz.repaso=0.
+  for i in 40:luz.avanzar(g,1./30.)
+  var l:Vector3=arma.get_shader_parameter("luz_lado");var de:Vector2=arma.get_shader_parameter("luz_de")
+  check(l.x>.3 and l.x>l.z*3. and l.x<1.6 and de.x>.8,"Una pira a la derecha la tiñe de naranja por la derecha (%s, %s)"%[l.snappedf(.01),de.snappedf(.01)])
+  luz.mapa=null
   var player=g.sim.players[1];player.arcade_remate_fx=.5;reloj=capa.reloj;capa._process(.5)
   check(capa.reloj==reloj,"Deriva congelada durante remate")
   player.arcade_remate_fx=0.

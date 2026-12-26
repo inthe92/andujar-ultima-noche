@@ -4,6 +4,7 @@ extends RefCounted
 const Nivel=preload("res://noche/arcade/santuario.gd")
 const DIR="res://noche/arcade/santuario/"
 const UP=Vector3.UP
+const ORILLA="res://noche/arcade/recursos_propios/lava/orilla.webp"
 enum {ROJA,VIEJA,RASILLA,CAL,MADERA,LISO,SILLAR,GRANITO,BRASA}
 const O=Nivel.ORIGEN
 # Silueta de la fachada en la lámina original (2443 px con las alas completas; el pie, en 1861).
@@ -13,6 +14,9 @@ const ANCHO=2443.
 const SILUETA=[[0,958],[53,884],[348,778],[376,772],[404,778],[699,884],[752,958],[816,958],[816,862],[804,832],[822,812],[882,808],[920,780],[951,742],[951,512],[1108,508],[1176,448],[1176,306],[1158,276],[1320,196],[1482,276],[1460,306],[1460,448],[1530,508],[1689,512],[1689,742],[1720,780],[1758,808],[1816,812],[1834,832],[1820,862],[1820,942],[2129,1022],[2286,944],[2443,1022]]
 const CAMPANAS=[[1147,1249,640,830],[1392,1494,640,830],[1280,1359,375,532]]
 const PUERTA=[1218,1422,1690]
+# Cuánto llena cada dibujo de su celda: arbolado y carretas.
+const MEDIDAS=[[.877,.668,.902,.896,.98,.863,.807,.758],[.715,.743,.736,.898,.677,.67]]
+const TIRAS=[[Vector2(-51,-1.5),7.2,Vector2(-26.9,-10.),6.6],[Vector2(-51,10),7.,Vector2(-26.7,14.5),6.6],[Vector2(-46,-19.8),6.8,Vector2(-26.9,-14),6.8],[Vector2(-23.4,-4),6.2,Vector2(-15,-4.6),3.],[Vector2(-23.4,8),6.2,Vector2(-9.5,5.6),3.],[Vector2(-23,-42.4),6.4,Vector2(-9,-34),4.],[Vector2(-9,-34),4.,Vector2(-9.5,-42.8),6.4],[Vector2(14,-9),4.,Vector2(28,-10),4.],[Vector2(14,6.5),4.,Vector2(28,8.4),4.]]
 static func tinta(c:Color,capa:int)->Color:return Color(c,capa/16.)
 static func v(q:Vector2,y:float)->Vector3:return Vector3(q.x+O.x,y,q.y)
 static func uniformes(m:ShaderMaterial,calor):
@@ -28,9 +32,9 @@ static func poner(raiz:Node3D,nombre:String,malla:Mesh,mat:Material):
 static func montar(l)->Node3D:
  var raiz=Node3D.new();raiz.name="Santuario"
  var calor=mapa_calor(l);raiz.set_meta("calor",calor)
- poner(raiz,"Relieve",relieve(l),material(preload("res://noche/arcade/santuario_suelo.gdshader"),calor,{"losas":load(DIR+"losas.png"),"hierba":load(DIR+"hierba.png"),"tierra":load(DIR+"tierra.png"),"granito":load(DIR+"granito.png")}))
+ poner(raiz,"Relieve",relieve(l),material(preload("res://noche/arcade/santuario_suelo.gdshader"),calor,{"losas":load(DIR+"losas.png"),"hierba":load(DIR+"hierba.png"),"tierra":load(DIR+"tierra.png"),"granito":load(DIR+"granito.png"),"orilla":load(ORILLA)}))
  var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
- iglesia(st);arco(st,l);casas(st,l);pretiles(st);menudo(st,l);virgen(st,l);penas(st,l);banderines(st,l)
+ iglesia(st);arco(st,l);casas(st,l);pretiles(st);menudo(st,l);virgen(st,l);penas(st,l);banderines(st,l,TIRAS)
  poner(raiz,"Obra",st.commit(),material(preload("res://noche/arcade/santuario_obra.gdshader"),calor,{"lamina":preload("res://andujar/materiales/tejas.png"),"tablones":preload("res://andujar/materiales/tablones.png"),"sillares":load(DIR+"sillares.webp"),"granito":load(DIR+"granito.png")}))
  var pintada=preload("res://noche/arcade/santuario_fachada.gdshader")
  var z0:float=Nivel.IGLESIA.position.y;var z1:float=Nivel.IGLESIA.end.y;var alto=(PIE-50.)*PX;var y:float=Nivel.ALTO
@@ -41,13 +45,15 @@ static func montar(l)->Node3D:
  st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
  lamina(st,v(Vector2(34.95,z0),y+alto),v(Vector2(34.95,z1),y+alto),v(Vector2(34.95,z1),y),v(Vector2(34.95,z0),y),Rect2(0,0,1,1))
  tex=tex.duplicate();tex.trasera=true;poner(raiz,"FachadaDetras",st.commit(),material(pintada,calor,tex))
- st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
- for c in Nivel.CASAS:
+ fachadas(raiz,l,calor,DIR+"casas.webp")
+ pinturas(raiz,l,calor,pintada);raiz.add_child(monte(l,calor,{"monte":load(DIR+"arboles.webp"),"carretas":load(DIR+"carretas.webp"),"objetos":load(DIR+"objetos.webp")},MEDIDAS));return raiz
+static func fachadas(raiz:Node3D,l,calor,hoja:String):
+ var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for c in l.CASAS:
   var q=Vector2(c[0],c[1]);var h=l.en(q).y;var n=Vector2(sin(c[4]),cos(c[4]));var u=Vector2(n.y,-n.x)*c[2]*.5
   var f=q+n*(c[3]*.5+.02);var k:int=c[5]
-  lamina(st,v(f-u,h+Nivel.CASA_ALTO),v(f+u,h+Nivel.CASA_ALTO),v(f+u,h),v(f-u,h),Rect2((k%2)*.5+.001,(k/2)*.5+.001,.498,.498))
- poner(raiz,"Casas",st.commit(),material(pintada,calor,{"lamina":load(DIR+"casas.webp"),"sillares":load(DIR+"sillares.webp")}))
- pinturas(raiz,l,calor,pintada);raiz.add_child(monte(l,calor));return raiz
+  lamina(st,v(f-u,h+l.CASA_ALTO),v(f+u,h+l.CASA_ALTO),v(f+u,h),v(f-u,h),Rect2((k%2)*.5+.001,(k/2)*.5+.001,.498,.498))
+ poner(raiz,"Casas",st.commit(),material(preload("res://noche/arcade/santuario_fachada.gdshader"),calor,{"lamina":load(hoja),"sillares":load(DIR+"sillares.webp")}))
 # Láminas del interior: retablos, altar mayor con su reja, murales, faroles y paños.
 static func trozo(st,o:Vector3,u:Vector3,alto:float,r:Rect2,tam:Vector2):
  lamina(st,o-u*.5+UP*alto,o+u*.5+UP*alto,o+u*.5,o-u*.5,Rect2(r.position/tam,r.size/tam))
@@ -97,13 +103,13 @@ static func lamina(st,a:Vector3,b:Vector3,c:Vector3,d:Vector3,r:Rect2):
 static func mapa_calor(l)->ImageTexture:
  var im=Image.create(768,768,false,Image.FORMAT_RG8);im.fill(Color(0,1,0))
  for k in l.luces.size():
-  var f=l.luces[k];var p:Vector3=f.p;var r:float=10.5 if f.fuego else 7.5;var fuerza:float=1. if f.fuego else .62
+  var f=l.luces[k];var p:Vector3=f.p;var r:float=f.get("r",10.5 if f.fuego else 7.5);var fuerza:float=f.get("k",1. if f.fuego else .62)
   var fase:float=fmod(k*.381966,.9) if f.fuego else 1.
   for z in range(roundi(p.z-r),roundi(p.z+r)+1):
    for x in range(roundi(p.x-r),roundi(p.x+r)+1):
     var d=Vector2(x-p.x,z-p.z).length()
     if d>=r:continue
-    var q=Vector3(x,l.cota(x,z)+1.,z);var w=fuerza*pow(1.-d/r,1.6)
+    var q=Vector3(x,l.alto(x,z)+1.,z);var w=fuerza*pow(1.-d/r,1.6)
     if d>1.5 and not l.visible(Vector3(p.x,maxf(p.y,q.y),p.z)+(q-p).normalized()*1.4,q):w*=.22
     var a=im.get_pixel(x+60,z+256)
     if w>a.r:im.set_pixel(x+60,z+256,Color(minf(1.,w+a.r*.35),fase,0))
@@ -112,12 +118,12 @@ static func mapa_calor(l)->ImageTexture:
 
 # --- Suelo ---------------------------------------------------------------------
 static func relieve(l)->ArrayMesh:
- var nx:int=Nivel.NX;var nz:int=Nivel.NZ;var ps=PackedVector3Array();var ns=PackedVector3Array();var cs=PackedColorArray();var ix=PackedInt32Array()
+ var nx:int=l.nx;var nz:int=l.nz;var ps=PackedVector3Array();var ns=PackedVector3Array();var cs=PackedColorArray();var ix=PackedInt32Array()
  var suelo=[Color(0,0,0),Color(1,0,0),Color(0,1,0),Color(0,0,1)]
  for j in nz:
   for i in nx:
    var k=j*nx+i;var h=l.cotas
-   ps.append(Vector3(O.x+Nivel.ESQUINA.x+i*Nivel.PASO,h[k],Nivel.ESQUINA.y+j*Nivel.PASO));cs.append(suelo[l.suelos[k]])
+   ps.append(Vector3(O.x+l.esquina.x+i*Nivel.PASO,h[k],l.esquina.y+j*Nivel.PASO));cs.append(suelo[l.suelos[k]])
    ns.append(Vector3(h[k-1 if i else k]-h[k+1 if i<nx-1 else k],Nivel.PASO*2.,h[k-nx if j else k]-h[k+nx if j<nz-1 else k]).normalized())
    if i<nx-1 and j<nz-1:ix.append_array([k,k+1,k+nx,k+1,k+nx+1,k+nx])
  var a=[];a.resize(Mesh.ARRAY_MAX);a[Mesh.ARRAY_VERTEX]=ps;a[Mesh.ARRAY_NORMAL]=ns;a[Mesh.ARRAY_COLOR]=cs;a[Mesh.ARRAY_INDEX]=ix
@@ -318,16 +324,17 @@ static func disco(st,c:Vector3,r:float,col:Color):
  st.set_color(col);st.set_uv(Vector2.ZERO)
  for i in 14:
   for k in [-1,i,i+1]:st.add_vertex(c if k<0 else c+Vector3(0,sin(TAU*k/14.)*r,cos(TAU*k/14.)*r))
-static func casas(st,l):
+static func casas(st,l,de_piedra:=-1):
  var cal=tinta(Color("efe4d6"),CAL)
- for c in Nivel.CASAS:
-  var q=Vector2(c[0],c[1]);var y=l.en(q).y;var h:float=y+Nivel.CASA_ALTO;var n=Vector2(sin(c[4]),cos(c[4]));var u=Vector2(n.y,-n.x);var a:float=c[2]*.5;var d:float=c[3]*.5
+ for c in l.CASAS:
+  var q=Vector2(c[0],c[1]);var y=l.en(q).y;var h:float=y+l.CASA_ALTO;var n=Vector2(sin(c[4]),cos(c[4]));var u=Vector2(n.y,-n.x);var a:float=c[2]*.5;var d:float=c[3]*.5
   # UV de la cal y la teja: metros entre lo que cubre su lámina.
-  var pared=func(p0:Vector2,p1:Vector2,y0:float,y1:float,col:Color):
+  var pared=func(p0:Vector2,p1:Vector2,y0:float,y1:float,col:Color,k:=1.):
    st.set_color(col);var w=p0.distance_to(p1)
-   for t in [[p0,y1,0.],[p1,y1,w],[p1,y0,w],[p0,y1,0.],[p1,y0,w],[p0,y0,0.]]:st.set_uv(Vector2(t[2]+p0.x,-t[1])/3.2);st.add_vertex(v(t[0],t[1]))
-  for par in [[q+u*a+n*d,q+u*a-n*d],[q+u*a-n*d,q-u*a-n*d],[q-u*a-n*d,q-u*a+n*d]]:pared.call(par[0],par[1],y-3.,h,cal)
-  pared.call(q-u*a+n*d,q+u*a+n*d,y-4.,y+.01,tinta(Color(.62,.6,.58),CAL))
+   for t in [[p0,y1,0.],[p1,y1,w],[p1,y0,w],[p0,y1,0.],[p1,y0,w],[p0,y0,0.]]:st.set_uv(Vector2(t[2]+p0.x,-t[1])*k/3.2);st.add_vertex(v(t[0],t[1]))
+  var muro=cal if c[5]!=de_piedra else tinta(Color(1.06,.98,1.04),SILLAR);var k=1. if c[5]!=de_piedra else 3.2
+  for par in [[q+u*a+n*d,q+u*a-n*d],[q+u*a-n*d,q-u*a-n*d],[q-u*a-n*d,q-u*a+n*d]]:pared.call(par[0],par[1],y-3.,h,muro,k)
+  pared.call(q-u*a+n*d,q+u*a+n*d,y-4.,y+.01,tinta(Color(.60,.52,.50),SILLAR),3.2)
   # Dos aguas con la cumbrera paralela a la calle; hastiales de cal.
   var cumbre=h+d*.42;var vu=.5
   for s in [-1.,1.]:
@@ -337,8 +344,8 @@ static func casas(st,l):
    var uv=[Vector2(0,0),Vector2((a+.3)*2./4.2,0),Vector2((a+.3)*2./4.2,-largo/3.8),Vector2(0,-largo/3.8)]
    for i in [0,1,2,0,2,3]:st.set_uv(uv[i]);st.add_vertex(e[i])
    plano(st,e[0],e[1],e[1]-UP*.12,e[0]-UP*.12,tinta(Color("6b3423"),LISO))
-   st.set_color(cal);var g=[v(q+u*a*s+n*d,h),v(q+u*a*s-n*d,h),v(q+u*a*s,cumbre)]
-   for p in g:st.set_uv(Vector2(p.x+p.z,-p.y)/3.2);st.add_vertex(p)
+   st.set_color(muro);var g=[v(q+u*a*s+n*d,h),v(q+u*a*s-n*d,h),v(q+u*a*s,cumbre)]
+   for p in g:st.set_uv(Vector2(p.x+p.z,-p.y)*k/3.2);st.add_vertex(p)
   var ch=q+u*a*.55-n*d*.4;bloque(st,ch,Vector2(.36,.36),-c[4],h,cumbre+1.1,tinta(Color("e4d8c8"),LISO));bloque(st,ch,Vector2(.46,.46),-c[4],cumbre+1.1,cumbre+1.24,tinta(Color("7a4632"),LISO))
 static func pretiles(st):
  var y:float=Nivel.ALTO
@@ -352,7 +359,7 @@ static func pretiles(st):
   for i in range(1,n):bloque(st,p[0]+u*(m*2.*i/n)+fuera*.35,Vector2(.55,.35),g,-3.,y-.5,tinta(Color(.84,.82,.8),SILLAR),tinta(Color(1.,.98,.95),GRANITO))
   for e in [p[0],p[1]]:bloque(st,e,Vector2(.42,.42),g,-3.,y+1.25,tinta(Color(.98,.95,.92),SILLAR),tinta(Color(1.05,1.02,.98),GRANITO))
 static func menudo(st,l):
- for q in Nivel.HORNACINAS:
+ for q in l.HORNACINAS:
   var y=l.en(q).y;var s=-signf(q.y+.6)
   bloque(st,q,Vector2(.42,.42),0.,y-1.,y+1.,tinta(Color(1.,.97,.93),GRANITO));bloque(st,q,Vector2(.52,.5),0.,y+1.,y+1.1,tinta(Color(1.08,1.04,1.),GRANITO))
   bloque(st,q-Vector2(0,s*.16),Vector2(.42,.24),0.,y+1.1,y+2.2,tinta(Color(1.,.97,.93),GRANITO))
@@ -360,11 +367,14 @@ static func menudo(st,l):
   bloque(st,q,Vector2(.54,.52),0.,y+2.1,y+2.28,tinta(Color(1.08,1.04,1.),GRANITO));bloque(st,q,Vector2(.26,.26),0.,y+2.28,y+2.5,tinta(Color(1.,.97,.93),GRANITO))
   plano(st,v(q+Vector2(-.29,s*.09),y+2.08),v(q+Vector2(.29,s*.09),y+2.08),v(q+Vector2(.29,s*.09),y+1.12),v(q+Vector2(-.29,s*.09),y+1.12),tinta(Color("8a1c08"),BRASA))
   for e in [-.18,.02,.2]:vela(st,v(q+Vector2(e,s*.25),y+1.1),.16+absf(e)*.6)
- var hierro=tinta(Color("24201e"),LISO)
- for q in Nivel.FAROLAS:
-  var y=l.en(q).y
-  bloque(st,q,Vector2(.13,.13),0.,y-.6,y+.7,hierro);bloque(st,q,Vector2(.055,.055),0.,y+.7,y+3.7,hierro)
-  bloque(st,q,Vector2(.15,.15),.4,y+3.7,y+4.12,tinta(Color(1.,.62,.2),BRASA));bloque(st,q,Vector2(.22,.22),.4,y+4.12,y+4.2,hierro);bloque(st,q,Vector2(.11,.11),.4,y+4.2,y+4.38,hierro)
+# La farola de las Ollerías, la misma lámina que en la ciudad.
+static func farolas(raiz:Node3D,l,alto:=4.3):
+ var mat=StandardMaterial3D.new();mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;mat.billboard_mode=BaseMaterial3D.BILLBOARD_FIXED_Y;mat.billboard_keep_scale=true
+ mat.albedo_texture=load("res://noche/arcade/recursos_propios/FarolaOllerias2D.png");mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR;mat.alpha_scissor_threshold=.4;mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+ var quad=QuadMesh.new();quad.size=Vector2(alto*168./823.,alto);quad.material=mat
+ var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=quad;mm.instance_count=l.FAROLAS.size()
+ for k in l.FAROLAS.size():mm.set_instance_transform(k,Transform3D(Basis(),l.en(l.FAROLAS[k],alto*.5-.08)))
+ var m=MultiMeshInstance3D.new();m.name="Farolas";m.multimesh=mm;m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;raiz.add_child(m)
 # Figura de bulto, a torno. Espera a su lámina: el sitio y el tamaño ya son los suyos.
 static func virgen(st,l):
  var q:Vector2=Nivel.VIRGEN;var y=l.en(q).y
@@ -385,10 +395,10 @@ static func torno(st,o:Vector3,perfil:Array,n:int,col:Color,chato:float):
    for k in [[j+1,i],[j+1,i+1],[j,i+1],[j,i]]:
     var a=TAU*k[1]/n;var r:float=perfil[k[0]][0]*(1.+.07*cos(a*7.)*float(n>12));p.append(o+Vector3(cos(a)*r*chato,perfil[k[0]][1],sin(a)*r))
    for k in [0,1,2,0,2,3]:st.set_uv(Vector2(p[k].z,-p[k].y));st.add_vertex(p[k])
-static func penas(st,l):
- for r in Nivel.PENAS:
+static func penas(st,l,tono:=Color(1.12,1.08,1.02)):
+ for r in l.PENAS:
   var c=Vector2(r[0],r[1]);var o=l.en(c);var rng=RandomNumberGenerator.new();rng.seed=hash(c)
-  st.set_color(tinta(Color(1.12,1.08,1.02)*rng.randf_range(.86,1.08),GRANITO))
+  st.set_color(tinta(tono*rng.randf_range(.86,1.08),GRANITO))
   var aro=[]
   for j in 4:
    var fila=[];var y=[-.6,.35,.78,1.][j];var k=[1.05,1.,.74,.36][j]
@@ -401,8 +411,8 @@ static func penas(st,l):
   for i in range(1,8):
    for p in [aro[3][0],aro[3][i],aro[3][i+1]]:st.add_vertex(p)
 # Banderines de la romería: verde y blanco entre las casas y en el campamento.
-static func banderines(st,l):
- for t in [[Vector2(-51,-1.5),7.2,Vector2(-26.9,-10.),6.6],[Vector2(-51,10),7.,Vector2(-26.7,14.5),6.6],[Vector2(-46,-19.8),6.8,Vector2(-26.9,-14),6.8],[Vector2(-23.4,-4),6.2,Vector2(-15,-4.6),3.],[Vector2(-23.4,8),6.2,Vector2(-9.5,5.6),3.],[Vector2(-23,-42.4),6.4,Vector2(-9,-34),4.],[Vector2(-9,-34),4.,Vector2(-9.5,-42.8),6.4],[Vector2(14,-9),4.,Vector2(28,-10),4.],[Vector2(14,6.5),4.,Vector2(28,8.4),4.]]:
+static func banderines(st,l,lista:Array):
+ for t in lista:
   var a=l.en(t[0],t[1]);var b=l.en(t[2],t[3]);var n=int(a.distance_to(b)/.85);var ant=a
   for i in range(1,n+1):
    var f=float(i)/n;var p=a.lerp(b,f)-UP*sin(PI*f)*a.distance_to(b)*.06
@@ -411,20 +421,21 @@ static func banderines(st,l):
     st.set_color(tinta([Color("1f7a3c"),Color("d8d0c0"),Color("7a1420")][i%3],LISO));st.set_uv(Vector2.ZERO)
     for w in [ant.lerp(p,.12),ant.lerp(p,.88),ant.lerp(p,.5)-UP*.62]:st.add_vertex(w)
    ant=p
-static func monte(l,calor)->MultiMeshInstance3D:
+static func monte(l,calor,hojas:Dictionary,medidas:Array,interior:=true,dibujo:=[0,1,2,3,4,5,6,7])->MultiMeshInstance3D:
  var piezas=[]
  var k=0
- for r in Nivel.ARBOLES+Nivel.MATAS.map(func(m):return [m[0],m[1],m[2],1.5+.5*fmod(absf(m[0]*.37+m[1]*.61),1.)]):
+ for r in l.ARBOLES+l.MATAS.map(func(m):return [m[0],m[1],m[2],1.5+.5*fmod(absf(m[0]*.37+m[1]*.61),1.)]):
   # La celda es cuadrada y el árbol la llena casi a lo ancho.
-  var lado:float=r[3]/[.877,.668,.902,.896,.98,.863,.807,.758][r[2]]
-  piezas.append([Vector2(r[0],r[1]),Vector2(lado,lado),0,r[2],1. if r[2]!=5 else .3])
- for r in Nivel.CARRETAS:
-  var lado:float=r[3]/[.715,.743,.736,.898,.677,.67][r[2]];piezas.append([Vector2(r[0],r[1]),Vector2(lado,lado),1,r[2],0.])
+  var celda:int=dibujo[r[2]];var lado:float=r[3]/medidas[0][celda]
+  piezas.append([Vector2(r[0],r[1]),Vector2(lado,lado),0,celda,1. if celda!=5 else .3])
+ for r in l.CARRETAS:
+  var lado:float=r[3]/medidas[1][r[2]];piezas.append([Vector2(r[0],r[1]),Vector2(lado,lado),1,r[2],0.])
  # Dentro de la iglesia: lámparas de rueda, candelabros, un banco roto y dos escombros.
- for q in Nivel.LAMPARAS:piezas.append([Vector2(q[0],q[1]),Vector2(3.5,3.94),2,0,0.,q[2]])
- for q in Nivel.ENSERES:piezas.append([Vector2(q[0],q[1]),Vector2(q[3],q[3]*1.125),2,q[2],0.])
+ if interior:
+  for q in l.LAMPARAS:piezas.append([Vector2(q[0],q[1]),Vector2(3.5,3.94),2,0,0.,q[2]])
+  for q in l.ENSERES:piezas.append([Vector2(q[0],q[1]),Vector2(q[3],q[3]*1.125),2,q[2],0.])
  var quad=QuadMesh.new();quad.size=Vector2.ONE
- quad.material=material(preload("res://noche/arcade/santuario_monte.gdshader"),calor,{"monte":load(DIR+"arboles.webp"),"carretas":load(DIR+"carretas.webp"),"objetos":load(DIR+"objetos.webp")})
+ quad.material=material(preload("res://noche/arcade/santuario_monte.gdshader"),calor,hojas)
  var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_custom_data=true;mm.mesh=quad;mm.instance_count=piezas.size()
  for p in piezas:
   mm.set_instance_transform(k,Transform3D(Basis.from_scale(Vector3(p[1].x,p[1].y,1.)),l.en(p[0],p[5] if p.size()>5 else (-.12 if p[2]<2 else -.02))))

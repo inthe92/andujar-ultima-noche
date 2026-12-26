@@ -549,6 +549,7 @@ func monsters(dt):
 		if e.get("presenta",false) and e.life>0:continue
 		Behavior.tick(e,dt)
 		if e.life<=0:
+			if e.has("brote"):arcade.caldera.caer(self,e)
 			if arcade and e.get("brutal_flota",0.)>0.:
 				# La criatura aérea pierde altura durante su animación de caída.
 				e.vy-=dt*21.5
@@ -561,6 +562,10 @@ func monsters(dt):
 			if e.dead<=0:
 				if e.get("parasitos",false):parasitos.liberar(self,e)
 				enemies.erase(e)
+			continue
+		# Saliendo de la lava: ni piensa ni pisa hasta caer en tierra.
+		if e.has("brote"):
+			arcade.caldera.mover(self,e)
 			continue
 		if arcade and e.get("jefe_stun",0.)>0.:
 			e.jefe_stun=maxf(0.,e.jefe_stun-dt)

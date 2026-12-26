@@ -82,7 +82,7 @@ func empieza_ola(sim,d,p):
  # Ni al lado ni en la otra punta.
  sitios.sort_custom(func(a,b):return absf(a.distance_to(p.p)-45.)<absf(b.distance_to(p.p)-45.))
  objeto={"p":sitios[d.rng.randi()%mini(4,sitios.size())]}
- d.anuncio="¡BOMBA INFERNAL EN %s!  SIGUE LA LUZ"%("EL CERRO" if d.al_aire else "LOS TEJADOS");d.aviso=4.
+ d.anuncio="¡BOMBA INFERNAL EN %s!  SIGUE LA LUZ"%("LOS TEJADOS" if d.campo==null else d.campo.SITIO);d.aviso=4.
 func recoger(d,p):
  objeto={};p.arcade_bomba=1;proxima=(maxi(proxima,d.ronda)+CADA) if mejora(d)>0 else NUNCA;p.collect+=1
  d.anuncio="¡BOMBA INFERNAL!  DETÓNALA CUANDO QUIERAS";d.aviso=3.;sonidos.append(["grito",-6.,.5])
@@ -131,7 +131,7 @@ func apuntar(sim,d):
   var medio=centro(d);var c=(mira-medio)*Vector3(1,0,1)
   mira=medio+c.limit_length(62. if d.al_aire else 125.)
  var techo:int=-1 if d.bajo_techo() else d.tejados.en(d.tejados.xy(mira))
- var pide=Vector3(mira.x,d.tejados.suelo(techo,d.tejados.xy(mira)) if techo>=0 else (l.surface(mira.x,mira.z,0.) if d.al_aire else 0.),mira.z)
+ var pide=Vector3(mira.x,d.tejados.suelo(techo,d.tejados.xy(mira)) if techo>=0 else (l.alto(mira.x,mira.z) if d.al_aire else 0.),mira.z)
  if techo>=0 or l.blocked(pide,.9):
   var id:int=red.get_closest_point(pide)
   if id<0 or not (d.nodos_aparicion.has(id) or (not d.bajo_techo() and d.tejados.nodos.has(id))):return
@@ -232,7 +232,7 @@ func avanzar_onda(sim,d,p):
  if t<aerea:return
  fase="";t=0.;radio_onda=0.
  if saltadas.size()>1:d.anuncio="¡%d OLEADAS ARRASADAS!  %d DEMONIOS"%[saltadas.size(),caidos]
- else:d.anuncio=("¡EL CERRO ARRASADO!" if d.al_aire else "¡ANDÚJAR ARRASADA!")+("  %d DEMONIOS"%caidos if caidos>0 else "")
+ else:d.anuncio=("¡ANDÚJAR ARRASADA!" if d.campo==null else "¡%s ARRASADO!"%d.campo.SITIO)+("  %d DEMONIOS"%caidos if caidos>0 else "")
  d.aviso=3.
 # Las oleadas que vienen también caen, con sus jefes. La última misa se pelea.
 func arrasar(sim,d,p):

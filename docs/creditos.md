@@ -94,13 +94,16 @@ Doce iconos de mejoras, la bala perseguidora y el fondo de La Taberna, generados
 Nodriza, Serpiente, Atlantes, Decapitado, Egilona, Comediante, Bruja, Bandolero del Olivo, Santa Compaña, Ánima, sus proyectiles y el fondo del archivo, generados por Sebastián con Gemini para Andoomjar y recortados con `tools/preparar_leyendas.py`. Las láminas completas permanecen locales. La nana de caja de música es una síntesis propia, sin grabaciones de terceros. Las historias y sus fuentes están en [leyendas.md](leyendas.md).
 
 ### Bomba Infernal y propulsores
-La bomba «Recuerdo de Andújar», su icono y las placas naranja y azul de los propulsores proceden de láminas suministradas por Sebastián, preparadas con `tools/importar_bomba_atomica.py` y `tools/importar_plataformas.py`. Las láminas completas permanecen locales. El hongo, el fuego y el mar de lava son shaders propios.
+La bomba «Recuerdo de Andújar», su icono y las placas naranja y azul de los propulsores proceden de láminas suministradas por Sebastián, preparadas con `tools/importar_bomba_atomica.py` y `tools/importar_plataformas.py`. Las láminas completas permanecen locales. El hongo y el fuego son shaders propios.
 
 ### Ciudad, piras y estatua
 Monumentos, tejas, tablones, suelos, piedra de San Miguel, llamas, piras, ajusticiados y las ocho vistas del fraile del parque, generados por Sebastián con Gemini para Andoomjar. Se preparan con `tools/importar_monumentos.py`, `tools/importar_suelos.py`, `tools/importar_piedra.py` y `tools/importar_piras.py`. La estatua, su pedestal y la valla siguen fotos tomadas por Sebastián. Las láminas completas y las fotos permanecen locales.
 
 ### Mapa del Santuario
 Fachada, casas de cofradías, arbolado, carretas, altar mayor, reja, retablos, murales, faroles, lámpara, candelabros, banco, escombros y paños, generados por Sebastián con Gemini para Andoomjar y preparados con `tools/importar_santuario.py`. Las láminas completas permanecen locales. Losas, hierba, tierra y granito se dibujan por fórmula con esa misma herramienta. Los carteles de elegir mapa son capturas del propio juego. El edificio y el cerro se modelaron de cero; las fotografías consultadas como referencia no se incluyen.
+
+### Mapa del Puente Romano, lava y cielo
+Sillares, calzada, arena, arbolado de ribera, noria y objetos, casas, cartel del mapa, lava y salpicaduras, cielo, nubarrones, rayos y Sierra en llamas, generados por Sebastián con Gemini para Andoomjar y preparados con `tools/importar_puente.py`, `tools/importar_lava.py` y `tools/importar_cielo.py`. Las láminas completas permanecen locales. El puente se modeló de cero; las fotografías consultadas como referencia no se incluyen.
 
 ### Arsenal visual propio
 Ilustraciones de primera persona suministradas por Sebastián para pistola, escopeta, motosierra, fusil, escopeta doble, desbrozadora infernal y lanzacohetes de arcade; recortes y animaciones de presentación del videojuego. Las ocho perspectivas de las seis armas recogibles proceden también de la hoja de sprites suministrada por Sebastián. Los originales completos permanecen locales. Los demás sprites del arsenal publicado y los sonidos libres mantienen su atribución BSD Freedoom.

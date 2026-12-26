@@ -31,9 +31,12 @@ static var semilla:=0 # la que comparten las pantallas de una misma partida; 0, 
 var victoria:=false
 var iglesia:=false
 var mirada_mapa:=0.
+var mapa:="plaza"
+var campo=null # el nivel, si es un mapa de fuera de la ciudad
 var al_aire:=false # la última ola se juega sin techo (mapas con cuestas)
 var abrir_iglesia:Callable
 # Lo que depende de estar encerrado entre cuatro paredes, no de que sea el final.
+func ultima()->String:return "LA ÚLTIMA MISA" if campo==null else campo.ULTIMA
 func bajo_techo()->bool:return iglesia and not al_aire
 var intervalo:=1.
 var lote:=1
@@ -77,6 +80,7 @@ var presentacion=preload("res://noche/arcade/presentacion.gd").new()
 var leyendas=preload("res://noche/arcade/leyendas.gd").new()
 var infierno=preload("res://noche/arcade/infierno_balas.gd").new()
 var grietas=preload("res://noche/arcade/grietas.gd").new()
+var caldera=preload("res://noche/arcade/caldera.gd").new()
 var zonas=preload("res://noche/arcade/zonas.gd").new()
 var tejados=preload("res://noche/arcade/tejados.gd").new()
 var naranjos=preload("res://noche/arcade/naranjos.gd").new()
@@ -90,7 +94,7 @@ func preparar(sim):
  if semilla==0:rng.randomize()
  else:rng.seed=semilla
  demonios.cargar()
- leyendas.limpiar();leyendas.barajar(rng);infierno.limpiar();grietas.limpiar()
+ leyendas.limpiar();leyendas.barajar(rng);infierno.limpiar();grietas.limpiar();caldera.limpiar()
  sim.enemies.clear()
  sim.bolts.clear()
  sim.drops.clear()
@@ -102,12 +106,13 @@ func preparar(sim):
  if l.tejados==null:tejados.preparar(l)
  else:tejados=l.tejados
  al_aire=l.get("ladera")==true
+ campo=l if al_aire else null;mapa=l.ID if al_aire else "plaza"
  if al_aire:mirada_mapa=l.mirada
  natal=l.arranque if al_aire else Vector3(-38,0,72) # Plaza de España: 14 m libres alrededor
  var origin=l.nodes.get_closest_point(natal)
  if origin<0:return
  natal=l.nodes.get_point_position(origin)
- refrescar_puntos(l)
+ refrescar_puntos(l);caldera.preparar(self,l)
  if al_aire:
   # Cada mapa trae apuntado dónde va lo suyo.
   pickups.repartir(l,puntos)
@@ -255,7 +260,7 @@ func preparar_vecindad(sim,p):
   var cuadro=-2-posmod(floori(p.p.x/2.)*4099+floori(p.p.z/2.),1<<30)
   if cuadro!=ancla_aparicion:ancla_aparicion=cuadro;vecinos_aparicion=tejados.vecinos_de(p.p)
   return
- var suelo=Vector3(p.p.x,sim.level.surface(p.p.x,p.p.z,0.),p.p.z)
+ var suelo=Vector3(p.p.x,sim.level.surface(p.p.x,p.p.z,p.p.y if al_aire else 0.),p.p.z)
  var origen=grafo.get_closest_point(suelo)
  if not nodos_aparicion.has(origen):
   var menor=INF
@@ -399,14 +404,15 @@ func coronar(sim,p,at:Vector3,alias:String,parte:=1.):
  return e
 
 # Un demonio corriente ya listo para pelear.
-func nacer(sim,p,at:Vector3,alias:String):
+func nacer(sim,p,at:Vector3,alias:String,brote:={}):
  sim.add_enemy(at,demonios.ESPECIES[alias].k)
  var e=sim.enemies.back()
  e.arcade=true
  demonios.configurar(e,alias,ronda)
  e.life=roundi(e.life*bendiciones.dureza());e.brutal_dmg=ceili(e.brutal_dmg*bendiciones.pegada())
  botin.marcar(e)
- pentagramas.aparecer(Vector3(at.x,sim.level.surface(at.x,at.z,at.y),at.z),e.get("brutal_radio",.55))
+ if brote.is_empty():pentagramas.aparecer(Vector3(at.x,sim.level.surface(at.x,at.z,at.y),at.z),e.get("brutal_radio",.55))
+ else:caldera.echar(sim,e,brote)
  e.delay=.6+rng.randf()*.7
  e.last_seen=p.p
  e.memory=60.
@@ -429,7 +435,7 @@ func vigilar_rezagados(sim,p,dt):
   if e.get("arcade_held",false):
    if sim.players.values().any(func(q):return e.id==q.get("arcade_escudo",-1)):continue
    e.arcade_held=false;e.delay=maxf(e.delay,.7)
-  if e.get("jefe_stun",0.)>0.:continue # conservar el remate temporal
+  if e.get("jefe_stun",0.)>0. or e.has("brote"):continue # conservar el remate temporal
   var at:Vector3=e.p
   p=Coop.cerca(sim,at,p)
   var invalido=not at.is_finite()
@@ -476,7 +482,15 @@ func destino_rezagado(sim,p,e)->Vector3:
  var radio=maxf(.54,minf(.80,float(e.get("brutal_radio",.54))))
  return seleccionar_cercano(sim,p,radio,e.get("jefe_arcade",false),true,e.id)
 
+# Donde el río es de lava, meter los pies quema.
+func lava(sim,dt:float):
+ if campo==null or not campo.doble:return
+ for p in sim.players.values():
+  if p.hp<=0:continue
+  p.arcade_quema=maxf(0.,float(p.get("arcade_quema",0.))-dt)
+  if p.arcade_quema<=0. and campo.arde(p.p):p.arcade_quema=.5;sim.wound(p,9,Vector3(sin(p.dir.x),0,-cos(p.dir.x)))
 func actualizar(sim,dt):
+ lava(sim,dt)
  var p=Coop.guia(sim,self,dt)
  if p==null:return
  gentio=Coop.horda(sim);aguante_jefe=Coop.jefe(sim)
@@ -525,14 +539,14 @@ func actualizar(sim,dt):
     # La ruta es libre: tras la 19 se pasa directamente a San Miguel
     # desde cualquier calle, sin obligar a atravesar la ciudad.
     if not abrir_iglesia.is_valid() or not abrir_iglesia.call():
-     anuncio="PREPARANDO LA ÚLTIMA MISA";aviso=1.5;return
+     anuncio="PREPARANDO "+ultima();aviso=1.5;return
     iglesia=true
    empezar(p)
    for q in sim.players.values():
     if not is_same(q,p):bendiciones.empieza_ola(q);q.brush_spares=mini(2,q.brush_spares+1)
    bomba.empieza_ola(sim,self,p)
    if iglesia and ronda==FINAL_OLA:
-    anuncio="OLEADA 20 · LA ÚLTIMA MISA";aviso=4.
+    anuncio="OLEADA 20 · "+ultima();aviso=4.
 
   return
  siguiente-=dt
@@ -563,13 +577,14 @@ func actualizar(sim,dt):
  var creados=0
  var pesados=sim.enemies.filter(func(e):return e.life>0 and e.get("brutal","")=="cofrade_maza").size()
  for i in cantidad:
-  var at=punto(sim,p)
+  var brote=caldera.elegir(sim,self,p)
+  var at:Vector3=punto(sim,p) if brote.is_empty() else brote.a
   if at==Vector3.INF:fallos_spawn+=1;break
   fallos_spawn=0
   var brutal=demonios.elegir(ronda,pendientes,rng,false,pesados)
   if brutal.is_empty():fallos_spawn+=1;break
   if brutal=="cofrade_maza":pesados+=1
-  var e=nacer(sim,p,at,brutal)
+  var e=nacer(sim,p,at,brutal,brote)
   # Preservar la mezcla de contacto y disparos, sin medallas ni ramos.
   if brutal!="cofrade_maza" and not e.arcade_especial:
    var lanzador=pendientes%9==0 or pendientes%7==0

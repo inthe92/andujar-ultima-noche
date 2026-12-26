@@ -1,29 +1,19 @@
-extends RefCounted
-## Segundo mapa del Arcade: el Santuario de la Virgen de la Cabeza sobre su cerro.
+extends "res://noche/arcade/terreno.gd"
+## Cuarto mapa del Arcade: el Santuario de la Virgen de la Cabeza sobre su cerro.
 ## No es una maqueta a escala: guarda lo que se reconoce (plaza con casas de
 ## cofradías, arco, calzada, fachada con espadaña, carretas, carretera en S y la
 ## Virgen de la Paz) en un circuito en ocho con tres subidas.
 ## Es sólo la partida: suelo, choques, visión y caminos. Lo que se ve está en
 ## santuario_obra.gd y lee estas mismas tablas.
-const UP=Vector3.UP
-const ORIGEN=Vector3(300,0,0) # lejos de la ciudad, que se oculta
-const CENTRO=Vector2(300,0)
 const BOUNDS=Rect2(236,-52,128,104)
-const BRIDGE=Rect2()
-const NOMBRE="SANTUARIO"
-var ladera:=true # hay cuestas: el suelo no está a cota cero
-var aceras: # quien pregunta por la acera quiere la cota
- get:return self
+const ID="santuario"
+const NOMBRE="EL SANTUARIO"
+const ULTIMA="LA ÚLTIMA MISA"
+const SITIO="EL CERRO"
+const AVISOS=["¡AL SANTUARIO!","¡A LAS CARRETAS!"]
 const ALTO=10. # cota de la explanada
-# --- Relieve: malla regular, la misma que se dibuja ---------------------------
-const PASO=1.5
-const ESQUINA=Vector2(-72,-60)
-const NX=97
-const NZ=81
-const CORTE=-13. # hasta aquí baja el cantil
-const PENDIENTE=1.05 # metros por metro que se suben andando
+# --- Relieve ------------------------------------------------------------------
 # Caminos: medio ancho, caída lateral, suelo y puntos (x,z,cota).
-enum {HIERBA,LOSA,TIERRA,ASFALTO}
 const CAMINOS=[
  [4.6,4.5,ASFALTO,[Vector3(-34,20,0),Vector3(-26,34,0),Vector3(-12,40,1.0),Vector3(6,40,2.8),Vector3(24,38,5.),Vector3(37,34,7.4),Vector3(43,28,9.3),Vector3(42,23,10.)]],
  [4.4,4.5,TIERRA,[Vector3(-36,-14,0),Vector3(-30,-27,.9),Vector3(-16,-33,1.4),Vector3(4,-34,1.8),Vector3(20,-36,4.6),Vector3(36,-36.5,7.4),Vector3(45,-32,9.2),Vector3(46,-26,10.)]],
@@ -110,61 +100,6 @@ const BARRILES=[Vector2(-47,0),Vector2(-34,-13),Vector2(-32,16),Vector2(-24,-36)
 const COFRES=[Vector2(-50,-12),Vector2(-49,14),Vector2(-29,-19),Vector2(-24.5,-39),Vector2(10,-42),Vector2(11,-13),Vector2(11,12),Vector2(32,-13),Vector2(32,12),Vector2(53.6,7),Vector2(47,-12.4),Vector2(-8,19),Vector2(-20,42),Vector2(49,28.6)]
 const BOMBAS=[Vector2(47,2),Vector2(-6.5,20),Vector2(-24,-31),Vector2(53,-20),Vector2(-31,35.5)]
 
-# Lo que el director esperaría de los tejados de la ciudad, aquí en llano.
-class SinTejados extends RefCounted:
- var nivel=null
- var subidas:Array=[]
- var nodos:Dictionary={}
- var de:WeakRef
- var mapa:
-  get:return de.get_ref()
- static func xy(p:Vector3)->Vector2:return Vector2(p.x,p.z)
- func en(_q)->int:return -1
- func suelo(_i,q:Vector2)->float:return mapa.cota(q.x,q.y)
- func sobre(_p)->bool:return false
- func vecinos_de(_p)->Array:return []
- func desatascar(_p):pass
- func colocar_subidas(_a,_b,_c):pass
- func normal_en(p:Vector3)->Vector3:return mapa.normal(p.x,p.z)
- func rincones(_n:int,llega:=false)->Array:return mapa.sitios(BOMBAS) if llega else []
- func montar(parent:Node3D,_calor):
-  if parent.has_node("SubidasSantuario"):return
-  var raiz=Node3D.new();raiz.name="SubidasSantuario";parent.add_child(raiz)
-  for s in subidas:preload("res://noche/arcade/impulsos.gd").plataforma(raiz,s.p,true,atan2(s.v.x,s.v.z))
-
-var cotas:=PackedFloat32Array()
-var suelos:=PackedByteArray()
-var cajas:Array=[] # [cx,cz,cos,sen,medio x,medio z,y0,y1,redondeo,tapa la vista]
-var celdas:Dictionary={}
-var nodes=AStar3D.new()
-var cells:Dictionary={} # paredes en tramos, para las manchas de sangre
-var arranque:Vector3
-var mirada:=0.
-var entrada_final:Vector3
-var rings:Array=[]
-var edges:Array=[]
-var cuts:Array=[]
-var trees:Array=[]
-var fires:Array=[]
-var bells:Array=[]
-var supplies:Array=[]
-var bot_points:Array[Vector3]=[]
-var tejados:=SinTejados.new()
-var saltos:Array=[]
-var arcade_limite_z=INF
-var arcade_limite_perfil:=PackedVector2Array()
-var has_roof=false
-var has_props=false
-# Vacíos: los lee quien prepara una partida de ciudad.
-var SUPPLIES:Array=[]
-var STARTS:Array=[]
-var enemies:Array=[]
-var reachable:Array=[]
-var decorado:Array=[]
-var luces:Array=[] # {"p","fuego"}: focos fijos del mapa
-var fuegos:Array=[]
-
-static func xy(p:Vector3)->Vector2:return Vector2(p.x,p.z)
 func _init():
  tejados.de=weakref(self)
  arranque=Vector3(INICIO.x+ORIGEN.x,0,INICIO.y);mirada=atan2(16.6,-6.4);entrada_final=Vector3(36.4+ORIGEN.x,ALTO,PUERTA_Z)
@@ -172,96 +107,25 @@ func _init():
  relieve()
  poner_choques()
  vestir()
+ for q in HORNACINAS:luces.append({"p":en(q,1.4),"fuego":false})
  make_nav()
  preparar_saltos()
  plano()
 
+func remate(p:Vector2,h:float,s:int)->Array:
+ return [ALTO,LOSA] if EXPLANADA.grow(.01).has_point(p) else [h,s]
 # --- Suelo ---------------------------------------------------------------------
 # Contorno del peñasco: 1 dentro, 0 en el filo.
-static func margen(x:float,z:float)->float:
+func margen(x:float,z:float)->float:
  var a=atan2(z,x)
  var r=pow(pow(absf(x)/64.,3.)+pow(absf(z)/50.,3.),1./3.)
  return 1.-r-.012*sin(a*9.+1.)-.008*sin(a*21.)
-static func natural(x:float,z:float)->float:
+func natural(x:float,z:float)->float:
  var d=Vector2((x-30.)/42.,(z+1.)/38.).length()
  var h=ALTO*.93*(1.-smoothstep(.42,1.,d))
  return h+(sin(x*.31+z*.17)*.30+sin(x*.13-z*.41)*.24)*smoothstep(-20.,-8.,x)
-func relieve():
- cotas.resize(NX*NZ);suelos.resize(NX*NZ)
- for j in NZ:
-  for i in NX:
-   var p=ESQUINA+Vector2(i,j)*PASO;var h=natural(p.x,p.y);var s=HIERBA;var peso=.45
-   for r in RELLANOS:
-    var fuera=p.distance_to(p.clamp(r[0].position,r[0].end))
-    if fuera>=r[2]:continue
-    var w=1.-smoothstep(0.,r[2],fuera);h=lerpf(h,r[1],w)
-    if w>peso:s=r[3]
-   # El último camino manda: la calzada pisa a los demás en los cruces.
-   for c in CAMINOS:
-    var cerca=INF;var alto=0.
-    for k in c[3].size()-1:
-     var a:Vector3=c[3][k];var b:Vector3=c[3][k+1];var ab=Vector2(b.x-a.x,b.y-a.y)
-     var t=clampf((p-Vector2(a.x,a.y)).dot(ab)/ab.length_squared(),0.,1.)
-     var d=p.distance_to(Vector2(a.x,a.y)+ab*t)
-     if d<cerca:cerca=d;alto=lerpf(a.z,b.z,t)
-    if cerca>=c[0]+c[1]:continue
-    var w=1.-smoothstep(c[0],c[0]+c[1],cerca);h=lerpf(h,alto,w)
-    if cerca<c[0]+.2:s=c[2]
-   if EXPLANADA.grow(.01).has_point(p):h=ALTO;s=LOSA
-   var m=margen(p.x,p.y);h=maxf(h,0.)
-   if m<0.:h=lerpf(h,CORTE,smoothstep(0.,-.085,m));s=HIERBA
-   cotas[j*NX+i]=h;suelos[j*NX+i]=s
-func cota(x:float,z:float)->float:
- var u=(x-ORIGEN.x-ESQUINA.x)/PASO;var v=(z-ESQUINA.y)/PASO
- if u<0. or v<0. or u>=NX-1 or v>=NZ-1:return CORTE
- var i=int(u);var j=int(v);u-=i;v-=j;var k=j*NX+i
- if u+v<1.:return cotas[k]+(cotas[k+1]-cotas[k])*u+(cotas[k+NX]-cotas[k])*v
- return cotas[k+NX+1]+(cotas[k+NX]-cotas[k+NX+1])*(1.-u)+(cotas[k+1]-cotas[k+NX+1])*(1.-v)
-func altura(p:Vector3)->float:return cota(p.x,p.z)
-func normal(x:float,z:float)->Vector3:
- return Vector3(cota(x-.5,z)-cota(x+.5,z),1.,cota(x,z-.5)-cota(x,z+.5)).normalized()
-func en(q:Vector2,alza:=0.)->Vector3:
- return Vector3(q.x+ORIGEN.x,cota(q.x+ORIGEN.x,q.y)+alza,q.y)
-func sitios(lista:Array)->Array:
- var r=[]
- for q in lista:r.append(en(q))
- return r
-
-# --- Choques -------------------------------------------------------------------
-func caja(c:Vector2,medio:Vector2,giro:float,y0:float,y1:float,radio:=0.,opaca:=true):
- var k=cajas.size();c.x+=ORIGEN.x
- cajas.append([c.x,c.y,cos(giro),sin(giro),medio.x,medio.y,y0,y1,radio,opaca])
- if radio==0. and y1-y0>1.6:fachadas(c,medio,giro,y0,y1)
- var lejos=medio.length()+radio+1.3
- for ix in range(floori((c.x-lejos)/4.),floori((c.x+lejos)/4.)+1):
-  for iz in range(floori((c.y-lejos)/4.),floori((c.y+lejos)/4.)+1):
-   var q=Vector2i(ix,iz)
-   if not celdas.has(q):celdas[q]=[]
-   celdas[q].append(k)
-func fachadas(c:Vector2,medio:Vector2,giro:float,y0:float,y1:float):
- var u=Vector2.from_angle(giro)*medio.x;var w=Vector2(-sin(giro),cos(giro))*medio.y;var p=[c+u+w,c-u+w,c-u-w,c+u-w]
- for i in 4:
-  var a=p[i];var b=p[(i+1)%4]
-  if a.distance_to(b)<.8:continue
-  var fila=[a,b,0.,y1,null,y0];var lo=Vector2i((a.min(b)/8.).floor());var hi=Vector2i((a.max(b)/8.).floor())
-  for x in range(lo.x,hi.x+1):
-   for z in range(lo.y,hi.y+1):
-    var q=Vector2i(x,z)
-    if not cells.has(q):cells[q]=[]
-    cells[q].append(fila)
-func tabique(a:Vector2,b:Vector2,grueso:float,y0:float,y1:float):
- caja((a+b)*.5,Vector2(a.distance_to(b)*.5,grueso*.5),(b-a).angle(),y0,y1)
-func muro(a:Vector2,b:Vector2,grueso:float,y0:float,alto:float,huecos:Array):
- var u=(b-a).normalized();var s=0.
- for h in huecos:
-  if h[0]>s:tabique(a+u*s,a+u*h[0],grueso,y0-1.,y0+alto)
-  tabique(a+u*h[0],a+u*(h[0]+h[1]),grueso,y0+(h[2] if h[3] else -1.),y0+alto)
-  s=h[0]+h[1]
- if s<a.distance_to(b):tabique(a+u*s,b,grueso,y0-1.,y0+alto)
 func poner_choques():
- for c in CASAS:
-  var q=Vector2(c[0],c[1]);var y=en(q).y
-  caja(q,Vector2(c[2]*.5,c[3]*.5),-c[4],y-2.,y+CASA_ALTO+2.4)
+ plantar()
  var z0=IGLESIA.position.y;var z1=IGLESIA.end.y
  muro(Vector2(34.4,z0),Vector2(34.4,z1),1.1,ALTO,13.,[[PUERTA_Z-PUERTA_ANCHO*.5-z0,PUERTA_ANCHO,3.6,true]])
  nave()
@@ -270,16 +134,8 @@ func poner_choques():
  for p in PRETIL:tabique(p[0],p[1],.5,-2.,ALTO+.95)
  var y=en(VIRGEN).y
  caja(VIRGEN,Vector2.ZERO,0.,y-1.,y+9.,1.75)
- for r in CARRETAS:
-  var h=en(Vector2(r[0],r[1])).y;caja(Vector2(r[0],r[1]),Vector2.ZERO,0.,h-1.,h+2.2,1.35)
- for r in ARBOLES:
-  var h=en(Vector2(r[0],r[1])).y;caja(Vector2(r[0],r[1]),Vector2.ZERO,0.,h-1.,h+r[3]*.4,.42)
- for r in PENAS:
-  var h=en(Vector2(r[0],r[1])).y;caja(Vector2(r[0],r[1]),Vector2.ZERO,0.,h-2.,h+r[3]*.86,r[2]*.80)
  for q in HORNACINAS:
   var h=en(q).y;caja(q,Vector2(.42,.42),0.,h-1.,h+2.5)
- for q in FAROLAS:
-  var h=en(q).y;caja(q,Vector2.ZERO,0.,h-1.,h+4.2,.13)
 func nave():
  var x0:float=NAVE.position.x;var x1:float=NAVE.end.x;var y0:float=ALTO-1.;var arriba:float=ALTO+IMPOSTA+2.
  for lado in 2:
@@ -312,156 +168,13 @@ func nave():
  for s in [-1.,1.]:caja(Vector2(x1+.1,PUERTA_Z+s*2.95),Vector2(.12,1.25),0.,y0,ALTO+REJA_ALTO,0.,false)
  caja(Vector2(FONDO-1.5,PUERTA_Z),Vector2(.6,1.9),0.,y0,ALTO+1.1)
  for b in BANCOS:caja(Vector2(b[0],b[1]),Vector2(.42,1.7),0.,y0,ALTO+.95)
-# Piras y ajusticiados: mismas tablas que la ciudad.
-func vestir():
- var D=preload("res://noche/arcade/decorado_infernal.gd")
- for r in PIRAS:
-  var p=en(Vector2(r[0],r[1]))
-  decorado.append({"tipo":r[2],"p":p,"r":D.PIEZAS[r[2]][2]});fuegos.append([p,4.6])
-  caja(Vector2(r[0],r[1]),Vector2.ZERO,0.,p.y-1.,p.y+1.3,D.PIEZAS[r[2]][2]);luces.append({"p":p+UP*1.1,"fuego":true})
- for r in AJUSTICIADOS:
-  var p=en(Vector2(r[0],r[1]));decorado.append({"figura":r[2],"p":p,"r":.3});caja(Vector2(r[0],r[1]),Vector2.ZERO,0.,p.y-1.,p.y+2.6,.3)
- for r in CARRETAS:
-  if r[2]==3:var p=en(Vector2(r[0],r[1]));fuegos.append([p,5.4]);luces.append({"p":p+UP*1.5,"fuego":true})
- for r in ARBOLES:
-  if r[2]==4:var p=en(Vector2(r[0],r[1]));fuegos.append([p,6.2]);luces.append({"p":p+UP*3.,"fuego":true})
- for q in FAROLAS:luces.append({"p":en(q,3.9),"fuego":false})
- for q in HORNACINAS:luces.append({"p":en(q,1.4),"fuego":false})
-static func dentro(x:float,z:float,r:float)->bool:
- return margen(x-ORIGEN.x,z)>r/48.
-func tapado(p:Vector3,r:float)->bool:
- for k in celdas.get(Vector2i(floori(p.x/4.),floori(p.z/4.)),[]):
-  var b=cajas[k]
-  if p.y>=b[7]-.005 or p.y+1.5<=b[6]:continue
-  var dx=p.x-b[0];var dz=p.z-b[1]
-  var u=absf(dx*b[2]+dz*b[3])-b[4];var v=absf(dz*b[2]-dx*b[3])-b[5];var t=r+b[8]
-  if u<=0. and v<t or v<=0. and u<t or u*u+v*v<t*t and u>0. and v>0.:return true
- return false
-func blocked(p:Vector3,r:float=.34)->bool:
- if not dentro(p.x,p.z,r):return true
- # Dentro del monte sólo se está si te lo pide quien no sabe la cota.
- if p.y>.01 and cota(p.x,p.z)>p.y+.62:return true
- return tapado(p if p.y>.01 else Vector3(p.x,maxf(p.y,cota(p.x,p.z)),p.z),r)
-func surface(x:float,z:float,y:float)->float:
- var h=cota(x,z)
- for k in celdas.get(Vector2i(floori(x/4.),floori(z/4.)),[]):
-  var b=cajas[k]
-  if b[7]>y+.02 or b[7]<=h:continue
-  var dx=x-b[0];var dz=z-b[1]
-  var u=maxf(absf(dx*b[2]+dz*b[3])-b[4],0.);var v=maxf(absf(dz*b[2]-dx*b[3])-b[5],0.)
-  if u*u+v*v<=(.28+b[8])*(.28+b[8]):h=b[7]
- return h
-func visible(a:Vector3,b:Vector3,_exclude=null)->bool:
- var v=b-a;var largo=Vector2(v.x,v.z).length()
- # El monte también tapa.
- var n=ceili(largo/1.6)
- for i in range(1,n):
-  var p=a+v*(float(i)/n)
-  if cota(p.x,p.z)>p.y+.05:return false
- var vistas={}
- var pasos=maxi(1,ceili(largo/2.))
- for i in pasos+1:
-  var p=a+v*(float(i)/pasos)
-  for k in celdas.get(Vector2i(floori(p.x/4.),floori(p.z/4.)),[]):
-   if vistas.has(k):continue
-   vistas[k]=true
-   if cajas[k][9] and corta(cajas[k],a,v):return false
- return true
-static func corta(b:Array,a:Vector3,v:Vector3)->bool:
- var dx=a.x-b[0];var dz=a.z-b[1];var t0=0.;var t1=1.
- if b[8]>0.:
-  var A=v.x*v.x+v.z*v.z;var B=dx*v.x+dz*v.z;var C=dx*dx+dz*dz-b[8]*b[8]
-  if A<1e-9:
-   if C>0.:return false
-  else:
-   var D=B*B-A*C
-   if D<=0.:return false
-   D=sqrt(D);t0=maxf(t0,(-B-D)/A);t1=minf(t1,(-B+D)/A)
- else:
-  for eje in [[dx*b[2]+dz*b[3],v.x*b[2]+v.z*b[3],b[4]],[dz*b[2]-dx*b[3],v.z*b[2]-v.x*b[3],b[5]]]:
-   if absf(eje[1])<1e-9:
-    if absf(eje[0])>eje[2]:return false
-   else:
-    var q0=(-eje[2]-eje[0])/eje[1];var q1=(eje[2]-eje[0])/eje[1]
-    t0=maxf(t0,minf(q0,q1));t1=minf(t1,maxf(q0,q1))
- if absf(v.y)<1e-9:
-  if a.y<b[6] or a.y>b[7]:return false
- else:
-  var q0=(b[6]-a.y)/v.y;var q1=(b[7]-a.y)/v.y
-  t0=maxf(t0,minf(q0,q1));t1=minf(t1,maxf(q0,q1))
- return t0<t1
-
-# --- Moverse -------------------------------------------------------------------
-# Cuesta abajo, siempre; cuesta arriba, hasta la pendiente que se sube andando.
-func sube(p:Vector3,q:Vector3)->bool:
- var h=cota(q.x,q.z)
- return h<=p.y+.03 or h-maxf(p.y,cota(p.x,p.z))<=PENDIENTE*Vector2(q.x-p.x,q.z-p.z).length()+.03
-func slide(p:Vector3,delta:Vector3)->Vector3:
- var n=maxi(1,ceili(delta.length()/.24));var d=Vector3(delta.x,0.,delta.z)/n;var y=p.y
- var clavado=tapado(p,.34)
- for i in n:
-  for paso in [d,Vector3(d.x,0,0),Vector3(0,0,d.z)]:
-   if paso==Vector3.ZERO:continue
-   var q=p+paso
-   if not dentro(q.x,q.z,.34) or not sube(p,q):continue
-   if tapado(Vector3(q.x,maxf(q.y,cota(q.x,q.z)),q.z),.34) and not clavado:continue
-   p=q;p.y=maxf(p.y,cota(p.x,p.z));break
- # Arrimado a una pared en diagonal, resbala a lo largo.
- return Vector3(p.x,y,p.z)
-# ¿Se llega andando en línea recta? Lo usa la horda en las cuestas.
-func recto(a:Vector3,b:Vector3)->bool:
- var v=(b-a)*Vector3(1,0,1);var n=ceili(v.length()/.7);var p=Vector3(a.x,cota(a.x,a.z),a.z)
- for i in range(1,n):
-  var q=a+v*(float(i)/n);q.y=cota(q.x,q.z)
-  if not sube(p,q) or tapado(q,.44):return false
-  p=q
- return true
-func make_nav():
- var grid={}
- for iz in range(-50,51,2):
-  for ix in range(-62,63,2):
-   var at=en(Vector2(ix,iz))
-   if blocked(at,.66) or normal(at.x,at.z).y<.74:continue
-   var id=bot_points.size();bot_points.append(at);nodes.add_point(id,at)
-   for off in [Vector2i(-2,0),Vector2i(0,-2),Vector2i(-2,-2),Vector2i(2,-2)]:
-    var j=grid.get(Vector2i(ix,iz)+off,-1)
-    if j<0:continue
-    var q=bot_points[j]
-    if absf(q.y-at.y)>.78*Vector2(off).length():continue
-    var libre=true
-    for t in [.25,.5,.75]:
-     var m=at.lerp(q,t);m.y=cota(m.x,m.z)
-     if tapado(m,.58):libre=false;break
-    if libre:nodes.connect_points(j,id)
-   grid[Vector2i(ix,iz)]=id
- enlazar()
 func enlazar():
  # La puerta cae entre dos filas de la rejilla: sus nodos se ponen a mano.
  var sitios_:Array=[31.,33.,34.4,36.,37.8,47.6,49.2,51.].map(func(x):return Vector2(x,PUERTA_Z))
  for z in [-7.,-3.,1.,5.]:
   for x in [37.,39.,41.,43.,45.,47.]:sitios_.append(Vector2(x,z))
  sitios_.append_array([Vector2(43.75,-9.5),Vector2(40.25,7.5),Vector2(40.25,9.5)])
- for q in sitios_:
-  var at=en(q)
-  if blocked(at,.5):continue
-  var id=bot_points.size();bot_points.append(at);nodes.add_point(id,at)
-  for j in id:
-   if bot_points[j].distance_to(at)<2.5 and recto(at,bot_points[j]) and recto(bot_points[j],at):nodes.connect_points(id,j)
-func waypoint(p:Vector3,q:Vector3)->Vector3:
- var ruta=nodes.get_point_path(nodes.get_closest_point(p),nodes.get_closest_point(q))
- if ruta.size()<=1:return q
- # Se salta los nodos que ya ve: sin zigzag de rejilla.
- for i in range(mini(4,ruta.size()-1),0,-1):
-  if recto(p,ruta[i]):return ruta[i]
- return ruta[0]
-# Cada salto azul se calcula una vez: alto de la parábola y dónde cae.
-func preparar_saltos():
- var g=21.5
- for s in SUBIDAS:
-  var a=en(s[0]);var b=en(s[1]);var cima=maxf(s[2],maxf(a.y,b.y)+2.)
-  var vy=sqrt(2.*g*(cima-a.y));var t=vy/g+sqrt(2.*(cima-b.y)/g)
-  tejados.subidas.append({"p":a,"v":(b-a)*Vector3(1,0,1)/t,"vy":vy,"meta":b,"msg":"¡AL SANTUARIO!" if b.y>a.y else "¡A LAS CARRETAS!"})
- for q in IMPULSOS:saltos.append({"p":en(q),"salidas":12})
+ coser(sitios_.map(func(q):return en(q)))
 func district(p:Vector3)->String:
  var x=p.x-ORIGEN.x;var z=p.z
  if IGLESIA.has_point(Vector2(x,z)):return "IGLESIA EN RUINAS"

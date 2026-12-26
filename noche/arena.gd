@@ -12,6 +12,7 @@ const PerfilDeck=preload("res://noche/arcade/perfil_deck.gd")
 const RuedaDeck=preload("res://noche/arcade/rueda_deck.gd")
 var deck
 var rueda_deck
+var luz_arma=preload("res://noche/arcade/luz_arma.gd").new()
 var grafica # luces, escalado y freno de calidad: la Deck o un PC con Vulkan
 var qa_local
 var pos_previa:=Vector3.INF
@@ -103,25 +104,31 @@ func remate_congelado()->bool:
 const Mapas=preload("res://noche/arcade/mapas.gd")
 var mapas=Mapas.new() # en memoria mientras no se indique archivo
 const DE_CIUDAD=["TejadosArcade","SubidasArcade","NaranjosIncendioArcade","CiudadMalditaArcade","DecoradoInfernal"]
-const DE_SANTUARIO=["Santuario","SubidasSantuario"]
+# Cada mapa: su partida, lo que se dibuja y cómo se llama ese nodo.
+const CAMPO={"santuario":["res://noche/arcade/santuario.gd","res://noche/arcade/santuario_obra.gd","Santuario"],"puente":["res://noche/arcade/puente.gd","res://noche/arcade/puente_obra.gd","Puente"]}
 var mapa:="plaza"
 var ciudad
-var santuario
+var campos:Dictionary={} # los mapas ya levantados
+var santuario:
+	get:return campos.get("santuario")
 var escenario:Array=[] # lo que se ve de la ciudad: [nodo, visible]
 var ciudad_oculta:=false
 # Quien llama prepara la partida después.
 func cambiar_mapa(id:String)->bool:
 	if not arcade_mode or id==mapa or not Mapas.existe(id) or district==null:return false
 	if ciudad==null:ciudad=district
-	if id=="santuario" and santuario==null:santuario=preload("res://noche/arcade/santuario.gd").new()
+	if CAMPO.has(id) and not campos.has(id):campos[id]=load(CAMPO[id][0]).new()
 	mapa=id
-	district=santuario if id=="santuario" else ciudad
+	district=campos.get(id,ciudad)
 	return true
 func vestir_mapa():
 	var fuera=mapa!="plaza"
-	if fuera and not city.has_node("Santuario"):city.add_child(preload("res://noche/arcade/santuario_obra.gd").montar(santuario))
-	for n in DE_SANTUARIO:
-		if city.has_node(n):city.get_node(n).visible=fuera
+	if fuera and not city.has_node(CAMPO[mapa][2]):city.add_child(load(CAMPO[mapa][1]).montar(campos[mapa]))
+	for id in CAMPO:
+		if city.has_node(CAMPO[id][2]):city.get_node(CAMPO[id][2]).visible=mapa==id
+		if city.has_node("Subidas_"+id):city.get_node("Subidas_"+id).visible=mapa==id
+	preload("res://noche/arcade/mar_lava.gd").nivelar(city,district if fuera else null)
+	if carnage.sangre:carnage.sangre.iluminar(city.get_node(CAMPO[mapa][2]).get_meta("calor") if fuera else city.heat)
 	if fuera==ciudad_oculta:return
 	ciudad_oculta=fuera
 	for fila in escenario:
@@ -131,7 +138,6 @@ func vestir_mapa():
 		if fila[0].owner==self:fila[0].process_mode=Node.PROCESS_MODE_DISABLED if fuera else Node.PROCESS_MODE_INHERIT
 	for n in DE_CIUDAD:
 		if city.has_node(n):city.get_node(n).visible=not fuera
-	if carnage.sangre:carnage.sangre.iluminar(city.get_node("Santuario").get_meta("calor") if fuera else city.heat)
 
 func draw_arena(town):
 	sim.level.render(town)
@@ -408,7 +414,7 @@ func prepare():
 			sim.arcade.pentagramas.montar(city)
 			sim.arcade.cohetes.montar(city)
 			sim.arcade.bendiciones.balas.montar(city)
-			sim.arcade.leyendas.montar(city);sim.arcade.infierno.montar(city);sim.arcade.grietas.montar(city)
+			sim.arcade.leyendas.montar(city);sim.arcade.infierno.montar(city);sim.arcade.grietas.montar(city);sim.arcade.caldera.montar(city)
 			sim.arcade.botin.montar(city)
 			sim.arcade.pickups.montar(city);sim.arcade.cofres.montar(city);sim.arcade.lanzallamas.montar(city);sim.arcade.bomba.montar(city)
 			sim.arcade.demonios.montar(city);ejecucion.montar(city)
@@ -926,7 +932,7 @@ func entrar_ruina()->bool:
 	carnage.reset();clear_input();enemy_sounds.clear()
 	return true
 func entrar_iglesia_arcade()->bool:
-	if mapa=="santuario":return entrar_ruina()
+	if CAMPO.has(mapa):return entrar_ruina()
 	if iglesia_arcade and not sim.visita_iglesia:return true
 	if sim.visita_iglesia:salir_visita_arcade()
 	var nivel=preload("res://noche/arcade/iglesia_final.gd").new()
@@ -1778,7 +1784,7 @@ func _process(dt):
 		sim.arcade.resaca.render(sim.players[1])
 		sim.arcade.pentagramas.render()
 		sim.arcade.cohetes.render()
-		sim.arcade.bendiciones.balas.render();sim.arcade.leyendas.render(self,dt);sim.arcade.infierno.render();sim.arcade.grietas.render()
+		sim.arcade.bendiciones.balas.render();sim.arcade.leyendas.render(self,dt);sim.arcade.infierno.render();sim.arcade.grietas.render();sim.arcade.caldera.render(sim)
 		sim.arcade.botin.render()
 		sim.arcade.pickups.render();sim.arcade.cofres.render();sim.arcade.lanzallamas.render();sim.arcade.bomba.render(sim.arcade)
 		if sim.arcade.acciones.raiz:sim.arcade.acciones.render(sim.players[1])
@@ -1786,7 +1792,7 @@ func _process(dt):
 	else:update_music(dt,fiesta,story_view and sim.rescue.reading)
 	update_tool_motors(dt)
 	if arcade_mode:
-		for de in [sim.arcade.bomba,sim.arcade.presentacion,sim.arcade.infierno,sim.arcade.grietas]:
+		for de in [sim.arcade.bomba,sim.arcade.presentacion,sim.arcade.infierno,sim.arcade.grietas,sim.arcade.caldera]:
 			for s in de.sonidos:audio(s[0],s[1],s[2])
 			if net and not client:coop.oidos.append_array(de.sonidos)
 			de.sonidos.clear()
@@ -1795,6 +1801,7 @@ func _process(dt):
 		if soplido_llamas<=0.:soplido_llamas=.24;audio("siseo",-7.,.55)
 	update_view()
 	if grafica:grafica.luces.avanzar(self,dt)
+	if arcade_mode and state=="play":luz_arma.avanzar(self,dt)
 	if story_view:
 		story_view.advance(self,minf(dt,.08))
 		if sim.rescue.reading or sim.rescue.act not in [2,3,4]:return

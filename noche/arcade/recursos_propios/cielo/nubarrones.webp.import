@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dx3rhp0oyvng"
-path="res://.godot/imported/cielo_infernal.png-1b58b1f2c5503c1df7fa8c185be44a6e.ctex"
+uid="uid://bqfhdrhix42aa"
+path="res://.godot/imported/nubarrones.webp-28f5b08fa2a80547ab52839c1d13fb21.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://noche/arcade/recursos_propios/cielo_infernal.png"
-dest_files=["res://.godot/imported/cielo_infernal.png-1b58b1f2c5503c1df7fa8c185be44a6e.ctex"]
+source_file="res://noche/arcade/recursos_propios/cielo/nubarrones.webp"
+dest_files=["res://.godot/imported/nubarrones.webp-28f5b08fa2a80547ab52839c1d13fb21.ctex"]
 
 [params]
 
@@ -37,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

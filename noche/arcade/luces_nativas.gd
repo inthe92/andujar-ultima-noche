@@ -6,6 +6,7 @@ const Suave=preload("res://noche/arcade/suavizado.gd")
 const Llamas=preload("res://noche/arcade/lanzallamas.gd")
 const Efectos=preload("res://noche/arcade/efectos_graficos.gd")
 const Arms=preload("res://noche/armas.gd")
+const Cielo=preload("res://noche/arcade/cielo_capas.gd")
 const CAP=32
 const SOMBRAS=[0,0,0,0,3,7] # cuántas luces la arrojan: las que más pesan
 const LEJOS=44.
@@ -28,8 +29,6 @@ var tono:=PackedVector4Array()
 var foco:=PackedVector4Array()
 var ascuas:GPUParticles3D
 var bajo_techo=false
-var trueno:=9.
-var fogata:=9.
 var n:=0
 var reloj:=0.
 var repaso:=0.
@@ -118,6 +117,8 @@ func recoger(g):
  if propias!=null:
   for f in propias:
    if f.fuego:fijar(f.p,FUEGO,14.,2.5,.10,1.)
+   # Los ojos de buey alumbran el suelo, no llenan de halo toda la calzada.
+   elif f.has("r"):fijar(f.p,FAROL,f.r*1.3,1.5*float(f.get("k",1.)),0.,0.)
    else:fijar(f.p,FAROL,9.,1.7,.09,0.)
  for s in ([] if propias!=null else atm.sources):
   if not is_instance_valid(s) or not s is Node3D:continue
@@ -193,18 +194,15 @@ func avanzar(g,dt:float):
   var lejos=1.-smoothstep(LEJOS*.62,LEJOS*(1.35 if nivel>=5 else 1.),f.p.distance_to(cam.global_position))
   poner_luz(f.p,f.r,f.c,f.k*f.v*t*lejos,f.aire)
  arrojar(cam.global_position)
- tormenta(dt)
+ tormenta()
  mat.set_shader_parameter("relojes",fmod(reloj,4096.));mat.set_shader_parameter("foco",foco)
  mat.set_shader_parameter("cuantas",n);mat.set_shader_parameter("luz",luz);mat.set_shader_parameter("tono",tono)
 
-# Relámpago lejano, sin trueno ni destello blanco: dos latidos rojizos y tarda.
-func tormenta(dt:float):
- fogata+=dt;trueno-=dt
- if nivel<5 or bajo_techo:mat.set_shader_parameter("relampago",0.);return
- if trueno<=0.:
-  trueno=randf_range(13.,27.);fogata=0.
-  var a=randf()*TAU;mat.set_shader_parameter("rayo_de",Vector3(cos(a)*.62,.60,sin(a)*.62).normalized())
- mat.set_shader_parameter("relampago",.62*exp(-pow((fogata-.10)/.07,2.))+.42*exp(-maxf(0.,fogata-.30)*4.2)*smoothstep(.22,.32,fogata))
+# El relámpago es el del cielo: alumbra la calle desde donde cae el rayo.
+func tormenta():
+ var r:float=0. if nivel<3 or bajo_techo else Cielo.relampago
+ mat.set_shader_parameter("relampago",r*(.62 if nivel>=5 else .42))
+ if r>0.:mat.set_shader_parameter("rayo_de",Cielo.rayo_de)
 
 # Sólo hacen sombra las luces que de verdad se notan desde donde miras. La del
 # propio disparo no: sale del ojo y no se vería.
