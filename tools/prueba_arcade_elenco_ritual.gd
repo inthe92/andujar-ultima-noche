@@ -45,7 +45,9 @@ func run():
   else:
    sim.bolts.clear();p.p=e.p+Vector3(0,0,9.);e.aim=p.p+Vector3.UP*1.1
    sim.enemy_attack(e,p,9.)
-   check(sim.bolts.size()==e.brutal_rafaga and sim.bolts.size()<=Clan.BOLT_CAP and sim.bolts.all(func(b):return b.kind>=4 and b.has("arte_proyectil")),"Abanico de proyectiles acotado: "+alias)
+   # El que embiste con el cuerpo no tira nada.
+   if dem.ESPECIES[alias].bolt<0:check(sim.bolts.is_empty(),"Sin proyectil a distancia: "+alias)
+   else:check(sim.bolts.size()==e.brutal_rafaga and sim.bolts.size()<=Clan.BOLT_CAP and sim.bolts.all(func(b):return b.kind>=4 and b.has("arte_proyectil")),"Abanico de proyectiles acotado: "+alias)
    tipos+=1
   e.life=0.;e.dead=.1
   check(not dem.info_frame(e,p.p,0.).is_empty(),"Pose de cenizas renderizable: "+alias)

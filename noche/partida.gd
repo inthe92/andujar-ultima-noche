@@ -588,6 +588,7 @@ func monsters(dt):
 		if arcade and e.has("ley"):
 			arcade.leyendas.mover(self,arcade,e,dt)
 			continue
+		if e.has("gremio") and arcade.cuadrilla.mover(self,arcade,e,dt):continue
 		if e.has("mordisco") and e.mordisco.estado==e.mordisco.LEVANTAR:
 			e.mordisco.mover(self,e,players.get(1),INF,dt)
 			continue
@@ -646,7 +647,7 @@ func monsters(dt):
 			if target!=null and (arcade or e.k!=Clan.HORSE or best<=6.):
 				e.last_seen=target.p
 				e.memory=3.0
-				walk=seek(e,target.p,dt) if arcade and (not e.get("lanzador_arcade",false) or e.has("carril")) and best>1.45 else combat_heading(e,target.p,best,dt)
+				walk=seek(e,target.p,dt) if arcade and (not e.get("lanzador_arcade",false) or (e.has("carril") and e.get("brutal","")!="tonelero")) and best>1.45 else combat_heading(e,target.p,best,dt)
 			elif target==null and e.memory>0. and e.p.distance_to(e.last_seen)>.65:
 				walk=seek(e,e.last_seen,dt)
 			elif not isolated:
@@ -662,6 +663,7 @@ func monsters(dt):
 
 func enemy_attack(e,target,distance):
 	if arcade and e.has("brutal"):
+		if e.brutal=="tonelero" and arcade.cuesta:arcade.cuadrilla.tirar(self,arcade,e,target);return
 		if e.get("brutal","")=="borracha_infernal" and e.get("especial_alt",false):
 			if target!=null and distance<2.3 and level.visible(e.p+UP*.75,target.p+UP*.75):
 				if target.has("life"):arcade.resaca.dano(self,arcade,players[1],target,e.brutal_dmg,-1,false,true)

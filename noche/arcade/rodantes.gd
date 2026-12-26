@@ -75,6 +75,13 @@ func soltar(q:Dictionary):
   # Por encima de la barricada, de un empujón.
   b.s=c.techo()+(1. if c.barrera<INF else -1.);b.d=c.l.de(ultimo_p).y if is_nan(q.d) else q.d;b.y=2.7;b.vy=2.4
  b.giro0=b.giro;b.p=suelo(b.s,b.d)+UP*(R+b.y);b.p0=b.p;vivos.append(b)
+# El que sale de las manos del Tonelero: por el aire hasta donde estás, o rodando recto.
+func lanzar(de:Vector3,a:Vector3,alto:float,rueda:bool,lado:=0.):
+ if vivos.size()>=MAX:return
+ var o:Vector2=c.l.de(de);var q:Vector2=c.l.de(a)+Vector2(0.,lado);var v:Vector2=q-o;var r:float=maxf(v.length(),1.);v/=r
+ var b={"y":0. if rueda else alto*.95,"vy":0.,"giro":azar.randf()*TAU,"giro0":0.,"cruza":0.,"vivo":true,"espera":0.,"rueda":true,"vs":v.x*(10.5 if rueda else 9.5),"vd":v.y*(10.5 if rueda else 9.5),"queda":r+9.,"s":o.x+v.x*.9,"d":o.y+v.y*.9}
+ if not rueda:var t:float=r/9.5;b.vy=8.*t-b.y/t
+ b.giro0=b.giro;b.p=suelo(b.s,b.d)+UP*(R+b.y);b.p0=b.p;vivos.append(b)
 # Desde dónde se llega rodando hasta ti sin darse con nada.
 func paso_libre(s:float,yo:float)->float:
  var z:float=yo
@@ -86,7 +93,8 @@ func mover(sim,d,p,b,dt:float):
  if not b.vivo:return
  if b.espera>0.:b.espera-=dt;return
  var antes:float=b.s
- if b.cruza!=0.:b.d+=VEL*.92*dt
+ if b.has("vs"):b.s+=b.vs*dt;b.d+=b.vd*dt;b.queda-=9.5*dt
+ elif b.cruza!=0.:b.d+=VEL*.92*dt
  else:b.s-=VEL*dt
  b.giro+=VEL*dt/R;b.vy-=16.*dt;b.y+=b.vy*dt
  if b.y<=0.:b.y=0.;b.vy=absf(b.vy)*.42 if absf(b.vy)>1.4 else azar.randf_range(0.,1.5)
@@ -97,10 +105,11 @@ func mover(sim,d,p,b,dt:float):
   sim.wound(p,PEGADA+2*maxi(1,ola),-de.normalized())
   if p.hp+p.armour<vida:golpes+=1;p.v=de.normalized()*5.
   romper(d,b);return
- if b.cruza!=0. and b.d>c.l.ancho(b.s)-.9 or b.s<maxf(c.lava_s,.5):
+ if (b.cruza!=0. or b.has("vs")) and b.d>c.l.ancho(b.s)-.9 or b.s<maxf(c.lava_s,.5):
   # Al barranco o a la lava.
   b.vivo=false;c.sonidos.append(["siseo",-14.,.8]);return
- if b.y<.9 and (b.cruza!=0. or antes<c.techo()-1.5) and c.l.tapado(base+UP*.05,.3):romper(d,b)
+ if b.has("vs") and (b.queda<=0. or b.s>c.techo()-.6):romper(d,b);return
+ if b.y<.9 and (b.cruza!=0. or b.has("vs") or antes<c.techo()-1.5) and c.l.tapado(base+UP*.05,.3):romper(d,b)
 # Se deshace sin hacer daño a nadie: contra ti o contra una peña.
 func romper(d,b):b.vivo=false;d.resaca.graficos.crear(b.p,d.resaca.graficos.EXPLOSION,1.7);c.sonidos.append(["descarga",-9.,.8])
 # De un tiro: explota de verdad.
@@ -117,6 +126,7 @@ func render(tramo:float,luces:Array):
   if b.espera>0. or n>=MAX:continue
   var u:Vector3=c.l.tramo(b.s)[1];var f=Vector3(u.x,0,u.y).normalized()*-1.
   if b.cruza!=0.:f=((suelo(b.s,b.d+1.)-suelo(b.s,b.d))*Vector3(1,0,1)).normalized()
+  if b.has("vs"):f=((suelo(b.s+b.vs*.1,b.d+b.vd*.1)-suelo(b.s,b.d))*Vector3(1,0,1)).normalized()
   # Tumbado: su eje va de lado a lado y rueda hacia f.
   var eje=UP.cross(f).normalized();var x=f.rotated(eje,lerpf(b.giro0,b.giro,tramo));var at:Vector3=b.p0.lerp(b.p,tramo)
   lote.multimesh.set_instance_transform(n,Transform3D(Basis(x,eje,x.cross(eje)).scaled_local(Vector3.ONE*ESCALA),at));n+=1

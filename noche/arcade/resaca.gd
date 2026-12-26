@@ -69,6 +69,13 @@ func multiplicador(e,gun:int)->float:
    if gun==Arms.SIDEARM:return .8
   "trepador","trepador_mayor":
    if gun in [Arms.SHOTGUN,Arms.DOBLE]:return 1.4 if apertura else 1.3
+  "tonelero":
+   if gun in [Arms.RIFLE,Arms.BALLESTA]:return 1.25
+  "carretero":
+   if gun==Arms.LANZACOHETES:return 1.35
+   if gun in [Arms.SHOTGUN,Arms.DOBLE]:return 1.2
+  "jabali":
+   if gun in [Arms.SHOTGUN,Arms.DOBLE]:return 1.35
   "anima":
    if gun in [Arms.SIDEARM,Arms.RIFLE]:return 1.25
   "atlante","caballo","portador_trono":
@@ -118,6 +125,9 @@ func dano(sim,d,p,e,cantidad:float,gun=-1,ejecucion=false,rival=false):
  # El fuego, las ánimas y las explosiones también ganan con lo que sube tu daño: así se alimentan.
  if not rival and not ejecucion:cantidad*=float(p.get("arcade_dano",1.))
  if gun>=0 and not rival:cantidad*=d.bendiciones.golpe(m)
+ if not ejecucion and e.get("brutal","") in d.cuadrilla.GREMIO:
+  cantidad=d.cuadrilla.dano(sim,d,p,e,cantidad*m,gun,rival)/m
+  if e.life<=0:return
  reducir_vida(e,cantidad*m,ejecucion)
  e.flash=.15
  e.golpes=int(e.get("golpes",0))+1

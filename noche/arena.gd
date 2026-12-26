@@ -1851,7 +1851,7 @@ func _process(dt):
 	else:update_music(dt,fiesta,story_view and sim.rescue.reading)
 	update_tool_motors(dt)
 	if arcade_mode:
-		for de in [sim.arcade.bomba,sim.arcade.presentacion,sim.arcade.infierno,sim.arcade.grietas,sim.arcade.caldera]+([sim.arcade.cuesta] if sim.arcade.cuesta else []):
+		for de in [sim.arcade.bomba,sim.arcade.presentacion,sim.arcade.infierno,sim.arcade.grietas,sim.arcade.caldera,sim.arcade.cuadrilla]+([sim.arcade.cuesta] if sim.arcade.cuesta else []):
 			for s in de.sonidos:audio(s[0],s[1],s[2])
 			if net and not client:coop.oidos.append_array(de.sonidos)
 			de.sonidos.clear()

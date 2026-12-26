@@ -157,6 +157,58 @@ func run():
  for i in 200:nunca=nunca and not d.caldera.elegir(sim,d,p).has("trepa")
  check(nunca,"Con cuatro Trepadores vivos no trepan más");sim.enemies.clear()
  limpio.call(20.,0.)
+ # La cuadrilla. Tonelero: lanza y empuja barriles que se esquivan, y se le revientan en las manos.
+ var Q=d.cuadrilla;var nace=func(que:String,s:float,lado:float):
+  var e=d.nacer(sim,p,l.en(l.sitio(s,lado)),que);e.awake=true;e.delay=0.;e.life=9999 if que=="tonelero" else e.life;return e
+ for quieto in [true,false]:
+  limpio.call(26.,0.);B.golpes=0;var o=nace.call("tonelero",38.,0.);var tirados:=0;var habia_:=0
+  for i in 60*9:
+   d.siguiente=99.;B.reloj=99.;var n:int=B.vivos.size();if n>habia_:tirados+=1
+   habia_=n;var lado_:float=0. if quieto else (1. if int(i/70)%2==0 else -1.);pasos(1,mandos(Vector2(lado_,0.),Vector2(l.rumbo(c.s),0.)))
+   if p.hp<=0:break
+  check(tirados>=2 and (B.golpes>=1 if quieto else B.golpes<=1) and p.hp>40,"El Tonelero tira %d barriles; %s te dan %d y quedan %d"%[tirados,"quieto" if quieto else "moviéndote",B.golpes,p.hp])
+ limpio.call(26.,0.);var bidon=nace.call("tonelero",38.,0.)
+ for i in 200:
+  p.safe=9.;d.siguiente=99.;pasos(1,mandos())
+  if bidon.charge>0. and bidon.charge<.7:break
+ var antes_:int=bidon.life;d.resaca.dano(sim,d,p,bidon,20.,Arms.PISTOL);check(Q.en_las_manos==1 and antes_-bidon.life>100 and bidon.charge==0. and bidon.life>0,"Un tiro cuando lo levanta y le revienta en las manos (−%d)"%(antes_-bidon.life))
+ # Carretero: la rueda para los tiros de frente, no por la espalda ni cuando ataca; rota, corre más.
+ limpio.call(26.,0.);var K=nace.call("carretero",36.,0.);K.delay=9.;K.gremio.reloj=99.;p.safe=9.;pasos(2,mandos());K.brutal_rumbo=((p.p-K.p)*Vector3(1,0,1)).normalized()
+ var pega=func()->int:var v0:int=K.life;d.resaca.dano(sim,d,p,K,20.,Arms.PISTOL);return v0-K.life
+ var frente_:int=pega.call();K.brutal_rumbo=-K.brutal_rumbo;var espalda:int=pega.call();K.brutal_rumbo=-K.brutal_rumbo;K.charge=.5;var pecho:int=pega.call();K.charge=0.
+ check(frente_<=4 and espalda>=12 and pecho>=12,"La rueda para los tiros: de frente %d, por la espalda %d, atacando %d"%[frente_,espalda,pecho])
+ var vel_:float=K.brutal_velocidad;K.life=900;for i in 40:
+  if K.gremio.rueda>0.:pega.call()
+ var pose_:String=K.pose_ley;for i in 100:p.safe=9.;d.siguiente=99.;pasos(1,mandos())
+ check(pose_=="ROMPE" and K.gremio.modo==Q.LIBRE and K.brutal_velocidad>vel_*1.4 and pega.call()>=12,"Rota la rueda, ruge y viene más deprisa")
+ limpio.call(26.,0.);Q.golpes=0;K=nace.call("carretero",33.,0.);K.delay=9.;K.gremio.reloj=0.;var embiste:=false
+ for i in 60*4:
+  d.siguiente=99.;pasos(1,mandos());embiste=embiste or K.pose_ley=="EMBISTE"
+  if Q.golpes>0:break
+ check(embiste and Q.golpes==1 and p.hp>75 and p.hp<100,"Embiste con la rueda y quedan %d"%p.hp)
+ # Jabalí: escarba, cruza; quieto te da, de lado no; y contra un muro se estampa.
+ for quieto in [true,false]:
+  limpio.call(26.,0.);Q.golpes=0;var j=nace.call("jabali",35.,-3.);j.gremio.reloj=0.;var aviso_:=0
+  for i in 60*4:
+   d.siguiente=99.;aviso_+=int(j.gremio.modo==Q.AVISA);pasos(1,mandos(Vector2(0. if quieto or j.gremio.modo==Q.LIBRE else 1.,0.),Vector2(l.rumbo(c.s),0.)))
+   if j.gremio.modo in [Q.CHOCA] or j.gremio.modo==Q.LIBRE and aviso_>0:break
+  check(aviso_>=45 and Q.golpes==int(quieto) and p.hp>70,"El jabalí escarba %d pasos y cruza: %s, quedan %d"%[aviso_,"quieto te da" if quieto else "de lado no",p.hp])
+ var mu:Vector2=l.de(muros[1].muro);limpio.call(mu.x,mu.y-2.2);Q.estampados=0;var j_=nace.call("jabali",mu.x,mu.y-10.);j_.gremio.reloj=0.;p.safe=99.
+ for i in 60*5:
+  d.siguiente=99.;pasos(1,mandos())
+  if Q.estampados>0:break
+ check(Q.estampados==1 and j_.pose_ley=="DUELE" and absf(l.de(j_.p).y)<l.ancho(l.de(j_.p).x),"Contra el murete se estampa y se queda atontado")
+ # Reparto: con cupo, sin pasarse, y el jabalí entre las jaras del monte.
+ limpio.call(26.,0.);d.ronda=4;Q.ola=-1;var salen={};var juntos:=0;d.pendientes=60
+ for i in 600:
+  if i%40==0:sim.enemies.clear()
+  var t_=Q.turno(sim,d,p)
+  if t_.is_empty():continue
+  salen[t_.a]=int(salen.get(t_.a,0))+1;var e=d.nacer(sim,p,t_.p,t_.a);Q.presentar(d,e)
+  if t_.a=="jabali" and (l.de(t_.p).y>-3. or l.blocked(t_.p,.7)):salen.mal=1
+  juntos=maxi(juntos,Q.vivos(sim))
+ check(salen==Q.CUPO[3] and juntos<=Q.TOPE_TODOS,"La cuadrilla sale con cuentagotas: %s, %d juntos como mucho"%[salen,juntos]);d.ronda=1
+ limpio.call(20.,0.)
  # Cupo por oleada.
  calma.call();d.ronda=2;R.ola=-1;d.pausa=0.;d.pendientes=20;pon.call(30.,0.);pasos(1,mandos());var cupo:int=R.quedan;var habia:int=d.pendientes
  for i in 60*10:

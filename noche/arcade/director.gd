@@ -89,6 +89,7 @@ var leyendas=preload("res://noche/arcade/leyendas.gd").new()
 var infierno=preload("res://noche/arcade/infierno_balas.gd").new()
 var grietas=preload("res://noche/arcade/grietas.gd").new()
 var caldera=preload("res://noche/arcade/caldera.gd").new()
+var cuadrilla=preload("res://noche/arcade/cuadrilla.gd").new()
 var cuesta=null # sólo en «La Subida»
 var zonas=preload("res://noche/arcade/zonas.gd").new()
 var tejados=preload("res://noche/arcade/tejados.gd").new()
@@ -612,15 +613,18 @@ func actualizar(sim,dt):
  var creados=0
  var pesados=sim.enemies.filter(func(e):return e.life>0 and e.get("brutal","")=="cofrade_maza").size()
  for i in cantidad:
-  var brote=caldera.elegir(sim,self,p)
-  var at:Vector3=punto(sim,p) if brote.is_empty() else brote.a
+  var toca:Dictionary=cuadrilla.turno(sim,self,p)
+  var brote:Dictionary=caldera.elegir(sim,self,p) if toca.is_empty() else {}
+  var at:Vector3=toca.p if not toca.is_empty() else (punto(sim,p) if brote.is_empty() else brote.a)
   if at==Vector3.INF:fallos_spawn+=1;break
   fallos_spawn=0
   var brutal=demonios.elegir(ronda,pendientes,rng,false,pesados)
   if brutal.is_empty():fallos_spawn+=1;break
   if brote.has("trepa"):brutal=caldera.trepador.quien(sim,self)
+  if not toca.is_empty():brutal=toca.a
   if brutal=="cofrade_maza":pesados+=1
   var e=nacer(sim,p,at,brutal,brote)
+  if not toca.is_empty():cuadrilla.presentar(self,e)
   # Preservar la mezcla de contacto y disparos, sin medallas ni ramos.
   if brutal not in ["cofrade_maza","trepador","trepador_mayor"] and not e.arcade_especial:
    var lanzador=pendientes%9==0 or pendientes%7==0

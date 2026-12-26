@@ -2,7 +2,9 @@
 
 Encargos de imágenes ya escritos y sin hacer, a 26 de diciembre de 2026. Cada lámina, a máxima resolución y tal como salga: el recorte y el fondo se hacen aquí. Borra cada uno cuando su lámina esté en el juego. [Relevo](RELEVO-ARCADE.md).
 
-## Demonios nuevos para La Subida
+## Vistas del Tonelero (opcional)
+
+Es la única lámina que falta de La Subida: sin ella se le ve siempre de frente.
 
 Sebastián ya tiene estos prompts. Va primero el texto común, con una imagen de referencia de nuestros demonios adjunta, y después las láminas de una en una. Las dos primeras del Trepador ya están en el juego; la tercera es optativa: ahora ataca y muere con las poses de trepar.
 
@@ -16,40 +18,10 @@ Sin cruces, sin imágenes de vírgenes ni de santos.
 Responde sólo "listo" y espera la primera lámina.
 ```
 
-### El Trepador, lámina 3
-
-```
-Lámina 3, ACCIONES del TREPADOR, de frente: 1) y 2) dos pasos corriendo; 3) levanta las garras, amenazando; 4) zarpazo; 5) recibe un disparo; 6) cae de rodillas; 7) se desploma; 8) muerto en el suelo, montón de roca apagada y jirones de ropa.
-```
-
 ### El Tonelero (echa a rodar los barriles)
 
 ```
 Lámina 4, VISTAS. EL TONELERO, personaje nuevo: demonio gordo y ancho como un armario, piel rojiza quemada, delantal de cuero de tonelero, aros de hierro de barril alrededor de la barriga, sombrero de ala ancha chamuscado, cuernos cortos y un mazo de madera al cinto. Andando, con las manos libres.
-```
-
-```text
-Lámina 5, ACCIONES del TONELERO, de frente: 1) camina abrazado a un barril rojo oxidado con grietas de fuego; 2) levanta el barril por encima de la cabeza; 3) lo lanza hacia nosotros, el barril ya suelto delante de él; 4) agachado, empuja un barril tumbado con las dos manos; 5) se ríe con las manos en la barriga; 6) recibe un disparo; 7) cae de espaldas; 8) muerto en el suelo, panza arriba.
-```
-
-### El Carretero (te cierra el paso)
-
-```
-Lámina 6, VISTAS. EL CARRETERO, personaje nuevo: demonio enorme y musculoso, piel gris ceniza, faja roja, botos camperos y pantalón quemado, dos cuernos de toro. Lleva como escudo una RUEDA DE CARRETA de madera y hierro, casi tan alta como él, con brasas entre los radios, y en la otra mano una vara de hierro al rojo. Andando con la rueda por delante.
-```
-
-```text
-Lámina 7, ACCIONES del CARRETERO, de frente: 1) plantado detrás de la rueda, sólo asoman cuernos y ojos; 2) aparta la rueda y levanta la vara, pecho al descubierto; 3) golpea con la vara; 4) embiste con la rueda por delante; 5) la rueda se rompe en astillas; 6) sin rueda, furioso, rugiendo; 7) recibe un disparo y cae de rodillas; 8) muerto en el suelo sobre los restos de la rueda.
-```
-
-### El Jabalí del infierno (cruza la carretera desde el monte)
-
-```
-Lámina 8, VISTAS. EL JABALÍ, personaje nuevo: jabalí de Sierra Morena grande como un caballo, pelo negro erizado con brasas en las puntas, colmillos enormes al rojo, lomo de roca agrietada con lava y ojos de fuego. Galopando.
-```
-
-```text
-Lámina 9, ACCIONES del JABALÍ. Fila 1, de frente: 1) escarba el suelo con la pezuña, amenazando; 2) embiste con la cabeza baja; 3) y 4) dos pasos de galope. Fila 2: 1) galope de perfil izquierdo, patas recogidas; 2) galope de perfil izquierdo, patas estiradas; 3) recibe un disparo, de frente; 4) muerto en el suelo, tumbado de lado.
 ```
 
 ## Logo de MalaSangre Estudios

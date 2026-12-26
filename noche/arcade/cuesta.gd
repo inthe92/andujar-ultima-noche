@@ -28,7 +28,7 @@ var barricada=preload("res://noche/arcade/barricada.gd").new()
 func preparar(d,nivel):
  d.pickups.vale=func(at:Vector3)->bool:return l.de(at).x<barrera and at.y>l.mar
  l=nivel;l.mar=l.LAVA;s=l.de(l.arranque).x;etapa=-1;lava_s=LEJOS_LAVA;espera=0.;alcance=LEJOS_LAVA;avisada=false;podado=LEJOS_LAVA;sonidos.clear();luces.clear()
- barrera=INF;l.barrera=INF;rivales.c=self;rivales.reiniciar();rodantes.c=self;rodantes.reiniciar();barricada.c=self;barricada.reiniciar();d.caldera.trepador.reiniciar(d)
+ barrera=INF;l.barrera=INF;rivales.c=self;rivales.reiniciar();rodantes.c=self;rodantes.reiniciar();barricada.c=self;barricada.reiniciar();d.caldera.trepador.reiniciar(d);d.cuadrilla.reiniciar(d)
 func meta()->float:return l.largo-13.
 # Dónde está la barricada de cada oleada; la última no tiene: arriba se acaba.
 func parada(ola:int)->float:return lerpf(SALIDA,meta(),clampf(float(ola)/l.OLAS,0.,1.))
