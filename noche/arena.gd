@@ -262,7 +262,7 @@ func _ready():
 		hud.add_child(rueda_deck);rueda_deck.preparar(self)
 		deck.configurar(self,opts)
 		grafica=deck
-	elif arcade_mode and not touch and not OS.has_feature("web") and not OS.has_feature("mobile") and DisplayServer.get_name()!="headless" and PerfilDeck.Luces.sirve():
+	elif arcade_mode and not "--tactil" in opts and OS.has_feature("pc") and not OS.has_feature("web") and DisplayServer.get_name()!="headless":
 		grafica=PerfilDeck.new();grafica.configurar_pc(self)
 	if perfil_deck:
 		Input.joy_connection_changed.connect(_deck_mando_conexion)
@@ -1155,6 +1155,8 @@ func seguir_pulsaciones(event):
 
 func _input(event):
 	if carga:carga.entrada(event);return
+	# Portátil con pantalla táctil: al volver al teclado se quitan los botones.
+	if touch and grafica and grafica.pc and event is InputEventKey and event.pressed:touch=false
 	if grafica and grafica.pc and event is InputEventKey and event.pressed and not event.echo and (event.keycode==KEY_F11 or (event.keycode==KEY_ENTER and event.alt_pressed)):
 		grafica.pantalla(self,not grafica.completa);menu_arcade.guardar_prefs(self);return
 	if arcade_mode:
@@ -1344,7 +1346,7 @@ func _physics_process(dt):
 		acciones_pulsadas.clear();jump=false;reload_pressed=false;pad_input.shot=false
 		return
 	if arcade_mode:
-		var estado_gyro=("pause" if menu_arcade.vista=="ajustes" and state in ["title","pause"] else ("title" if state=="pause" else state))
+		var estado_gyro=("pause" if menu_arcade.de_ajustes() and state in ["title","pause"] else ("title" if state=="pause" else state))
 		var giro=giroscopio.procesar(estado_gyro,touch and not automatic and not screenshots)
 		aplicar_giroscopio(giro)
 	if cajas and cajas.showing>=0:return

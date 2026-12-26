@@ -14,6 +14,16 @@ const ESCALERA=[[1.,4],[1.,3],[.92,3],[.85,3],[.85,2],[.77,2],[.70,2],[.70,1],[.
 const EFECTOS=["NO","SUAVES","MEDIOS","ALTOS","TODOS","ULTRA"]
 const ESCALADOS=["FSR 1","FSR 2"]
 const PC_TOPE=144
+# Menú VÍDEO del ordenador. El primero de cada lista es el de fábrica.
+const NITIDECES=[0.,1.,.85,.77,.67,.50] # 0: el freno decide
+const LIMITES=[0,30,60,75,90,120,144,165,240] # 0: el ritmo de la pantalla
+const VENTANAS=[Vector2i.ZERO,Vector2i(1280,720),Vector2i(1366,768),Vector2i(1600,900),Vector2i(1920,1080),Vector2i(2560,1440),Vector2i(3840,2160)]
+const ESCALERA_GL=[[1.,0],[.88,0],[.77,0],[.67,0],[.60,0]] # sin Vulkan sólo hay resolución
+var vulkan=true # luces, sombras y FSR; en OpenGL no existen
+var nitidez=0
+var limite_pc=0
+var vsync=true
+var ventana=0
 var luces=Luces.new()
 var mandos=Mandos.new()
 var vibracion=Vibracion.new()
@@ -68,14 +78,31 @@ func configurar(g,opciones:PackedStringArray):
 
 # Ordenador con Vulkan: la misma imagen que la consola, al ritmo de su pantalla.
 func configurar_pc(g):
- pc=true;escalera=ESCALERA_PC;efectos=5;escalado=1
- objetivo=real(PC_TOPE,DisplayServer.screen_get_refresh_rate())
+ pc=true;vulkan=Luces.sirve();escalera=ESCALERA_PC if vulkan else ESCALERA_GL;efectos=5;escalado=1
  luces.montar(g)
  RenderingServer.viewport_set_measure_render_time(g.get_viewport().get_viewport_rid(),true)
- DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
- Engine.max_fps=0
- aplicar(g);ultimo_ms=Time.get_ticks_msec()
+ ritmo();aplicar(g);ultimo_ms=Time.get_ticks_msec()
  print("ARCADE PC · ",motor()," · ",RenderingServer.get_video_adapter_name()," · ",objetivo," FPS objetivo")
+
+# Fotogramas: el límite elegido o, sin él, lo que dé la pantalla.
+func ritmo():
+ var pide:int=LIMITES[limite_pc]
+ var fps=real(pide if pide>0 else PC_TOPE,DisplayServer.screen_get_refresh_rate()) if vsync else (pide if pide>0 else PC_TOPE)
+ objetivo=maxi(30,fps);Engine.max_fps=pide
+ DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
+func fijar_nitidez(g):peldano=0;estable=0;aplicar(g)
+# Sólo las que caben en el monitor.
+static func caben(hueco:Vector2i)->Array:
+ return range(VENTANAS.size()).filter(func(i):return i==0 or (VENTANAS[i].x<=hueco.x and VENTANAS[i].y<=hueco.y))
+static func rotulo_ventana(i:int)->String:return "AUTOMÁTICA" if i==0 else "%d × %d"%[VENTANAS[i].x,VENTANAS[i].y]
+func medir(g):
+ var w:Window=g.get_window();var hueco:Rect2i=DisplayServer.screen_get_usable_rect(w.current_screen)
+ if ventana not in caben(DisplayServer.screen_get_size(w.current_screen)):ventana=0
+ w.size=Vector2i(Vector2(hueco.size)*.75) if ventana==0 else VENTANAS[ventana];w.position=hueco.position+(hueco.size-w.size).max(Vector2i.ZERO)/2
+func otra_ventana(g,paso:int):
+ var lista=caben(DisplayServer.screen_get_size(g.get_window().current_screen)) if DisplayServer.get_name()!="headless" else range(VENTANAS.size())
+ ventana=lista[posmod(lista.find(ventana)+paso,lista.size())]
+ if not completa and DisplayServer.get_name()!="headless":medir(g)
 
 var completa:=false
 func pantalla(g,entera:bool):
@@ -83,21 +110,21 @@ func pantalla(g,entera:bool):
  if "--ventana" in OS.get_cmdline_user_args():return
  var modo=Window.MODE_FULLSCREEN if entera else Window.MODE_WINDOWED
  var w:Window=g.get_window()
- if w.mode==modo:return
+ if w.mode==modo and (entera or ventana==0):return
  w.mode=modo
- if not entera:
-  var hueco:Rect2i=DisplayServer.screen_get_usable_rect(w.current_screen)
-  w.size=Vector2i(Vector2(hueco.size)*.75);w.position=hueco.position+(hueco.size-w.size)/2
+ if not entera:medir(g)
 
 func tope()->int:return 5 if pc else 4
 
 func aplicar(g):
  var v=g.get_viewport()
- v.scaling_3d_mode=Viewport.SCALING_3D_MODE_BILINEAR if not Luces.sirve() else (Viewport.SCALING_3D_MODE_FSR2 if escalado==1 else Viewport.SCALING_3D_MODE_FSR)
+ v.scaling_3d_mode=Viewport.SCALING_3D_MODE_BILINEAR if not vulkan or not Luces.sirve() else (Viewport.SCALING_3D_MODE_FSR2 if escalado==1 else Viewport.SCALING_3D_MODE_FSR)
  v.fsr_sharpness=.35
- escala=escalera[peldano][0]
- g.get_viewport().scaling_3d_scale=escala
- luces.poner(mini(efectos,escalera[peldano][1]))
+ # Con la nitidez elegida a mano no hay freno: manda quien juega.
+ var fija:bool=pc and NITIDECES[nitidez]>0.
+ escala=NITIDECES[nitidez] if fija else escalera[peldano][0]
+ v.scaling_3d_scale=escala
+ luces.poner(efectos if fija else mini(efectos,escalera[peldano][1]))
 
 # Con el tiempo real de la gráfica se sabe si es ella la que no llega; si va
 # sobrada y aun así faltan cuadros, quitarle nitidez no arreglaría nada.
@@ -121,11 +148,13 @@ func actualizar(g):
  ultimo_ms=ahora
  var antes=peldano
  gpu_ms=RenderingServer.viewport_get_measured_render_time_gpu(g.get_viewport().get_viewport_rid())
+ if pc and NITIDECES[nitidez]>0.:return
  ajuste(Engine.get_frames_per_second(),gpu_ms)
  if peldano!=antes:aplicar(g)
 
 # Lo que enseña Ajustes para saber cómo va la consola sin salir del juego.
 func resumen()->String:
+ if pc and not vulkan:return "%s · objetivo %d FPS · nitidez %d %% · sin luces ni sombras: hace falta Vulkan"%[motor(),objetivo,roundi(escala*100.)]
  return "%s · objetivo %d FPS · nitidez %d %% · %s · efectos %s%s"%[motor(),objetivo,roundi(escala*100.),ESCALADOS[escalado],EFECTOS[luces.nivel].to_lower()," · gráfica %.1f ms"%gpu_ms if gpu_ms>0. else ""]
 
 # Si algo impide usar la gráfica con Vulkan, que se vea: lo demás no importa.

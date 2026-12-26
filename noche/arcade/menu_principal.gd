@@ -29,6 +29,9 @@ func configurar(g,guardar:bool):
     if g.deck.vibracion.fuerza>0:g.deck.vibracion.fuerza=clampi(int(cfg.get_value("deck","vibracion",2)),0,3)
     g.deck.mandos.esquema=clampi(int(cfg.get_value("deck","mandos",0)),0,1)
   if g.grafica:
+   if g.grafica.pc:
+    for par in [["nitidez",g.grafica.NITIDECES],["limite_pc",g.grafica.LIMITES],["ventana",g.grafica.VENTANAS]]:g.grafica.set(par[0],clampi(int(cfg.get_value("imagen",par[0],0)),0,par[1].size()-1))
+    g.grafica.vsync=bool(cfg.get_value("imagen","vsync",true));g.grafica.ritmo()
    g.grafica.efectos=clampi(int(cfg.get_value("imagen","efectos",g.grafica.efectos)),0,g.grafica.tope());g.grafica.escalado=clampi(int(cfg.get_value("imagen","escalado",g.grafica.escalado)),0,1);g.grafica.aplicar(g)
    if g.grafica.pc:g.grafica.pantalla(g,bool(cfg.get_value("imagen","completa",OS.has_feature("template"))))
   if "actualizador" in g and g.actualizador:g.actualizador.modo=clampi(int(cfg.get_value("juego","actualizar",g.actualizador.modo)),0,2)
@@ -56,6 +59,8 @@ func guardar_prefs(g):
  var cfg=ConfigFile.new()
  cfg.set_value("audio","volumen",volumen)
  if g.grafica:cfg.set_value("imagen","efectos",g.grafica.efectos);cfg.set_value("imagen","escalado",g.grafica.escalado);cfg.set_value("imagen","completa",g.grafica.completa)
+ if g.grafica and g.grafica.pc:
+  for clave in ["nitidez","limite_pc","ventana","vsync"]:cfg.set_value("imagen",clave,g.grafica.get(clave))
  if "actualizador" in g and g.actualizador:cfg.set_value("juego","actualizar",g.actualizador.modo)
  if g.deck:
   for par in [["gyro",g.deck.gyro_activo],["vibracion",g.deck.vibracion.fuerza],["mandos",g.deck.mandos.esquema]]:cfg.set_value("deck",par[0],par[1])
@@ -102,15 +107,25 @@ func opciones(g)->Array:
   if g.touch:a.append({"id":"assist","txt":"AYUDA DE APUNTADO · "+("SÍ" if g.pad_input.ayuda_apuntado else "NO")})
   if g.perfil_deck and g.deck:a.append({"id":"gyro","txt":"GIROSCOPIO · "+("SÍ" if g.deck.gyro_activo else "NO")})
   if "clasico_arcade" in g and g.clasico_arcade:a.append({"id":"clasico","txt":"MODO CLÁSICO DOOM · "+("SÍ" if g.clasico_arcade.activo else "NO")})
-  if g.grafica:
+  if g.grafica and g.grafica.pc:a.append({"id":"video","txt":"VÍDEO"})
+  elif g.grafica:
    a.append({"id":"efectos","txt":"EFECTOS · "+g.grafica.EFECTOS[g.grafica.efectos],"ajuste":true})
    if g.grafica.Luces.sirve():a.append({"id":"escalado","txt":"ESCALADO · "+g.grafica.ESCALADOS[g.grafica.escalado],"ajuste":true})
-  if g.grafica and g.grafica.pc:a.append({"id":"pantalla","txt":"PANTALLA · "+("COMPLETA" if g.grafica.completa else "VENTANA")})
   if "actualizador" in g and g.actualizador:a.append({"id":"actualizaciones","txt":"ACTUALIZAR · "+g.actualizador.MODOS[g.actualizador.modo]})
   if g.perfil_deck and g.deck:
    a.append({"id":"vibracion","txt":"VIBRACIÓN · "+g.deck.vibracion.FUERZAS[g.deck.vibracion.fuerza],"ajuste":true})
    a.append({"id":"mandos","txt":"VER MANDOS"})
   a.append({"id":"volver","txt":"VOLVER"});return a
+ if vista=="video":
+  var f=g.grafica;var pide:int=f.LIMITES[f.limite_pc]
+  var a=[{"id":"pantalla","txt":"PANTALLA · "+("COMPLETA" if f.completa else "VENTANA")},
+   {"id":"ventana","txt":"TAMAÑO DE VENTANA · "+f.rotulo_ventana(f.ventana),"ajuste":true,"activo":not f.completa,"porque":"A pantalla completa se usa la resolución del monitor. Baja la nitidez si va justo."},
+   {"id":"nitidez","txt":"NITIDEZ · "+("AUTOMÁTICA" if f.nitidez==0 else "%d%%"%roundi(f.NITIDECES[f.nitidez]*100.)),"ajuste":true},
+   {"id":"efectos","txt":"EFECTOS · "+(f.EFECTOS[f.efectos] if f.vulkan else "SIN VULKAN"),"ajuste":true,"activo":f.vulkan,"porque":SIN_VULKAN},
+   {"id":"escalado","txt":"ESCALADO · "+(f.ESCALADOS[f.escalado] if f.vulkan else "SIN VULKAN"),"ajuste":true,"activo":f.vulkan,"porque":SIN_VULKAN},
+   {"id":"limite","txt":"LÍMITE DE FPS · "+("PANTALLA" if pide==0 and f.vsync else ("SIN LÍMITE" if pide==0 else str(pide))),"ajuste":true},
+   {"id":"vsync","txt":"SINCRONIZACIÓN VERTICAL · "+("SÍ" if f.vsync else "NO")},{"id":"volver","txt":"VOLVER"}]
+  return a
  if g.net and g.state!="title":return [{"id":"continuar","txt":"CONTINUAR"},{"id":"ajustes","txt":"AJUSTES"},{"id":"salir_menu","txt":"DEJAR LA PARTIDA"}]
  if g.state=="title":return [{"id":"nueva","txt":"NUEVA PARTIDA"},{"id":"continuar_guardado","txt":"CONTINUAR · OLA %d"%g.checkpoint_siguiente() if g.checkpoint_disponible() else "CONTINUAR · SIN GUARDADO","activo":g.checkpoint_disponible()},{"id":"taberna","txt":"TABERNA · %s CR"%preload("res://noche/arcade/hud_metal.gd").miles(g.taberna.cr)},{"id":"leyendas","txt":"LEYENDAS"},{"id":"ajustes","txt":"AJUSTES"},{"id":"salir","txt":"SALIR"}]+([{"id":"coop","txt":"COOPERATIVO"}] if con_coop(g) else [])+([{"id":"actualizar","txt":g.actualizador.texto()}] if con_nueva(g) else [])
  return [{"id":"continuar","txt":"CONTINUAR"},{"id":"guardar","txt":"GUARDAR"},{"id":"ajustes","txt":"AJUSTES"},{"id":"salir_menu","txt":"SALIR AL MENÚ"}]
@@ -146,7 +161,7 @@ func rectangulo(g,i:int)->Rect2:
   # Dos columnas: filas que un pulgar acierta en siete pulgadas.
   var por=ceili(cant*.5);var ancho=minf(w*.455,560.);var alto=minf(h*.095,(h*.72)/por-10.)
   return Rect2(w*.5-ancho-8. if i<por else w*.5+8.,h*.19+(i%por)*(alto+10.),ancho,alto)
- if vista=="ajustes":
+ if de_ajustes():
   var ancho=minf(w*.91,570.)
   var hueco=minf(8.,h*.014)
   var alto=minf(clampf(h*.093,32.,62.),(h*.74-hueco*(cant-1))/cant)
@@ -236,11 +251,15 @@ func horizontal(g,dir:int):
   seleccionado=posmod(seleccionado+dir,opciones(g).size()-1);aviso=""
  elif vista=="principal" and g.state=="title" and con_coop(g):al_lado(g,Vector2(dir,0))
  elif vista=="leyendas":pasar(dir);seleccionado=1 if dir>0 else 0
- elif vista=="ajustes" and opciones(g)[seleccionado].get("ajuste",false):activar(g,seleccionado,dir)
+ elif de_ajustes() and opciones(g)[seleccionado].get("ajuste",false):activar(g,seleccionado,dir)
  else:mover(g,dir)
 
+const SIN_VULKAN="Tu gráfica ha arrancado en OpenGL. Actualiza sus controladores para tener luces y sombras."
+func de_ajustes()->bool:return vista in ["ajustes","video"]
+func a_ajustes(g):vista="ajustes";aviso="";seleccionado=maxi(0,opciones(g).map(func(f):return f.id).find("video"))
 func retroceder(g):
- if vista!="principal":reiniciar(g)
+ if vista=="video":a_ajustes(g)
+ elif vista!="principal":reiniciar(g)
  elif g.state=="pause":g.clear_input();g.begin()
 
 func pedir_confirmacion(accion:String):
@@ -269,7 +288,7 @@ func activar(g,i:int,direccion:int=0):
   if not b.oferta.is_empty():abrir_mejora(g,true)
   else:reiniciar(g);b.mejora.limpiar();g.clear_input();g.begin()
   return
- if not fila.get("activo",true):aviso="No hay punto de control todavía." if vista=="principal" else "No has comprado nada todavía.";return
+ if not fila.get("activo",true):aviso=fila.get("porque","No hay punto de control todavía." if vista=="principal" else "No has comprado nada todavía.");return
  var id:String=fila.id
  var paso=1 if direccion>=0 else -1
  match id:
@@ -283,6 +302,11 @@ func activar(g,i:int,direccion:int=0):
   "efectos":g.grafica.efectos=clampi(g.grafica.efectos+paso,0,g.grafica.tope());g.grafica.aplicar(g);guardar_prefs(g)
   "pantalla":g.grafica.pantalla(g,not g.grafica.completa);guardar_prefs(g)
   "escalado":g.grafica.escalado=1-g.grafica.escalado;g.grafica.aplicar(g);guardar_prefs(g)
+  "video":vista="video";seleccionado=0;aviso=""
+  "ventana":g.grafica.otra_ventana(g,paso);guardar_prefs(g)
+  "nitidez":g.grafica.nitidez=posmod(g.grafica.nitidez+paso,g.grafica.NITIDECES.size());g.grafica.fijar_nitidez(g);guardar_prefs(g)
+  "limite":g.grafica.limite_pc=posmod(g.grafica.limite_pc+paso,g.grafica.LIMITES.size());g.grafica.ritmo();guardar_prefs(g)
+  "vsync":g.grafica.vsync=not g.grafica.vsync;g.grafica.ritmo();guardar_prefs(g)
   "actualizar":g.actualizador.pulsar()
   "actualizaciones":
    g.actualizador.modo=(g.actualizador.modo+1)%3;guardar_prefs(g)
@@ -312,7 +336,9 @@ func activar(g,i:int,direccion:int=0):
   "devolver":g.taberna.devolver();aviso="Todo devuelto. Tienes %d CR."%g.taberna.cr
   "clasico":g.clasico_arcade.cambiar()
   "ajustes":vista="ajustes";seleccionado=0;aviso=""
-  "volver","no":reiniciar(g)
+  "volver","no":
+   if vista=="video":a_ajustes(g)
+   else:reiniciar(g)
   "nueva":
    vista="mapas";seleccionado=maxi(0,opciones(g).map(func(f):return f.get("mapa","")).find(g.mapa));aviso=""
   "mapa":

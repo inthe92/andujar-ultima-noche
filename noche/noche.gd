@@ -193,7 +193,7 @@ func _ready():
 		hud.add_child(vista_suave)
 		vista_suave.draw.connect(_pintar_arma_suave)
 	hud.draw.connect(paint)
-	touch=not perfil_deck and (DisplayServer.is_touchscreen_available() or (arcade_mode and (OS.has_feature("mobile") or "--tactil" in OS.get_cmdline_user_args())))
+	touch=not perfil_deck and ((DisplayServer.is_touchscreen_available() and not (arcade_mode and OS.has_feature("pc"))) or (arcade_mode and (OS.has_feature("mobile") or "--tactil" in OS.get_cmdline_user_args())))
 	carnage.movil_ligero=arcade_mode and touch
 	if carnage.sangre:carnage.sangre.movil=touch;carnage.sangre.iluminar(city.heat)
 	pad_input.layout(hud.size)

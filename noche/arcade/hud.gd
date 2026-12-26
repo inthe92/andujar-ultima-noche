@@ -196,7 +196,7 @@ func filas_menu(g,w:float,h:float):
   var cuerpo=clampi(int(r.size.y*.44),15,22)
   var partes=String(fila.txt).split(" · ")
   if fila.id=="mapa":cartel_mapa(g,r,fila,marcado);continue
-  if (m.vista!="ajustes" and not fila.get("ajuste",false)) or partes.size()<2:
+  if (not m.de_ajustes() and not fila.get("ajuste",false)) or partes.size()<2:
    boton(g,r,fila.txt,ALMA if vale else decor.APAGADO,marcado,cuerpo);continue
   # Ajustes: nombre a la izquierda y valor a la derecha. − y + quedan cada
   # uno en la mitad de la fila que los activa.
@@ -209,7 +209,7 @@ func filas_menu(g,w:float,h:float):
   decor.rotulo(g,partes[0],Rect2(d.position,Vector2(d.size.x*.74,d.size.y)),cuerpo,ORO if marcado else ALMA,-1)
   decor.rotulo(g,partes[1],Rect2(d.position+Vector2(d.size.x*.74,0.),Vector2(d.size.x*.26,d.size.y)),cuerpo,decor.TENUE if partes[1]=="NO" else ORO,1)
  if not m.aviso.is_empty():
-  decor.texto_fino(g,m.aviso,w*.5,(m.rectangulo(g,filas.size()-2).end.y+24. if m.vista=="mapas" else (h*.712 if g.state=="title" else final+24.)),w*.94,clampi(int(h*.032),14,18),ORO)
+  decor.texto_fino(g,m.aviso,w*.5,(m.rectangulo(g,filas.size()-2).end.y+24. if m.vista=="mapas" else h*.965 if m.de_ajustes() else (h*.712 if g.state=="title" else final+24.)),w*.94,clampi(int(h*.032),14,18),ORO)
 
 # Elegir mapa: la estampa llena el cartel y el nombre va en su faldón.
 const CARTELES="res://noche/arcade/recursos_propios/mapas/"
@@ -263,13 +263,13 @@ func dibujar_menu_arcade(g,w:float,h:float):
   var tam:Vector2=taberna.get_size();var k=maxf(w/tam.x,h/tam.y);var trozo=Vector2(w,h)/k
   decor.trozo(taberna,Rect2(0.,0.,w,h),Rect2((tam-trozo)*Vector2(.94 if h>w else .5,.5),trozo),Color(.62,.58,.58))
   Roge.taberna(self,g,w,h);return
- if m.vista=="ajustes":
+ if m.de_ajustes():
   var primera:Rect2=m.rectangulo(g,0)
   var cuerpo=clampi(int(h*.066),28,40);var y=maxf(primera.position.y-18.,cuerpo*.9)
   losa_menu(g,w,h,maxf(4.,y-cuerpo*1.15),16.,24.)
-  decor.texto_fino(g,"AJUSTES",cx,y,w*.9,cuerpo,ORO)
+  decor.texto_fino(g,"VÍDEO" if m.vista=="video" else "AJUSTES",cx,y,w*.9,cuerpo,ORO)
   if g.touch and g.giroscopio.disponible:decor.texto_fino(g,"Giroscopio web: usa el botón superior del navegador.",cx,h*.975,w*.94,15,decor.TENUE)
-  elif g.grafica:decor.texto_fino(g,g.grafica.resumen(),cx,h*.965,w*.94,17,decor.TENUE)
+  elif g.grafica and m.aviso.is_empty():decor.texto_fino(g,g.grafica.resumen(),cx,h*.965,w*.94,17,decor.TENUE)
   elif not g.touch:decor.texto_fino(g,"Flechas / D-pad · Aceptar / A · Atrás / B",cx,h*.965,w*.94,16,decor.TENUE)
  elif m.vista=="mandos":
   decor.texto_fino(g,"MANDOS",cx,h*.115,w*.9,44,ORO)

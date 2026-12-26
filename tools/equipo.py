@@ -149,6 +149,7 @@ def pruebas():
                              ("arcade_checkpoint", "ARCADE CHECKPOINT · 0 fallos"),
                              ("arcade_checkpoint_compatible", "ARCADE CHECKPOINT COMPATIBLE · 0 fallos"),
                              ("arcade_menu", "ARCADE MENU · 0 fallos"),
+                             ("arcade_video", "ARCADE VIDEO · 0 fallos"),
                              ("arcade_clasico", "ARCADE CLASICO · 0 fallos"),
                              ("vista_brutal", "VISTA BRUTAL · 0 fallos"),
                              ("arcade_fpp_borde", "ARCADE FPP BORDE · 0 fallos"),
